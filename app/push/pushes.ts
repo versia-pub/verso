@@ -93,6 +93,7 @@ const titles: Record<NotificationType, (name: string) => string> = {
     quoted_update: (name) => `${name} edited a post you have quoted`,
     reaction: (name) => `${name} reacted to your post`,
     poll: (name) => `A poll by ${name} has ended`,
+    "admin.report": (name) => `${name} submitted a report`,
 };
 
 /** Mastodon's limit on how long a push's body may be, in characters. */

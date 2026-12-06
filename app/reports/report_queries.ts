@@ -1,4 +1,5 @@
 import type { Selectable } from "kysely";
+import { batchesOf } from "../db/batches.ts";
 import { countAll, readCount } from "../db/count.ts";
 import { type PageBounds, readPage } from "../db/paging.ts";
 import type { Context } from "../kernel/context.ts";
@@ -34,6 +35,19 @@ export const countReportsSince = async (
 
 export const findReport = (ctx: Context, id: string): Promise<ReportRow | undefined> =>
     ctx.db.selectFrom("reports").selectAll().where("id", "=", id).executeTakeFirst();
+
+/** The reports `ids` that exist. */
+export const findReports = async (ctx: Context, ids: readonly string[]): Promise<ReportRow[]> => {
+    const found: ReportRow[] = [];
+
+    for (const batch of batchesOf(ids)) {
+        found.push(
+            ...await ctx.db.selectFrom("reports").selectAll().where("id", "in", batch).execute(),
+        );
+    }
+
+    return found;
+};
 
 /** A report, with the domain of the instance that sent it, if one did. */
 export type ListedReport = ReportRow & { readonly instance: string | null };

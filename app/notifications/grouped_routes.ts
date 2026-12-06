@@ -36,8 +36,8 @@ const groupedByDefault: readonly NotificationType[] = ["favourite", "follow", "r
 
 /**
  * The types to group, or `groupedByDefault` when none are given. Types Verso doesn't group, like
- * `mention`, have no groups anyway. Types Verso doesn't have, like `poll`, are left out, so asking
- * for only `poll` groups nothing.
+ * `mention`, have no groups anyway. Types Verso doesn't have, like `admin.sign_up`, are left out, so
+ * asking for only `admin.sign_up` groups nothing.
  */
 const GroupedTypes = NotificationTypes.meta({
     description: "Restrict which notification types can be grouped.",

@@ -1,7 +1,7 @@
 import denoConfig from "../../deno.json" with { type: "json" };
 import { assertEquals, assertMatch, assertRejects } from "@std/assert";
 import { jwtVerify } from "@panva/jose";
-import { createLocalAccount } from "../accounts/testing.ts";
+import { createLocalAccount, createRole, giveRole } from "../accounts/testing.ts";
 import { registerTestApp } from "../auth/testing.ts";
 import { issueToken } from "../auth/tokens.ts";
 import { follow } from "../graph/follows.ts";
@@ -10,6 +10,7 @@ import { suspend } from "../moderation/suspensions.ts";
 import { drain, PermanentFailure } from "../jobs/worker.ts";
 import { notifyHandler, notifyQueue } from "../notifications/notifications.ts";
 import { editNote, postNote } from "../notes/notes.ts";
+import { fileReport } from "../reports/reports.ts";
 import type { Context } from "../kernel/context.ts";
 import { createTestContext } from "../testing/context.ts";
 import { vapidKey } from "./keys.ts";
@@ -345,6 +346,28 @@ Deno.test("quotes and edits of quoted statuses are pushed with Mastodon's titles
         ],
     );
     assertEquals(test.pushed[0][1].body, "Look");
+});
+
+Deno.test("a report is pushed to the moderators who ask for it, titled by who filed it", async () => {
+    await using test = await open();
+    await createRole(test.ctx, "Moderator", ["reports"]);
+    await giveRole(test.ctx, "alice", "Moderator");
+    await test.subscribe("alice", "a", ["admin.report"]);
+    await test.subscribe("bob", "b", ["admin.report"]);
+
+    await fileReport(test.ctx, "bob", {
+        targetId: "carol",
+        noteIds: [],
+        comment: "Rude",
+        ruleIds: [],
+        forward: false,
+    }, new Set());
+    await test.drain();
+
+    assertEquals(
+        test.pushed.map(([path, payload]) => [path, payload.notification_type, payload.title]),
+        [["/a", "admin.report", "bob submitted a report"]],
+    );
 });
 
 Deno.test("only subscriptions that ask for a notification's type, from whom it is from, get it", async () => {

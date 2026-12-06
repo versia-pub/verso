@@ -25644,6 +25644,9 @@
                     "status": {
                         "$ref": "#/components/schemas/Status"
                     },
+                    "report": {
+                        "$ref": "#/components/schemas/Report"
+                    },
                     "emoji": {
                         "type": "string"
                     },
@@ -25728,6 +25731,9 @@
                     },
                     "status_id": {
                         "type": "string"
+                    },
+                    "report": {
+                        "$ref": "#/components/schemas/Report"
                     },
                     "emojis": {
                         "type": "array",

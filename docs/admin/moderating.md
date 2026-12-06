@@ -32,7 +32,8 @@ for themselves from their app, which only hides it from them.
 Users report accounts and statuses from their apps, and other instances send reports too. List the
 ones no one has dealt with, and mark them as dealt with, using
 [`verso admin reports`](commands.md#verso-admin-reports), or from a Mastodon app as a moderator with
-the `reports` permission.
+the `reports` permission. Moderators with that permission get an `admin.report` notification when a
+local user files a report, unless the account already has an unresolved one.
 
 ## Suspending accounts
 

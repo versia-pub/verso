@@ -119,8 +119,9 @@ instances, but accounts on Mastodon and other ActivityPub servers can't be found
 
 - `reaction` notifications tell users someone reacted to their status. See
   [Reactions](reactions.md#notifications).
-- Verso never sends `admin.sign_up`, `admin.report`, `severed_relationships` or `moderation_warning`
-  notifications.
+- Verso never sends `admin.sign_up`, `severed_relationships` or `moderation_warning` notifications.
+- `admin.report` notifications go to moderators when a local user files a report. Reports from other
+  instances don't notify anyone.
 - `quote` notifications tell users someone quoted their status, and `quoted_update` ones that a
   status they quoted was edited. Neither is grouped, and only `quote` is filtered by notification
   policies. Push subscriptions can ask for both in `alerts`.
@@ -128,7 +129,8 @@ instances, but accounts on Mastodon and other ActivityPub servers can't be found
   left out of lists and counts.
 - Notification policies also apply to `reaction` notifications, as they do to likes.
 - `supported_types` adds a `fallback` to notifications of types the app didn't list, except the ones
-  every Mastodon app knows. The only other type Verso has is `reaction`, so only those get one.
+  every Mastodon app knows. The other types Verso sends are `reaction` and `admin.report`, so only
+  those get one.
 - Notification requests are accepted or dismissed at most 100 at a time.
 - Web Push only sends to `https` endpoints, on ports 80, 443 and those in
   `[federation] extra_web_ports`. `PUT /api/v1/push/subscription` resets anything it isn't given,

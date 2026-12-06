@@ -30,3 +30,22 @@ Deno.test("a fallback names the newest account, and how many others", () => {
     assertEquals(title([bob, carol, bob])?.includes(" and 2 others reacted"), true);
     assertEquals(title([]), "Someone reacted to your post");
 });
+
+Deno.test("an admin.report has a fallback with the reporter and the reported account, if it has a report", () => {
+    const fallback = fallbackOf("admin.report", ["mention"], [bob], carol);
+
+    assertEquals(
+        fallback?.title,
+        [
+            '<a href="https://a.example/@bob">@bob</a> reported ',
+            '<a href="https://b.example/@c?x=1&amp;y=&lt;2&gt;&quot;&#39;">',
+            "@c&amp;&lt;ar&gt;&quot;ol&#39;@b.example</a>",
+        ].join(""),
+    );
+    assertEquals(fallback?.summary, "Your app doesn't support this kind of notification.");
+    assertEquals(fallback?.description, null);
+
+    assertEquals(fallbackOf("admin.report", ["mention"], [bob]), undefined);
+    assertEquals(fallbackOf("admin.report", ["admin.report"], [bob], carol), undefined);
+    assertEquals(fallbackOf("admin.report", undefined, [bob], carol), undefined);
+});

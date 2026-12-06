@@ -26,7 +26,9 @@ export type NotificationType =
     /** A status the user quoted was edited. */
     | "quoted_update"
     /** A poll the user wrote or voted in ended. */
-    | "poll";
+    | "poll"
+    /** A local user reported an account, to the moderators. */
+    | "admin.report";
 
 /**
  * A local user's notification. The columns it doesn't need are `null`; the ones it has are deleted
@@ -50,6 +52,8 @@ export type NotificationsTable = {
     reaction_id: string | null;
     /** The follow or follow request, for a `follow` or `follow_request`. */
     follow_id: string | null;
+    /** The report, for an `admin.report`. */
+    report_id: string | null;
     /**
      * The group it is in, for the types that are grouped, in Mastodon's format:
      * `<type>-<status id>-<hour>`, with no status id for follows. `null` for the others.
@@ -130,6 +134,7 @@ const typeNames = {
     quote: true,
     quoted_update: true,
     poll: true,
+    "admin.report": true,
 } as const satisfies Record<NotificationType, true>;
 
 const types: ReadonlySet<string> = new Set(Object.keys(typeNames));

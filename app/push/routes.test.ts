@@ -93,6 +93,7 @@ Deno.test("a token subscribes to the notifications it asks for, and keeps itself
         "subscription[standard]": "true",
         "data[alerts][mention]": "true",
         "data[alerts][reaction]": "1",
+        "data[alerts][admin.report]": "true",
         "data[alerts][follow]": "false",
         "data[alerts][nope]": "true",
         "data[policy]": "followed",
@@ -103,7 +104,7 @@ Deno.test("a token subscribes to the notifications it asks for, and keeps itself
     const subscription = {
         id: subscribed.body.id,
         endpoint: "https://push.example/a",
-        alerts: { ...none, mention: true, reaction: true },
+        alerts: { ...none, mention: true, reaction: true, "admin.report": true },
         server_key: await vapidPublicKey(test.ctx),
         policy: "followed",
         standard: true,

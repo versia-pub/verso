@@ -25,11 +25,16 @@ event subscriber. It notifies:
 | `quote`          | the author of a quoted status                               |
 | `quoted_update`  | users who quoted a status that was edited                   |
 | `poll`           | the author of a poll that ended, and local users who voted  |
+| `admin.report`   | moderators with the `reports` permission, see below         |
 
 Most notifications are created straight away, in the same transaction as what caused them. A status
 can have a lot of followers or boosters, though, so `status`, `update` and `quoted_update`
 notifications are created by jobs in the `notify` queue, 100 users per job. The users are found in
 the transaction, and a job whose status has since been deleted does nothing.
+
+An `admin.report` is sent when a local user files a report, not when one arrives from another
+instance. It's skipped if the reported account has another unresolved report, and not sent to the
+reporter. Policies don't filter it, and it's deleted with its report.
 
 Undoing the action, or deleting the status, deletes the notification. Nobody is notified about their
 own actions, except a poll's author, and a follower who is mentioned doesn't also get a `status`

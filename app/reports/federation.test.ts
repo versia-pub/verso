@@ -1,10 +1,16 @@
 import { assertEquals } from "@std/assert";
-import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
+import {
+    createLocalAccount,
+    createRemoteAccount,
+    createRole,
+    giveRole,
+} from "../accounts/testing.ts";
 import { queuedDeliveries } from "../federation/testing.ts";
 import type { Sender } from "../federation/registry.ts";
 import { follow } from "../graph/follows.ts";
 import { createInstance } from "../instances/testing.ts";
 import type { Context } from "../kernel/context.ts";
+import { notificationsOf } from "../notifications/testing.ts";
 import { createNote } from "../notes/testing.ts";
 import { registry } from "../registry.ts";
 import { createTestContext } from "../testing/context.ts";
@@ -326,4 +332,20 @@ Deno.test("a received entry of a type Verso doesn't store is ignored, and the ot
 
     const reports = await reportsForAdmin(test.ctx, false);
     assertEquals(reports.map((each) => [each.target, each.status_ids]), [["bob", [note.id]]]);
+});
+
+Deno.test("a received report notifies no moderator", async () => {
+    await using test = await open();
+    await createLocalAccount(test.ctx, "mod");
+    await createRole(test.ctx, "Moderator", ["reports"]);
+    await giveRole(test.ctx, "mod", "Moderator");
+
+    await reportType.receive(
+        test.ctx,
+        received([user(`${test.ctx.urls.domain}:bob`)]),
+        sender,
+    );
+
+    assertEquals((await reportsForAdmin(test.ctx, false)).length, 1);
+    assertEquals(await notificationsOf(test.ctx, "mod"), []);
 });

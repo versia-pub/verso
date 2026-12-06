@@ -1,7 +1,8 @@
 /**
  * Notifying local users of what others do: mentions, statuses of accounts they asked to be notified
  * of, boosts, follows, follow requests, likes, reactions, quotes, edits of statuses they boosted or
- * quoted, and of the polls they wrote or voted in ending.
+ * quoted, and of the polls they wrote or voted in ending. Moderators with the `reports` permission
+ * are notified of reports local users file.
  *
  * Undoing any of them, or deleting the status, deletes the notification with it. Followers and
  * boosters of a status can be many, so jobs notify them, a batch at a time.
@@ -9,6 +10,7 @@
  */
 import { z } from "zod";
 import { findAccount, findAccounts } from "../accounts/account_queries.ts";
+import { staffWith } from "../accounts/role_queries.ts";
 import { batchesOf } from "../db/batches.ts";
 import { followsFrom, notifiedFollowerIds } from "../graph/follow_queries.ts";
 import { type FollowEvent, isFollowEvent } from "../graph/events.ts";
@@ -33,6 +35,8 @@ import { localQuotesOf } from "../notes/thread_queries.ts";
 import { threadMutersAmong } from "../notes/thread_mute_queries.ts";
 import { isPollEnded, type PollEnded } from "../polls/events.ts";
 import { localVoterIds } from "../polls/poll_queries.ts";
+import { isReportFiled } from "../reports/events.ts";
+import { findReport, findReports, unresolvedReportIdsAbout } from "../reports/report_queries.ts";
 import {
     deleteFollowNotifications,
     deleteQuotedUpdates,
@@ -61,6 +65,7 @@ type Links = {
     readonly likeId?: string;
     readonly reactionId?: string;
     readonly followId?: string;
+    readonly reportId?: string;
 };
 
 /** The types of notifications that are grouped: Mastodon's, and reactions. */
@@ -148,6 +153,7 @@ const notifyAll = async (
             like_id: links.likeId ?? null,
             reaction_id: links.reactionId ?? null,
             follow_id: links.followId ?? null,
+            report_id: links.reportId ?? null,
             group_key: filtered ? null : await groupOf(ctx, accountId, type, links.noteId, now),
             filtered,
             created_at: now,
@@ -342,6 +348,29 @@ const notifyEnded = async (ctx: Context, event: PollEnded) => {
     await notifyAll(ctx, notified, "poll", note.account_id, { noteId: note.id });
 };
 
+/** How many moderators are read at a time. */
+const moderatorsPerPage = 100;
+
+/**
+ * Notifies the moderators with the `reports` permission of a report a local user filed, unless
+ * another report of the account by a local user is unresolved, since they were told of that one.
+ */
+const notifyReported = async (ctx: Context, reportId: string) => {
+    const report = await findReport(ctx, reportId);
+    if (report === undefined || report.account_id === null) return;
+
+    const others = (await unresolvedReportIdsAbout(ctx, report.target_account_id))
+        .filter((id) => id !== report.id);
+    if ((await findReports(ctx, others)).some((other) => other.instance_id === null)) return;
+
+    for (let offset = 0;; offset += moderatorsPerPage) {
+        const { ids } = await staffWith(ctx, "reports", { offset, limit: moderatorsPerPage });
+        await notifyAll(ctx, ids, "admin.report", report.account_id, { reportId });
+
+        if (ids.length < moderatorsPerPage) return;
+    }
+};
+
 /** What notifies of an interaction, and what it links, by its kind. */
 const interacted = {
     like: (id: string) => ["favourite", { likeId: id }],
@@ -390,4 +419,5 @@ export const notifyOf = async (ctx: Context, event: DomainEvent): Promise<void> 
         return await notifyOfNote(ctx, event.noteId, event.edited);
     }
     if (isPollEnded(event)) return await notifyEnded(ctx, event);
+    if (isReportFiled(event)) return await notifyReported(ctx, event.reportId);
 };

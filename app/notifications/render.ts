@@ -8,6 +8,7 @@ import type {
     NotificationGroup,
     NotificationRequest,
     PartialAccountWithAvatar,
+    Report,
 } from "@versia/client-api";
 import { findAccounts } from "../accounts/account_queries.ts";
 import { publicAccounts, publicAccountsOf } from "../accounts/public.ts";
@@ -19,6 +20,8 @@ import { findNotes } from "../notes/note_queries.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { isSeenBy } from "../notes/thread_queries.ts";
 import { onlookerOf } from "../notes/visibility.ts";
+import { findReports } from "../reports/report_queries.ts";
+import { renderReport } from "../reports/render.ts";
 import { fallbackOf } from "./fallback.ts";
 import { groupKeyOf, groupStatsOf } from "./group_queries.ts";
 import { findNotification, type NotificationRow, type Shown } from "./notification_queries.ts";
@@ -46,6 +49,14 @@ export const shownNotification = async (
     return row && (await renderNotifications(ctx, [row], accountId, supported))[0];
 };
 
+/** The reports of the `admin.report` notifications among `rows`, rendered, by their ids. */
+const reportsOf = async (ctx: Context, rows: readonly NotificationRow[]) => {
+    const found = await findReports(ctx, [...new Set(rows.flatMap((row) => row.report_id ?? []))]);
+    const rendered = await Promise.all(found.map((row) => renderReport(ctx, row)));
+
+    return new Map<string, Report>(rendered.map((report) => [report.id, report]));
+};
+
 /**
  * The notifications `rows` of `viewerId`, in order, with the accounts that caused them and the
  * statuses they are about, as the viewer sees them. The viewer must be able to see those statuses,
@@ -66,14 +77,22 @@ export const renderNotifications = async (
     const statuses = new Map(notes.map((status) => [status.id, status]));
 
     const reactions = await emojisOfReactions(ctx, rows.flatMap((row) => row.reaction_id ?? []));
+    const reports = await reportsOf(ctx, rows);
 
     return rows.flatMap((row): Notification[] => {
         const account = accounts.get(row.from_account_id);
         const status = row.note_id === null ? undefined : statuses.get(row.note_id);
         const reaction = row.reaction_id === null ? undefined : reactions.get(row.reaction_id);
+        const report = row.report_id === null ? undefined : reports.get(row.report_id);
         if (account === undefined) return [];
+        if (row.type === "admin.report" && report === undefined) return [];
 
-        const fallback = fallbackOf(row.type, supported, [account]);
+        const fallback = fallbackOf(
+            row.type,
+            supported,
+            [account],
+            report?.target_account,
+        );
 
         return [{
             id: row.id,
@@ -83,6 +102,7 @@ export const renderNotifications = async (
             account,
             ...(fallback && { fallback }),
             ...(status && { status }),
+            ...(report && { report }),
             ...(reaction && renderReactionEmoji(ctx, reaction)),
         }];
     });
@@ -153,6 +173,7 @@ export const renderNotificationGroups = async (
     const statuses = new Map(notes.map((status) => [status.id, status]));
 
     const reactions = await emojisOfReactions(ctx, groups.flatMap((group) => group.reactionIds));
+    const reports = await reportsOf(ctx, rows);
 
     const notificationGroups = groups.flatMap((group): NotificationGroup[] => {
         // Notifications are deleted with their accounts, so every sample has one.
@@ -160,6 +181,9 @@ export const renderNotificationGroups = async (
         if (latest === undefined) return [];
 
         const status = group.row.note_id === null ? undefined : statuses.get(group.row.note_id);
+        const report = group.row.report_id === null ? undefined : reports.get(group.row.report_id);
+        if (group.row.type === "admin.report" && report === undefined) return [];
+
         const emojis = new Map(group.reactionIds.flatMap((id) => {
             const reaction = reactions.get(id);
             if (reaction === undefined) return [];
@@ -173,6 +197,7 @@ export const renderNotificationGroups = async (
             group.row.type,
             supported,
             group.samples.flatMap((sample) => accounts.get(sample.from_account_id) ?? []),
+            report?.target_account,
         );
 
         return [{
@@ -188,6 +213,7 @@ export const renderNotificationGroups = async (
             sample_account_ids: group.samples.map((sample) => sample.from_account_id),
             ...(fallback && { fallback }),
             ...(status && { status_id: status.id }),
+            ...(report && { report }),
             ...(group.row.type === "reaction" && { emojis: [...emojis.values()] }),
         }];
     });

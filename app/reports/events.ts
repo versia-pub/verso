@@ -16,3 +16,12 @@ export type ReportForwarded = {
 
 export const isReportForwarded = (event: DomainEvent): event is ReportForwarded =>
     event.type === "reports.forwarded";
+
+/** A local user filed the report `reportId`. */
+export type ReportFiled = {
+    readonly type: "reports.filed";
+    readonly reportId: string;
+};
+
+export const isReportFiled = (event: DomainEvent): event is ReportFiled =>
+    event.type === "reports.filed";

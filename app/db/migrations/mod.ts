@@ -111,6 +111,7 @@ import { pollBallots } from "./0109_poll_ballots.ts";
 import { deletedEntities } from "./0110_deleted_entities.ts";
 import { moveSubscribers } from "./0111_move_subscribers.ts";
 import { flowFormTokenRequired } from "./0112_flow_form_token_required.ts";
+import { reportNotifications } from "./0113_report_notifications.ts";
 
 /**
  * Every migration, by name. Names start with a four-digit number, since they run in name order. A
@@ -229,4 +230,5 @@ export const migrations: Record<string, Migration> = {
     "0110_deleted_entities": deletedEntities,
     "0111_move_subscribers": moveSubscribers,
     "0112_flow_form_token_required": flowFormTokenRequired,
+    "0113_report_notifications": reportNotifications,
 };

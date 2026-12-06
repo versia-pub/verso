@@ -113,6 +113,7 @@ Deno.test("each part of a page of groups reads twice as many notifications as th
             like_id: null,
             reaction_id: null,
             follow_id: null,
+            report_id: null,
             group_key: `follow-${Math.floor(n / 10)}`,
             created_at: test.ctx.clock.now(),
         })),

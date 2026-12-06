@@ -12,7 +12,7 @@ import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { visibleNotes } from "../notes/visibility.ts";
-import type { ReportForwarded } from "./events.ts";
+import type { ReportFiled, ReportForwarded } from "./events.ts";
 import {
     countReportsSince,
     insertReport,
@@ -125,6 +125,10 @@ export const fileReport = async (
 
     await ctx.transaction(async (tx) => {
         await insertReport(tx, row);
+
+        const filed: ReportFiled = { type: "reports.filed", reportId: row.id };
+        await emit(tx, filed);
+
         if (domains.length === 0) return;
 
         const event: ReportForwarded = { type: "reports.forwarded", reportId: row.id, domains };

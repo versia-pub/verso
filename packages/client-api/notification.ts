@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Account, PartialAccountWithAvatar } from "./account.ts";
+import { Report } from "./report.ts";
 import { Status } from "./status.ts";
 
 /**
@@ -54,6 +55,8 @@ export const Notification = z.object({
     fallback: NotificationFallback.optional(),
     /** The status it is about, for the types about one. */
     status: Status.optional(),
+    /** The report, for an `admin.report`. */
+    report: Report.optional(),
     /**
      * The emoji of a `reaction`: a Unicode emoji, or a custom one's shortcode in colons, named like
      * the status's reactions. Pleroma's field, on its emoji reaction notifications.
@@ -89,6 +92,8 @@ export const NotificationGroup = z.object({
     fallback: NotificationFallback.optional(),
     /** The status it is about, for the types about one. */
     status_id: z.string().optional(),
+    /** The report, for an `admin.report` group. */
+    report: Report.optional(),
     /**
      * The different emojis of a `reaction` group's newest reactions, newest first, each as a
      * `reaction` notification has it. Verso's own, since a group can have several.
