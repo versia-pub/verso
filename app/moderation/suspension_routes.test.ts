@@ -10,11 +10,13 @@ import { tokenFor } from "../auth/testing.ts";
 import { createLocalEmoji } from "../emojis/testing.ts";
 import { follow } from "../graph/follows.ts";
 import { like } from "../interactions/likes.ts";
+import { react } from "../interactions/reactions.ts";
 import { share } from "../interactions/shares.ts";
 import { addListAccounts, createList } from "../lists/lists.ts";
 import { indexUnindexedAccounts } from "../search/accounts.ts";
 import { routes } from "../http/routes.ts";
 import { defaultSettings } from "../instances/testing.ts";
+import { bookmark } from "../notes/bookmarks.ts";
 import { postNote } from "../notes/notes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
@@ -255,6 +257,9 @@ Deno.test("what a suspended account did is left out of timelines, notifications 
     });
     await like(test.ctx, "carol", own?.id ?? "");
     await share(test.ctx, "carol", own?.id ?? "");
+    await react(test.ctx, "carol", own?.id ?? "", "👍");
+    await like(test.ctx, "alice", test.statusId);
+    await bookmark(test.ctx, "alice", test.statusId);
 
     const list = await createList(test.ctx, "alice", {
         title: "Friends",
@@ -287,6 +292,11 @@ Deno.test("what a suspended account did is left out of timelines, notifications 
             }).notification_groups.length,
             favouritedBy: await ids(`/api/v1/statuses/${own?.id}/favourited_by`),
             rebloggedBy: await ids(`/api/v1/statuses/${own?.id}/reblogged_by`),
+            reactedBy: await ids(
+                `/api/v1/statuses/${own?.id}/reactions/${encodeURIComponent("👍")}`,
+            ),
+            favourites: await authors("/api/v1/favourites"),
+            bookmarks: await authors("/api/v1/bookmarks"),
             search: ((await test.request("GET", "/api/v2/search?q=caro&type=accounts")).body as {
                 accounts: { id: string }[];
             }).accounts.map((account) => account.id),
@@ -299,10 +309,13 @@ Deno.test("what a suspended account did is left out of timelines, notifications 
         tag: ["carol"],
         home: ["alice", "bob", "bob", "carol", "carol", "carol"],
         list: ["carol", "carol", "carol"],
-        notifications: ["carol", "carol"],
-        grouped: 2,
+        notifications: ["carol", "carol", "carol"],
+        grouped: 3,
         favouritedBy: ["carol"],
         rebloggedBy: ["carol"],
+        reactedBy: ["carol"],
+        favourites: ["carol"],
+        bookmarks: ["carol"],
         search: ["carol"],
     });
 
@@ -317,6 +330,9 @@ Deno.test("what a suspended account did is left out of timelines, notifications 
         grouped: 0,
         favouritedBy: [],
         rebloggedBy: [],
+        reactedBy: [],
+        favourites: [],
+        bookmarks: [],
         search: [],
     });
 

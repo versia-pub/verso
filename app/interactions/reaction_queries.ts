@@ -2,6 +2,7 @@ import type { Insertable, Selectable } from "kysely";
 import { countAll, readCount } from "../db/count.ts";
 import { type PageBounds, readPage } from "../db/paging.ts";
 import { type Excluded, notExcluded } from "../graph/blocks.ts";
+import { notSuspended } from "../graph/excluded_queries.ts";
 import type { AccountIdQuery } from "../graph/follow_queries.ts";
 import type { Context } from "../kernel/context.ts";
 import type { ReactionsTable } from "./tables.ts";
@@ -115,7 +116,7 @@ export const deleteReactionsWith = async (
 
 /**
  * A page of the reactions to a status with one emoji, newest first, excluding those by the accounts
- * `blocked`.
+ * `blocked` and by suspended accounts.
  */
 export const emojiReactionPage = async (
     ctx: Context,
@@ -124,7 +125,8 @@ export const emojiReactionPage = async (
     blocked: Excluded | null,
     page: PageBounds,
 ): Promise<ReactionRow[]> => {
-    let query = ctx.db.selectFrom("reactions").selectAll().where("note_id", "=", noteId);
+    let query = ctx.db.selectFrom("reactions").selectAll().where("note_id", "=", noteId)
+        .where(notSuspended(ctx, "reactions.account_id"));
     query = emoji.text === null
         ? query.where("emoji_id", "=", emoji.emoji_id)
         : query.where("text", "=", emoji.text);
