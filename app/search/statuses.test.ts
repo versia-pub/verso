@@ -8,6 +8,8 @@ import { acceptFollow, follow, unfollow } from "../graph/follows.ts";
 import { mute } from "../graph/mutes.ts";
 import { createInstance } from "../instances/testing.ts";
 import { like } from "../interactions/likes.ts";
+import { createCard } from "../previews/testing.ts";
+import { insertPoll } from "../polls/poll_queries.ts";
 import { insertAttachments } from "../media/attachment_queries.ts";
 import { saveRemoteMedia } from "../media/remote_cache.ts";
 import { share } from "../interactions/shares.ts";
@@ -288,4 +290,34 @@ Deno.test("statuses by silenced authors are found only by their followers and th
 
     await unsilence(test.ctx, "bob");
     assertEquals(await test.find("quick"), [alices, bobs]);
+});
+
+Deno.test("statuses are found by whether they have a poll, a link preview or a quote", async () => {
+    await using test = await open();
+    const plain = await test.post("alice", "Fox plain");
+    const poll = await test.post("alice", "Fox poll");
+    await insertPoll(test.ctx, poll, {
+        options: ["a", "b"],
+        multiple: false,
+        hideTotals: false,
+        expiresAt: null,
+    });
+    const link = await test.post("alice", "Fox link");
+    await createCard(test.ctx, [link]);
+    const quote = await test.post("alice", "Fox quote", { quote_id: plain });
+    const cases: [string, string[]][] = [
+        ["fox has:poll", [poll]],
+        ["fox -has:poll", [quote, link, plain]],
+        ["fox has:link", [link]],
+        ["fox -has:link", [quote, poll, plain]],
+        ["fox has:quote", [quote]],
+        ["fox -has:quote", [link, poll, plain]],
+        ["fox has:video", []],
+        ["fox has:audio", []],
+        ["fox has:embed", []],
+    ];
+
+    for (const [query, expected] of cases) {
+        assertEquals(await test.find(query), expected, query);
+    }
 });

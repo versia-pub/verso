@@ -33,14 +33,26 @@ export type NoteTerm =
 const never = sql<SqlBool>`1 = 0`;
 
 /**
- * Whether a status has `property`, by the names Mastodon's search uses. Verso's media are images,
- * and it doesn't yet search polls or link previews, so the others match nothing.
+ * Whether a status has `property`, by the names Mastodon's search uses. Verso's media are images
+ * and every preview card is a link, so `video`, `audio` and `embed` match nothing.
  * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/models/concerns/status/search_concern.rb
  */
 const hasProperty = (property: string) => (eb: ExpressionBuilder<Database, "notes">) => {
     if (property === "media" || property === "image") return hasAttachments(eb);
     if (property === "sensitive") return eb("notes.sensitive", "=", true);
     if (property === "reply") return eb("notes.in_reply_to_id", "is not", null);
+    if (property === "quote") return eb("notes.quote_id", "is not", null);
+    if (property === "poll") {
+        return eb.exists(
+            eb.selectFrom("polls").select("polls.id").whereRef("polls.note_id", "=", "notes.id"),
+        );
+    }
+    if (property === "link") {
+        return eb.exists(
+            eb.selectFrom("note_preview_cards").select("note_preview_cards.note_id")
+                .whereRef("note_preview_cards.note_id", "=", "notes.id"),
+        );
+    }
     return never;
 };
 
