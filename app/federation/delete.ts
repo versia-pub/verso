@@ -4,10 +4,77 @@
  * @see https://versia.pub/entities/delete
  * @module
  */
+import { getLogger } from "@logtape/logtape";
 import { v0_7 } from "@versia/protocol";
-import { PermanentFailure } from "../jobs/worker.ts";
+import { z } from "zod";
+import { findInstanceId } from "../instances/instance_queries.ts";
+import { enqueue } from "../jobs/job_queries.ts";
+import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import type { EntityType, Sender } from "./registry.ts";
+import type { EntityType, Registry, Sender } from "./registry.ts";
+
+const logger = getLogger(["verso", "federation"]);
+
+/** Deletes an entity its instance answered `410 Gone` for, as a received Delete would. */
+export const goneQueue = "versia-gone";
+
+const GoneJob = z.object({ domain: z.string(), type: z.string(), id: z.string() });
+type GoneJob = z.infer<typeof GoneJob>;
+
+/** Queues the deletion of the `type` `id` on `domain`, unless it is already queued. */
+export const queueGone = async (ctx: Context, job: GoneJob): Promise<void> => {
+    await enqueue(ctx, {
+        queue: goneQueue,
+        payload: job,
+        dedupeKey: `${goneQueue}:${job.domain}:${job.type}:${job.id}`,
+    });
+};
+
+/** Whether Verso has the entity `id` from `sender` as `type`. */
+const holds = async (ctx: Context, type: EntityType, id: string, sender: Sender) =>
+    await type.hasRemote?.(ctx, id, sender) ?? false;
+
+/** Runs the work of deleting `id`, if `type` holds it, that is too large for a transaction. */
+const prepareHeld = async (ctx: Context, type: EntityType, id: string, sender: Sender) => {
+    if (await holds(ctx, type, id, sender)) await type.prepareDelete?.(ctx, id, sender);
+};
+
+/** Deletes `id`, if `type` holds it, and returns whether it did. Run it in a transaction. */
+const deleteHeld = async (ctx: Context, type: EntityType, id: string, sender: Sender) => {
+    if (!await holds(ctx, type, id, sender)) return false;
+
+    await type.deleteRemote?.(ctx, id, sender);
+    return true;
+};
+
+/**
+ * The handler of {@link goneQueue}, for the types in `registry`. It drops a job whose domain is now
+ * blocked.
+ */
+export const goneHandler = (registry: Registry): Handler => async (ctx, job) => {
+    const payload = GoneJob.safeParse(job.payload);
+    if (!payload.success) throw new PermanentFailure("The job isn't a gone job");
+    const { domain, type: typeName, id } = payload.data;
+
+    if (await ctx.federation.isBlocked(ctx, domain)) {
+        logger.info("Not deleting the {type} {id}, since {domain} is now blocked", {
+            type: typeName,
+            id,
+            domain,
+        });
+        return;
+    }
+
+    const type = registry.types.get(typeName);
+    if (!type?.deleteRemote) throw new PermanentFailure(`A ${typeName} can't be deleted`);
+
+    const instanceId = await findInstanceId(ctx, domain);
+    if (instanceId === undefined) throw new PermanentFailure(`${domain} isn't a known instance`);
+
+    const sender = { domain, instanceId, fetched: false };
+    await prepareHeld(ctx, type, id, sender);
+    await ctx.transaction((tx) => deleteHeld(tx, type, id, sender));
+};
 
 /**
  * Deletes for the entities of `types`. A Delete is sent by its author's instance, or by the
@@ -18,12 +85,6 @@ import type { EntityType, Sender } from "./registry.ts";
  */
 export const deleteType = (types: readonly EntityType[]): EntityType<v0_7.Delete> => {
     const byName = new Map(types.map((type) => [type.type, type]));
-    const holds = async (
-        ctx: Context,
-        type: EntityType | undefined,
-        id: string,
-        sender: Sender,
-    ): Promise<boolean> => await type?.hasRemote?.(ctx, id, sender) ?? false;
 
     return {
         type: "Delete",
@@ -36,9 +97,7 @@ export const deleteType = (types: readonly EntityType[]): EntityType<v0_7.Delete
 
             const type = byName.get(entity.deleted_type);
             // A mismatched Delete is dropped in `receive`, so it mustn't delete anything here.
-            if (await holds(ctx, type, target.id, sender)) {
-                await type?.prepareDelete?.(ctx, target.id, sender);
-            }
+            if (type) await prepareHeld(ctx, type, target.id, sender);
         },
         receive: async (ctx, entity, sender) => {
             const target = v0_7.parseReference(entity.deleted);
@@ -51,10 +110,7 @@ export const deleteType = (types: readonly EntityType[]): EntityType<v0_7.Delete
                 throw new PermanentFailure(`A ${entity.deleted_type} can't be deleted`);
             }
 
-            if (await holds(ctx, type, target.id, sender)) {
-                await type.deleteRemote(ctx, target.id, sender);
-                return;
-            }
+            if (await deleteHeld(ctx, type, target.id, sender)) return;
 
             // Ids are unique per instance, so another type holding it means it was named wrongly.
             for (const other of types) {

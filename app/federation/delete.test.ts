@@ -1,9 +1,15 @@
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import { v0_7 } from "@versia/protocol";
+import { z } from "zod";
+import { findInstanceId } from "../instances/instance_queries.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { createNote } from "../notes/testing.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
+import { deleteType, goneHandler, goneQueue, queueGone } from "./delete.ts";
+import { createRegistry, type EntityType } from "./registry.ts";
+import { fetchBudget } from "./resolver.ts";
 import { deleteEntity as localDelete } from "./tombstones.ts";
 import { deleteEntity, userEntity } from "./testing.ts";
 
@@ -242,4 +248,79 @@ Deno.test("a Delete of an entity Verso doesn't have is accepted and changes noth
 
     assertEquals((await findNote(test.a, note.id))?.id, note.id);
     assertEquals(await test.usernames(), ["alice", "bob"]);
+});
+
+/** A type that holds `held`, and records the calls made to it in `calls`. */
+const spyType = (held: boolean, calls: string[], deletable = true): EntityType => ({
+    type: "Thing",
+    schema: z.object({ type: z.literal("Thing") }),
+    authority: (_, origin) => origin,
+    receive: () => Promise.resolve(),
+    hasRemote: () => Promise.resolve(held),
+    prepareDelete: () => Promise.resolve(void calls.push("prepareDelete")),
+    ...(deletable ? { deleteRemote: () => Promise.resolve(void calls.push("deleteRemote")) } : {}),
+});
+
+/** a.test, which knows evil.test, and a way to run a gone job for the Thing `1` there. */
+const openGone = async (type: EntityType) => {
+    const test = await open();
+    const run = async () => {
+        await queueGone(test.a, { domain: "evil.test", type: "Thing", id: "1" });
+        const queued = await test.a.db.selectFrom("jobs").selectAll()
+            .where("queue", "=", goneQueue).executeTakeFirstOrThrow();
+
+        await goneHandler(createRegistry([type]))(test.a, queued);
+    };
+    const sender = async () => ({
+        domain: "evil.test",
+        instanceId: await findInstanceId(test.a, "evil.test") ?? "",
+        fetched: false,
+    });
+
+    return { test, run, sender };
+};
+
+Deno.test("a gone job is queued once for each domain, type and id", async () => {
+    await using test = await open();
+    const count = async () =>
+        (await test.a.db.selectFrom("jobs").select("id").where("queue", "=", goneQueue).execute())
+            .length;
+
+    await queueGone(test.a, { domain: "evil.test", type: "User", id: "alice" });
+    await queueGone(test.a, { domain: "evil.test", type: "User", id: "alice" });
+    assertEquals(await count(), 1);
+
+    await queueGone(test.a, { domain: "evil.test", type: "User", id: "bob" });
+    assertEquals(await count(), 2);
+});
+
+Deno.test("a gone job for a type that can't be deleted is given up on", async () => {
+    const { test, run } = await openGone(spyType(true, [], false));
+    await using _ = test;
+
+    await assertRejects(run, PermanentFailure, "A Thing can't be deleted");
+});
+
+Deno.test("a gone job prepares the deletion before deleting", async () => {
+    const calls: string[] = [];
+    const { test, run } = await openGone(spyType(true, calls));
+    await using _ = test;
+
+    await run();
+
+    assertEquals(calls, ["prepareDelete", "deleteRemote"]);
+});
+
+Deno.test("nothing is prepared for an entity Verso doesn't have", async () => {
+    const calls: string[] = [];
+    const { test, run, sender } = await openGone(spyType(false, calls));
+    await using _ = test;
+    const type = deleteType([spyType(false, calls)]);
+    const entity = v0_7.Delete.parse(deleteEntity("evil.test:1", { deleted_type: "Thing" }));
+
+    await run();
+    await type.prepare?.(test.a, entity, await sender(), fetchBudget());
+    await type.receive(test.a, entity, await sender());
+
+    assertEquals(calls, []);
 });

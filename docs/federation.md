@@ -155,6 +155,9 @@ points at. It's built in [`app/federation/resolver.ts`](../app/federation/resolv
 3. Anything else is fetched from its instance, its signature checked, and stored with `receive`. If
    the fetch fails, Verso falls back to the stored copy, if it has one.
 
+If the instance answers a fetch of an entity Verso has with a signed 410, Verso queues a job that
+deletes its copy, as a received `Delete` does. A 404 never deletes it.
+
 Remote content could otherwise make Verso fetch forever, so fetches are limited:
 
 - Each request or job gets a budget, by default 20 fetches shared by all its resolves, and

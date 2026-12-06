@@ -2,12 +2,15 @@ import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { z } from "zod";
 import { userType } from "../accounts/federation.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
+import { findNote } from "../notes/note_queries.ts";
+import { createNote } from "../notes/testing.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { registry } from "../registry.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
 import type { v0_7 } from "@versia/protocol";
 import type { Budget, Context, Resolver } from "../kernel/context.ts";
+import { goneQueue } from "./delete.ts";
 import { createRegistry, type Sender } from "./registry.ts";
 import { BadReply, fetchUnsigned, Unreachable } from "./request.ts";
 import {
@@ -352,4 +355,127 @@ Deno.test("a fetch under way stops when its budget's deadline passes", async () 
 
     assertEquals(performance.now() - started < 5000, true);
     assertEquals(withDeadline(a, fetchBudget()), a);
+});
+
+const noteType = "pub.versia:social/Note";
+
+/** a.test, with alice on evil.test and her status n1 stored a day ago. */
+const openGone = async () => {
+    const { network, a, resolve } = await open();
+    const evil = await addEvilInstance(network, "evil.test");
+    const path = (type: string, id: string) => `/.versia/v0.7/entities/${type}/${id}`;
+
+    evil.serve(path("User", "alice"), userEntity("alice"));
+    const alice = await resolve(a, { host: "evil.test", id: "alice" }, "User") ?? "";
+    const account = await a.db.selectFrom("accounts").select("instance_id")
+        .where("id", "=", alice).executeTakeFirstOrThrow();
+    const note = await createNote(a, alice, { instance_id: account.instance_id, remote_id: "n1" });
+    network.clock.advance(day);
+
+    const queued = async () =>
+        (await a.db.selectFrom("jobs").select("payload").where("queue", "=", goneQueue)
+            .execute()).map((job) => job.payload);
+    const usernames = async () =>
+        (await a.db.selectFrom("accounts").select("username").execute())
+            .map((row) => row.username);
+
+    return { network, a, resolve, evil, path, alice, note, queued, usernames };
+};
+
+Deno.test("a signed 410 for a stored status queues its deletion, which deletes it", async () => {
+    const { network, a, resolve, evil, path, note, queued } = await openGone();
+    await using _ = network;
+    evil.serve(path(noteType, "n1"), { error: "Gone" }, { status: 410 });
+
+    const id = await resolve(a, { host: "evil.test", id: "n1" }, noteType);
+
+    assertEquals(id, undefined);
+    assertEquals(await queued(), [{ domain: "evil.test", type: noteType, id: "n1" }]);
+    assertEquals((await findNote(a, note.id))?.id, note.id);
+
+    await network.drain();
+
+    assertEquals(await findNote(a, note.id), undefined);
+});
+
+Deno.test("a signed 410 for a stored user queues its deletion, which deletes it", async () => {
+    const { network, a, resolve, evil, path, queued, usernames } = await openGone();
+    await using _ = network;
+    evil.serve(path("User", "alice"), { error: "Gone" }, { status: 410 });
+
+    const id = await resolve(a, { host: "evil.test", id: "alice" }, "User");
+
+    assertEquals(id, undefined);
+    assertEquals(await queued(), [{ domain: "evil.test", type: "User", id: "alice" }]);
+    assertEquals(await usernames(), ["alice"]);
+
+    await network.drain();
+
+    assertEquals(await usernames(), []);
+});
+
+Deno.test("a 410 queues one deletion until it has run", async () => {
+    const { network, a, resolve, evil, path, queued } = await openGone();
+    await using _ = network;
+    evil.serve(path(noteType, "n1"), { error: "Gone" }, { status: 410 });
+    const reference = { host: "evil.test", id: "n1" };
+
+    await resolve(a, reference, noteType);
+    network.clock.advance(60 * 60_000);
+    await resolve(a, reference, noteType);
+
+    assertEquals((await queued()).length, 1);
+});
+
+Deno.test("an unsigned 410, a 404, or a 410 for what Verso hasn't queues nothing", async () => {
+    const { network, a, resolve, evil, path, note, queued, usernames } = await openGone();
+    await using _ = network;
+    evil.serve(path(noteType, "n1"), { error: "Gone" }, { status: 410, signed: false });
+    evil.serve(path("User", "alice"), { error: "Not found" }, { status: 404 });
+    evil.serve(path(noteType, "unknown"), { error: "Gone" }, { status: 410 });
+
+    assertEquals(await resolve(a, { host: "evil.test", id: "n1" }, noteType), undefined);
+    assertEquals(await resolve(a, { host: "evil.test", id: "alice" }, "User"), undefined);
+    assertEquals(await resolve(a, { host: "evil.test", id: "unknown" }, noteType), undefined);
+
+    assertEquals(await queued(), []);
+    await network.drain();
+    assertEquals((await findNote(a, note.id))?.id, note.id);
+    assertEquals(await usernames(), ["alice"]);
+});
+
+Deno.test("the deletion of a status from an instance blocked since does nothing", async () => {
+    const { network, a, resolve, evil, path, note, queued } = await openGone();
+    await using _ = network;
+    evil.serve(path(noteType, "n1"), { error: "Gone" }, { status: 410 });
+
+    await resolve(a, { host: "evil.test", id: "n1" }, noteType);
+    await blockDomain(a, "evil.test");
+    assertEquals((await queued()).length, 1);
+
+    await network.drain();
+
+    assertEquals(await queued(), []);
+    assertEquals((await findNote(a, note.id))?.id, note.id);
+});
+
+Deno.test("a signed 410 for a stored entity of a type that can't be deleted queues nothing", async () => {
+    const { network, a } = await open();
+    await using _ = network;
+    const evil = await addEvilInstance(network, "evil.test");
+    const thing = {
+        type: "Thing",
+        schema: z.object({ type: z.literal("Thing"), id: z.string() }),
+        authority: (_: unknown, origin: string) => origin,
+        receive: () => Promise.resolve(),
+        known: () => Promise.resolve({ id: "1", fetchedAt: new Date(0) }),
+    };
+    const resolve = createResolver(createRegistry([thing]));
+    evil.serve("/.versia/v0.7/entities/Thing/1", { error: "Gone" }, { status: 410 });
+
+    assertEquals(await resolve(a, { host: "evil.test", id: "1" }, "Thing"), undefined);
+
+    const jobs = await a.db.selectFrom("jobs").select("id").where("queue", "=", goneQueue)
+        .execute();
+    assertEquals(jobs, []);
 });

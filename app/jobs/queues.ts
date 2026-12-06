@@ -27,6 +27,7 @@ import {
     fanOutQueue,
 } from "../federation/deliver.ts";
 import { deliverDeadPayload, deliverHandler } from "../federation/deliver_worker.ts";
+import { goneHandler, goneQueue } from "../federation/delete.ts";
 import { inboxQueue } from "../federation/inbox.ts";
 import { deleteExpiredTombstones } from "../federation/tombstones.ts";
 import {
@@ -115,6 +116,7 @@ export const queues: Record<string, Queue> = {
         concurrency: 4,
         deadPayload: inboxDeadPayload,
     },
+    [goneQueue]: { handler: goneHandler(registry), concurrency: 2 },
     // One at a time, so entities are queued for delivery in the order they were sent.
     [fanOutQueue]: { handler: fanOutHandler, concurrency: 1, deadPayload: fanOutDeadPayload },
     [deliverQueue]: {

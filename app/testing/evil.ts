@@ -22,9 +22,14 @@ export type EvilInstance = {
     /** Sends a request signed with its own key, to `url` on any instance. */
     readonly send: (url: string, request?: EvilRequest) => Promise<Response>;
     /**
-     * Responds to GETs to `path` with `body` as JSON, signed by itself unless `signed` is false.
+     * Responds to GETs to `path` with `body` as JSON and `status`, 200 unless given, signed by
+     * itself unless `signed` is false.
      */
-    readonly serve: (path: string, body: unknown, options?: { signed?: boolean }) => void;
+    readonly serve: (
+        path: string,
+        body: unknown,
+        options?: { signed?: boolean; status?: number },
+    ) => void;
     /** Replaces its key pair, like an instance whose key leaked would. */
     readonly rotateKey: () => Promise<void>;
 };
@@ -39,7 +44,7 @@ export const addEvilInstance = async (
     extensions: readonly string[] = [],
 ): Promise<EvilInstance> => {
     let pair: KeyPair = await keyPair();
-    const served = new Map<string, { body: unknown; signed: boolean }>();
+    const served = new Map<string, { body: unknown; signed: boolean; status: number }>();
 
     network.transport.servers.set(domain, async (request) => {
         const { pathname } = new URL(request.url);
@@ -66,6 +71,7 @@ export const addEvilInstance = async (
             : {};
 
         return new Response(body, {
+            status: entry.status,
             headers: { ...headers, "content-type": "application/vnd.versia+json" },
         });
     });
@@ -92,7 +98,11 @@ export const addEvilInstance = async (
             );
         },
         serve: (path, body, options = {}) => {
-            served.set(path, { body, signed: options.signed ?? true });
+            served.set(path, {
+                body,
+                signed: options.signed ?? true,
+                status: options.status ?? 200,
+            });
         },
         rotateKey: async () => {
             pair = await keyPair();

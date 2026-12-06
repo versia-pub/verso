@@ -13,9 +13,10 @@ import { isParked } from "../instances/reachability.ts";
 import type { Budget, Context, Resolver } from "../kernel/context.ts";
 import { lru } from "../kernel/lru.ts";
 import { entityUrl } from "../kernel/urls.ts";
+import { queueGone } from "./delete.ts";
 import { checkEntity } from "./inbox.ts";
-import type { EntityType, Registry } from "./registry.ts";
-import { BadReply, fetchSigned, Unreachable } from "./request.ts";
+import type { EntityType, Known, Registry } from "./registry.ts";
+import { BadReply, fetchSigned, Unreachable, verifyReply } from "./request.ts";
 
 const logger = getLogger(["verso", "federation"]);
 
@@ -110,11 +111,16 @@ export const createResolver = (registry: Registry, options: ResolverOptions = {}
         return true;
     };
 
-    /** Fetches the entity and saves it, returning its id, or `undefined` if it is gone. */
+    /**
+     * Fetches the entity and saves it, returning its id, or `undefined` if it is gone. `known` is
+     * the copy Verso has. A signed `410 Gone` for it queues its deletion, but a 404 never does.
+     * @see https://dev.versia.pub/entities/delete.md#fetching-deleted-entities
+     */
     const fetchEntity = async (
         ctx: Context,
         type: EntityType,
         reference: v0_7.Reference,
+        known: Known | undefined,
         key: string,
         budget: Budget,
     ) => {
@@ -122,9 +128,16 @@ export const createResolver = (registry: Registry, options: ResolverOptions = {}
         // An instance that can't be reached now is left alone, as deliveries leave it.
         if (await isParked(ctx, host)) throw new ResolveFailed(`${host} can't be reached now`);
 
-        const reply = await fetchSigned(withDeadline(ctx, budget), entityUrl(host, type.type, id));
+        const url = entityUrl(host, type.type, id);
+        const reply = await fetchSigned(withDeadline(ctx, budget), url);
 
         if (reply.status === 404 || reply.status === 410) {
+            if (
+                reply.status === 410 && known && type.deleteRemote &&
+                await verifyReply(withDeadline(ctx, budget), "GET", url, reply)
+            ) {
+                await queueGone(ctx, { domain: host, type: type.type, id });
+            }
             missing.set(key, ctx.clock.now().getTime() + missingMs);
             return undefined;
         }
@@ -194,7 +207,7 @@ export const createResolver = (registry: Registry, options: ResolverOptions = {}
         if (!pending) {
             if (!mayFetch(reference.host, now) || !spend(ctx, budget)) return known?.id;
 
-            pending = fetchEntity(ctx, type, reference, key, budget).finally(() =>
+            pending = fetchEntity(ctx, type, reference, known, key, budget).finally(() =>
                 fetching.delete(key)
             );
             fetching.set(key, pending);
