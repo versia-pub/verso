@@ -32,6 +32,8 @@ export const DeliverJob = z.union([
         domain: z.string(),
         /** The entity's row in `delivery_bodies`, shared by its deliveries to every instance. */
         bodyId: z.string(),
+        /** When the entity was stored, if known: jobs queued earlier lack it. */
+        queuedAt: z.string().optional(),
     }),
     // Queued before bodies were stored once: the entity itself.
     z.object({ domain: z.string(), body: z.string() }),
@@ -194,11 +196,13 @@ export const fanOutHandler: Handler = async (ctx: Context, job: JobsTable): Prom
     const { bodyId } = payload.data;
 
     // Gone if its entity was deleted, so there is nothing to send.
-    const row = await ctx.db.selectFrom("delivery_bodies").select("body").where("id", "=", bodyId)
-        .executeTakeFirst();
+    const row = await ctx.db.selectFrom("delivery_bodies").select(["body", "created_at"])
+        .where("id", "=", bodyId).executeTakeFirst();
     if (row === undefined) return;
 
     const domains = await withheld(ctx, row) ? [] : await domainsOf(ctx, payload.data);
+
+    const queuedAt = row.created_at.toISOString();
 
     await ctx.transaction(async (tx) => {
         // Dropped since it was read, so there is nothing to send.
@@ -217,7 +221,7 @@ export const fanOutHandler: Handler = async (ctx: Context, job: JobsTable): Prom
             tx,
             domains.map((domain) => ({
                 queue: deliverQueue,
-                payload: { domain, bodyId } satisfies DeliverJob,
+                payload: { domain, bodyId, queuedAt } satisfies DeliverJob,
                 runAt: job.created_at,
                 maxAttempts,
                 dedupeKey: `${deliverQueue}:${bodyId}:${domain}`,

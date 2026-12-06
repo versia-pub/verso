@@ -105,8 +105,8 @@ Deno.test("an entity is queued once for each instance its recipients are on", as
     const payloads = await test.ctx.db.selectFrom("jobs").select("payload")
         .where("queue", "=", deliverQueue).execute();
     assertEquals(payloads.map((job) => Object.keys(job.payload).sort()), [
-        ["bodyId", "domain"],
-        ["bodyId", "domain"],
+        ["bodyId", "domain", "queuedAt"],
+        ["bodyId", "domain", "queuedAt"],
     ]);
     assertEquals(payloads.map((job) => job.payload.bodyId), [bodyId, bodyId]);
 
@@ -487,6 +487,22 @@ Deno.test("a fan-out of an entity dropped after it was read queues nothing", asy
             .execute(),
         [],
     );
+});
+
+Deno.test("a fan-out writes when the entity was stored into each delivery", async () => {
+    await using test = await open();
+    await test.send(["b1", "c1"]);
+    const stored = test.clock.now();
+    test.clock.advance(1000);
+
+    await fanOut(test.ctx);
+
+    const payloads = await test.ctx.db.selectFrom("jobs").select("payload")
+        .where("queue", "=", deliverQueue).execute();
+    assertEquals(payloads.map((row) => row.payload.queuedAt), [
+        stored.toISOString(),
+        stored.toISOString(),
+    ]);
 });
 
 Deno.test("a fan-out run again queues no delivery twice", async () => {

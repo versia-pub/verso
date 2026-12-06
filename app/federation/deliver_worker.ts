@@ -72,9 +72,12 @@ export const deliverHandler: Handler = async (ctx: Context, job: JobsTable): Pro
     const tried = `${ctx.settings.deliveryMs / 3_600_000} hours`;
     const entity = await deliveryBody(ctx, payload.data, job.created_at);
     if (!entity) {
-        // A body only goes when it is dropped or expired. A job is queued a little after its body,
-        // so one this young whose body just expired also ends here, and isn't kept as dead.
-        const age = ctx.clock.now().getTime() - job.created_at.getTime();
+        // A body goes when its entity is dropped, or once its deliveries are given up on, counted
+        // from when it was stored.
+        const queuedAt = "queuedAt" in payload.data && payload.data.queuedAt !== undefined
+            ? new Date(payload.data.queuedAt)
+            : job.created_at;
+        const age = ctx.clock.now().getTime() - queuedAt.getTime();
         if (age < ctx.settings.deliveryMs) {
             logger.info("Dropping a delivery to {domain}, since its entity was deleted", {
                 domain,
