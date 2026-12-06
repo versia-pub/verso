@@ -64,7 +64,7 @@ Deno.test("an entity has at most 100 emojis, and a malformed extension has none"
     assertEquals(remoteEmojisOf({ "pub.versia:custom_emojis": { emojis: "blob" } }), []);
     // A name without anything around it makes the whole extension malformed.
     assertEquals(remoteEmojisOf(extensions(emoji(":blob:"), emoji("blob"))), []);
-    // A picture that isn't a single Media, as in v0.6, is malformed too.
+    // A picture that isn't a single Media is malformed too.
     assertEquals(
         remoteEmojisOf(extensions({
             name: ":blob:",

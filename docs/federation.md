@@ -1,6 +1,6 @@
 # Federation
 
-This is how Verso implements [Versia 0.6](https://versia.pub). This document assumes you know the
+This is how Verso implements [Versia 0.7](https://versia.pub). This document assumes you know the
 spec, and covers only Verso's side of it. Entities move in four ways:
 
 ```text
@@ -37,13 +37,13 @@ resolver and the entity routes all work from it:
 
 Modules add their collections to `User` and `Note` in `app/registry.ts`, so `notes` doesn't need to
 know about likes, and `accounts` doesn't need to know about follows. The registry also lists the
-extensions Verso supports, for `/.versia/v0.6/instance`. To add a type, see
+extensions Verso supports, for `/.versia/v0.7/instance`. To add a type, see
 [Adding a Versia type](guides/adding-a-versia-type.md).
 
 ## Receiving
 
 ```text
-POST /.versia/v0.6/inbox
+POST /.versia/v0.7/inbox
   │  signed route: signature checked, sender not blocked, rate limited by instance
   ▼
 queueEntity (inbox.ts)
@@ -140,6 +140,11 @@ instance after 5 failures in a row. Its deliveries wait, and a single request at
 whether it's back. Any request from that instance, or any answer that isn't a server error, resumes
 them.
 
+When a local entity is deleted, its deliveries that haven't been sent yet, and those of changes to
+it, are dropped. Deleting an account drops those of everything it wrote. Fetching a deleted entity
+or its collections answers 410 for 30 days. See
+[`app/federation/tombstones.ts`](../app/federation/tombstones.ts).
+
 ## Fetching
 
 `ctx.federation.resolve(ctx, reference, type, budget)` returns Verso's id for whatever a reference
@@ -206,6 +211,10 @@ Remote instances' keys are kept in `instances`, and in memory. When a signature 
 Verso fetches the key again in case the instance rotated it, at most once every 5 minutes per
 instance. See [`app/instances/remote_keys.ts`](../app/instances/remote_keys.ts).
 
+An hourly task fetches the metadata of each instance whose key is more than 24 hours old, so a
+replaced key stops being accepted. Unreachable and blocked instances are skipped. See
+[`app/instances/metadata_refresh.ts`](../app/instances/metadata_refresh.ts).
+
 For routes with `signed: true`, the HTTP app checks the signature before anything else, passes the
 signer's domain to the handler, and signs the response. Requests Verso sends go through `sendSigned`
 in [`app/federation/request.ts`](../app/federation/request.ts).
@@ -234,8 +243,8 @@ through `ctx.webTransport`, which allows ports 80 and 443 and those in
 
 Remote HTML is sanitised when it's stored, by [`app/kernel/html.ts`](../app/kernel/html.ts). It
 keeps the elements and link schemes of Versia's RichText, and a mention's `data-mention` if it's a
-valid reference. Images and anything else that loads from elsewhere are removed: Verso doesn't proxy
-remote media, and loading it would reveal readers' IP addresses.
+valid reference. Images and anything else that loads from elsewhere are removed, as loading them
+would reveal readers' IP addresses.
 
 Each row records which version of the sanitiser its HTML went through. When the version goes up, a
 job sanitises the stored HTML again, and until then it is sanitised when shown. Sanitising again can
@@ -252,31 +261,12 @@ the messages it receives for admins to read. See
 
 ## Where the spec is unclear
 
-Where the Versia 0.6 spec is unclear or wrong, Verso does the following. Each will be raised
-upstream.
+Where the Versia 0.7 spec doesn't say what a receiver does, Verso does the following.
 
-- [Signing](https://versia.pub/signatures): the example code uses milliseconds, but the text says
-  seconds. Verso uses seconds.
-- The query string isn't signed. Verso only uses it for paging.
-- The destination host isn't signed, so a request can be replayed to another instance for 5 minutes.
-  This needs a spec change to fix.
-- Optional fields must be `null` according to
-  [entities](https://versia.pub/entities#entity-definition), but may be left out according to
-  [JSON](https://versia.pub/json#optional-fields). Verso accepts both, and leaves unset fields out
-  when sending.
-- `remote` is required, but the User, InstanceMetadata and Collection examples leave it out. Verso
-  requires it.
-- The Note example is invalid JSON: it's missing a comma. Verso's tests use a fixed copy.
-- Delete's `author` is required in its table, but optional in the changelog. Verso treats it as
-  optional, and a missing author means the signing instance.
-- `compatibility.versions` should hold `0.X`, but every example says `0.6.0`. Verso sends `0.6.0`
-  and accepts any string.
-- Some rules are only written in prose, such as avatars being `image/*` and attachments being
-  remote. Verso enforces them.
-- Domains can't have a port, but the spec doesn't say whether references can. Verso allows a port in
-  references, for local testing.
-- Reference hostnames have no canonical form. Verso lowercases them, drops port 443, compresses IPv6
-  and uses ASCII only.
-- Extension keys that break the naming rules are rejected with a 422.
-- [JSON](https://versia.pub/json) keys can't contain `$` or `+`, but entities have `$schema`, and
-  content types such as `image/svg+xml`. Verso allows `+` anywhere and `$` at the start.
+- [JSON](https://versia.pub/json#keys) bars senders from sending duplicate keys. Verso's inbox
+  answers 400 to a body that has them.
+- [Extension names](https://versia.pub/extensions#naming) have no character set. Verso accepts
+  `a-z`, `0-9`, `.` and `-` in the namespace and `a-z`, `0-9` and `_` in the name, and answers 422
+  to an entity with any other extension key.
+- A Note must not be wider than the Note it quotes. Verso keeps a received Note that is wider as it
+  is, and narrows a local quote to the quoted status's visibility.

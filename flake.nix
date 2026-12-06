@@ -1,5 +1,5 @@
 {
-  description = "Verso: a federated social server implementing Versia 0.6";
+  description = "Verso: a federated social server implementing Versia 0.7";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 

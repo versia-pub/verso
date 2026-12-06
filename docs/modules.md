@@ -86,7 +86,7 @@ their own.
 
 | Package              | What it is                                                          |
 | -------------------- | ------------------------------------------------------------------- |
-| `@versia/protocol`   | Versia 0.6 entities as Zod schemas, references, JSON rules, signing |
+| `@versia/protocol`   | Versia 0.7 entities as Zod schemas, references, JSON rules, signing |
 | `@versia/client-api` | the Mastodon client API's entities as Zod schemas, and a client     |
 
 Both live in [`packages/`](../packages/) and are imported by name through `deno.json`. Verso only

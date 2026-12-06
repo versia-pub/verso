@@ -6,7 +6,7 @@ This guide adds support for a new Versia entity type, using the reactions from t
 [Federation](../federation.md) first.
 
 ```text
-packages/protocol/v0_6/reactions.ts      the schema, as the spec gives it
+packages/protocol/v0_7/interactions.ts   the schema, as the spec gives it
 app/interactions/reaction_federation.ts  reactionType: receiving, deleting, serving
                                          reactionDeliveries: sending
 app/registry.ts                          registers the type and its collections
@@ -15,19 +15,17 @@ app/services.ts                          registers the subscriber that sends it
 
 ## 1. Add the schema
 
-Entity schemas are in [`packages/protocol/v0_6/`](../../packages/protocol/v0_6/), one file per
-extension, exported from `mod.ts`. The package knows nothing about Verso, so it only holds what the
-spec says:
+Entity schemas are in [`packages/protocol/v0_7/`](../../packages/protocol/v0_7/), one file per
+extension or group of similar types, exported from `mod.ts`. The package knows nothing about Verso,
+so it only holds what the spec says:
 
 ```ts
 /**
- * `author` reacts to the note `object` with `content`: an emoji, a custom emoji's name, or text.
+ * `author` reacts to the Note `target` with `content`: an emoji, a custom emoji's name, or text.
  * @see https://versia.pub/extensions/reactions
  */
-export const Reaction = Entity.extend({
+export const Reaction = Interaction.extend({
     type: z.literal("pub.versia:reactions/Reaction"),
-    author: ReferenceText,
-    object: ReferenceText,
     content: z.string().min(1),
 });
 export type Reaction = z.infer<typeof Reaction>;
@@ -48,12 +46,12 @@ The `EntityType` says what Verso does with the type. It goes in the module that 
 its `federation.ts` or a file named after the type:
 
 ```ts
-export const reactionType: EntityType<v0_6.Reaction> = {
+export const reactionType: EntityType<v0_7.Reaction> = {
     type: "pub.versia:reactions/Reaction",
     extension: "pub.versia:reactions",
-    schema: v0_6.Reaction,
+    schema: v0_7.Reaction,
     // Only its author's instance may send it.
-    authority: (reaction, origin) => parseReference(reaction.author, origin)?.host,
+    authority: (reaction) => v0_7.parseReference(reaction.author)?.host,
     prepare: async (ctx, reaction, sender, budget) => {
         // Fetch the author, outside the transaction, if Verso will keep the reaction.
     },
@@ -104,7 +102,7 @@ export const reactionDeliveries = async (ctx: Context, event: DomainEvent): Prom
 
     const note = await findNote(ctx, event.noteId);
     if (note === undefined) return;
-    const audience = await audienceOfReaction(ctx, event.accountId, note);
+    const audience = await audienceOfInteraction(ctx, event.accountId, note);
 
     if (event.type === "interactions.reacted") {
         const reaction = await findLocalReaction(ctx, event.reactionId);
@@ -113,8 +111,7 @@ export const reactionDeliveries = async (ctx: Context, event: DomainEvent): Prom
         return;
     }
 
-    const entity = deleteEntity(ctx, event.accountId, typeName, event.reactionId);
-    await queueDeliveriesTo(ctx, entity, audience);
+    await queueDelete(ctx, event.accountId, typeName, event.reactionId, audience);
 };
 ```
 

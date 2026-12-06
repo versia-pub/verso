@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/versia-pub/verso/actions/workflows/ci.yml/badge.svg)](https://github.com/versia-pub/verso/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-22162B)](LICENSE)
-[![Versia 0.6](https://img.shields.io/badge/Versia-0.6-E6A9FE)](https://versia.pub)
+[![Versia 0.7](https://img.shields.io/badge/Versia-0.7-E6A9FE)](https://versia.pub)
 [![Built with Deno](https://img.shields.io/badge/built_with-Deno-22162B?logo=deno)](https://deno.com)
 [![Nix flake](https://img.shields.io/badge/Nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
 
@@ -27,7 +27,8 @@ use.
 
 ## Features
 
-- Federates over Versia 0.6: statuses, follows, shares, reactions and custom emoji
+- Federates over Versia 0.7: statuses, polls, follows, likes, shares, reactions, custom emoji,
+  reports and account moves
 - Works with Mastodon apps, including streaming, notifications and Web Push
   ([what's supported](docs/api/compatibility.md))
 - Searches statuses, accounts and hashtags

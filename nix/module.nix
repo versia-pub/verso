@@ -58,7 +58,7 @@ let
 in
 {
   options.services.verso = {
-    enable = lib.mkEnableOption "Verso, a federated social server implementing Versia 0.6";
+    enable = lib.mkEnableOption "Verso, a federated social server implementing Versia 0.7";
 
     package = lib.mkOption {
       type = lib.types.package;
