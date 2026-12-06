@@ -65,7 +65,7 @@ const fetchMetadata = async (ctx: Context, domain: string): Promise<Metadata | u
         const metadata = v0_7.InstanceMetadata.parse(
             JSON.parse(new TextDecoder().decode(reply.body)),
         );
-        if (v0_7.canonicalizeDomain(metadata.domain) !== domain) {
+        if (metadata.domain !== domain) {
             throw new Error(`The metadata is for ${metadata.domain}`);
         }
 
