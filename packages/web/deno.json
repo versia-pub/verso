@@ -7,6 +7,9 @@
         "check": "svelte-kit sync && svelte-check --fail-on-warnings"
     },
     "imports": {
+        "@fontsource-variable/bricolage-grotesque": "npm:@fontsource-variable/bricolage-grotesque@5.3.0",
+        "@fontsource-variable/onest": "npm:@fontsource-variable/onest@5.3.1",
+        "@lucide/svelte": "npm:@lucide/svelte@1.77.0",
         "@sveltejs/adapter-static": "npm:@sveltejs/adapter-static@4.0.1",
         "@sveltejs/kit": "npm:@sveltejs/kit@3.1.1",
         "@sveltejs/vite-plugin-svelte": "npm:@sveltejs/vite-plugin-svelte@7.3.1",

@@ -6,7 +6,7 @@ import { createTestContext } from "../testing/context.ts";
 import { createTestApp } from "../testing/app.ts";
 import { memoryRateLimitStore } from "./rate_limits.ts";
 import { routes } from "./routes.ts";
-import { isReserved, loadWebApp, opensWebApp, reservedPaths } from "./web.ts";
+import { isReserved, loadWebApp, opensWebApp, pagePolicy, reservedPaths } from "./web.ts";
 
 /** A page like SvelteKit's: inline scripts to hash, and one loaded from a file, which isn't. */
 const page = `<!doctype html>
@@ -85,8 +85,8 @@ Deno.test("a built web app is read with its files' types and its inline scripts'
     assertEquals(
         web.policy,
         `default-src 'none'; script-src 'self' ${startHash} ${goHash}; ` +
-            "style-src 'self' 'unsafe-inline'; img-src 'self' https:; connect-src 'self'; base-uri 'none'; " +
-            "form-action 'self'",
+            "style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https:; " +
+            "connect-src 'self'; base-uri 'none'; form-action 'self'",
     );
 });
 
@@ -124,6 +124,13 @@ Deno.test("the web app's page may run its own scripts and nothing else, and can'
     assert(policy.includes(startHash), policy);
     assert(policy.endsWith("; frame-ancestors 'none'"), policy);
     assertEquals(response.headers.get("x-frame-options"), "DENY");
+});
+
+Deno.test("a page's policy allows each of its inline scripts by hash, and not its other scripts", async () => {
+    const policy = await pagePolicy(page);
+
+    assert(policy.includes(`script-src 'self' ${startHash} ${goHash};`), policy);
+    assert(!policy.includes("app.js"), policy);
 });
 
 Deno.test("a HEAD request for a page gets its headers", async () => {

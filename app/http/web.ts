@@ -64,8 +64,8 @@ const scriptHash = async (source: string): Promise<string> => {
 };
 
 /**
- * What the page may load and run: its own files, and the inline script SvelteKit starts the app
- * with. Styles may be inline, as Svelte's transitions add them.
+ * What the page may load and run: its own files, and each inline script in the page, by hash.
+ * Styles may be inline, as Svelte's transitions add them.
  */
 export const pagePolicy = async (page: string): Promise<string> => {
     const inline = [...page.matchAll(/<script>([^]*?)<\/script>/g)].map((match) => match[1] ?? "");
@@ -75,6 +75,7 @@ export const pagePolicy = async (page: string): Promise<string> => {
         "default-src 'none'",
         ["script-src 'self'", ...hashes].join(" "),
         "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
         "img-src 'self' https:",
         "connect-src 'self'",
         "base-uri 'none'",
