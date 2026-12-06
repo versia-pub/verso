@@ -78,10 +78,10 @@ const contactAccount = async (ctx: Context, username: string | undefined) => {
     return row ? await publicAccount(ctx, row) : null;
 };
 
-/** The rules, numbered from 1 in the order config lists them. */
+/** The rules, in the order config lists them, with the ids config gives them. */
 export const renderRules = (instance: Pick<AboutSettings["instance"], "rules">): Rule[] =>
-    instance.rules.map((rule, index) => ({
-        id: String(index + 1),
+    instance.rules.map((rule) => ({
+        id: rule.id,
         text: rule.text,
         hint: rule.hint,
         translations: rule.translations,

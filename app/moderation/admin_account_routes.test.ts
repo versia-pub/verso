@@ -79,7 +79,7 @@ const open = async () => {
             comment: "",
             ruleIds: [],
             forward: false,
-        }, 0);
+        }, new Set());
         assert(row);
 
         return row.id;

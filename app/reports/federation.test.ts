@@ -47,7 +47,7 @@ const open = async () => {
             ruleIds: [],
             forward: true,
             ...options,
-        }, 0);
+        }, new Set());
 
     return { ...test, notes, report };
 };

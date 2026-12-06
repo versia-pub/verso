@@ -39,7 +39,7 @@ export const reportRoutes = (instance: Pick<Config["instance"], "rules">): reado
                 ruleIds: body.rule_ids,
                 forward: body.forward,
                 forwardToDomains: body.forward_to_domains,
-            }, instance.rules.length);
+            }, new Set(instance.rules.map((rule) => rule.id)));
             if (report === undefined) throw new NotFound();
 
             return { status: 200, body: await renderReport(ctx, report) };

@@ -6,7 +6,7 @@ import { open, web } from "./testing.ts";
 const instance = Instance.parse({
     name: "Social <Example>",
     description: "A place for cats & dogs.",
-    rules: [{ text: "Be kind", hint: "Even to dogs" }, { text: "No spam" }],
+    rules: [{ id: "kind", text: "Be kind", hint: "Even to dogs" }, { id: "spam", text: "No spam" }],
 });
 
 Deno.test("the front page shows the instance and its latest local posts, whatever is accepted", async () => {
@@ -115,7 +115,9 @@ Deno.test("the front page shows local posts when only remote ones are hidden", a
 });
 
 Deno.test("the front page lists a single rule", async () => {
-    await using test = await open({ instance: Instance.parse({ rules: [{ text: "Be kind" }] }) });
+    await using test = await open({
+        instance: Instance.parse({ rules: [{ id: "kind", text: "Be kind" }] }),
+    });
 
     assertStringIncludes((await test.request("/")).body, '<ol class="rules"><li>Be kind</li></ol>');
 });

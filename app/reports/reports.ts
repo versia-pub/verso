@@ -40,17 +40,14 @@ export type NewReport = {
 
 /**
  * The category of a report and the rules it says were broken. A report that names rules is a
- * `violation`, and a `violation` must name rules that exist, each once. There are `rules` rules,
- * with the ids 1 up to that.
+ * `violation`, and a `violation` must name rules among `rules`, each once.
  */
-const categoryOf = (report: NewReport, rules: number) => {
+const categoryOf = (report: NewReport, rules: ReadonlySet<string>) => {
     const category = report.ruleIds.length > 0 ? "violation" : report.category ?? "other";
 
     if (category !== "violation") return { category, ruleIds: null };
 
-    const valid = new Set(
-        report.ruleIds.filter((id) => /^[1-9]\d*$/.test(id) && Number(id) <= rules),
-    );
+    const valid = new Set(report.ruleIds.filter((id) => rules.has(id)));
     if (valid.size === 0 || valid.size !== report.ruleIds.length) {
         throw new ValidationFailed({ rule_ids: ["does not reference valid rules"] });
     }
@@ -72,15 +69,16 @@ const forwardDomains = (report: NewReport, target: AccountRow) => {
 
 /**
  * Files a report by `accountId`, a local user, of an account and some of its statuses, to the
- * instance's moderators, with `rules` rules to say were broken. If asked, it is sent on to the
- * account's instance, and those of the accounts its statuses reply to. Returns `undefined` if the
- * account doesn't exist, or one of the statuses isn't the account's or `accountId` may not see it.
+ * instance's moderators, with the ids of the `rules` it may say were broken. If asked, it is sent
+ * on to the account's instance, and those of the accounts its statuses reply to. Returns
+ * `undefined` if the account doesn't exist, or one of the statuses isn't the account's or
+ * `accountId` may not see it.
  */
 export const fileReport = async (
     ctx: Context,
     accountId: string,
     report: NewReport,
-    rules: number,
+    rules: ReadonlySet<string>,
 ): Promise<ReportRow | undefined> => {
     const { category, ruleIds } = categoryOf(report, rules);
 

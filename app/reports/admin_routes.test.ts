@@ -21,9 +21,11 @@ import { insertReport } from "./report_queries.ts";
 import { fileReport } from "./reports.ts";
 
 const rules = [
-    { text: "Be kind", hint: "", translations: {} },
-    { text: "No spam", hint: "Ads too", translations: {} },
+    { id: "kind", text: "Be kind", hint: "", translations: {} },
+    { id: "spam", text: "No spam", hint: "Ads too", translations: {} },
 ];
+
+const ruleIds = new Set(rules.map((rule) => rule.id));
 
 /** alice and bob, local users, dave, a remote one, and mod, who has the `reports` permission. */
 const open = async () => {
@@ -70,7 +72,7 @@ const open = async () => {
             comment: "",
             ruleIds: [],
             forward: false,
-        }, rules.length);
+        }, ruleIds);
         assert(row);
 
         return row.id;
@@ -122,9 +124,9 @@ Deno.test("a report shows who filed it, of whom, its statuses and rules", async 
         noteIds: [first.id, gone.id],
         comment: "Ads",
         category: "violation",
-        ruleIds: ["2"],
+        ruleIds: ["spam"],
         forward: false,
-    }, rules.length);
+    }, ruleIds);
     assert(row);
 
     await removeNote(test.ctx, gone.id);
@@ -141,7 +143,7 @@ Deno.test("a report shows who filed it, of whom, its statuses and rules", async 
     assertEquals(report.assigned_account, null);
     assertEquals(report.action_taken_by_account, null);
     assertEquals(report.statuses.map((status) => status.id), [first.id]);
-    assertEquals(report.rules, [{ id: "2", ...rules[1] }]);
+    assertEquals(report.rules, [rules[1]]);
     assertEquals(report.account?.id, "alice");
     assertEquals(report.account?.account.id, "alice");
     assertEquals(report.account?.role?.id, "-99");

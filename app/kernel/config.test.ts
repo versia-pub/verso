@@ -204,9 +204,11 @@ show_blocks = "users"
 show_block_reasons = "all"
 
 [[instance.rules]]
+id = " kind "
 text = " Be kind "
 
 [[instance.rules]]
+id = "spam"
 text = "No spam"
 hint = " Ads included "
 translations = { fr = { text = " Pas de spam ", hint = " Pubs comprises " } }
@@ -326,8 +328,9 @@ level = "debug"
                 description: "A place to talk.",
                 contact: { email: "admin@social.example", account: "admin" },
                 rules: [
-                    { text: "Be kind", hint: "", translations: {} },
+                    { id: "kind", text: "Be kind", hint: "", translations: {} },
                     {
+                        id: "spam",
                         text: "No spam",
                         hint: "Ads included",
                         translations: { fr: { text: "Pas de spam", hint: "Pubs comprises" } },
@@ -387,7 +390,7 @@ const errors = async (toml: string) => {
 
 Deno.test("a rule's translations need a language and a text", async () => {
     const rule = (translations: string) =>
-        `${minimal}[[instance.rules]]\ntext = "Be kind"\ntranslations = ${translations}`;
+        `${minimal}[[instance.rules]]\nid = "kind"\ntext = "Be kind"\ntranslations = ${translations}`;
 
     assertStringIncludes(await errors(rule('{ "" = { text = "Sois gentil" } }')), "translations");
     assertStringIncludes(await errors(rule('{ fr = { text = " " } }')), "text");
@@ -711,8 +714,14 @@ Deno.test("bad instance details explain what is wrong", async () => {
             ['contact = { email = "admin" }', "instance.contact.email"],
             ['contact = { account = "" }', "instance.contact.account"],
             ['name = "  "', "instance.name"],
-            ['rules = [{ text = " " }]', "instance.rules[0].text"],
-            ['rules = [{ text = "Be kind", why = "" }]', "instance.rules[0]"],
+            ['rules = [{ id = "kind", text = " " }]', "instance.rules[0].text"],
+            ['rules = [{ id = "kind", text = "Be kind", why = "" }]', "instance.rules[0]"],
+            ['rules = [{ text = "Be kind" }]', "instance.rules[0].id"],
+            ['rules = [{ id = " ", text = "Be kind" }]', "instance.rules[0].id"],
+            [
+                'rules = [{ id = "a", text = "A" }, { id = "a", text = "B" }]',
+                'Rule ids must be unique: "a" appears twice',
+            ],
             [
                 'privacy_policy = { text = "  ", updated = 2026-10-01 }',
                 "instance.privacy_policy.text",

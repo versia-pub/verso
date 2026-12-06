@@ -11,8 +11,8 @@ import { reportsForAdmin, resolve } from "./reports.ts";
 import { reportRoutes } from "./routes.ts";
 
 const rules = [
-    { text: "Be kind", hint: "", translations: {} },
-    { text: "No spam", hint: "", translations: {} },
+    { id: "kind", text: "Be kind", hint: "", translations: {} },
+    { id: "spam", text: "No spam", hint: "", translations: {} },
 ];
 
 /** alice, bob and carol, local users, and dave, a remote one. */
@@ -117,8 +117,12 @@ Deno.test("an account the reporter blocks, or a remote one, can be reported", as
 Deno.test("a report naming rules is a violation, which must name rules that exist", async () => {
     await using test = await open();
 
-    const named = await test.report({ account_id: "bob", category: "spam", rule_ids: ["2", "1"] });
-    assertEquals([named.body.category, named.body.rule_ids], ["violation", ["2", "1"]]);
+    const named = await test.report({
+        account_id: "bob",
+        category: "spam",
+        rule_ids: ["spam", "kind"],
+    });
+    assertEquals([named.body.category, named.body.rule_ids], ["violation", ["spam", "kind"]]);
 
     const other = await test.report({ account_id: "bob" });
     assertEquals([other.body.category, other.body.rule_ids], ["other", null]);
@@ -126,10 +130,10 @@ Deno.test("a report naming rules is a violation, which must name rules that exis
     for (
         const body of [
             { category: "violation" },
-            { rule_ids: ["3"] },
-            { rule_ids: ["0"] },
-            { rule_ids: ["01"] },
-            { rule_ids: ["1", "1"] },
+            { rule_ids: ["hate"] },
+            { rule_ids: ["1"] },
+            { rule_ids: ["kind", "hate"] },
+            { rule_ids: ["kind", "kind"] },
         ]
     ) {
         const refused = await test.report({ account_id: "bob", ...body });

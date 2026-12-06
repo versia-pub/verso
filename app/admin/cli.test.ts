@@ -550,7 +550,7 @@ Deno.test("reports are listed until they are resolved, and unknown ones refused"
         comment: "Rude",
         ruleIds: [],
         forward: false,
-    }, 0);
+    }, new Set());
 
     const listed = await admin(test.ctx, "reports", "list");
     assertEquals(JSON.parse(listed.printed.join("")).map((each: { id: string }) => each.id), [

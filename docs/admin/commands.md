@@ -137,7 +137,7 @@ $ verso admin reports list
 [{"id":"01a189a2-…","reporter":"alice","target":"spam@remote.example","category":"spam",…}]
 ```
 
-`rule_ids` are the numbers of the instance's rules, in the order the config lists them.
+`rule_ids` are the `id`s of the instance's rules in the config.
 
 ### `verso admin statuses`
 

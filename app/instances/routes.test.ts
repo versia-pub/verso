@@ -172,9 +172,11 @@ description = "A place to talk."
 contact = { email = "admin@social.example", account = "ALICE" }
 
 [[instance.rules]]
+id = "kind"
 text = "Be kind"
 
 [[instance.rules]]
+id = "spam"
 text = "No spam"
 hint = "Ads included"
 translations = { fr = { text = "Pas de spam", hint = "Pubs comprises" }, de = { text = "Kein Spam" } }
@@ -239,9 +241,9 @@ registration = { claim = "groups", contains = "verso" }
         ["alice", [{ id: "Admin", name: "Admin", color: "" }], 1],
     );
     assertEquals(instance.rules, [
-        { id: "1", text: "Be kind", hint: "", translations: {} },
+        { id: "kind", text: "Be kind", hint: "", translations: {} },
         {
-            id: "2",
+            id: "spam",
             text: "No spam",
             hint: "Ads included",
             translations: {
@@ -317,7 +319,7 @@ Deno.test("older clients get the instance as Mastodon described it before 4.0", 
 name = "Example Social"
 description = "A place to talk.\\n\\nAnd <listen>."
 contact = { email = "admin@social.example", account = "alice" }
-rules = [{ text = "Be kind", hint = "Always" }]
+rules = [{ id = "kind", text = "Be kind", hint = "Always" }]
 `),
     );
     await createLocalAccount(test.ctx, "alice");
@@ -368,7 +370,7 @@ rules = [{ text = "Be kind", hint = "Always" }]
             polls: v2.configuration.polls,
         },
         contact_account: "alice",
-        rules: [{ id: "1", text: "Be kind", hint: "Always", translations: {} }],
+        rules: [{ id: "kind", text: "Be kind", hint: "Always", translations: {} }],
     });
 
     assertEquals(await test.fetch("/api/v1/instance/rules"), { status: 200, body: v2.rules });

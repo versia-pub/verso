@@ -155,7 +155,7 @@ const fill = async (ctx: Context) => {
         comment: "",
         ruleIds: [],
         forward: false,
-    }, 0);
+    }, new Set());
 
     // Everything is there to be deleted.
     const bob = await findAccount(ctx, "bob");

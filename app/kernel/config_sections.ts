@@ -73,6 +73,7 @@ export const Instance = z.strictObject({
     }).prefault({}),
     rules: z.array(
         z.strictObject({
+            id: z.string().trim().min(1),
             text: z.string().trim().min(1),
             hint: z.string().trim().default(""),
             translations: z.record(
@@ -83,7 +84,19 @@ export const Instance = z.strictObject({
                 }),
             ).default({}),
         }),
-    ).default([]),
+    ).superRefine((rules, ctx) => {
+        const seen = new Set<string>();
+        for (const [index, rule] of rules.entries()) {
+            if (seen.has(rule.id)) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: [index, "id"],
+                    message: `Rule ids must be unique: "${rule.id}" appears twice`,
+                });
+            }
+            seen.add(rule.id);
+        }
+    }).default([]),
     extended_description: Document.optional(),
     privacy_policy: Document.optional(),
     terms_of_service: Document.optional(),
