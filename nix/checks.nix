@@ -5,6 +5,7 @@
   linked-deps,
   image,
   module,
+  playwright-browsers,
   vips,
 }:
 let
@@ -26,6 +27,8 @@ let
       cp -r --no-preserve=mode ${source} "$TMPDIR/src"
       cp -r --no-preserve=mode ${linked-deps}/vendor ${linked-deps}/node_modules "$TMPDIR/src/"
       chmod -R a-w "$TMPDIR/src"
+      # Every deno command opens this bin script for writing, to make it executable.
+      chmod u+w "$TMPDIR"/src/node_modules/.deno/playwright@*/node_modules/playwright/cli.js
       ${setup}
       cd "$TMPDIR/src"
       ${run}

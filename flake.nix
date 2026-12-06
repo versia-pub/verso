@@ -25,6 +25,7 @@
           esbuild = pkgs.callPackage ./nix/esbuild.nix { };
         };
         image = pkgs.callPackage ./nix/image.nix { verso = default; };
+        playwright-browsers = pkgs.callPackage ./nix/playwright.nix { };
       });
 
       nixosModules.default = import ./nix/module.nix self;
@@ -33,7 +34,7 @@
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.callPackage ./nix/devshell.nix {
-          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) vips;
+          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) playwright-browsers vips;
         };
       });
 
@@ -47,6 +48,7 @@
             deps
             linked-deps
             image
+            playwright-browsers
             vips
             ;
         }

@@ -2,6 +2,7 @@
   mkShellNoCC,
   deno,
   nixfmt,
+  playwright-browsers,
   postgresql_18,
   vips,
 }:
@@ -17,4 +18,9 @@ mkShellNoCC {
 
   # Nix pins Deno, so its notices of new releases don't apply.
   env.DENO_NO_UPDATE_CHECK = "1";
+
+  # The web frontend's end-to-end tests use these browsers, which Playwright can't download here,
+  # and skip its check for the host libraries it expects.
+  env.PLAYWRIGHT_BROWSERS_PATH = playwright-browsers;
+  env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
 }
