@@ -243,6 +243,16 @@ Deno.test("a profile change without pictures is sent as JSON", async () => {
     assertEquals(await sent[0].json(), { display_name: "Alice" });
 });
 
+Deno.test("no avatar overlays are sent as JSON, for the instance to refuse", async () => {
+    const { client, sent } = fake(() => json({}, { status: 500 }));
+    // The type allows no empty list, but JavaScript callers can still pass one.
+    const changes = JSON.parse('{ "avatar_overlays": [] }');
+
+    await assertRejects(() => client.accounts.updateCredentials(changes));
+
+    assertEquals(await sent[0].json(), { avatar_overlays: [] });
+});
+
 Deno.test("web app settings come with their ETag, which a save may send as If-Match", async () => {
     const { client, sent } = fake((request) =>
         json(request.method === "GET" ? { theme: "dark" } : {}, {

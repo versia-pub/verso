@@ -64,7 +64,7 @@ const hasFiles = (changes: ProfileChanges): boolean =>
     [
         changes.avatar,
         changes.header,
-        changes.avatar_overlays,
+        changes.avatar_overlays?.[0],
         changes.avatar_mask,
         changes.background,
         changes.audio,
@@ -102,7 +102,7 @@ export type ProfileChanges = {
     /** An IANA time zone name, like `America/New_York`, or empty for none. */
     readonly timezone?: string;
     /** From 1 to 4 images drawn over the avatar, topmost first, replacing the old ones. */
-    readonly avatar_overlays?: readonly Blob[];
+    readonly avatar_overlays?: readonly [Blob, ...Blob[]];
     /** An image that masks the avatar's shape. */
     readonly avatar_mask?: Blob;
     /** An image behind the profile. */
