@@ -21,7 +21,8 @@ database = { postgres = "postgresql://verso:${env:PGPASSWORD}@localhost/verso" }
 # A PostgreSQL database must be UTF-8, as `createdb` makes it on most systems; in another
 # encoding, search misses words with letters outside ASCII.
 # With PostgreSQL, also how many connections each process may have, how long to wait for one, and
-# how long a query may run (0 for no limit), which migrations aren't held to:
+# how long a query may run, or a transaction wait between queries, before PostgreSQL ends it so one
+# stuck can't hold its locks and connection (0 for no limit). Migrations aren't held to it:
 # database = { postgres = "…", pool_size = 30, connect_timeout_seconds = 10,
 #     statement_timeout_seconds = 60 }
 
@@ -38,7 +39,8 @@ database = { postgres = "postgresql://verso:${env:PGPASSWORD}@localhost/verso" }
 # 24 by default, like Mastodon. Also applies to unused remote media.
 # unattached_hours = 24
 # After how many days the preview cards of pages fetched that long ago lose their images, and are
-# deleted if no status shows them. At least 14. Unset, they are kept for good.
+# deleted if no status shows them. At least 14, the time a card is reused for. Unset, they are kept
+# for good.
 # preview_card_days = 180
 # Whether the files of remote media, such as attachments, avatars and custom emojis, are fetched and
 # stored, so that Verso serves them. On by default, like Mastodon.
@@ -52,7 +54,9 @@ database = { postgres = "postgresql://verso:${env:PGPASSWORD}@localhost/verso" }
 storage = { filesystem = "/var/lib/verso/media" }
 # [media.storage.s3]
 # endpoint = "https://s3.eu-west-1.amazonaws.com"
+# Whatever the server is set up with, such as "garage".
 # region = "eu-west-1"
+# In S3's form: lowercase letters, digits, dots and hyphens.
 # bucket = "verso-media"
 # What objects' names start with, to share the bucket with other data.
 # prefix = "verso/media"
@@ -66,7 +70,7 @@ storage = { filesystem = "/var/lib/verso/media" }
 
 [http]
 # port = 8080
-# Where the instance is reached, if not at https://<domain>. Development only.
+# Where the instance is reached, if not at https://<domain>, with no path. Development only.
 # origin = "http://localhost:8080"
 # The reverse proxies in front of Verso, as addresses or CIDR ranges. Only these are trusted to say
 # who the client is (the X-Forwarded-For header) and the request's ID (X-Request-Id).
@@ -77,7 +81,8 @@ trusted_proxies = ["127.0.0.1", "::1"]
 # one, counting IPv6 addresses by their /64.
 # limit = 300
 # window_seconds = 300
-# Where counts are stored: "memory", in each server, or "database", shared by several web nodes.
+# Where counts are stored: "memory", in each server, or "database", shared by several web nodes at
+# the cost of a write per request.
 # store = "memory"
 
 [auth]
@@ -98,9 +103,12 @@ client_secret = "${file:/run/secrets/oidc-client-secret}"
 # username_claim = "preferred_username"
 # Scopes to request besides openid and profile, such as "groups" for a groups claim.
 scopes = ["groups"]
-# Who gets an account on first login: "open", "closed", or anyone whose claim holds a value.
+# Who gets an account on first login: "open", "closed" (only logins already linked to an account),
+# or anyone whose claim holds a value (a string claim equals it, a list claim includes it).
 registration = { claim = "groups", contains = "social-users" }
-# Roles granted to whoever's claim holds a value, re-evaluated at every login.
+# Roles granted to whoever's claim holds a value, by the role's name. They are re-evaluated at every
+# login, replacing the roles the issuer granted before. A role that doesn't exist yet is skipped
+# until it does.
 roles = [{ claim = "groups", contains = "social-admins", role = "Admin" }]
 
 [federation]
@@ -113,7 +121,9 @@ roles = [{ claim = "groups", contains = "social-admins", role = "Admin" }]
 # Instances not to federate with, with their subdomains, besides the ones blocked with
 # `verso admin domains block`.
 # blocked_domains = []
-# Responds to blocked instances as if nothing were wrong, rather than telling them they're blocked.
+# Responds to blocked instances as if nothing were wrong, rather than telling them they're blocked
+# with a 403: what they fetch isn't found, and what they send is accepted, so they don't send it
+# again.
 # silent_blocks = false
 # How many days an instance can go unreached before Verso stops sending it anything, until it
 # hears from it again.
@@ -127,7 +137,7 @@ roles = [{ claim = "groups", contains = "social-admins", role = "Admin" }]
 
 [federation.fetch_limit]
 # How many fetches each process makes from one instance in a window, so that what remote instances
-# send can't make Verso flood one.
+# send can't make Verso flood one. Fetches over the limit are made later.
 # limit = 600
 # window_seconds = 300
 
@@ -140,8 +150,11 @@ roles = [{ claim = "groups", contains = "social-admins", role = "Admin" }]
 [instance]
 # Without a name, the instance goes by its domain.
 name = "Example Social"
+# A short paragraph about it, in plain text.
 description = "A small place to talk."
+# Who to contact about it. The account is a local one, by username.
 contact = { email = "admin@social.example", account = "admin" }
+# What people agree to follow there, each with an optional hint saying more.
 rules = [
     { text = "Be kind" },
     { text = "No spam", hint = "Advertising counts as spam." },
@@ -157,13 +170,14 @@ rules = [
 # show_blocks = "none"
 # show_block_reasons = "none"
 # Whether apps can list trending hashtags, statuses and links, and whether they trend before an
-# admin approves them (`verso admin trends`).
+# admin approves them (`verso admin trends`). Either way, an admin can reject what they don't want.
 # show_trends = true
 # trendable_by_default = false
 # Accounts apps suggest to everyone who doesn't follow them, by address. Remote ones must be known.
 # suggested_accounts = ["alice", "bob@b.example"]
 
 # Long texts, in plain text with a blank line between paragraphs, and the day they last changed.
+# The terms of service are in force from that day. The extended description is for the about page.
 [instance.privacy_policy]
 text = "${file:/etc/verso/privacy.txt}"
 updated = 2026-10-01
@@ -174,7 +188,9 @@ updated = 2026-10-01
 [limits]
 # How long what users write may be, in characters.
 # display_name = 60
+# The bio.
 # note = 10000
+# How many profile fields an account may have, and how long a field's name and value may be.
 # fields = 16
 # field_name = 255
 # field_value = 255
@@ -233,12 +249,14 @@ updated = 2026-10-01
 # How much one user may stream, since every WebSocket and stream costs work for each event.
 # WebSockets are counted on each process, so with several, an account may open this many on each.
 # sockets_per_account = 10
+# How many streams each WebSocket may subscribe to.
 # subscriptions = 100
 # How long a hashtag a stream is for may be, in characters.
 # tag_length = 100
 
 [search]
-# How long a query may be, in characters, and how many results a search may skip.
+# How much one search may ask for, so that it can't make Verso do unbounded work. Mastodon has no
+# such limits. A query may be query_length characters long, and skip max_offset results.
 # query_length = 500
 # max_offset = 10000
 
@@ -251,12 +269,13 @@ updated = 2026-10-01
 
 [timelines_access.topic_feeds]
 # The same for hashtag timelines, trending link timelines and hashtag streams. Statuses from this
-# instance can't be "disabled".
+# instance can't be "disabled", as on Mastodon.
 # local = "public"
 # remote = "public"
 
 [push]
-# How many seconds a push service has to respond. One that takes longer isn't tried again.
+# How many seconds a push service has to respond. One that takes longer isn't tried again,
+# as it would hold a worker as long each time.
 # timeout_seconds = 10
 
 [jobs]
