@@ -133,7 +133,6 @@ const suspendedAs = (row: AccountRow): AccountRow =>
         birthday: null,
         location: null,
         timezone: null,
-        url: null,
         bot: false,
         discoverable: false,
         indexable: false,

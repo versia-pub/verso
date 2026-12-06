@@ -431,7 +431,7 @@ Deno.test("a suspended account shows no pronouns, birthday, location, time zone 
     assertEquals([account.avatar_mask, account.background, account.audio], [null, null, null]);
 });
 
-Deno.test("a remote account links to its own page if it gave one, and to Verso's if not", async () => {
+Deno.test("a remote account links to its own page if it gave one, even when suspended, and to Verso's if not", async () => {
     await using test = await createTestContext();
     const instance = await createInstance(test.ctx, "b.example");
     const insert = (id: string, username: string, url: string | null) =>
@@ -456,5 +456,5 @@ Deno.test("a remote account links to its own page if it gave one, and to Verso's
 
     await test.ctx.db.updateTable("accounts").set({ suspended_at: test.clock.now() }).execute();
     const suspended = renderAccount(test.ctx, await find(test.ctx, "r1"), [], [], []);
-    assertEquals(suspended.url, "https://social.example/@bob@b.example");
+    assertEquals(suspended.url, "https://b.example/@bob");
 });
