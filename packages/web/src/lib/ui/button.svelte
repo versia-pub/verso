@@ -1,0 +1,60 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import type { HTMLAttributes } from "svelte/elements";
+
+type Props = HTMLAttributes<HTMLElement> & {
+    variant?: "accent" | "soft";
+    /** Makes it a link, for something that goes to a page. */
+    href?: string;
+    children: Snippet;
+};
+
+let { variant = "accent", href, children, ...rest }: Props = $props();
+</script>
+
+<svelte:element
+    this={href === undefined ? "button" : "a"}
+    {...rest}
+    {href}
+    type={href === undefined ? "button" : undefined}
+    class="button button--{variant}"
+>
+    {@render children()}
+</svelte:element>
+
+<style>
+@layer components {
+    .button {
+        --button-padding: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        min-height: var(--size-target);
+        padding: 0 var(--button-padding);
+        border: 0;
+        border-radius: var(--radius-md);
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        transition: filter var(--duration-fast) var(--ease-out);
+    }
+
+    .button--accent {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .button--soft {
+        border: 1px solid var(--border);
+        background: var(--soft);
+        color: var(--text);
+    }
+
+    @media (hover: hover) {
+        .button:hover {
+            filter: brightness(0.96);
+        }
+    }
+}
+</style>

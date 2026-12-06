@@ -1,0 +1,97 @@
+/* Also in app.html: components load before this file, and the first mention sets the order. */
+@layer tokens, base, components;
+
+@layer tokens {
+    :root {
+        color-scheme: light dark;
+
+        --accent: #e6a9fe;
+        --on-accent: #22162b;
+        --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+        --accent-strong: color-mix(in srgb, var(--accent) 45%, transparent);
+        --focus-ring: color-mix(in srgb, var(--accent) 60%, var(--text));
+
+        --bg: #f6f1f9;
+        --surface: #fff;
+        --soft: #f3ecf7;
+        --text: #22162b;
+        --muted: #665870;
+        --border: #e8dfee;
+        --link: color-mix(in srgb, var(--accent) 45%, #22162b);
+        --danger: #b02a43;
+        --image-outline: oklch(0 0 0 / 0.1);
+        --shadow-pop: 0 8px 24px rgb(18 10 23 / 0.18);
+        --shadow-fab: 0 8px 22px rgb(34 22 43 / 0.28);
+
+        --font-display: "Bricolage Grotesque Variable", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+        --font-body: "Onest Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+        --text-xs: 0.75rem;
+        --text-sm: 0.8125rem;
+        --text-md: 0.9375rem;
+        --text-lg: 1.0625rem;
+        --text-xl: 1.25rem;
+        --text-2xl: 1.625rem;
+        --leading: 1.5;
+        --leading-tight: 1.15;
+        --tracking-heading: -0.01em;
+
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-5: 24px;
+        --space-6: 32px;
+
+        --radius-xs: 6px;
+        --radius-sm: 10px;
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --radius-xl: 20px;
+        --radius-pill: 999px;
+
+        --size-target: 44px;
+        --size-avatar: 40px;
+        --size-top-bar: 54px;
+        --size-tab-bar: 64px;
+
+        --duration-fast: 120ms;
+        --duration-base: 200ms;
+        --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+            --bg: #120a17;
+            --surface: #1d1325;
+            --soft: #2a1e34;
+            --text: #f4ecf8;
+            --muted: #b4a6bf;
+            --border: #34263f;
+            --link: var(--accent);
+            --danger: #ff8fa3;
+            --image-outline: oklch(1 0 0 / 0.1);
+            --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
+        }
+    }
+
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+
+        --bg: #120a17;
+        --surface: #1d1325;
+        --soft: #2a1e34;
+        --text: #f4ecf8;
+        --muted: #b4a6bf;
+        --border: #34263f;
+        --link: var(--accent);
+        --danger: #ff8fa3;
+        --image-outline: oklch(1 0 0 / 0.1);
+        --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
+    }
+
+    :root[data-theme="light"] {
+        color-scheme: light;
+    }
+}

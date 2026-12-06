@@ -1,0 +1,105 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import type { HTMLAttributes } from "svelte/elements";
+
+type Props = HTMLAttributes<HTMLDivElement> & {
+    /** The `popovertarget` of the button that opens it. */
+    id: string;
+    /** The `anchor-name` of that button, like `--account-menu`. */
+    anchor: string;
+    /** Which side of the button it opens on, and so how wide it is. */
+    placement: "above" | "below";
+    children: Snippet;
+};
+
+let { id, anchor, placement, children, ...rest }: Props = $props();
+
+// Native popovers stay open when a link inside them is followed.
+const closeOnPick = (popover: HTMLElement): () => void => {
+    const onclick = (event: Event): void => {
+        if (
+            event.target instanceof Element &&
+            event.target.closest('a, button:not([aria-disabled="true"])') !== null
+        ) {
+            popover.hidePopover();
+        }
+    };
+    popover.addEventListener("click", onclick);
+
+    return () => popover.removeEventListener("click", onclick);
+};
+</script>
+
+<div
+    {...rest}
+    {id}
+    class="popover-menu popover-menu--{placement}"
+    style:position-anchor={anchor}
+    popover="auto"
+    {@attach closeOnPick}
+>
+    {@render children()}
+</div>
+
+<style>
+@layer components {
+    .popover-menu {
+        position: fixed;
+        inset: auto;
+        max-height: calc(100dvh - 2 * var(--space-4));
+        padding: var(--space-2);
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow-pop);
+        overscroll-behavior: contain;
+        transition:
+            opacity var(--duration-base) var(--ease-out),
+            display var(--duration-base) allow-discrete,
+            overlay var(--duration-base) allow-discrete;
+
+        &:not(:popover-open) {
+            opacity: 0;
+        }
+
+        @starting-style {
+            &:popover-open {
+                opacity: 0;
+            }
+        }
+    }
+
+    .popover-menu--above {
+        bottom: anchor(top);
+        left: anchor(left);
+        width: anchor-size(width);
+        margin: 0 0 var(--space-2);
+        position-try-fallbacks: flip-block;
+    }
+
+    .popover-menu--below {
+        top: anchor(bottom);
+        left: anchor(left);
+        width: min(18rem, calc(100vw - 2 * var(--space-4)));
+        margin: var(--space-1) 0 0;
+    }
+
+    /* Without anchor positioning: above the side nav's account button, below the top bar. */
+    @supports not (anchor-name: --x) {
+        .popover-menu--above {
+            bottom: calc(var(--space-5) + var(--size-target) + var(--space-5));
+            left: var(--space-5);
+            width: min(15rem, calc(100vw - 2 * var(--space-4)));
+            margin: 0;
+        }
+
+        .popover-menu--below {
+            top: calc(var(--size-top-bar) + var(--space-1));
+            left: var(--space-3);
+            margin: 0;
+        }
+    }
+}
+</style>

@@ -10,6 +10,11 @@ server rendering. It logs in with PKCE as `verso-web`, keeps several accounts in
 `localStorage`, and shows who is signed in. Its tests run in the `web` flake check, or with
 `deno test packages/web`.
 
+The app has a nav, a main column and, on wide screens, a side column. On phones it has a top bar and
+a tab bar instead. Which nav entries a visitor sees depends on their permissions, as
+[`nav.ts`](../packages/web/src/lib/routes/nav.ts) lists. Its fonts, Bricolage Grotesque and Onest,
+are bundled, so the browser requests nothing from other sites.
+
 `deno task build-web` builds it into `packages/web/build`, and the Nix package puts that build into
 the binary. A web node reads it into memory at startup, in [`app/http/web.ts`](../app/http/web.ts).
 If it isn't built, the node logs a warning and serves only the API.

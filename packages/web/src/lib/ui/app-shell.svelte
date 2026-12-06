@@ -1,0 +1,199 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import type { HTMLAttributes } from "svelte/elements";
+import type { Instance } from "../api/mod.ts";
+import { currentEntry, type NavEntry } from "../routes/nav.ts";
+import type { Session } from "../session/state.svelte.ts";
+import type { AppError } from "./app-context.ts";
+import Button from "./button.svelte";
+import NavIcon from "./nav-icon.svelte";
+import SideNav from "./side-nav.svelte";
+import TabBar from "./tab-bar.svelte";
+import TopBar from "./top-bar.svelte";
+
+type Props = HTMLAttributes<HTMLDivElement> & {
+    session: Session;
+    instance: Instance | undefined;
+    /** The entries the viewer may see. */
+    entries: readonly NavEntry[];
+    pathname: string;
+    /** What went wrong, shown above the page. */
+    errors: readonly AppError[];
+    children: Snippet;
+    /** The side column, shown on wide screens. */
+    aside?: Snippet;
+};
+
+let { session, instance, entries, pathname, errors, children, aside, ...rest }: Props = $props();
+
+const title = $derived(currentEntry(entries, pathname)?.label ?? instance?.title ?? "Verso");
+const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
+const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
+</script>
+
+<a class="app-shell__skip" href="#main">Skip to content</a>
+
+<div {...rest} class="app-shell">
+    <SideNav {session} {instance} {entries} {pathname} />
+    <TopBar {session} entries={menu} {title} {pathname} />
+
+    <main id="main" class="app-shell__main" tabindex="-1">
+        <div class="app-shell__alerts">
+            {#each errors as error (error.id)}
+                <div class="app-shell__alert">
+                    <p id="app-shell-error-{error.id}" class="app-shell__message" role="alert">
+                        {error.message}
+                    </p>
+                    {#if error.retry !== undefined}
+                        <Button
+                            variant="soft"
+                            aria-describedby="app-shell-error-{error.id}"
+                            onclick={error.retry}
+                        >
+                            Retry
+                        </Button>
+                    {/if}
+                </div>
+            {/each}
+        </div>
+
+        {@render children()}
+
+        {#if session.signedIn}
+            <a class="app-shell__fab" href="/compose" aria-label="New post">
+                <NavIcon icon="pen" size={24} />
+            </a>
+        {/if}
+    </main>
+
+    {#if aside !== undefined}
+        <aside class="app-shell__aside">
+            {@render aside()}
+        </aside>
+    {/if}
+
+    {#if tabs.length > 0}
+        <TabBar entries={tabs} {pathname} />
+    {/if}
+</div>
+
+<style>
+@layer components {
+    .app-shell {
+        --fab-size: 60px;
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-5);
+        min-height: 100dvh;
+        padding: var(--space-5);
+    }
+
+    .app-shell__skip {
+        position: absolute;
+        inset-inline-start: var(--space-2);
+        top: var(--space-2);
+        z-index: 10;
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+
+        &:not(:focus) {
+            clip-path: inset(50%);
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+        }
+    }
+
+    .app-shell__main {
+        display: grid;
+        flex: 999 1 560px;
+        gap: var(--space-4);
+        min-width: 0;
+        max-width: 920px;
+        margin-inline: auto;
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    .app-shell__aside {
+        position: sticky;
+        top: var(--space-5);
+        flex: 1 1 320px;
+        max-width: 380px;
+    }
+
+    .app-shell__alert {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+        border: 1px solid var(--danger);
+        border-radius: var(--radius-lg);
+        background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+        color: var(--text);
+    }
+
+    .app-shell__message {
+        margin: 0;
+    }
+
+    .app-shell__alerts {
+        display: grid;
+        gap: var(--space-2);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .app-shell__fab {
+        position: fixed;
+        inset-inline-end: var(--space-4);
+        bottom: calc(var(--size-tab-bar) + env(safe-area-inset-bottom) + var(--space-4));
+        z-index: 4;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: var(--fab-size);
+        height: var(--fab-size);
+        border-radius: var(--radius-xl);
+        background: var(--accent);
+        color: var(--on-accent);
+        box-shadow: var(--shadow-fab);
+    }
+
+    @media (max-width: 1099.98px) {
+        .app-shell__aside {
+            display: none;
+        }
+    }
+
+    @media (max-width: 699.98px) {
+        .app-shell {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
+            padding:
+                0 var(--space-3)
+                calc(
+                var(--size-tab-bar) + env(safe-area-inset-bottom) + var(--fab-size) +
+                2 * var(--space-4)
+            );
+        }
+
+        .app-shell__main {
+            flex: none;
+            width: 100%;
+        }
+
+        .app-shell__fab {
+            display: flex;
+        }
+    }
+}
+</style>

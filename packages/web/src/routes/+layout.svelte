@@ -1,7 +1,92 @@
 <script lang="ts">
+import "@fontsource-variable/bricolage-grotesque/opsz.css";
+import "@fontsource-variable/onest";
+import "../lib/ui/tokens.css";
+import "../lib/ui/base.css";
 import type { Snippet } from "svelte";
+import { page } from "$app/state";
+import { createClient, type Instance } from "../lib/api/mod.ts";
+import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
+import { browserContext } from "../lib/session/browser.ts";
+import { createSession } from "../lib/session/state.svelte.ts";
+import { type AppError, provideApp } from "../lib/ui/app-context.ts";
+import AppShell from "../lib/ui/app-shell.svelte";
+import NotificationsPanel from "../lib/ui/notifications-panel.svelte";
 
 let { children }: { children: Snippet } = $props();
+
+const session = createSession(browserContext());
+let instance = $state.raw<Instance>();
+let instanceError = $state<string>();
+let started = false;
+
+provideApp({
+    session,
+    get instance() {
+        return instance;
+    },
+});
+
+// The login callback finishes storing the account first, so it is started after that.
+const bare = $derived(page.url.pathname === "/oauth/web-callback");
+const pending = $derived(
+    session.loading ||
+        (!session.signedIn && instance === undefined && instanceError === undefined),
+);
+const entries = $derived(
+    pending ? [] : visibleEntries(
+        navEntries,
+        session.account,
+        instance?.configuration.permissions.anonymous ?? [],
+        session.signedIn,
+    ),
+);
+const errors = $derived.by((): AppError[] => {
+    const shown: AppError[] = [];
+
+    if (session.error !== undefined) {
+        shown.push({
+            id: "session",
+            message: session.error,
+            retry: session.signedIn && session.account === undefined
+                ? () => void session.retry()
+                : undefined,
+        });
+    }
+    if (instanceError !== undefined) {
+        shown.push({ id: "instance", message: instanceError, retry: () => void loadInstance() });
+    }
+
+    return shown;
+});
+
+const shell = $derived({
+    session,
+    instance,
+    entries,
+    pathname: page.url.pathname,
+    errors,
+    aside: session.signedIn ? notifications : undefined,
+});
+
+const loadInstance = async (): Promise<void> => {
+    try {
+        instance = await createClient(location.origin).instance.get();
+        instanceError = undefined;
+    } catch (thrown) {
+        instanceError = `Couldn't load the instance: ${
+            thrown instanceof Error ? thrown.message : String(thrown)
+        }`;
+    }
+};
+
+$effect(() => {
+    if (bare || started) return;
+    started = true;
+
+    void session.start();
+    void loadInstance();
+});
 
 // Pages the server renders put their view here, until the app starts.
 $effect(() => {
@@ -9,4 +94,12 @@ $effect(() => {
 });
 </script>
 
-{@render children()}
+{#snippet notifications()}
+    <NotificationsPanel />
+{/snippet}
+
+{#if bare}
+    {@render children()}
+{:else}
+    <AppShell {...shell}>{@render children()}</AppShell>
+{/if}

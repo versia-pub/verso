@@ -20,8 +20,8 @@ onMount(async () => {
     <title>Logging in - Verso</title>
 </svelte:head>
 
-<main>
-    <h1>Logging in</h1>
+<main class="callback">
+    <h1 class="callback__title">Logging in</h1>
 
     {#if error !== undefined}
         <p role="alert">{error}</p>
@@ -30,3 +30,19 @@ onMount(async () => {
         <p>Please wait.</p>
     {/if}
 </main>
+
+<style>
+@layer components {
+    .callback {
+        max-width: 36rem;
+        margin-inline: auto;
+        padding: var(--space-6) var(--space-4);
+    }
+
+    .callback__title {
+        margin: 0 0 var(--space-3);
+        font-size: var(--text-2xl);
+        letter-spacing: var(--tracking-heading);
+    }
+}
+</style>
