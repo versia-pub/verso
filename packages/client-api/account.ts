@@ -150,7 +150,8 @@ export const Account = z.object({
      */
     audio: z.url().nullable().optional(),
 });
-export type Account = z.infer<typeof Account>;
+// Written out, since inferring `moved` through the getter gives `{}` in some check orders.
+export type Account = Omit<z.infer<typeof Account>, "moved"> & { moved?: Account | null };
 
 /**
  * Enough of an account to show its avatar. Grouped notifications have these for the accounts beyond
