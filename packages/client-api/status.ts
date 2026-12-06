@@ -210,6 +210,7 @@ export const StatusEdit = z.object({
     account: Account,
     media_attachments: z.array(MediaAttachment),
     emojis: z.array(CustomEmoji),
+    quote: Quote.optional(),
     /** Its poll's options, if it had a poll. */
     poll: z.object({ options: z.array(z.object({ title: z.string() })) }).optional(),
 });

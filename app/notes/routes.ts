@@ -173,7 +173,7 @@ export const noteRoutes = (limits: Limits): readonly Route[] => [
             const note = await visibleOriginal(ctx, params.id, viewer?.accountId ?? null);
             if (note === undefined) throw new NotFound();
 
-            return { status: 200, body: await renderHistory(ctx, note) };
+            return { status: 200, body: await renderHistory(ctx, note, viewer?.accountId ?? null) };
         },
     }),
     defineRoute({

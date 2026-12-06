@@ -399,9 +399,13 @@ export const renderStatuses = async (
 
 /**
  * What a status said before each edit, oldest first, and what it says now, last. A status that was
- * never edited has only the one.
+ * never edited has only the one. Every version has the status's quote, as `viewerId` sees it.
  */
-export const renderHistory = async (ctx: Context, note: NoteRow): Promise<StatusEdit[]> => {
+export const renderHistory = async (
+    ctx: Context,
+    note: NoteRow,
+    viewerId: ViewerId,
+): Promise<StatusEdit[]> => {
     const [author] = await findAccounts(ctx, [note.account_id]);
     if (author === undefined) throw new Error(`Note ${note.id} has no author`);
     const account = await publicAccount(ctx, author);
@@ -422,6 +426,11 @@ export const renderHistory = async (ctx: Context, note: NoteRow): Promise<Status
     // uses now.
     const emojis = renderEmojis(ctx, (await emojisOfNotes(ctx, [note.id])).get(note.id) ?? []);
 
+    const quote = (await quotedStatuses(ctx, [note], [viewerId], false)).get(viewerId)?.get(
+        note.id,
+    );
+    const quoted = quote && "quoted_status" in quote ? { quote } : {};
+
     return versions.map((version): StatusEdit => ({
         content: author.domain === null
             ? version.content_html
@@ -436,6 +445,7 @@ export const renderHistory = async (ctx: Context, note: NoteRow): Promise<Status
             return row ? [renderAttachment(ctx, { ...row, description })] : [];
         }),
         emojis,
+        ...quoted,
         ...version.poll_options === null
             ? {}
             : { poll: { options: version.poll_options.map((title) => ({ title })) } },

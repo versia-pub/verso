@@ -158,7 +158,7 @@ Deno.test("a remote note's emojis are shown with it, and a newer version's repla
     const row = await findRemoteNoteAt(test.a, "b.test", "n1");
     assertExists(row);
 
-    const history = await renderHistory(test.a, row);
+    const history = await renderHistory(test.a, row, null);
 
     assertEquals(
         history.map(test.shown),

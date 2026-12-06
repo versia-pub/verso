@@ -300,7 +300,7 @@ Deno.test("a note's history is what it said before each edit, oldest first, then
         emojis: [],
     });
 
-    assertEquals(await renderHistory(test.ctx, note), [version("<p>One</p>", made)]);
+    assertEquals(await renderHistory(test.ctx, note, null), [version("<p>One</p>", made)]);
 
     test.clock.advance(1000);
     await keepVersion(test.ctx, note);
@@ -315,13 +315,34 @@ Deno.test("a note's history is what it said before each edit, oldest first, then
         edited_at: test.clock.now(),
     };
 
-    const history = await renderHistory(test.ctx, third);
+    const history = await renderHistory(test.ctx, third, null);
     assertEquals(history, [
         version("<p>One</p>", made),
         version("<p>Two</p>", new Date(made.getTime() + 1000)),
         version("<p>Three</p>", test.clock.now(), "Numbers", true),
     ]);
     assertEquals(StatusEdit.array().safeParse(history).success, true);
+});
+
+Deno.test("every version in a note's history has the note's quote, if it has one", async () => {
+    await using test = await open();
+    const quoted = await createNote(test.ctx, "alice");
+    const quoting = await createNote(test.ctx, "alice", { quote_id: quoted.id });
+    await keepVersion(test.ctx, quoting);
+    const plain = await createNote(test.ctx, "alice");
+    await keepVersion(test.ctx, plain);
+
+    const [status] = await renderStatuses(test.ctx, [quoting], null);
+    const history = await renderHistory(test.ctx, quoting, null);
+
+    assertEquals(history.length, 2);
+    assertEquals(history.map((version) => version.quote), [status.quote, status.quote]);
+    assertEquals(status.quote?.state, "accepted");
+    assertEquals(StatusEdit.array().safeParse(history).success, true);
+    assertEquals(
+        (await renderHistory(test.ctx, plain, null)).map((version) => "quote" in version),
+        [false, false],
+    );
 });
 
 Deno.test("a remote note's history is sanitised", async () => {
@@ -333,7 +354,7 @@ Deno.test("a remote note's history is sanitised", async () => {
     });
     await keepVersion(test.ctx, note);
 
-    const history = await renderHistory(test.ctx, note);
+    const history = await renderHistory(test.ctx, note, null);
     assertEquals(history.map((version) => version.content), ["<p>Hi</p>", "<p>Hi</p>"]);
 });
 
@@ -350,7 +371,7 @@ Deno.test("a remote note's HTML, sanitised when it was stored, is shown as it is
     await keepVersion(test.ctx, note);
 
     const [status] = await renderStatuses(test.ctx, [note], null);
-    const history = await renderHistory(test.ctx, note);
+    const history = await renderHistory(test.ctx, note, null);
     assertEquals([status.content, ...history.map((version) => version.content)], [
         stored,
         stored,

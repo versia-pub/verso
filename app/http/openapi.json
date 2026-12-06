@@ -27445,6 +27445,9 @@
                             "$ref": "#/components/schemas/CustomEmoji"
                         }
                     },
+                    "quote": {
+                        "$ref": "#/components/schemas/Quote"
+                    },
                     "poll": {
                         "type": "object",
                         "properties": {
