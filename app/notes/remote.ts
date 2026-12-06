@@ -8,7 +8,7 @@ import { v0_7 } from "@versia/protocol";
 import { findAccounts } from "../accounts/account_queries.ts";
 import { knownUser } from "../accounts/federation.ts";
 import { accountUrl } from "../accounts/render.ts";
-import type { Visibility } from "../kernel/visibility.ts";
+import { isWider, type Visibility } from "../kernel/visibility.ts";
 import { setNoteEmojis } from "../emojis/emoji_queries.ts";
 import { keepRemoteEmojis } from "../emojis/emojis.ts";
 import { remoteEmojisOf } from "../emojis/versia.ts";
@@ -182,7 +182,8 @@ const editedAt = (ctx: Context, note: v0_7.Note, createdAt: Date): Date => {
  * with different content is marked as edited at its `updated_at`, or at the time it is received if
  * it has none, and the previous content is saved in its edit history. A poll's counts changing
  * isn't an edit. A version whose poll has other options or another `multiple_choice`, or that adds
- * or removes a poll, is discarded. A new status, or an edited one, is emitted.
+ * or removes a poll, is discarded. A Note wider than what it quotes is refused. A new status, or an
+ * edited one, is emitted.
  */
 export const receiveNote = async (
     ctx: Context,
@@ -224,6 +225,14 @@ export const receiveNote = async (
         isDiscardedVersion({ createdAt: existing.created_at, updatedAt: existing.updated_at }, note)
     ) {
         return;
+    }
+
+    // What a Note quotes never changes, so an edit is checked against the stored quote.
+    const quoted = existing
+        ? existing.quote_id === null ? undefined : await findNote(ctx, existing.quote_id)
+        : quote;
+    if (quoted && isWider(visibilities[note.visibility], quoted.visibility)) {
+        throw new PermanentFailure(`${note.id} on ${sender.domain} is wider than what it quotes`);
     }
 
     // A poll's options can't change, and a status can't gain or lose a poll, because its votes

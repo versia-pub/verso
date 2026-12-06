@@ -589,6 +589,24 @@ Deno.test("what a note quotes is fetched, and kept with it, and quoting a local 
     assertEquals(await test.kept("n3"), undefined);
 });
 
+Deno.test("a note wider than what it quotes is refused, and so is an edit that widens it", async () => {
+    await using test = await open();
+    const local = await createNote(test.a, test.alice, { visibility: "private" });
+    const quoting = `a.test:${local.id}`;
+
+    await test.send(note("n1", { quoting, visibility: "unlisted" }));
+    await test.send(note("n2", { quoting, visibility: "subscribers" }));
+    // An edit is checked against the stored quote, even if it names none.
+    await test.send(note("n2", { visibility: "public", updated_at: "2026-01-02T00:00:00Z" }));
+
+    assertEquals(await test.kept("n1"), undefined);
+    assertEquals((await test.kept("n2"))?.visibility, "private");
+    const errors = await test.errors();
+    assertEquals(errors.length, 2);
+    assertStringIncludes(errors[0], "n1 on b.test is wider than what it quotes");
+    assertStringIncludes(errors[1], "n2 on b.test is wider than what it quotes");
+});
+
 Deno.test("an older note fetched late leaves when its author last posted", async () => {
     await using test = await open();
     const mentions = [`a.test:${test.alice}`];

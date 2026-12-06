@@ -89,7 +89,9 @@ A status is a `pub.versia:social/Note`. Verso maps the Note's `visibility` like 
 | `mentions`    | `direct`   |
 
 - A received Note's `content` is sanitised and stored as HTML. Its `url` is shown as the status's
-  `url`, unless it's longer than 2048 characters. Its `quoting` is the status it quotes.
+  `url`, unless it's longer than 2048 characters. Its `quoting` is the status it quotes. A Note
+  wider than the status it quotes is refused. A local quote is narrowed to the quoted status's
+  visibility.
 - Its `updated_at` is kept as received. A version that changes the text, warning, sensitivity or
   attachments is an edit made at `updated_at`, but not before the status was created and not in the
   future. A Note without `updated_at` is an edit made now.
@@ -272,5 +274,3 @@ Where the Versia 0.7 spec doesn't say what a receiver does, Verso does the follo
 - [Extension names](https://versia.pub/extensions#naming) have no character set. Verso accepts
   `a-z`, `0-9`, `.` and `-` in the namespace and `a-z`, `0-9` and `_` in the name, and answers 422
   to an entity with any other extension key.
-- A Note must not be wider than the Note it quotes. Verso keeps a received Note that is wider as it
-  is, and narrows a local quote to the quoted status's visibility.

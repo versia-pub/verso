@@ -8,7 +8,7 @@ import { countNote } from "../accounts/count_queries.ts";
 import { findAccountByAddress, parseAddress } from "../accounts/addresses.ts";
 import { accountUrl } from "../accounts/render.ts";
 import type { TextFormat } from "../accounts/tables.ts";
-import type { Visibility } from "../kernel/visibility.ts";
+import { isWider, type Visibility } from "../kernel/visibility.ts";
 import { setNoteEmojis, usableEmojiIds } from "../emojis/emoji_queries.ts";
 import { fetchBudget } from "../federation/resolver.ts";
 import { NotFound, Unprocessable, ValidationFailed } from "../http/errors.ts";
@@ -78,9 +78,6 @@ export type Draft = {
     readonly mediaIds?: readonly string[];
     readonly poll?: PollDraft;
 };
-
-/** The visibilities from the narrowest to the widest. */
-const widths: readonly Visibility[] = ["direct", "private", "unlisted", "public"];
 
 const mentionKey = (mention: Mention) => `${mention.username}@${mention.domain}`.toLowerCase();
 
@@ -202,8 +199,7 @@ export const insertDraft = async (
     // A silenced user's public statuses are unlisted.
     const requested = chosen === "public" && author.silenced_at !== null ? "unlisted" : chosen;
     // A quote is no wider than the status it quotes.
-    const visibility = quoted !== undefined &&
-            widths.indexOf(quoted.visibility) < widths.indexOf(requested)
+    const visibility = quoted !== undefined && isWider(requested, quoted.visibility)
         ? quoted.visibility
         : requested;
     if (
