@@ -20,24 +20,25 @@ Nix only sees files that git knows about, so `git add` new files before running 
 
 ## Commands
 
-| Command                         | What it does                                               |
-| ------------------------------- | ---------------------------------------------------------- |
-| `deno task fmt`                 | Format the code                                            |
-| `deno task lint`                | Lint the code                                              |
-| `deno task check`               | Type-check the code                                        |
-| `deno task test`                | Run the tests                                              |
-| `deno task unused-dependencies` | List dependencies nothing imports                          |
-| `deno task import-cycles`       | Find imports that go round in a circle                     |
-| `deno task update-openapi`      | Rewrite the OpenAPI snapshot after a deliberate API change |
-| `deno task verso <command>`     | Run Verso, as below                                        |
-| `deno task build-web`           | Build the web frontend into `packages/web/build`           |
-| `nix fmt`                       | Format the Nix files                                       |
-| `nix flake check`               | Run everything CI runs                                     |
-| `nix build`                     | Build the server package                                   |
-| `nix run .#update-hashes`       | Update the dependency hash after changing `deno.lock`      |
-| `nix run .#dev`                 | Run a local Verso for debugging, as below                  |
-| `nix run .#dev-services`        | Run a throwaway PostgreSQL in `.dev/`                      |
-| `nix run .#banner -- --help`    | Make a Versia-branded README banner                        |
+| Command                              | What it does                                               |
+| ------------------------------------ | ---------------------------------------------------------- |
+| `deno task fmt`                      | Format the code                                            |
+| `deno task lint`                     | Lint the code                                              |
+| `deno task check`                    | Type-check the code                                        |
+| `deno task test`                     | Run the tests                                              |
+| `deno task unused-dependencies`      | List dependencies nothing imports                          |
+| `deno task import-cycles`            | Find imports that go round in a circle                     |
+| `deno task update-openapi`           | Rewrite the OpenAPI snapshot after a deliberate API change |
+| `deno task verso <command>`          | Run Verso, as below                                        |
+| `deno task build-web`                | Build the web frontend into `packages/web/build`           |
+| `deno task --cwd packages/web check` | Type-check the web frontend's Svelte files                 |
+| `nix fmt`                            | Format the Nix files                                       |
+| `nix flake check`                    | Run everything CI runs                                     |
+| `nix build`                          | Build the server package                                   |
+| `nix run .#update-hashes`            | Update the dependency hash after changing `deno.lock`      |
+| `nix run .#dev`                      | Run a local Verso for debugging, as below                  |
+| `nix run .#dev-services`             | Run a throwaway PostgreSQL in `.dev/`                      |
+| `nix run .#banner -- --help`         | Make a Versia-branded README banner                        |
 
 CI only runs `nix flake check`, which runs the same Deno tasks inside the Nix sandbox without
 network access. If it passes on your machine, it passes in CI.

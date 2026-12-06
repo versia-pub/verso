@@ -93,7 +93,11 @@ in
     '';
   };
   web = denoTaskWith "web" "build-web" {
-    run = "chmod -R u+w packages/web && timeout --kill-after=10 600 deno task build-web";
+    run = ''
+      chmod -R u+w packages/web
+      timeout --kill-after=10 600 deno task build-web
+      timeout --kill-after=10 600 deno task --cwd packages/web check
+    '';
   };
   import-cycles = denoTask "import-cycles" "import-cycles";
   unused-dependencies = denoTask "unused-dependencies" "unused-dependencies";

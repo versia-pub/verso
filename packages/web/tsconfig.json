@@ -1,0 +1,8 @@
+{
+    "extends": "$app/tsconfig",
+    "compilerOptions": {
+        "paths": { "@versia/client-api": ["../client-api/mod.ts"] }
+    },
+    "include": ["src"],
+    "exclude": ["src/**/*.test.ts", "src/**/testing.ts"]
+}
