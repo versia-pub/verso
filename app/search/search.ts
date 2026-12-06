@@ -26,6 +26,8 @@ export type ContentSearch = {
     readonly resolve: boolean;
     /** Whether to find only the viewer and the accounts they follow. */
     readonly following: boolean;
+    /** Whether to find only the hashtags an admin reviewed, and the one named by the query. */
+    readonly excludeUnreviewed: boolean;
     /** The author to find statuses of, if only one's. */
     readonly accountId: string | null;
     readonly minId: string | null;
@@ -87,7 +89,12 @@ export const searchAll = async (ctx: Context, search: ContentSearch): Promise<Se
         })
         : [];
     const hashtags = wants("hashtags")
-        ? await searchHashtags(ctx, { query: search.query, limit, offset })
+        ? await searchHashtags(ctx, {
+            query: search.query,
+            limit,
+            offset,
+            excludeUnreviewed: search.excludeUnreviewed,
+        })
         : [];
 
     return { accounts, statuses, hashtags };

@@ -173,6 +173,7 @@ export const searchRoutes = (limits: SearchLimits): readonly Route[] => [
                 viewerId,
                 resolve: query.resolve,
                 following: query.following,
+                excludeUnreviewed: query.exclude_unreviewed,
                 accountId: query.account_id ?? null,
                 minId: query.min_id ?? null,
                 maxId: query.max_id ?? null,

@@ -31,7 +31,7 @@ const startsWith = (ctx: Pick<Context, "db">, start: string): Expression<SqlBool
 /**
  * Up to `limit` hashtags, after the first `offset`, that start with `start` and are used by a
  * public or unlisted status, shortest first, as Mastodon lists them. Hashtags used only where few
- * can see them stay unknown.
+ * can see them stay unknown. With `reviewedOnly`, only those an admin reviewed, or named `start`.
  * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/models/tag.rb
  */
 export const hashtagsStartingWith = async (
@@ -39,10 +39,18 @@ export const hashtagsStartingWith = async (
     start: string,
     limit: number,
     offset: number,
+    reviewedOnly = false,
 ): Promise<string[]> => {
     const rows = await ctx.db.selectFrom("tags")
         .select("tags.name")
         .where(startsWith(ctx, start))
+        .$if(
+            reviewedOnly,
+            (query) =>
+                query.where((eb) =>
+                    eb.or([eb("tags.trendable", "is not", null), eb("tags.name", "=", start)])
+                ),
+        )
         .where(({ exists, selectFrom }) =>
             exists(
                 selectFrom("note_tags")

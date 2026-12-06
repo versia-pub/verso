@@ -84,7 +84,6 @@ config, not by an admin in the web interface. The `feeds` permission is Mastodon
 
 - Statuses are only searched when the query has a word, a phrase, a hashtag, `from:` or
   `in:library`, or when `account_id` is given.
-- `exclude_unreviewed` does nothing, since Verso doesn't review hashtags.
 - `resolve` fetches accounts and statuses by their Versia URL, and accounts by `username@domain`.
 
 ## Instance

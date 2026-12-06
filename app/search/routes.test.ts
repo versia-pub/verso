@@ -157,6 +157,10 @@ Deno.test("accounts, statuses and hashtags are searched together, or one of them
     assertEquals(await test.search("/api/v2/search?q=ann&type=statuses&offset=1"), none);
     assertEquals(await test.search("/api/v2/search?q=ann&type=hashtags&offset=1"), none);
     assertEquals((await test.request("/api/v2/search?q=ann&type=nothing")).status, 422);
+    assertEquals(await test.search("/api/v2/search?q=ann&exclude_unreviewed=true"), {
+        ...all,
+        hashtags: [],
+    });
 
     assertEquals(await test.search("/api/v2/search?q=ann&following=true"), {
         ...all,

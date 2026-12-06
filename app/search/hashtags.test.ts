@@ -3,6 +3,7 @@ import type { Visibility } from "../kernel/visibility.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { silence } from "../moderation/silences.ts";
 import { suspend } from "../moderation/suspensions.ts";
+import { setTagTrendable } from "../trends/trend_queries.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { type HashtagSearch, renderHashtags, searchHashtags } from "./hashtags.ts";
@@ -123,4 +124,19 @@ Deno.test("a hashtag's history leaves out suspended and silenced accounts' statu
     await silence(test.ctx, "bob");
     await suspend(test.ctx, "carol");
     assertEquals(await today(), ["1", "1"]);
+});
+
+Deno.test("excluding unreviewed hashtags keeps those approved or rejected, and the one named", async () => {
+    await using test = await open();
+    await test.post("public", ["verso", "versa", "verse", "versus"]);
+    await setTagTrendable(test.ctx, "versa", true);
+    await setTagTrendable(test.ctx, "verse", false);
+    const all = ["versa", "verse", "verso", "versus"];
+
+    assertEquals(await test.find("vers"), all);
+    assertEquals(await test.find("vers", { excludeUnreviewed: false }), all);
+    assertEquals(await test.find("vers", { excludeUnreviewed: true }), ["versa", "verse"]);
+    assertEquals(await test.find("#Vers", { excludeUnreviewed: true }), ["versa", "verse"]);
+    assertEquals(await test.find("verso", { excludeUnreviewed: true }), ["verso"]);
+    assertEquals(await test.find("versus", { excludeUnreviewed: true }), ["versus"]);
 });

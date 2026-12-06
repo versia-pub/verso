@@ -17,6 +17,8 @@ export type HashtagSearch = {
     readonly query: string;
     readonly limit: number;
     readonly offset: number;
+    /** Whether to find only the hashtags an admin reviewed, and the one named by the query. */
+    readonly excludeUnreviewed?: boolean;
 };
 
 /** The names of the hashtags `search` finds, in lower case. */
@@ -24,7 +26,13 @@ export const searchHashtags = async (ctx: Context, search: HashtagSearch): Promi
     const start = search.query.trim().replace(/^#/, "").toLowerCase();
     if (start === "") return [];
 
-    return await hashtagsStartingWith(ctx, start, search.limit, search.offset);
+    return await hashtagsStartingWith(
+        ctx,
+        start,
+        search.limit,
+        search.offset,
+        search.excludeUnreviewed,
+    );
 };
 
 /**
