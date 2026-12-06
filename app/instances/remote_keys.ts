@@ -85,6 +85,7 @@ const storeMetadata = (ctx: Context, domain: string, metadata: Metadata) =>
         public_key: metadata.key,
         key_fetched_at: ctx.clock.now(),
         takes_messages: metadata.takesMessages,
+        metadata_failed_at: null,
     });
 
 /**

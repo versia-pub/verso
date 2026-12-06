@@ -28,6 +28,8 @@ export type InstancesTable = {
      * @see https://versia.pub/extensions/instance-messaging
      */
     takes_messages: Generated<boolean>;
+    /** When its metadata last failed to fetch, so the daily refresh waits a day before trying again. */
+    metadata_failed_at: Date | null;
     created_at: Date;
 };
 

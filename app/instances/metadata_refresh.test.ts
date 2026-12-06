@@ -119,6 +119,50 @@ Deno.test("a refresh that fails leaves the stored instance as it was", async () 
     assertEquals([await test.row("down.example"), await test.row("wrong.example")], rows);
 });
 
+Deno.test("a sweep skips an instance whose refresh failed until a day has passed", async () => {
+    await using test = await open();
+    const pair = await keyPair();
+    await test.store("down.example", pair.spki, 25 * hour);
+
+    await test.sweep();
+    await test.run();
+    test.clock.advance(24 * hour);
+    await test.sweep();
+
+    assertEquals(await test.queued(), []);
+
+    test.clock.advance(1);
+    await test.sweep();
+
+    assertEquals((await test.queued()).map((job) => job.group_key), ["down.example"]);
+});
+
+Deno.test("a successful fetch clears the failure, so the key's age decides again", async () => {
+    await using test = await open();
+    const pair = await keyPair();
+    await test.store("flaky.example", pair.spki, 25 * hour);
+
+    await test.sweep();
+    await test.run();
+    test.clock.advance(25 * hour);
+    test.transport.servers.set("flaky.example", metadataServer("flaky.example", pair));
+    await test.sweep();
+    await test.run();
+    test.clock.advance(23 * hour);
+    await test.sweep();
+
+    const failed = await test.ctx.db.selectFrom("instances").select("metadata_failed_at")
+        .where("domain", "=", "flaky.example").executeTakeFirstOrThrow();
+
+    assertEquals(failed.metadata_failed_at, null);
+    assertEquals(await test.queued(), []);
+
+    test.clock.advance(hour + 1);
+    await test.sweep();
+
+    assertEquals((await test.queued()).map((job) => job.group_key), ["flaky.example"]);
+});
+
 Deno.test("a blocked instance's metadata isn't fetched", async () => {
     await using test = await open({ blocked: ["blocked.example"] });
     const [before, after] = [await keyPair(), await keyPair()];

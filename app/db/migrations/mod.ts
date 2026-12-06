@@ -113,6 +113,7 @@ import { moveSubscribers } from "./0111_move_subscribers.ts";
 import { flowFormTokenRequired } from "./0112_flow_form_token_required.ts";
 import { reportNotifications } from "./0113_report_notifications.ts";
 import { idempotencyKeys } from "./0114_idempotency_keys.ts";
+import { metadataFailures } from "./0115_metadata_failures.ts";
 
 /**
  * Every migration, by name. Names start with a four-digit number, since they run in name order. A
@@ -233,4 +234,5 @@ export const migrations: Record<string, Migration> = {
     "0112_flow_form_token_required": flowFormTokenRequired,
     "0113_report_notifications": reportNotifications,
     "0114_idempotency_keys": idempotencyKeys,
+    "0115_metadata_failures": metadataFailures,
 };

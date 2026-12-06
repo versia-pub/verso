@@ -8,7 +8,7 @@ import { enqueueAll } from "../jobs/job_queries.ts";
 import type { JobsTable } from "../jobs/tables.ts";
 import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import { staleKeyDomains } from "./instance_queries.ts";
+import { markMetadataFailed, staleKeyDomains } from "./instance_queries.ts";
 import { refetchMetadata } from "./remote_keys.ts";
 
 /** Fetches the metadata of one instance. */
@@ -26,7 +26,10 @@ const maxKeyAgeMs = 24 * 3_600_000;
 
 const RefreshJob = z.object({ domain: z.string() });
 
-/** Queues a fetch for each instance whose key was last fetched more than 24 hours ago. */
+/**
+ * Queues a fetch for each instance whose key was last fetched more than 24 hours ago, unless its
+ * last fetch failed within 24 hours.
+ */
 export const startMetadataRefresh = async (ctx: Context): Promise<void> => {
     const domains = await staleKeyDomains(ctx, new Date(ctx.clock.now().getTime() - maxKeyAgeMs));
 
@@ -44,7 +47,7 @@ export const startMetadataRefresh = async (ctx: Context): Promise<void> => {
 
 /**
  * Fetches an instance's metadata again, unless the instance is blocked. A failed fetch isn't
- * retried here, since the next sweep finds the instance still stale.
+ * retried here. It's marked, so the sweeps skip the instance for 24 hours.
  */
 export const metadataRefreshHandler: Handler = async (
     ctx: Context,
@@ -56,5 +59,7 @@ export const metadataRefreshHandler: Handler = async (
     const { domain } = payload.data;
     if (await ctx.federation.isBlocked(ctx, domain)) return;
 
-    await refetchMetadata(ctx, domain);
+    if (!await refetchMetadata(ctx, domain)) {
+        await markMetadataFailed(ctx, domain, ctx.clock.now());
+    }
 };

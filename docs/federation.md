@@ -212,7 +212,8 @@ Verso fetches the key again in case the instance rotated it, at most once every 
 instance. See [`app/instances/remote_keys.ts`](../app/instances/remote_keys.ts).
 
 An hourly task fetches the metadata of each instance whose key is more than 24 hours old, so a
-replaced key stops being accepted. Unreachable and blocked instances are skipped. See
+replaced key stops being accepted. Unreachable and blocked instances are skipped, and so is an
+instance for 24 hours after fetching its metadata failed. See
 [`app/instances/metadata_refresh.ts`](../app/instances/metadata_refresh.ts).
 
 For routes with `signed: true`, the HTTP app checks the signature before anything else, passes the

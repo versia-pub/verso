@@ -94,6 +94,7 @@ export type InstanceMetadataColumns = {
     readonly public_key: string;
     readonly key_fetched_at: Date;
     readonly takes_messages: boolean;
+    readonly metadata_failed_at: null;
 };
 
 /** Stores an instance's fetched metadata in its row, which it creates if there is none yet. */
@@ -114,6 +115,18 @@ export const saveInstanceMetadata = async (
         .execute();
 };
 
+/** Records that fetching an instance's metadata failed at `at`. */
+export const markMetadataFailed = async (
+    ctx: Context,
+    domain: string,
+    at: Date,
+): Promise<void> => {
+    await ctx.db.updateTable("instances")
+        .set({ metadata_failed_at: at })
+        .where("domain", "=", domain)
+        .execute();
+};
+
 /** The key Verso has for the instance at `domain`, and when it was fetched, if it has one. */
 export const findStoredKey = (
     ctx: Context,
@@ -126,7 +139,7 @@ export const findStoredKey = (
 
 /**
  * The domains of the Versia instances whose key was fetched before `before`, or never, sorted.
- * Instances marked unreachable aren't included.
+ * Instances marked unreachable, or whose metadata failed to fetch since `before`, aren't included.
  */
 export const staleKeyDomains = async (ctx: Context, before: Date): Promise<string[]> => {
     const rows = await ctx.db.selectFrom("instances").select("domain")
@@ -134,6 +147,9 @@ export const staleKeyDomains = async (ctx: Context, before: Date): Promise<strin
         .where("public_key", "is not", null)
         .where("unreachable_since", "is", null)
         .where((eb) => eb.or([eb("key_fetched_at", "is", null), eb("key_fetched_at", "<", before)]))
+        .where((eb) =>
+            eb.or([eb("metadata_failed_at", "is", null), eb("metadata_failed_at", "<", before)])
+        )
         .orderBy("domain")
         .execute();
 
