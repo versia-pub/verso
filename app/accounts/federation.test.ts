@@ -380,6 +380,15 @@ Deno.test("a remote user becomes an account, with its text as plain text and as 
     });
 });
 
+Deno.test("a remote user's pronouns are kept by canonical tag, the first of a repeated language winning", () => {
+    const account = remoteAccountOf(
+        "b.test",
+        withExtensions({ pronouns: { EN: "he/him", "de-at": "er", en: "they/them" } }),
+    );
+
+    assertEquals(account.profile.pronouns, { en: "he/him", "de-AT": "er" });
+});
+
 Deno.test("a remote user without a profile has an empty one, and manually_approves_subscribers locks it", () => {
     const open = remoteAccountOf("b.test", user());
     const locked = remoteAccountOf("b.test", user({ manually_approves_subscribers: true }));

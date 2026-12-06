@@ -323,6 +323,19 @@ const remoteDecorationsOf = (decorations: v0_7.Decorations): RemoteDecoration[] 
     ];
 };
 
+/** Pronouns from a peer by canonical language tag; of tags naming the same language, the first wins. */
+const remotePronouns = (pronouns: Readonly<Record<string, string>>): Record<string, string> => {
+    const canonical: Record<string, string> = {};
+
+    // The schema has checked that every key is a language tag.
+    for (const [tag, value] of Object.entries(pronouns)) {
+        const [language = tag] = Intl.getCanonicalLocales(tag);
+        canonical[language] ??= value;
+    }
+
+    return canonical;
+};
+
 /**
  * Rich text from a peer as Verso stores it: as sanitised HTML, and as the text of that, without the
  * spaces `textOfHtml` puts around blocks.
@@ -368,7 +381,7 @@ export const remoteAccountOf = (instanceId: string, user: v0_7.User): RemoteAcco
             note_format: "text/plain",
             note_html: bio.html,
             fields,
-            pronouns: profile.pronouns ?? {},
+            pronouns: remotePronouns(profile.pronouns ?? {}),
             birthday: profile.birthday ?? null,
             location: profile.location ?? null,
             timezone: profile.timezone ?? null,

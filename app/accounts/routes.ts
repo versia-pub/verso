@@ -155,6 +155,14 @@ const Pronouns = (limits: Limits) =>
                     });
                     continue;
                 }
+                if (language in canonical) {
+                    ctx.addIssue({
+                        code: "custom",
+                        path: [tag],
+                        message: `Must not repeat the language ${language}`,
+                    });
+                    continue;
+                }
 
                 canonical[language] = value;
             }

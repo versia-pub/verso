@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertStringIncludes } from "@std/assert";
 import { decode, encode } from "fast-png";
 import { z } from "zod";
 import { tokenFor } from "../auth/testing.ts";
@@ -967,6 +967,17 @@ Deno.test("a user sets their pronouns, birthday, location and timezone, and clea
         null,
         null,
     ]);
+});
+
+Deno.test("pronouns can't give two tags for the same language", async () => {
+    await using test = await openApi();
+
+    const repeated = await test.update(JSON.stringify({ pronouns: { en: "she/her", EN: "they" } }));
+    const after = await test.update(JSON.stringify({}));
+
+    assertEquals(repeated.status, 422);
+    assertStringIncludes(JSON.stringify(repeated.body), "Must not repeat the language en");
+    assertEquals(after.body.pronouns, {});
 });
 
 Deno.test("a birthday is a real date, with or without its year", async () => {
