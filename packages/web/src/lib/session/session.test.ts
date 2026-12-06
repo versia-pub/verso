@@ -60,6 +60,47 @@ Deno.test("restoring keeps the account when the instance fails another way", asy
     assertEquals(listAccounts(context), [alice]);
 });
 
+Deno.test("restoring tries again after a failure, waiting 1 s then 2 s", async () => {
+    let asked = 0;
+    const context = testContext({
+        [verify]: () =>
+            ++asked < 3 ? { status: 503, body: { error: "Busy" } } : credentials("1", "alice"),
+    });
+    addAccount(context, alice);
+
+    const account = await restore(context);
+
+    assertEquals(account?.acct, "alice");
+    assertEquals(asked, 3);
+    assertEquals(context.sleeps, [1000, 2000]);
+});
+
+Deno.test("restoring gives up with the last error after three failures", async () => {
+    let asked = 0;
+    const context = testContext({
+        [verify]: () => ({ status: 500 + ++asked, body: { error: "Oops" } }),
+    });
+    addAccount(context, alice);
+
+    await assertRejects(() => restore(context), Error, "503");
+    assertEquals(asked, 3);
+    assertEquals(context.sleeps, [1000, 2000]);
+});
+
+Deno.test("restoring doesn't wait or retry when a token is refused", async () => {
+    let asked = 0;
+    const context = testContext({
+        [verify]: () => (++asked, { status: 401, body: { error: "invalid" } }),
+    });
+    addAccount(context, alice);
+    addAccount(context, bob);
+
+    await restore(context);
+
+    assertEquals(asked, 2);
+    assertEquals(context.sleeps, []);
+});
+
 Deno.test("logging out forgets the account and revokes its token", async () => {
     const context = testContext({ "POST /oauth/revoke": {} });
     addAccount(context, alice);

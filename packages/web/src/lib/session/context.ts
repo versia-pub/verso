@@ -12,7 +12,13 @@ export type SessionContext = {
     /** The instance's origin, which is also where the app is served from. */
     readonly origin: string;
     readonly fetch?: typeof globalThis.fetch;
+    /** Waits `ms` milliseconds, so tests don't. Defaults to `wait`. */
+    readonly sleep?: (ms: number) => Promise<void>;
 };
+
+/** Resolves after `ms` milliseconds. */
+export const wait = (ms: number): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The public app every instance has, that the web app logs in as. */
 export const clientId = "verso-web";

@@ -48,18 +48,25 @@ export const fakeInstance = (replies: Record<string, Reply | (() => Reply)>): {
     return { fetch, seen };
 };
 
-/** A session on a fake instance. */
+/** A session on a fake instance, whose waits are recorded in `sleeps` and end at once. */
 export const testContext = (
     replies: Record<string, Reply | (() => Reply)> = {},
-): SessionContext & { readonly seen: Seen[] } => {
+): SessionContext & { readonly seen: Seen[]; readonly sleeps: number[] } => {
     const { fetch, seen } = fakeInstance(replies);
+    const sleeps: number[] = [];
 
     return {
         accounts: memoryStore(),
         pending: memoryStore(),
         origin: "https://social.example",
         fetch,
+        sleep: (ms) => {
+            sleeps.push(ms);
+
+            return Promise.resolve();
+        },
         seen,
+        sleeps,
     };
 };
 

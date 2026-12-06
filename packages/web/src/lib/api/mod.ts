@@ -5,7 +5,7 @@
 import { Client } from "@versia/client-api";
 
 export { ApiError, createPkce } from "@versia/client-api";
-export type { Client, CredentialAccount } from "@versia/client-api";
+export type { Client, CredentialAccount, Instance } from "@versia/client-api";
 
 /** What `createClient` takes besides the instance. */
 export type ClientOptions = {

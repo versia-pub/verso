@@ -4,18 +4,36 @@
  */
 import { ApiError, type CredentialAccount } from "../api/mod.ts";
 import { currentAccount, listAccounts, removeAccount } from "./accounts.ts";
-import { clientFor, clientId, type SessionContext } from "./context.ts";
+import { clientFor, clientId, type SessionContext, wait } from "./context.ts";
+
+const attempts = 3;
+
+/** The account's view, asked for up to three times, waiting 1 s then 2 s. A 401 isn't retried. */
+const verify = async (context: SessionContext, token: string): Promise<CredentialAccount> => {
+    for (let attempt = 1;; attempt++) {
+        try {
+            return await clientFor(context, token).accounts.verifyCredentials();
+        } catch (error) {
+            if (attempt === attempts || isRefused(error)) throw error;
+
+            await (context.sleep ?? wait)(1000 * attempt);
+        }
+    }
+};
+
+const isRefused = (error: unknown): boolean => error instanceof ApiError && error.status === 401;
 
 /**
  * The current account's own view, checked with the instance. An account whose token the instance
- * refuses is forgotten, and the next one is tried. Gives `undefined` when none is left.
+ * refuses is forgotten, and the next one is tried. Any other failure is retried, then thrown.
+ * Gives `undefined` when no account is left.
  */
 export const restore = async (context: SessionContext): Promise<CredentialAccount | undefined> => {
     for (let stored = currentAccount(context); stored !== undefined;) {
         try {
-            return await clientFor(context, stored.token).accounts.verifyCredentials();
+            return await verify(context, stored.token);
         } catch (error) {
-            if (!(error instanceof ApiError && error.status === 401)) throw error;
+            if (!isRefused(error)) throw error;
 
             removeAccount(context, stored.id);
             stored = currentAccount(context);
