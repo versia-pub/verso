@@ -40,9 +40,9 @@ const open = async (
     await createCard(test.ctx, Object.values(notes), { url: cardUrl });
     await refreshTrends(test.ctx);
 
-    const call = async (path: string, token?: string) => {
+    const call = async (path: string, token?: string, extra: Record<string, string> = {}) => {
         const response = await app.request(path, {
-            headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+            headers: token === undefined ? extra : { ...extra, authorization: `Bearer ${token}` },
         });
 
         return { status: response.status, body: await response.json(), headers: response.headers };
@@ -154,6 +154,27 @@ Deno.test("trending statuses are listed with the best first, paged by offset", a
     assertEquals(
         later.headers.get("link"),
         '<https://social.example/api/v1/trends/statuses?limit=2&offset=2>; rel="prev"',
+    );
+});
+
+Deno.test("trending statuses show those in the viewer's language first, by lang or Accept-Language", async () => {
+    await using test = await open();
+    await test.ctx.db.updateTable("notes").set({ language: "fr" })
+        .where("id", "=", test.notes.alice).execute();
+    const ids = async (path: string, headers?: Record<string, string>) =>
+        (await test.call(path, undefined, headers)).body.map((s: { id: string }) => s.id);
+    const byScore = [test.notes.e, test.notes.d, test.notes.c, test.notes.b, test.notes.alice];
+    const french = [test.notes.alice, test.notes.e, test.notes.d, test.notes.c, test.notes.b];
+
+    assertEquals(await ids("/api/v1/trends/statuses"), byScore);
+    assertEquals(await ids("/api/v1/trends/statuses?lang=fr-CA"), french);
+    assertEquals(
+        await ids("/api/v1/trends/statuses", { "accept-language": "FR, en;q=0.5" }),
+        french,
+    );
+    assertEquals(
+        await ids("/api/v1/trends/statuses?lang=en", { "accept-language": "fr" }),
+        byScore,
     );
 });
 
@@ -322,6 +343,25 @@ Deno.test("trending links are paged by offset, the highest scoring first", async
         first.headers.get("link"),
         '<https://social.example/api/v1/trends/links?limit=1&offset=1>; rel="next"',
     );
+});
+
+Deno.test("trending links show those in the viewer's language first, by lang or Accept-Language", async () => {
+    await using test = await open();
+    await test.ctx.db.updateTable("preview_cards").set({ language: "fr" }).execute();
+    const other = [];
+    for (const id of authors) other.push((await createNote(test.ctx, id)).id);
+    await createCard(test.ctx, other, { url: "https://news.example/other", language: "en" });
+    test.clock.advance(1);
+    await refreshTrends(test.ctx);
+    const urls = async (path: string, headers?: Record<string, string>) =>
+        (await test.call(path, undefined, headers)).body.map((link: { url: string }) => link.url);
+    const byScore = ["https://news.example/other", cardUrl];
+    const french = [cardUrl, "https://news.example/other"];
+
+    assertEquals(await urls("/api/v1/trends/links"), byScore);
+    assertEquals(await urls("/api/v1/trends/links?lang=fr"), french);
+    assertEquals(await urls("/api/v1/trends/links", { "accept-language": "fr-FR" }), french);
+    assertEquals(await urls("/api/v1/trends/links?lang=en"), byScore);
 });
 
 Deno.test("a link is shown if its card, else its website, else the default approves", async () => {

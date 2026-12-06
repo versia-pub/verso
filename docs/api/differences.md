@@ -98,8 +98,9 @@ config, not by an admin in the web interface. The `feeds` permission is Mastodon
 
 - Statuses are approved for trends by account, not one by one.
 - Remote accounts always count as discoverable, since Versia has no such setting.
-- Trending statuses and links aren't ordered by the viewer's languages, and admins don't get a mail
-  when something asks for approval.
+- Trending statuses and links put the language from `lang` or `Accept-Language` first, since Verso
+  has no language or locale settings for accounts.
+- Admins don't get a mail when something asks for approval.
 - Links follow `trendable_by_default` too.
 
 ## Suggestions

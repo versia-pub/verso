@@ -12,15 +12,25 @@ import { renderCard } from "../previews/render.ts";
 import { linkUses, providerDecisions, type TrendingCard, trendingCards } from "./link_queries.ts";
 import { cardState } from "./review.ts";
 
-/** The trending cards that may be shown, the highest scoring first. */
+/**
+ * The trending cards that may be shown, the highest scoring first, but those in `language` before
+ * the rest, if it is set.
+ * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/models/trends/query.rb
+ */
 export const approvedTrendingCards = async (
     ctx: Context,
     byDefault: boolean,
+    language: string | null = null,
 ): Promise<TrendingCard[]> => {
     const decisions = await providerDecisions(ctx);
-
-    return (await trendingCards(ctx))
+    const approved = (await trendingCards(ctx))
         .filter((card) => cardState(card, decisions, byDefault) === "approved");
+
+    return language === null
+        ? approved
+        : approved.sort((a, b) =>
+            Number(b.language === language) - Number(a.language === language)
+        );
 };
 
 /**

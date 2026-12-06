@@ -425,7 +425,7 @@ Deno.test("suspended and silenced accounts' statuses don't trend, and suspended 
     const local = await createNote(test.ctx, "alice", { likes_count: 10 });
     const remote = await createNote(test.ctx, "rem", { likes_count: 10 });
     const shown = async () =>
-        (await approvedTrendingStatuses(test.ctx, true, null, 40, 0)).map((note) => note.id);
+        (await approvedTrendingStatuses(test.ctx, true, null, null, 40, 0)).map((note) => note.id);
 
     await refreshTrendingStatuses(test.ctx);
     assertEquals((await shown()).toSorted(), [local.id, remote.id].toSorted());

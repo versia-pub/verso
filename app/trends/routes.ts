@@ -11,6 +11,7 @@ import { TimelinesAccess } from "../kernel/config_sections.ts";
 import { visibleOrigin } from "../notes/feed_access.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { renderHashtags } from "../search/hashtags.ts";
+import { viewerLanguage } from "./languages.ts";
 import { linkPage } from "./link_queries.ts";
 import { approvedTrendingCards, renderTrendingLinks } from "./links.ts";
 import { approvedTrendingStatuses, approvedTrendingTags } from "./trend_queries.ts";
@@ -30,6 +31,16 @@ const TrendQuery = (limit: { readonly default: number; readonly max: number }) =
     });
 
 const trendQuery = TrendQuery({ default: 10, max: 20 });
+
+/** The `lang` that trending statuses and links are ordered by first, and the header that stands in. */
+const LanguageQuery = z.object({
+    lang: z.string().optional().meta({
+        description: "Show those in this language first. Defaults to the first language of " +
+            "`Accept-Language`.",
+    }),
+});
+
+const languageHeaders = z.object({ "accept-language": z.string().optional() });
 
 /** Which link's statuses to return, and which of them. */
 const LinkTimelineQuery = PageQuery({ default: 20, max: 40 }).extend({
@@ -83,15 +94,17 @@ export const trendRoutes = (
             docs: "https://docs.joinmastodon.org/methods/trends/#statuses",
             tags: ["trends"],
             auth: { require: "optional", permission: "read:note" },
-            query: TrendQuery({ default: 20, max: 40 }),
+            query: TrendQuery({ default: 20, max: 40 }).extend(LanguageQuery.shape),
+            headers: languageHeaders,
             responses: { 200: Offset(Status) },
-            handler: async (ctx, { query, viewer }) => {
+            handler: async (ctx, { query, headers, viewer }) => {
                 const viewerId = viewer?.accountId ?? null;
                 const notes = instance.show_trends
                     ? await approvedTrendingStatuses(
                         ctx,
                         instance.trendable_by_default,
                         viewerId,
+                        viewerLanguage(query.lang, headers["accept-language"]),
                         query.limit,
                         query.offset,
                     )
@@ -112,11 +125,13 @@ export const trendRoutes = (
             docs: "https://docs.joinmastodon.org/methods/trends/#links",
             tags: ["trends"],
             auth: { require: "optional", permission: "read:note" },
-            query: trendQuery,
+            query: trendQuery.extend(LanguageQuery.shape),
+            headers: languageHeaders,
             responses: { 200: Offset(TrendsLink) },
-            handler: async (ctx, { query, viewer }) => {
+            handler: async (ctx, { query, headers, viewer }) => {
+                const language = viewerLanguage(query.lang, headers["accept-language"]);
                 const cards = instance.show_trends
-                    ? (await approvedTrendingCards(ctx, instance.trendable_by_default))
+                    ? (await approvedTrendingCards(ctx, instance.trendable_by_default, language))
                         .slice(query.offset, query.offset + query.limit)
                     : [];
 

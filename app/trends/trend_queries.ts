@@ -178,12 +178,14 @@ export const replaceTrendingStatuses = async (
  * A page of the trending statuses that may be shown, the highest scoring first, skipping the first
  * `offset`: those whose authors an admin approved, and unless one rejected them, all if
  * `byDefault`. A viewer, `viewerId`, doesn't see those of accounts they block or mute, or that
- * block them.
+ * block them. Those in `language` come first, if it is set.
+ * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/models/trends/query.rb
  */
 export const approvedTrendingStatuses = async (
     ctx: Context,
     byDefault: boolean,
     viewerId: string | null,
+    language: string | null,
     limit: number,
     offset: number,
 ): Promise<NoteRow[]> => {
@@ -200,6 +202,10 @@ export const approvedTrendingStatuses = async (
         query = query
             .where(notExcluded(hiddenFrom(ctx, viewerId), "notes.account_id"))
             .where("notes.account_id", "not in", blockerIdsQuery(ctx, viewerId));
+    }
+
+    if (language !== null) {
+        query = query.orderBy(sql`coalesce(notes.language = ${language}, false)`, "desc");
     }
 
     return await query
