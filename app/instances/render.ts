@@ -53,7 +53,7 @@ const mastodonApiVersion = 11;
 const sourceUrl = "https://github.com/versia-pub/verso";
 
 /** Mastodon's count of active users looks back four weeks. */
-const activeWindowMs = 28 * 24 * 60 * 60 * 1000;
+export const activeWindowMs = 28 * 24 * 60 * 60 * 1000;
 
 /**
  * Why clients can't sign up: accounts are created by logging in with an issuer that lets new people

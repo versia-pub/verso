@@ -13,6 +13,7 @@ import { cached } from "../kernel/cache.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { Config } from "../kernel/config.ts";
 import type { Context } from "../kernel/context.ts";
+import { activeWindowMs } from "./render.ts";
 
 const weekMs = 7 * dayMs;
 
@@ -63,7 +64,7 @@ const countUsage = async (ctx: Context): Promise<Counts> => {
 
     return {
         total: await countLocalAccounts(ctx),
-        activeMonth: await countAccountsWithTokensSince(ctx, new Date(now - 4 * weekMs)),
+        activeMonth: await countAccountsWithTokensSince(ctx, new Date(now - activeWindowMs)),
         activeHalfyear: await countAccountsWithTokensSince(ctx, new Date(now - 24 * weekMs)),
         localPosts: await countLocalStatuses(ctx),
     };
