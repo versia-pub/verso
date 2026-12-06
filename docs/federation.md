@@ -103,8 +103,9 @@ A status is a `pub.versia:social/Note`. Verso maps the Note's `visibility` like 
 - A poll's options and `multiple_choice` can't change. A version that changes them, or adds or
   removes a poll, is discarded.
 - A voter has one ballot in a poll, which is one Vote with all their choices. A Vote sent again with
-  other options changes it, and a Delete withdraws it. Neither counts once the poll has ended. Verso
-  sends a local poll again after a vote, at most about once a minute.
+  other options changes it, and a Delete withdraws it. Once the poll has ended, a changed Vote is
+  refused like a new one, and a Delete doesn't count. Verso sends a local poll again after a vote,
+  at most about once a minute.
 
 `Delete` is handled in [`app/federation/delete.ts`](../app/federation/delete.ts), which calls
 `prepareDelete` and `deleteRemote` on the deleted entity's type.

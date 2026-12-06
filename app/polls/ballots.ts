@@ -62,7 +62,12 @@ export const receiveBallot = async (
         }
 
         const held = { createdAt: ballot.created_at, updatedAt: ballot.updated_at };
-        if (isDiscardedVersion(held, vote) || hasEnded(ctx, poll)) return;
+        if (isDiscardedVersion(held, vote)) return;
+        if (hasEnded(ctx, poll)) {
+            throw new PermanentFailure(
+                `${vote.author} may not vote so: The poll has already ended`,
+            );
+        }
 
         // The messages are Mastodon's.
         if (hasUnknownChoice(poll, choices)) {

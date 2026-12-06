@@ -401,7 +401,7 @@ Deno.test("a Vote for another poll than its id first named is dropped", async ()
     assertEquals(await test.errors(), []);
 });
 
-Deno.test("a poll that has ended keeps the ballots it has, however they are sent after", async () => {
+Deno.test("a poll that has ended keeps its ballots, and refuses a changed Vote", async () => {
     await using test = await open({ multiple: true });
     const target = `a.test:${test.note.id}`;
     await test.send(voteFor("v1", target, [0]));
@@ -412,7 +412,9 @@ Deno.test("a poll that has ended keeps the ballots it has, however they are sent
     await test.send(undo("pub.versia:polls/Vote", "v1"));
 
     assertEquals(await test.counts(), [[1, 0], 1]);
-    assertEquals(await test.errors(), []);
+    const errors = await test.errors();
+    assertEquals(errors.length, 1);
+    assertStringIncludes(errors[0], "The poll has already ended");
 });
 
 Deno.test("a Delete withdraws a Vote, which the voter may replace with another", async () => {
