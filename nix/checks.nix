@@ -103,6 +103,21 @@ in
       timeout --kill-after=10 600 deno test packages/web
     '';
   };
+  # Chromium drives the built web app, served by a Verso that keeps its files in $TMPDIR.
+  web-e2e = denoTaskWith "web-e2e" "e2e" {
+    packages = [ vips ];
+    setup = ''
+      export HOME="$TMPDIR/home" PLAYWRIGHT_BROWSERS_PATH=${playwright-browsers}
+      export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1
+      # Chromium aborts without any font to draw with.
+      export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
+      mkdir -p "$HOME"
+    '';
+    run = ''
+      chmod -R u+w packages/web
+      timeout --kill-after=10 600 deno task e2e
+    '';
+  };
   import-cycles = denoTask "import-cycles" "import-cycles";
   unused-dependencies = denoTask "unused-dependencies" "unused-dependencies";
 

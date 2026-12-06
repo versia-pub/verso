@@ -4,7 +4,8 @@
     "tasks": {
         "build": "vite build",
         "dev": "vite dev",
-        "check": "svelte-kit sync && svelte-check --fail-on-warnings"
+        "check": "svelte-kit sync && svelte-check --fail-on-warnings",
+        "e2e": "playwright test --config e2e/playwright.config.ts"
     },
     "imports": {
         "@fontsource-variable/bricolage-grotesque": "npm:@fontsource-variable/bricolage-grotesque@5.3.0",

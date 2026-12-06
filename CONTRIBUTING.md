@@ -32,6 +32,7 @@ Nix only sees files that git knows about, so `git add` new files before running 
 | `deno task verso <command>`          | Run Verso, as below                                        |
 | `deno task build-web`                | Build the web frontend into `packages/web/build`           |
 | `deno task --cwd packages/web check` | Type-check the web frontend's Svelte files                 |
+| `deno task e2e`                      | Build the web frontend and run its end-to-end tests        |
 | `nix fmt`                            | Format the Nix files                                       |
 | `nix flake check`                    | Run everything CI runs                                     |
 | `nix build`                          | Build the server package                                   |
@@ -46,6 +47,11 @@ network access. If it passes on your machine, it passes in CI.
 Tests run on PGlite, an in-process PostgreSQL, by default. `VERSO_TEST_DATABASE` runs them on SQLite
 or a real PostgreSQL server instead, and `nix flake check` runs all three. See
 [Testing](docs/testing.md).
+
+The end-to-end tests drive Chromium with Playwright, against a throwaway Verso that keeps its files
+in a temporary directory. The dev shell provides the browser. `deno task e2e` builds the frontend
+first. To skip the build, run `deno task --cwd packages/web e2e`. `VERSO_E2E_PORT` sets the port,
+8137 by default.
 
 ## Running Verso locally
 
