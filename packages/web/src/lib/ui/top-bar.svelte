@@ -131,9 +131,15 @@ const current = $derived(currentEntry(entries, pathname));
         padding: 0 var(--space-3);
         border-radius: var(--radius-md);
         color: var(--text);
-        font-weight: 600;
+        font-weight: 500;
         text-decoration: none;
         transition: background-color var(--duration-fast) var(--ease-out);
+
+        &[aria-current="page"] {
+            background: var(--accent-soft);
+            color: var(--current-text);
+            font-weight: 600;
+        }
     }
 
     .top-bar__rule {
@@ -145,6 +151,10 @@ const current = $derived(currentEntry(entries, pathname));
     @media (hover: hover) {
         .top-bar__link:hover {
             background: var(--soft);
+        }
+
+        .top-bar__link[aria-current="page"]:hover {
+            background: var(--accent-soft);
         }
     }
 

@@ -33,7 +33,12 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 
 <a class="app-shell__skip" href="#main">Skip to content</a>
 
-<div {...rest} class="app-shell">
+<div
+    {...rest}
+    class="app-shell"
+    class:app-shell--tabs={tabs.length > 1}
+    class:app-shell--fab={session.signedIn}
+>
     <SideNav {session} {instance} {entries} {pathname} />
     <TopBar {session} entries={menu} {title} {pathname} />
 
@@ -72,7 +77,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         </aside>
     {/if}
 
-    {#if tabs.length > 0}
+    {#if tabs.length > 1}
         <TabBar entries={tabs} {pathname} />
     {/if}
 </div>
@@ -81,6 +86,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 @layer components {
     .app-shell {
         --fab-size: 60px;
+        --app-shell-bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
         display: flex;
         align-items: flex-start;
         gap: var(--space-5);
@@ -106,10 +112,12 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     }
 
     .app-shell__main {
-        display: grid;
+        display: flex;
         flex: 999 1 560px;
+        flex-direction: column;
         gap: var(--space-4);
         min-width: 0;
+        min-height: calc(100dvh - 2 * var(--space-5));
         max-width: 920px;
         margin-inline: auto;
 
@@ -154,7 +162,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     .app-shell__fab {
         position: fixed;
         inset-inline-end: var(--space-4);
-        bottom: calc(var(--size-tab-bar) + env(safe-area-inset-bottom) + var(--space-4));
+        bottom: calc(var(--app-shell-bottom) + var(--space-4));
         z-index: 4;
         display: none;
         align-items: center;
@@ -178,17 +186,21 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
             flex-direction: column;
             align-items: stretch;
             gap: 0;
-            padding:
-                0 var(--space-3)
-                calc(
-                var(--size-tab-bar) + env(safe-area-inset-bottom) + var(--fab-size) +
-                2 * var(--space-4)
-            );
+            padding: 0 var(--space-3) var(--app-shell-bottom);
+        }
+
+        .app-shell--tabs {
+            --app-shell-bottom: calc(var(--size-tab-bar) + env(safe-area-inset-bottom));
+        }
+
+        .app-shell--fab {
+            --sheet-clearance: calc(var(--fab-size) + 2 * var(--space-4));
         }
 
         .app-shell__main {
             flex: none;
             width: 100%;
+            min-height: calc(100dvh - var(--size-top-bar) - var(--app-shell-bottom));
         }
 
         .app-shell__fab {

@@ -22,6 +22,6 @@ const title = $derived(
         <p>Your timeline will appear here.</p>
     {:else}
         <p>Log in to read and post.</p>
-        <Button onclick={() => session.login(location.pathname + location.search)}>Log in</Button>
+        <Button variant="soft" onclick={() => session.login(location.pathname + location.search)}>Log in</Button>
     {/if}
 </Sheet>

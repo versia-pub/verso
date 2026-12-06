@@ -7,13 +7,15 @@ type Props = HTMLAttributes<HTMLElement> & {
     title: string;
     /** The heading's level: 1 for a page's own sheet, 2 for a card beside it. */
     level?: 1 | 2;
+    /** A softer surface with no border, for a card beside the page. */
+    quiet?: boolean;
     children: Snippet;
 };
 
-let { title, level = 1, children, ...rest }: Props = $props();
+let { title, level = 1, quiet = false, children, ...rest }: Props = $props();
 </script>
 
-<section {...rest} class="sheet sheet--level-{level}">
+<section {...rest} class="sheet sheet--level-{level}" class:sheet--quiet={quiet}>
     <svelte:element this={level === 1 ? "h1" : "h2"}
         class="sheet__title sheet__title--level-{level}">{title}</svelte:element>
     <div class="sheet__body">
@@ -24,14 +26,23 @@ let { title, level = 1, children, ...rest }: Props = $props();
 <style>
 @layer components {
     .sheet {
-        padding: var(--space-4) var(--space-5);
+        padding: var(--space-5);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
         background: var(--surface);
     }
 
+    .sheet--level-1 {
+        flex: 1 0 auto;
+    }
+
     .sheet--level-2 {
         padding: var(--space-4) 18px;
+    }
+
+    .sheet--quiet {
+        border-color: transparent;
+        background: var(--soft);
     }
 
     .sheet__title {
@@ -47,12 +58,28 @@ let { title, level = 1, children, ...rest }: Props = $props();
         letter-spacing: 0;
     }
 
-    .sheet__body > :first-child {
+    .sheet__body > :global(:first-child) {
         margin-top: 0;
     }
 
-    .sheet__body > :last-child {
+    .sheet__body > :global(:last-child) {
         margin-bottom: 0;
+    }
+
+    @media (max-width: 699.98px) {
+        .sheet--level-1 {
+            padding-block-end: var(--sheet-clearance, var(--space-4));
+        }
+
+        .sheet__title--level-1 {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
     }
 }
 </style>

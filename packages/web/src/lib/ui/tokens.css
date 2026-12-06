@@ -18,6 +18,7 @@
         --muted: #665870;
         --border: #e8dfee;
         --link: color-mix(in srgb, var(--accent) 45%, #22162b);
+        --current-text: var(--text);
         --danger: #b02a43;
         --image-outline: oklch(0 0 0 / 0.1);
         --shadow-pop: 0 8px 24px rgb(18 10 23 / 0.18);
@@ -69,7 +70,8 @@
             --text: #f4ecf8;
             --muted: #b4a6bf;
             --border: #34263f;
-            --link: var(--accent);
+            --link: var(--text);
+            --current-text: var(--accent);
             --danger: #ff8fa3;
             --image-outline: oklch(1 0 0 / 0.1);
             --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
@@ -85,7 +87,8 @@
         --text: #f4ecf8;
         --muted: #b4a6bf;
         --border: #34263f;
-        --link: var(--accent);
+        --link: var(--text);
+        --current-text: var(--accent);
         --danger: #ff8fa3;
         --image-outline: oklch(1 0 0 / 0.1);
         --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);

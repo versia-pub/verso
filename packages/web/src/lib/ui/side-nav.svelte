@@ -34,7 +34,7 @@ const title = $derived(instance?.title ?? "Verso");
         {/if}
         <div class="side-nav__names">
             <p class="side-nav__title">{title}</p>
-            {#if instance !== undefined}
+            {#if instance !== undefined && instance.domain !== title}
                 <p class="side-nav__domain">{instance.domain}</p>
             {/if}
         </div>
@@ -74,7 +74,8 @@ const title = $derived(instance?.title ?? "Verso");
 @layer components {
     .side-nav {
         --side-nav-width: 240px;
-        --side-nav-link-padding: 14px;
+        /* One inset for the brand tile and the nav icons, so they share an edge. */
+        --side-nav-inset: 14px;
         position: sticky;
         top: var(--space-5);
         display: flex;
@@ -89,7 +90,7 @@ const title = $derived(instance?.title ?? "Verso");
         display: flex;
         align-items: center;
         gap: var(--space-3);
-        padding: var(--space-1) var(--space-2) var(--space-4);
+        padding: var(--space-1) var(--side-nav-inset) var(--space-4);
     }
 
     .side-nav__logo {
@@ -104,8 +105,8 @@ const title = $derived(instance?.title ?? "Verso");
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--accent);
-        color: var(--on-accent);
+        background: var(--soft);
+        color: var(--text);
         font-family: var(--font-display);
         font-size: var(--text-xl);
         font-weight: 700;
@@ -155,16 +156,17 @@ const title = $derived(instance?.title ?? "Verso");
         align-items: center;
         gap: var(--space-3);
         min-height: var(--size-target);
-        padding: 0 var(--side-nav-link-padding);
+        padding: 0 var(--side-nav-inset);
         border-radius: var(--radius-md);
         color: var(--text);
-        font-weight: 600;
+        font-weight: 500;
         text-decoration: none;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-current="page"] {
             background: var(--accent-soft);
-            font-weight: 700;
+            color: var(--current-text);
+            font-weight: 600;
         }
     }
 

@@ -50,7 +50,8 @@ const closeOnPick = (popover: HTMLElement): () => void => {
         padding: var(--space-2);
         overflow-y: auto;
         border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
+        /* The items' radius plus this padding, so the corners nest. */
+        border-radius: var(--radius-xl);
         background: var(--surface);
         color: var(--text);
         box-shadow: var(--shadow-pop);

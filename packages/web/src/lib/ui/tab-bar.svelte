@@ -39,7 +39,6 @@ const current = $derived(currentEntry(entries, pathname));
         inset: auto 0 0;
         z-index: 3;
         display: flex;
-        justify-content: space-around;
         height: calc(var(--size-tab-bar) + env(safe-area-inset-bottom));
         padding: var(--space-2) var(--space-2) env(safe-area-inset-bottom);
         border-top: 1px solid var(--border);
@@ -48,18 +47,19 @@ const current = $derived(currentEntry(entries, pathname));
 
     .tab-bar__tab {
         display: flex;
+        flex: 1 1 0;
         flex-direction: column;
         align-items: center;
         gap: var(--space-1);
         min-width: var(--tab-bar-tab-width);
         color: var(--muted);
         font-size: var(--text-xs);
-        font-weight: 600;
+        font-weight: 500;
         text-decoration: none;
 
         &[aria-current="page"] {
-            color: var(--text);
-            font-weight: 700;
+            color: var(--current-text);
+            font-weight: 600;
         }
     }
 

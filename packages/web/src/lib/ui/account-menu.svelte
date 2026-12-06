@@ -70,15 +70,19 @@ const detail = $derived(
 
     .account-menu__name {
         display: block;
-        overflow-wrap: anywhere;
+        overflow: hidden;
         font-family: var(--font-display);
+        white-space: nowrap;
+        text-overflow: ellipsis;
         font-weight: 700;
     }
 
     .account-menu__acct {
         display: block;
-        overflow-wrap: anywhere;
+        overflow: hidden;
         color: var(--muted);
+        white-space: nowrap;
+        text-overflow: ellipsis;
         font-size: var(--text-sm);
     }
 

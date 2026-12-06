@@ -34,8 +34,8 @@ const initial = $derived(Array.from(name.replace(/^@/, ""))[0]?.toUpperCase() ??
         width: var(--avatar-size, var(--size-avatar));
         height: var(--avatar-size, var(--size-avatar));
         border-radius: var(--radius-md);
-        background: var(--accent);
-        color: var(--on-accent);
+        background: var(--soft);
+        color: var(--text);
         font-family: var(--font-display);
         font-size: calc(var(--avatar-size, var(--size-avatar)) * 0.4);
         font-weight: 700;
