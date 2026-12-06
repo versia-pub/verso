@@ -6,7 +6,9 @@ Verso serves two things to browsers: a web app, and pages it renders itself for 
 ## The web app
 
 The web app is a SvelteKit app in [`packages/web`](../packages/web), built as static files with no
-server rendering. For now it's only a placeholder page.
+server rendering. It logs in with PKCE as `verso-web`, keeps several accounts in the browser's
+`localStorage`, and shows who is signed in. Its tests run in the `web` flake check, or with
+`deno test packages/web`.
 
 `deno task build-web` builds it into `packages/web/build`, and the Nix package puts that build into
 the binary. A web node reads it into memory at startup, in [`app/http/web.ts`](../app/http/web.ts).

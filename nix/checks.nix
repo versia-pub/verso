@@ -97,6 +97,7 @@ in
       chmod -R u+w packages/web
       timeout --kill-after=10 600 deno task build-web
       timeout --kill-after=10 600 deno task --cwd packages/web check
+      timeout --kill-after=10 600 deno test packages/web
     '';
   };
   import-cycles = denoTask "import-cycles" "import-cycles";

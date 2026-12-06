@@ -1,0 +1,19 @@
+/**
+ * The only module that imports `@versia/client-api`, so the rest of the app depends on it here.
+ * @module
+ */
+import { Client } from "@versia/client-api";
+
+export { ApiError, createPkce } from "@versia/client-api";
+export type { Client, CredentialAccount } from "@versia/client-api";
+
+/** What `createClient` takes besides the instance. */
+export type ClientOptions = {
+    /** The access token to make requests with, or none to make them signed out. */
+    readonly token?: string;
+    readonly fetch?: typeof globalThis.fetch;
+};
+
+/** A client for the instance at `origin`. */
+export const createClient = (origin: string, options: ClientOptions = {}): Client =>
+    new Client(origin, options);
