@@ -42,9 +42,9 @@ export type OAuthFlowsTable = {
     account_id: string | null;
     /**
      * Sent back by the forms shown during this flow, so a form left open from another flow, or
-     * posted by another site, can't act on this one. `null` for flows from before it was added.
+     * posted by another site, can't act on this one.
      */
-    form_token: string | null;
+    form_token: string;
     /** The hash of the code the app exchanges for a token, once the user allows it. */
     code_hash: string | null;
     /** When the app tried to exchange the code, which it may do once. */

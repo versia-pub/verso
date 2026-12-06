@@ -114,7 +114,7 @@ export const consentRequest = async (
     browserSecret: string | undefined,
 ): Promise<ConsentRequest | undefined> => {
     const flow = await findFlow(ctx, browserSecret);
-    if (!flow?.account_id || flow.form_token === null || flow.code_hash !== null) return undefined;
+    if (!flow?.account_id || flow.code_hash !== null) return undefined;
 
     return {
         appName: (await getApp(ctx, flow.app_id)).name,

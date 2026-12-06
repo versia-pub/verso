@@ -415,6 +415,68 @@ Deno.test("domain blocks there were get ids in the order they were made", async 
     );
 });
 
+Deno.test("flows there were without a form token are dropped, and every flow then needs one", async () => {
+    await using db = await testDatabase<Database>();
+    const before = Object.fromEntries(
+        Object.entries(migrations).filter(([name]) => name < "0112_flow_form_token_required"),
+    );
+    assertEquals((await migrate(db, before)).ok, true);
+
+    const now = new Date("2026-01-01T00:00:00Z");
+    await db.insertInto("apps")
+        .values({
+            id: "app",
+            name: "App",
+            website: null,
+            redirect_uris: ["https://app.example/callback"],
+            scopes: ["read"],
+            client_id: "client",
+            client_secret_hash: null,
+            created_at: now,
+        })
+        .execute();
+    const flow = {
+        id: "flow",
+        app_id: "app",
+        redirect_uri: "https://app.example/callback",
+        scopes: ["read" as const],
+        state: "state",
+        code_challenge: null,
+        issuer: null,
+        login: null,
+        account_id: null,
+        form_token: "token",
+        code_hash: "hash",
+        code_used_at: now,
+        token_id: "token-id",
+        expires_at: now,
+        created_at: now,
+    };
+    const untyped = db as unknown as Kysely<{
+        oauth_flows: Omit<typeof flow, "form_token" | "code_hash"> & {
+            form_token: string | null;
+            code_hash: string | null;
+        };
+    }>;
+    await untyped.insertInto("oauth_flows")
+        .values([flow, { ...flow, id: "old", code_hash: null, form_token: null }])
+        .execute();
+
+    assertEquals((await migrate(db)).ok, true);
+
+    assertEquals(await db.selectFrom("oauth_flows").selectAll().execute(), [flow]);
+    await assertRejects(() =>
+        untyped.insertInto("oauth_flows")
+            .values({ ...flow, id: "other", code_hash: null, form_token: null })
+            .execute()
+    );
+    await assertRejects(() =>
+        db.insertInto("oauth_flows").values({ ...flow, id: "other", form_token: "other" }).execute()
+    );
+    await db.deleteFrom("apps").execute();
+    assertEquals(await db.selectFrom("oauth_flows").selectAll().execute(), []);
+});
+
 Deno.test("each voter's votes in a poll there were become one ballot, with the first's id and time", async () => {
     await using db = await testDatabase<Database>();
     const before = Object.fromEntries(

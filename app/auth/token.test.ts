@@ -54,6 +54,7 @@ const open = async (
                 issuer: "https://id.example",
                 login: null,
                 account_id: "alice",
+                form_token: randomToken(),
                 code_hash: await hashToken(code),
                 expires_at: new Date(test.clock.now().getTime() + 10 * 60_000),
                 created_at: test.clock.now(),
