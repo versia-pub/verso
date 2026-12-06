@@ -11,6 +11,10 @@ server rendering. It logs in with PKCE as `verso-web`, keeps several accounts in
 `deno test packages/web`. Playwright's end-to-end tests in [`packages/web/e2e`](../packages/web/e2e)
 drive Chromium against a throwaway Verso, in the `web-e2e` flake check, or with `deno task e2e`.
 
+`deno task dev-web` runs the app under Vite's dev server with hot reload at `http://localhost:5173`,
+and starts a throwaway Verso behind it. The pages Verso renders itself, such as `/@alice`, aren't
+served there.
+
 The app has a nav, a main column and, on wide screens, a side column. On phones it has a top bar and
 a tab bar instead. Which nav entries a visitor sees depends on their permissions, as
 [`nav.ts`](../packages/web/src/lib/routes/nav.ts) lists. Its fonts, Bricolage Grotesque and Onest,

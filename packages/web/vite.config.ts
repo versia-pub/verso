@@ -1,11 +1,48 @@
 import { fileURLToPath } from "node:url";
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import denoConfig from "../../deno.json" with { type: "json" };
+import { isReserved, webCallbackPath } from "../../app/http/web_paths.ts";
+
+const origin = "http://localhost:5173";
+const backendPort = 8141;
+const backend = `http://localhost:${backendPort}`;
+
+/** Runs a throwaway Verso for the dev server, and stops it with the server. */
+const throwawayVerso = (): Plugin => ({
+    name: "verso-backend",
+    configureServer: (server) => {
+        const child = new Deno.Command(Deno.execPath(), {
+            args: [
+                "run",
+                "--allow-read",
+                "--allow-write",
+                "--allow-env",
+                "--allow-run",
+                "server.ts",
+            ],
+            cwd: fileURLToPath(new URL("./dev", import.meta.url)),
+            env: { VERSO_DEV_PORT: String(backendPort), VERSO_DEV_ORIGIN: origin },
+            stdout: "inherit",
+            stderr: "inherit",
+        }).spawn();
+        const stop = (): void => child.kill("SIGTERM");
+
+        server.httpServer?.on("close", stop);
+        globalThis.addEventListener("unload", stop);
+
+        // Login only works at `origin`, the one redirect URI the backend registers.
+        server.middlewares.use((req, res, next) => {
+            if (req.headers.host === new URL(origin).host) return next();
+
+            res.writeHead(302, { location: `${origin}${req.url ?? "/"}` }).end();
+        });
+    },
+});
 
 /** A single-page app: one `index.html` that renders every page in the browser. */
-export default defineConfig({
+export default defineConfig(({ command }) => ({
     plugins: [
         sveltekit({
             adapter: adapter({ fallback: "index.html" }),
@@ -14,11 +51,27 @@ export default defineConfig({
             // Kit's default is the build time, which makes every build differ.
             version: { name: denoConfig.version },
         }),
+        ...(command === "serve" ? [throwawayVerso()] : []),
     ],
+    // The backend's origin is the dev server's, so the seeded app's redirect URI matches.
+    server: {
+        port: 5173,
+        strictPort: true,
+        proxy: {
+            "/": {
+                target: backend,
+                // Returning the URL has Vite serve the request itself.
+                bypass: (req) => {
+                    const path = new URL(req.url ?? "/", origin).pathname;
+                    return path === webCallbackPath || !isReserved(path) ? req.url : undefined;
+                },
+            },
+        },
+    },
     // Vite's dev server doesn't resolve Deno workspace members on its own.
     resolve: {
         alias: {
             "@versia/client-api": fileURLToPath(new URL("../client-api/mod.ts", import.meta.url)),
         },
     },
-});
+}));

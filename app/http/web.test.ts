@@ -6,7 +6,8 @@ import { createTestContext } from "../testing/context.ts";
 import { createTestApp } from "../testing/app.ts";
 import { memoryRateLimitStore } from "./rate_limits.ts";
 import { routes } from "./routes.ts";
-import { isReserved, loadWebApp, opensWebApp, pagePolicy, reservedPaths } from "./web.ts";
+import { loadWebApp, opensWebApp, pagePolicy } from "./web.ts";
+import { isReserved, reservedPaths } from "./web_paths.ts";
 
 /** A page like SvelteKit's: inline scripts to hash, and one loaded from a file, which isn't. */
 const page = `<!doctype html>

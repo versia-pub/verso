@@ -12,12 +12,12 @@ export default defineConfig({
     use: { baseURL: `http://localhost:${port}` },
     projects: [{ name: "chromium", use: { browserName: "chromium" } }],
     webServer: {
-        command: "deno run --allow-read --allow-write --allow-env --allow-run server.ts",
+        command: "deno run --allow-read --allow-write --allow-env --allow-run ../dev/server.ts",
         url: `http://localhost:${port}/health`,
         reuseExistingServer: false,
         timeout: 120_000,
         // The default is SIGKILL, which would leave the server's temp dir behind.
         gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
-        env: { VERSO_E2E_PORT: String(port) },
+        env: { VERSO_DEV_PORT: String(port) },
     },
 });

@@ -1,10 +1,12 @@
 /**
- * Runs a throwaway Verso for the end-to-end tests: a SQLite database and media directory in a temp
- * dir, removed when it stops. It serves the web app from `packages/web/build`.
+ * Runs a throwaway Verso for the end-to-end tests and the dev server: a SQLite database and media
+ * directory in a temp dir, removed when it stops. It serves the web app from `packages/web/build`.
  * @module
  */
-const port = Number(Deno.env.get("VERSO_E2E_PORT"));
-if (!Number.isInteger(port)) throw new Error("VERSO_E2E_PORT is not set to a port");
+const port = Number(Deno.env.get("VERSO_DEV_PORT"));
+if (!Number.isInteger(port)) throw new Error("VERSO_DEV_PORT is not set to a port");
+
+const origin = Deno.env.get("VERSO_DEV_ORIGIN") ?? `http://localhost:${port}`;
 
 const root = new URL("../../../", import.meta.url);
 const directory = await Deno.makeTempDir({ prefix: "verso-e2e-" });
@@ -22,7 +24,7 @@ storage = { filesystem = "${directory}/media" }
 
 [http]
 port = ${port}
-origin = "http://localhost:${port}"
+origin = "${origin}"
 
 [auth]
 dev_login = true

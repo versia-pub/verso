@@ -4,6 +4,7 @@
  * @module
  */
 import { getMimeType } from "@hono/hono/utils/mime";
+import { isReserved, webCallbackPath } from "./web_paths.ts";
 
 /** One of the web app's files. */
 export type WebFile = { readonly bytes: Uint8Array<ArrayBuffer>; readonly type: string };
@@ -20,36 +21,6 @@ export type WebApp = {
 
 /** Where the web app's files are served from. */
 export const webPrefix = "/_web/";
-
-/**
- * Where browsers land after logging in to the web app, as the seeded app's redirect URI. It is
- * under `/oauth`, so it is the one reserved path that gets the page.
- */
-export const webCallbackPath = "/oauth/web-callback";
-
-/**
- * Paths that only routes serve, so a browser opening an address under one that no route serves
- * gets a 404, not the web app.
- */
-export const reservedPaths: readonly string[] = [
-    "/.versia",
-    "/.well-known",
-    "/_web",
-    "/accounts",
-    "/api",
-    "/docs",
-    "/health",
-    "/instance",
-    "/media",
-    "/metrics",
-    "/nodeinfo",
-    "/oauth",
-    "/openapi.json",
-];
-
-/** Whether `path` is one of `reservedPaths` or under one. */
-export const isReserved = (path: string): boolean =>
-    reservedPaths.some((reserved) => path === reserved || path.startsWith(`${reserved}/`));
 
 /** Whether a request for `path` with `method` and `accept` should get the web app's page. */
 export const opensWebApp = (method: string, path: string, accept: string): boolean =>
