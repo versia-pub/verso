@@ -467,6 +467,28 @@ Deno.test("a fan-out of an entity dropped since it was queued queues nothing", a
     assertEquals(await fanOutJobs(test.ctx), []);
 });
 
+Deno.test("a fan-out of an entity dropped after it was read queues nothing", async () => {
+    await using test = await open();
+    await test.send(["b1"]);
+    const [job] = await fanOutJobs(test.ctx);
+
+    // Drops the entity as the transaction starts, which is after the handler read it.
+    const racing: Context = {
+        ...test.ctx,
+        transaction: async (work) => {
+            await test.ctx.db.deleteFrom("delivery_bodies").execute();
+            return await test.ctx.transaction(work);
+        },
+    };
+    await fanOutHandler(racing, job);
+
+    assertEquals(
+        await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue)
+            .execute(),
+        [],
+    );
+});
+
 Deno.test("a fan-out run again queues no delivery twice", async () => {
     await using test = await open();
     await test.send(["b1", "c1"]);

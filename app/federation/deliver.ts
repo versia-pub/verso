@@ -9,6 +9,7 @@ import type { SelectQueryBuilder } from "kysely";
 import { z } from "zod";
 import type { Database } from "../db/database.ts";
 import { batchesOf } from "../db/batches.ts";
+import { locking } from "../db/locking.ts";
 import { instancesHosting } from "../accounts/account_queries.ts";
 import { followerInstances } from "../graph/follows.ts";
 import { allInstanceIds, reachableDomainsOf } from "../instances/instance_queries.ts";
@@ -200,6 +201,13 @@ export const fanOutHandler: Handler = async (ctx: Context, job: JobsTable): Prom
     const domains = await withheld(ctx, row) ? [] : await domainsOf(ctx, payload.data);
 
     await ctx.transaction(async (tx) => {
+        // Dropped since it was read, so there is nothing to send.
+        const current = await locking(
+            tx.db,
+            tx.db.selectFrom("delivery_bodies").select("id").where("id", "=", bodyId),
+        ).executeTakeFirst();
+        if (current === undefined) return;
+
         if (domains.length === 0) {
             await tx.db.deleteFrom("delivery_bodies").where("id", "=", bodyId).execute();
             return;
