@@ -419,6 +419,7 @@ const ownColumns = [
     "featured_tags.account_id",
     "filters.account_id",
     "identities.account_id",
+    "idempotency_keys.account_id",
     "lists.account_id",
     "markers.account_id",
     "media.account_id",

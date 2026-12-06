@@ -35,6 +35,7 @@ import type { MediaTable, NoteMediaTable, ScheduledNoteMediaTable } from "../med
 import type {
     AsyncRefreshesTable,
     BookmarksTable,
+    IdempotencyKeysTable,
     NoteMentionsTable,
     NotePinsTable,
     NotesTable,
@@ -111,6 +112,7 @@ export type Database = {
     move_subscribers: MoveSubscribersTable;
     mutes: MutesTable;
     identities: IdentitiesTable;
+    idempotency_keys: IdempotencyKeysTable;
     instance_keys: InstanceKeysTable;
     instances: InstancesTable;
     jobs: JobsTable;

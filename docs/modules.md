@@ -56,6 +56,7 @@ their own.
 | `apps`, `oauth_flows`, `access_tokens`                                                  | `auth`          |
 | `notes`, `note_mentions`, `note_tags`, `note_versions`, `note_pins`                     | `notes`         |
 | `remote_note_totals`, `reply_backfills`, `async_refreshes`, `bookmarks`, `thread_mutes` | `notes`         |
+| `idempotency_keys`                                                                      | `notes`         |
 | `follows`, `blocks`, `mutes`, `account_domain_blocks`, `account_notes`                  | `graph`         |
 | `endorsements`                                                                          | `graph`         |
 | `likes`, `reactions`                                                                    | `interactions`  |

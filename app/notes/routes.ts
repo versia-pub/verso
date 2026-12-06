@@ -6,8 +6,9 @@ import { Ids } from "../http/schemas.ts";
 import type { Limits } from "../kernel/config_sections.ts";
 import { deleteUploads } from "../media/uploads.ts";
 import { unshare } from "../interactions/shares.ts";
-import { DeleteOptions, draft, edit, paramsOf } from "./drafts.ts";
-import { editNote, postNote } from "./notes.ts";
+import { DeleteOptions, draft, edit } from "./drafts.ts";
+import { createStatus } from "./create_status.ts";
+import { editNote } from "./notes.ts";
 import { removeNote } from "./removal.ts";
 import { visibleNote, visibleNotes, visibleOriginal } from "./visibility.ts";
 import { threadOf } from "./threads.ts";
@@ -25,8 +26,6 @@ import { pinRoute, unpinRoute } from "./pin_routes.ts";
 import { bookmarkRoutes } from "./bookmark_routes.ts";
 import { threadMuteRoutes } from "./thread_mute_routes.ts";
 import { quoteRoutes } from "./quote_routes.ts";
-import { renderScheduled } from "../schedules/render.ts";
-import { scheduleNote } from "../schedules/schedules.ts";
 
 /**
  * Statuses: posting, viewing, editing and deleting them, with posted content limited by `limits`,
@@ -41,36 +40,13 @@ export const noteRoutes = (limits: Limits): readonly Route[] => [
         docs: "https://docs.joinmastodon.org/methods/statuses/#create",
         tags: ["statuses"],
         auth: { require: "user", scope: "write:statuses", permission: "owner:note" },
+        headers: z.object({ "idempotency-key": z.string().optional() }),
         body: draft(limits),
         responses: { 200: z.union([Status, ScheduledStatus]) },
-        handler: async (ctx, { body, viewer }) => {
-            // A time already past means now.
-            const scheduledAt = body.scheduled_at;
-            if (scheduledAt !== undefined && scheduledAt > ctx.clock.now()) {
-                const row = await scheduleNote(ctx, viewer.accountId, scheduledAt, paramsOf(body));
-                if (row === undefined) throw new NotFound("The status replied to doesn't exist");
-
-                return { status: 200, body: (await renderScheduled(ctx, [row]))[0] };
-            }
-
-            const note = await postNote(ctx, viewer.accountId, {
-                text: body.status,
-                format: body.content_type,
-                spoilerText: body.spoiler_text,
-                visibility: body.visibility,
-                sensitive: body.sensitive,
-                language: body.language || undefined,
-                inReplyToId: body.in_reply_to_id ?? undefined,
-                quotedStatusId: body.quoted_status_id || undefined,
-                mediaIds: body.media_ids,
-                poll: body.poll ?? undefined,
-            });
-            // Mastodon gives the same answer when the status replied to exists but can't be seen.
-            if (note === undefined) throw new NotFound("The status replied to doesn't exist");
-
-            const [status] = await renderStatuses(ctx, [note], viewer.accountId);
-            return { status: 200, body: status };
-        },
+        handler: async (ctx, { body, headers, viewer }) => ({
+            status: 200,
+            body: await createStatus(ctx, viewer.accountId, body, headers["idempotency-key"]),
+        }),
     }),
     defineRoute({
         method: "GET",

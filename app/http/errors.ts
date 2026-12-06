@@ -100,6 +100,13 @@ export class TooManyRequests extends HttpError {
     }
 }
 
+/** The server can't serve the request now, but may soon. The message is Mastodon's. */
+export class ServiceUnavailable extends HttpError {
+    constructor() {
+        super(503, "There was a temporary problem serving your request, please try again");
+    }
+}
+
 export class UnsupportedMediaType extends HttpError {
     constructor(description?: string) {
         super(415, "Unsupported media type", description);

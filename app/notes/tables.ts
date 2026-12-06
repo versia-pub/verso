@@ -108,6 +108,22 @@ export type BookmarksTable = {
     created_at: Date;
 };
 
+/**
+ * The `Idempotency-Key` of a status a local account posted, kept for an hour. The targets aren't
+ * foreign keys, so a repeat can tell they are gone.
+ */
+export type IdempotencyKeysTable = {
+    account_id: string;
+    /** The SHA-256 of the header's value, in hex, so a value of any length fits. */
+    key: string;
+    /** The status it posted. */
+    note_id: string | null;
+    /** The scheduled status it made. Both targets are `null` while the post is still running. */
+    scheduled_note_id: string | null;
+    /** When the key was claimed. */
+    created_at: Date;
+};
+
 /** A thread that a local account muted, which Mastodon calls muting a conversation. */
 export type ThreadMutesTable = {
     id: string;

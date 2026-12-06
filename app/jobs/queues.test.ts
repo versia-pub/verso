@@ -72,3 +72,32 @@ Deno.test("stored remote HTML is sanitised again from an hourly start, one job a
     ]);
     assertEquals(queues[resanitiseQueue].concurrency, 1);
 });
+
+Deno.test("idempotency keys are cleaned up every hour", async () => {
+    await using test = await createTestContext();
+    const queue = "idempotency-keys-cleanup";
+    assertEquals(tasks.filter((task) => task.queue === queue), [{ queue, every: "hour" }]);
+
+    const account_id = await createLocalAccount(test.ctx, "alice");
+    const keyAt = (key: string) => ({
+        account_id,
+        key,
+        note_id: "n1",
+        scheduled_note_id: null,
+        created_at: test.clock.now(),
+    });
+
+    await test.ctx.db.insertInto("idempotency_keys").values(keyAt("old")).execute();
+    test.clock.advance(3_600_000 - 1);
+    await test.ctx.db.insertInto("idempotency_keys").values(keyAt("new")).execute();
+    test.clock.advance(1);
+    await enqueue(test.ctx, { queue, payload: {} });
+    await drain(test.ctx, { [queue]: queues[queue] });
+
+    assertEquals(
+        (await test.ctx.db.selectFrom("idempotency_keys").select("key").execute()).map((row) =>
+            row.key
+        ),
+        ["new"],
+    );
+});

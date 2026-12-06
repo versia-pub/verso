@@ -62,6 +62,7 @@ import {
     cardPruneStartQueue,
     startCardPruning,
 } from "../previews/pruning.ts";
+import { deleteExpiredIdempotencyKeys } from "../notes/idempotency.ts";
 import { backfillHandler, backfillQueue } from "../notes/backfill.ts";
 import { totalsHandler, totalsQueue } from "../notes/totals.ts";
 import { notifyHandler, notifyQueue } from "../notifications/notifications.ts";
@@ -84,6 +85,7 @@ const hourly: Record<string, Queue["handler"]> = {
     "tombstones-cleanup": (ctx) => deleteExpiredTombstones(ctx),
     "move-subscribers-cleanup": (ctx) => deleteExpiredMoveSubscribers(ctx),
     "oauth-cleanup": (ctx) => deleteExpiredFlows(ctx),
+    "idempotency-keys-cleanup": (ctx) => deleteExpiredIdempotencyKeys(ctx),
     "rate-limits-cleanup": (ctx) => deleteEndedRateLimits(ctx),
     [unusedMediaQueue]: (ctx) => removeUnusedMedia(ctx),
     [resanitiseStartQueue]: (ctx) => startResanitising(ctx),

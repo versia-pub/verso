@@ -8,6 +8,7 @@ import type { Context } from "../kernel/context.ts";
 export const purgedColumns = [
     ["access_tokens", "account_id"],
     ["oauth_flows", "account_id"],
+    ["idempotency_keys", "account_id"],
     ["push_subscriptions", "account_id"],
     ["markers", "account_id"],
     ["web_preferences", "account_id"],
