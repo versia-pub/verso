@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
@@ -14,4 +15,10 @@ export default defineConfig({
             version: { name: denoConfig.version },
         }),
     ],
+    // Vite's dev server doesn't resolve Deno workspace members on its own.
+    resolve: {
+        alias: {
+            "@versia/client-api": fileURLToPath(new URL("../client-api/mod.ts", import.meta.url)),
+        },
+    },
 });
