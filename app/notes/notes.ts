@@ -11,7 +11,7 @@ import type { TextFormat } from "../accounts/tables.ts";
 import type { Visibility } from "../kernel/visibility.ts";
 import { setNoteEmojis, usableEmojiIds } from "../emojis/emoji_queries.ts";
 import { fetchBudget } from "../federation/resolver.ts";
-import { NotFound, Unprocessable } from "../http/errors.ts";
+import { NotFound, Unprocessable, ValidationFailed } from "../http/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { type Found, type Mention, renderText, scanText } from "../kernel/markup.ts";
@@ -288,7 +288,8 @@ export type Edit = {
  * posting does. The previous version is saved in its edit history. Returns the status as it is now,
  * or `undefined` if it isn't theirs or is a boost, which has nothing to edit. A status left
  * unchanged isn't marked as edited or sent again. An edit that adds or removes a poll, or changes
- * its options, is refused with `Unprocessable`.
+ * its options, is refused with `Unprocessable`. Blank text is refused unless the status keeps media
+ * or quotes one.
  */
 export const editNote = async (
     ctx: Context,
@@ -320,6 +321,11 @@ export const editNote = async (
         };
         const media = await attachedTo(tx, note.id);
         const mediaChanges = edit.mediaChanges ?? [];
+        const mediaAfter = edit.mediaIds?.length ?? media.length;
+        if (edit.text.trim() === "" && mediaAfter === 0 && note.quote_id === null) {
+            throw new ValidationFailed({ "body.status": ["Can't be blank without attachments"] });
+        }
+
         const poll = await pollOf(tx, note.id);
         checkPollEdit(tx, poll, edit.poll);
 

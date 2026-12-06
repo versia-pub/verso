@@ -262,6 +262,17 @@ Deno.test("a status is edited by its author, and keeps what the edit leaves out"
     ]);
 });
 
+Deno.test("a status that quotes another can be edited to blank text", async () => {
+    await using test = await open();
+    const quoted = await createNote(test.ctx, "alice");
+    const quoting = await createNote(test.ctx, "alice", { content: "Hi", quote_id: quoted.id });
+
+    const edited = await test.edit(quoting.id, { status: "" });
+
+    assertEquals(edited.status, 200);
+    assertEquals(edited.body.content, "");
+});
+
 Deno.test("an edited status is held to the limit, with the warning it gives", async () => {
     await using test = await open();
     const limited = createTestApp(

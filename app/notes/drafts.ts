@@ -175,7 +175,6 @@ const edit = (limits: Limits) =>
         /** Ignored, as is `quoted_status_id`, which can't be changed. */
         quote_approval_policy: quotePolicy,
     })
-        .refine(blankUnlessAttached.check, blankUnlessAttached.error)
         .refine(limited(limits).check, limited(limits).error);
 
 export { DeleteOptions, draft, edit, paramsOf };

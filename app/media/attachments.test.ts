@@ -186,6 +186,20 @@ Deno.test("an edit attaches files in place of the status's, and its history keep
     assertEquals((await test.post({ status: "Again", media_ids: [a] })).status, 200);
 });
 
+Deno.test("a status that keeps its media can be edited to blank text, unless they are removed", async () => {
+    await using test = await open();
+    const media = await test.uploaded(zip(1));
+    const { body } = await test.post({ status: "Hi", media_ids: [media] });
+
+    const kept = await test.edit(body.id, { status: "" });
+    assertEquals([kept.status, kept.body.media_attachments.length], [200, 1]);
+
+    const removed = await test.edit(body.id, { status: "", media_ids: [] });
+    assertEquals([removed.status, removed.body.details], [422, {
+        "body.status": ["Can't be blank without attachments"],
+    }]);
+});
+
 Deno.test("deleting a status keeps its media to redraft, unless asked to delete it", async () => {
     await using test = await open();
     const media = [
@@ -300,7 +314,7 @@ Deno.test("an edit is held to what posting is, and changes nothing if refused", 
     assertEquals((await test.edit(body.id, { status: "Bye", media_ids: [a, bobs] })).body.details, {
         "body.media_ids": ["At most 1 files can be attached"],
     });
-    assertEquals((await test.edit(body.id, { status: " " })).body.details, {
+    assertEquals((await test.edit(body.id, { status: " ", media_ids: [] })).body.details, {
         "body.status": ["Can't be blank without attachments"],
     });
 
