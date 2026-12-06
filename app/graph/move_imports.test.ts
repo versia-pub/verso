@@ -449,6 +449,17 @@ Deno.test("a page that isn't references is a permanent failure", async () => {
     );
 });
 
+Deno.test("a reference that is invalid is skipped, and the others on its page are imported", async () => {
+    await using test = await open();
+    test.serveCollection("subscribers", ["c.test:s1", "nonsense", "c.test:s2"]);
+    await test.moveTo(test.alice);
+
+    await importCollection(test.a, test.job("subscribers"));
+
+    assertEquals(test.asked("subscribers"), [0]);
+    assertEquals(await test.recorded(), ["c.test:s1", "c.test:s2"]);
+});
+
 Deno.test("a job does nothing if the move was cancelled or changed, or an account or instance is gone", async () => {
     await using test = await open();
     test.serveCollection("subscribers", ["c.test:carol"]);

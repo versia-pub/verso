@@ -7,7 +7,7 @@ import { blockDomain } from "../moderation/domain_blocks.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
 import { backfillHandler, backfillLater, type BackfillLimits, fetchReplies } from "./backfill.ts";
-import { findNote, type NoteRow } from "./note_queries.ts";
+import { findNote, findRemoteNoteAt, type NoteRow } from "./note_queries.ts";
 import { createNote } from "./testing.ts";
 import { threadOf } from "./threads.ts";
 import { totalsQueue } from "./totals.ts";
@@ -263,7 +263,7 @@ Deno.test("a replies page is v0.7 references, each with its host", async () => {
     assertExists(row);
 
     const replies = "/.versia/v0.7/entities/pub.versia:social/Note/n1/collections/replies";
-    evil.serve(replies, { total: 1, items: ["n2"] });
+    evil.serve(replies, { total: 1, items: [2] });
     await assertRejects(() => fetchReplies(test.a, row), PermanentFailure);
 
     evil.serve(replies, { total: 1, items: ["e.test:n2"] });
@@ -337,4 +337,47 @@ Deno.test("failing to fetch the replies of a thread's start fails, unless it has
     fresh.failing(newer.id, () => Response.json({ total: 1 }));
     await fetchReplies(fresh.a, fresh.copy);
     assertEquals(await fresh.under(), [fresh.carols.id, fresh.daves.id, newer.id]);
+});
+
+Deno.test("a reply that isn't a valid reference is skipped, and the others on its page are fetched", async () => {
+    await using test = await open();
+    const evil = await addEvilInstance(test.network, "e.test");
+    evil.serve("/.versia/v0.7/entities/User/eve", {
+        type: "User",
+        id: "eve",
+        created_at: "2026-01-01T00:00:00Z",
+        username: "eve",
+        manually_approves_subscribers: false,
+        indexable: true,
+    });
+    const note = (id: string) => ({
+        type: "pub.versia:social/Note",
+        id,
+        created_at: "2026-01-01T00:00:00Z",
+        author: "e.test:eve",
+        content: "<p>Hi</p>",
+        visibility: "public",
+        is_sensitive: false,
+        mentions: [],
+        attachments: [],
+        previews: [],
+    });
+    evil.serve("/.versia/v0.7/entities/pub.versia:social/Note/n1", note("n1"));
+    evil.serve("/.versia/v0.7/entities/pub.versia:social/Note/n2", note("n2"));
+    const id = await test.a.federation.resolve(
+        test.a,
+        { host: "e.test", id: "n1" },
+        "pub.versia:social/Note",
+    );
+    assertExists(id);
+    const row = await findNote(test.a, id);
+    assertExists(row);
+    evil.serve("/.versia/v0.7/entities/pub.versia:social/Note/n1/collections/replies", {
+        total: 2,
+        items: ["nonsense", "e.test:n2"],
+    });
+
+    await fetchReplies(test.a, row);
+
+    assertExists(await findRemoteNoteAt(test.a, "e.test", "n2"));
 });

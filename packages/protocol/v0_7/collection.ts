@@ -23,3 +23,10 @@ export const ReferenceCollection = z.object({
     items: z.array(ReferenceText),
 });
 export type ReferenceCollection = z.infer<typeof ReferenceCollection>;
+
+/** A reference page from another instance, whose items the caller checks one by one. */
+export const ReceivedReferenceCollection = z.object({
+    total: Integer,
+    items: z.array(z.string()),
+});
+export type ReceivedReferenceCollection = z.infer<typeof ReceivedReferenceCollection>;

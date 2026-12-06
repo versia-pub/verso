@@ -210,7 +210,7 @@ export const importCollection = async (
             limit: pageSize,
         });
         if (page === null) return;
-        const parsed = v0_7.ReferenceCollection.safeParse(page);
+        const parsed = v0_7.ReceivedReferenceCollection.safeParse(page);
         if (!parsed.success) {
             throw new PermanentFailure(`${domain} sent invalid ${job.collection}`);
         }

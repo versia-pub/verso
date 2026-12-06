@@ -130,7 +130,7 @@ export const fetchReplies = async (
                 { offset, limit: 40 },
             );
             if (page === null) return;
-            const parsed = v0_7.ReferenceCollection.safeParse(page);
+            const parsed = v0_7.ReceivedReferenceCollection.safeParse(page);
             if (!parsed.success) throw new PermanentFailure(`${domain} sent invalid replies`);
 
             for (const item of parsed.data.items) {

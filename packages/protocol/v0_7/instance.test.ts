@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { ReferenceCollection } from "./collection.ts";
+import { ReceivedReferenceCollection, ReferenceCollection } from "./collection.ts";
 import { InstanceMetadata, WellKnown } from "./instance.ts";
 
 // The spec's example.
@@ -67,4 +67,12 @@ Deno.test("a reference collection holds references with their domain", () => {
         false,
     );
     assertEquals(ReferenceCollection.safeParse({ ...collection, total: -1 }).success, false);
+});
+
+Deno.test("a received reference page keeps items that aren't references, but needs strings", () => {
+    const page = { total: 2, items: ["versia.example:1jgbhq5cvq4k0pgd99", "nonsense"] };
+
+    assertEquals(ReceivedReferenceCollection.safeParse(page).success, true);
+    assertEquals(ReceivedReferenceCollection.safeParse({ ...page, items: [1] }).success, false);
+    assertEquals(ReceivedReferenceCollection.safeParse({ items: [] }).success, false);
 });
