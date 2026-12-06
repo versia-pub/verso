@@ -33,4 +33,5 @@ to no account. The card uses it, so removing unused media keeps it.
 
 A job isn't retried. A status whose page couldn't be fetched has no card, but another status that
 links the same page tries again. A page already fetched is fetched again only when its card is more
-than two weeks old.
+than two weeks old. If that fetch fails, the old card is used, unless it is older than
+`preview_card_days` and so may be pruned at any moment.

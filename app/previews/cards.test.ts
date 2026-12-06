@@ -45,7 +45,10 @@ const cover = () => new Response(png(1280, 720), { headers: { "content-type": "i
 
 const queues = { [cardsQueue]: { handler: cardHandler, concurrency: 1 } };
 
-const open = async (servers: Parameters<typeof fakeTransport>[0] = {}) => {
+const open = async (
+    servers: Parameters<typeof fakeTransport>[0] = {},
+    settings: { previewCardMs?: number | null } = {},
+) => {
     const test = await createTestContext({
         transport: fakeTransport({
             "news.example": (request) =>
@@ -53,6 +56,7 @@ const open = async (servers: Parameters<typeof fakeTransport>[0] = {}) => {
             ...servers,
         }),
         subscribers: [queueCards],
+        settings,
     });
     await createLocalAccount(test.ctx, "alice");
 
@@ -149,6 +153,39 @@ Deno.test("a card is made again when the page was last fetched over two weeks ag
     assertEquals(await test.ctx.db.selectFrom("preview_cards").select("title").execute(), [{
         title: "New",
     }]);
+});
+
+Deno.test("an old card is kept when its page can't be fetched again, unless it may be pruned", async () => {
+    const dayMs = 24 * 60 * 60_000;
+    let up = true;
+    await using test = await open({
+        "news.example": () =>
+            up ? article(`<title>Story</title>`)() : new Response("", { status: 503 }),
+    }, { previewCardMs: 20 * dayMs });
+    const link = `<a href="https://news.example/story">x</a>`;
+
+    await test.post(link);
+    up = false;
+    test.clock.advance(20 * dayMs);
+    const kept = await test.post(link);
+    test.clock.advance(1);
+    const dropped = await test.post(link);
+
+    assertEquals((await test.cardOf(kept))?.title, "Story");
+    assertEquals(await test.cardOf(dropped), null);
+});
+
+Deno.test("an old card is kept for good when its page loses its title, if cards aren't pruned", async () => {
+    let title = "<title>Story</title>";
+    await using test = await open({ "news.example": () => article(title)() });
+    const link = `<a href="https://news.example/story">x</a>`;
+
+    await test.post(link);
+    title = "";
+    test.clock.advance(365 * 24 * 60 * 60_000);
+    const id = await test.post(link);
+
+    assertEquals((await test.cardOf(id))?.title, "Story");
 });
 
 Deno.test("editing the first link changes the card, and removing it removes the card", async () => {

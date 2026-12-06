@@ -102,8 +102,8 @@ const storeImage = async (ctx: Context, address: string): Promise<string | undef
 
 /**
  * The id of the card for `link`: the one Verso has if it is recent enough, otherwise one made from
- * the page. Resolves with `undefined` if the page can't be fetched or has no title and there was
- * no card before.
+ * the page. If the page can't be fetched or has no title, it is the card from before, unless there
+ * was none or it is old enough to be pruned, and otherwise `undefined`.
  */
 const cardFor = async (ctx: Context, link: string): Promise<string | undefined> => {
     const url = new URL(link);
@@ -117,7 +117,13 @@ const cardFor = async (ctx: Context, link: string): Promise<string | undefined> 
         limit: pageBytes,
     });
     const details = fetched && readPage(decodePage(fetched), fetched.url);
-    if (fetched === undefined || details === undefined) return before?.id;
+    if (fetched === undefined || details === undefined) {
+        // A card old enough to be pruned may be deleted before the status is linked to it.
+        const prunable = ctx.settings.previewCardMs !== null && before !== undefined &&
+            now.getTime() - before.fetched_at.getTime() > ctx.settings.previewCardMs;
+
+        return prunable ? undefined : before?.id;
+    }
 
     const imageId = details.imageUrl ? await storeImage(ctx, details.imageUrl) : undefined;
 
