@@ -1,4 +1,5 @@
 import type { Selectable } from "kysely";
+import { countAll, readCount } from "../db/count.ts";
 import { type PageBounds, readPage } from "../db/paging.ts";
 import type { Context } from "../kernel/context.ts";
 import type { ReportsTable } from "./tables.ts";
@@ -17,6 +18,19 @@ export const insertReceivedReport = async (ctx: Context, row: ReportRow): Promis
         )
         .execute();
 };
+
+/** How many reports `accountId` filed after `since`. */
+export const countReportsSince = async (
+    ctx: Context,
+    accountId: string,
+    since: Date,
+): Promise<number> =>
+    readCount(
+        await ctx.db.selectFrom("reports").select(countAll)
+            .where("account_id", "=", accountId)
+            .where("created_at", ">", since)
+            .executeTakeFirstOrThrow(),
+    );
 
 export const findReport = (ctx: Context, id: string): Promise<ReportRow | undefined> =>
     ctx.db.selectFrom("reports").selectAll().where("id", "=", id).executeTakeFirst();

@@ -7,6 +7,8 @@ import { createNote } from "../notes/testing.ts";
 import { removeNote } from "../notes/removal.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
+import { dayMs } from "../kernel/clock.ts";
+import { insertReport } from "./report_queries.ts";
 import { reportsForAdmin, resolve } from "./reports.ts";
 import { reportRoutes } from "./routes.ts";
 
@@ -148,6 +150,36 @@ Deno.test("a report's comment is at most 1,000 characters", async () => {
 
     assertEquals((await test.report({ account_id: "bob", comment: "é".repeat(1000) })).status, 200);
     assertEquals((await test.report({ account_id: "bob", comment: "é".repeat(1001) })).status, 422);
+});
+
+Deno.test("a user files at most 400 reports in 24 hours, whatever others file", async () => {
+    await using test = await open();
+
+    for (const by of [...Array(399).fill("alice"), "carol"]) {
+        await insertReport(test.ctx, {
+            id: test.ctx.ids(),
+            account_id: by,
+            instance_id: null,
+            digest: null,
+            target_account_id: "bob",
+            category: "other",
+            comment: "",
+            note_ids: [],
+            rule_ids: null,
+            forwarded: false,
+            created_at: test.ctx.clock.now(),
+            resolved_at: null,
+            resolved_by_account_id: null,
+            updated_at: null,
+        });
+    }
+
+    const last = await test.report({ account_id: "bob" });
+    const refused = await test.report({ account_id: "bob" });
+    test.clock.advance(dayMs);
+    const nextDay = await test.report({ account_id: "bob" });
+
+    assertEquals([last.status, refused.status, nextDay.status], [200, 429, 200]);
 });
 
 Deno.test("moderators list the reports no one has dealt with, and resolve them", async () => {

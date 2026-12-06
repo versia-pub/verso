@@ -7,12 +7,14 @@
 import type { ReportCategory } from "@versia/client-api";
 import { v0_7 } from "@versia/protocol";
 import { type AccountRow, findAccount, findAccounts } from "../accounts/account_queries.ts";
-import { ValidationFailed } from "../http/errors.ts";
+import { TooManyRequests, ValidationFailed } from "../http/errors.ts";
+import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { visibleNotes } from "../notes/visibility.ts";
 import type { ReportForwarded } from "./events.ts";
 import {
+    countReportsSince,
     insertReport,
     type ListedReport,
     listReports,
@@ -55,6 +57,9 @@ const categoryOf = (report: NewReport, rules: ReadonlySet<string>) => {
     return { category, ruleIds: [...report.ruleIds] };
 };
 
+/** How many reports a user may file in 24 hours. */
+const reportsPerDay = 400;
+
 /**
  * The domains to send a report of `target` on to: none for a local account or unless asked, and
  * otherwise those asked for, or `target`'s if none were, each once.
@@ -72,7 +77,7 @@ const forwardDomains = (report: NewReport, target: AccountRow) => {
  * instance's moderators, with the ids of the `rules` it may say were broken. If asked, it is sent
  * on to the account's instance, and those of the accounts its statuses reply to. Returns
  * `undefined` if the account doesn't exist, or one of the statuses isn't the account's or
- * `accountId` may not see it.
+ * `accountId` may not see it. Throws `TooManyRequests` past `reportsPerDay` in 24 hours.
  */
 export const fileReport = async (
     ctx: Context,
@@ -81,6 +86,11 @@ export const fileReport = async (
     rules: ReadonlySet<string>,
 ): Promise<ReportRow | undefined> => {
     const { category, ruleIds } = categoryOf(report, rules);
+
+    const since = new Date(ctx.clock.now().getTime() - dayMs);
+    if (await countReportsSince(ctx, accountId, since) >= reportsPerDay) {
+        throw new TooManyRequests();
+    }
 
     const target = await findAccount(ctx, report.targetId);
     if (target === undefined) return undefined;

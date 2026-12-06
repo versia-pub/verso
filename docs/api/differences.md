@@ -18,6 +18,8 @@ instances, but accounts on Mastodon and other ActivityPub servers can't be found
   the instance API.
 - A report sent on to another instance says its category, but not which rules were broken. One
   received keeps `spam` or `legal` if it says so; Mastodon files every one as `other`.
+- A user may file 400 reports in any 24 hours, and gets a 429 after that. Mastodon counts them per
+  UTC day.
 
 ## Statuses
 
