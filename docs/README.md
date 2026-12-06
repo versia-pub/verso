@@ -13,7 +13,10 @@ start with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Using the API
 
-- [The client API](api/README.md): logging in, scopes and permissions, ids, pages, errors, a
+This documentation assumes you know the [Mastodon API](https://docs.joinmastodon.org/api/). It
+covers what Verso adds and where it differs.
+
+- [The client API](api/README.md): logging in, scopes and permissions, ids, rate limits, a
   TypeScript client
 - [Mastodon API compatibility](api/compatibility.md): every Mastodon 4.7 method, and whether Verso
   has it
@@ -35,10 +38,11 @@ start with [CONTRIBUTING.md](../CONTRIBUTING.md).
 - [Logging in and permissions](auth.md): apps, OpenID Connect, tokens, scopes, roles
 - [Media](media.md): uploads, image processing with vips, file stores, cleanup
 - [Preview cards](previews.md): finding a status's link, fetching the page, storing the image
-- [Notifications and push](notifications.md): who is notified, grouping, markers, Web Push
+- [Notifications and push](notifications.md): creating and reading them, Web Push, stored push
+  tokens
 - [The web frontend](web.md): the web app, and the pages Verso renders for visitors
-- [Streaming](streaming.md): the WebSocket, streams, the dispatcher, limits
-- [Search](search.md): indexing words, status queries, accounts, hashtags, limits
+- [Streaming](streaming.md): the dispatcher, who gets what, limits, SQLite
+- [Search](search.md): indexing words, matching, status queries, limits
 - [Configuration](configuration.md): reading the config, secrets, how settings reach the code
 - [Testing](testing.md): test contexts, route tests, several instances, fakes, snapshots
 - [Build and CI](build-and-ci.md): Nix outputs, vendored dependencies, the image, checks, CI

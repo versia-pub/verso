@@ -1,7 +1,7 @@
 # Search
 
-Verso implements Mastodon's `/api/v2/search` and `/api/v1/accounts/search` in the database it
-already has, with Postgres's full-text search or SQLite's FTS5. There's no search server to run.
+Search runs in the database Verso already has, with Postgres's full-text search or SQLite's FTS5.
+There's no search server to run.
 
 The code is in [`app/search/`](../app/search/).
 
@@ -46,54 +46,19 @@ with any one letter. A phrase in quotes matches its words in order.
 
 ## Statuses
 
-Only signed-in users can search statuses. A search finds, newest first, public statuses by
-`indexable` authors, and statuses in the viewer's library: ones they wrote, were mentioned in, liked
-or boosted. Results only include statuses the viewer can see, by authors they don't block or mute.
-`in:public` and `in:library` limit the search to one of the two.
-
-The query syntax is Mastodon's, parsed in [`app/search/query.ts`](../app/search/query.ts):
-
-| Clause                                  | Finds statuses                                  |
-| --------------------------------------- | ----------------------------------------------- |
-| `word`, `"a phrase"`, `#hashtag`        | with it                                         |
-| `-word`, or any clause with `-`         | without it                                      |
-| `from:me`, `from:user@domain`           | by that account                                 |
-| `has:media`, `is:sensitive`, `is:reply` | with media, marked sensitive, or replies        |
-| `language:en`                           | in that language                                |
-| `before:`, `after:`, `during:`          | by day (`2024-05-01`, in UTC) or by millisecond |
-| `in:public`, `in:library`, `in:all`     | among those statuses                            |
-
-Unknown prefixes are searched as words. `has:poll`, `has:link` and Mastodon's other properties find
-nothing yet.
+Mastodon's query syntax is parsed in [`app/search/query.ts`](../app/search/query.ts), and the
+queries are in [`app/search/note_search_queries.ts`](../app/search/note_search_queries.ts).
 
 A query has to narrow the search through an index, with a word, a phrase, a hashtag, `from:`,
 `in:library` or `account_id`. A query without one, such as `is:sensitive` alone, finds nothing
-rather than reading every status. The queries are in
-[`app/search/note_search_queries.ts`](../app/search/note_search_queries.ts).
+rather than reading every status.
 
-## Accounts
+## Accounts, hashtags and URLs
 
-[`app/search/accounts.ts`](../app/search/accounts.ts) follows Mastodon's order. The account at an
-address, such as `@alice@example.com`, comes first, fetched if `resolve` is set and Verso doesn't
-have it. Then come accounts whose words start with the query's: those the viewer follows or is
-followed by, then those with the most followers.
-
-Without signing in, a query shorter than 5 characters only finds the account at that address.
-`following` only finds the viewer and the accounts they follow.
-
-## Hashtags and URLs
-
-Hashtags are matched by prefix in `tags`, shortest first, among those used by public or unlisted
-statuses. `tags` has each hashtag once, in lower case, and shown as it was first written. See
-[`app/search/hashtag_queries.ts`](../app/search/hashtag_queries.ts).
-
-With `resolve`, a query that is the URL of a Versia `User` or `Note` (the `uri` Verso shows for an
-account or status) finds only that entity, fetched if Verso doesn't have it. See
-[`app/search/urls.ts`](../app/search/urls.ts).
+Accounts are ranked in [`app/search/accounts.ts`](../app/search/accounts.ts), hashtags matched by
+prefix in `tags` by [`app/search/hashtag_queries.ts`](../app/search/hashtag_queries.ts), and Versia
+URLs resolved by [`app/search/urls.ts`](../app/search/urls.ts).
 
 ## Limits
 
-`[search]` in config limits a query's length and how many results a search may skip. Mastodon has no
-such limits.
-
-Routes need the `search` permission, and `/api/v2/search` the `read:search` scope.
+`[search]` in config limits a query's length and how many results a search may skip.

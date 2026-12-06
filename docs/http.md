@@ -145,7 +145,7 @@ Every route is rate limited per client unless it sets `rateLimit: false`. A clie
 account, or otherwise its IP address, with IPv6 addresses counted by their /64. Signed routes are
 limited per remote instance instead. Counts are kept in memory, or in the `rate_limits` table so
 several web nodes can share them, depending on `[http.rate_limit]`. The headers are listed in
-[The client API](api/README.md#ids-pages-and-errors). The code is in
+[The client API](api/README.md#ids-and-rate-limits). The code is in
 [`app/http/rate_limits.ts`](../app/http/rate_limits.ts).
 
 Behind a reverse proxy, list it in `http.trusted_proxies` so the client's address is read from

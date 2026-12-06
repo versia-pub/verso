@@ -1,8 +1,10 @@
 # The client API
 
 Verso implements the Mastodon client API, so Mastodon apps work with it unchanged. It reports itself
-as Mastodon 4.7.0, which apps check to decide which features to use. These pages are for people
-writing apps, or wondering what an app can do with Verso:
+as Mastodon 4.7.0, which apps check to decide which features to use.
+
+This documentation assumes you know the [Mastodon API](https://docs.joinmastodon.org/api/). It only
+covers what Verso adds and where it differs in ways an app would notice:
 
 - [Mastodon API compatibility](compatibility.md) lists every Mastodon method, and whether Verso has
   it.
@@ -43,12 +45,10 @@ Accounts are created the first time a user logs in, if the instance allows it. T
 
 ## Scopes and permissions
 
-Scopes limit what an app can do for the user. They're Mastodon's, such as `read`, `write:statuses`
-or `push`, and a broad scope covers its narrower ones, as `read` covers `read:statuses`.
-
-Permissions limit what the user can do on the instance at all, such as posting statuses or managing
-roles. Every user gets the instance's default permissions, and roles add more. Logged-out requests
-get the instance's anonymous [permissions](../admin/configuring.md#permissions).
+Scopes are Mastodon's. Permissions are Verso's, and limit what the user can do on the instance at
+all, such as posting statuses or managing roles. Every user gets the instance's default permissions,
+and roles add more. Logged-out requests get the instance's anonymous
+[permissions](../admin/configuring.md#permissions).
 
 A request needs both the method's scope in its token and the method's permission for its user, or it
 gets a `403`. `/docs` lists each method's scope and permission.
@@ -57,20 +57,13 @@ Apps can show only what the user may do. `permissions` on the user's own Account
 `verify_credentials`, lists theirs, and `configuration.permissions.anonymous` on
 `GET /api/v2/instance` lists what logged-out requests get. Both are Verso's.
 
-## Ids, pages and errors
+## Ids and rate limits
 
 Ids are strings of 18 lowercase letters and digits rather than numbers. They start with the creation
 time, so they sort by it, but apps should treat them as opaque.
 
-Lists are paged newest first, with Mastodon's `max_id`, `since_id`, `min_id` and `limit`, and the
-`Link` header points to the next and previous pages.
-
-Errors are JSON, `{ "error": "…" }`, with `error_description` when there's more to say. A request
-that doesn't validate gets a `422` saying what's wrong.
-
-Rate limits are counted per account, or per IP address without one. Responses carry Mastodon's
-`X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers, plus the IETF draft's
-`RateLimit-*` ones, which Versia requires. Over the limit, requests get a `429` with `Retry-After`.
+Rate limits are counted per account, or per IP address without one. Besides Mastodon's
+`X-RateLimit-*` headers, responses carry the IETF draft's `RateLimit-*` ones, which Versia requires.
 
 ## Text
 
@@ -81,9 +74,8 @@ for editing. An edit keeps the format unless it sets `content_type`.
 
 ## Streaming
 
-`GET /api/v1/streaming` opens a WebSocket on the same host and port as the rest of the API, which
-`/api/v2/instance` reports. The token can be sent in `Authorization`, the `access_token` query
-parameter, or `Sec-WebSocket-Protocol`, which browsers can set.
+`GET /api/v1/streaming` is served on the same host and port as the rest of the API, which
+`/api/v2/instance` reports.
 
 ## TypeScript client
 
@@ -97,5 +89,7 @@ import { Client } from "@versia/client-api";
 
 const client = new Client("https://verso.example", { token });
 const me = await client.accounts.verifyCredentials();
-for await (const status of await client.accounts.statuses(me.id)) console.log(status.content);
+for await (const status of await client.accounts.statuses(me.id)) {
+    console.log(status.content);
+}
 ```

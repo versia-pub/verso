@@ -95,7 +95,7 @@ job say its `jobId` and `queue`.
 ## Health checks
 
 `GET /health` returns `OK` while the process is up, for load balancers and container health checks.
-Like Mastodon, Verso also has `GET /api/v1/streaming/health`, which returns `OK`.
+`GET /api/v1/streaming/health` does the same.
 
 `GET /health/ready` returns `OK` once the process can serve, or a 503 with what isn't ready:
 
