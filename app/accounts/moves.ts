@@ -127,8 +127,8 @@ export const prepareUserMove = async (
 };
 
 /**
- * Moves a received user to the account it says it moved to, as a Migration would. A user that
- * no longer says so stays moved: Versia has no way to undo a move.
+ * Moves a received user to the account it says it moved to, as a Migration would, or undoes its
+ * move if it no longer says so. The undo keeps `moved_at`, so the user still waits a week to move.
  */
 export const receiveUserMove = async (
     ctx: Context,
@@ -136,9 +136,19 @@ export const receiveUserMove = async (
     host: string,
 ): Promise<void> => {
     const destination = destinationOf(user);
-    if (destination === undefined) return;
+    if (destination !== undefined) {
+        return await receiveMove(ctx, user, { host, id: user.id }, destination);
+    }
 
-    await receiveMove(ctx, user, { host, id: user.id }, destination);
+    await ctx.db.updateTable("accounts")
+        .set({ moved_to_account_id: null })
+        .where("remote_id", "=", user.id)
+        .where(
+            "instance_id",
+            "=",
+            (eb) => eb.selectFrom("instances").select("id").where("domain", "=", host),
+        )
+        .execute();
 };
 
 /** The parties of a Migration, if both are valid references. */

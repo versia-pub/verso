@@ -179,22 +179,37 @@ Deno.test("a user moves only to an account fetched again since, as it is now", a
 
 Deno.test("a user isn't moved to a suspended, deleted or moved account", async () => {
     await using test = await open();
-    const bob2 = await test.idOf("bob2");
     const now = test.network.clock.now();
 
-    for (
-        const change of [{ suspended_at: now }, { deleted_at: now }, { moved_to_account_id: bob2 }]
-    ) {
+    for (const change of [{ suspended_at: now }, { deleted_at: now }]) {
         test.network.clock.advance(1);
         const bob3 = await test.idOf("bob3");
         await test.a.db.updateTable("accounts").set(change).where("id", "=", bob3).execute();
         await test.migrate("c.test:bob3");
         assertEquals(await test.movedTo(), undefined, Object.keys(change)[0]);
         await test.a.db.updateTable("accounts")
-            .set({ suspended_at: null, deleted_at: null, moved_to_account_id: null })
+            .set({ suspended_at: null, deleted_at: null })
             .where("id", "=", bob3)
             .execute();
     }
+
+    test.c.serve(
+        test.path("bob3"),
+        user("bob3", { previous: "b.test:bob", destination: "c.test:carol" }),
+    );
+    test.c.serve(test.path("carol"), user("carol", { previous: "c.test:bob3" }));
+    const bob3 = await test.a.federation.resolve(
+        test.a,
+        { host: "c.test", id: "bob3" },
+        "User",
+        undefined,
+        0,
+    );
+    assertExists(bob3);
+    assertExists(await test.movedTo(bob3));
+
+    await test.migrate("c.test:bob3");
+    assertEquals(await test.movedTo(), undefined, "moved_to_account_id");
 });
 
 Deno.test("a user moves again only a week after it last did", async () => {
@@ -210,13 +225,43 @@ Deno.test("a user moves again only a week after it last did", async () => {
     assertEquals((await test.movedTo()).acct, "bob3@c.test");
 });
 
-Deno.test("a user saying it moved is moved, and stays so once it no longer says it", async () => {
+Deno.test("a user saying it moved is moved, until it no longer says it", async () => {
     await using test = await open();
 
     await test.send(user("bob", { destination: "c.test:bob2" }));
     assertEquals((await test.movedTo()).acct, "bob2@c.test");
 
     await test.send(user("bob"));
+    assertEquals(await test.movedTo(), undefined);
+});
+
+Deno.test("a user whose move was undone moves again only a week after it moved", async () => {
+    await using test = await open();
+    await test.send(user("bob", { destination: "c.test:bob2" }));
+    await test.send(user("bob"));
+
+    test.network.clock.advance(week - 1);
+    await test.send(user("bob", { destination: "c.test:bob3" }));
+    assertEquals(await test.movedTo(), undefined);
+
+    test.network.clock.advance(1);
+    await test.send(user("bob", { destination: "c.test:bob3" }));
+    assertEquals((await test.movedTo()).acct, "bob3@c.test");
+});
+
+Deno.test("a user no longer saying it moved undoes only its own move", async () => {
+    await using test = await open();
+    test.b.serve(test.path("ann"), user("ann"));
+    test.c.serve(test.path("bob"), user("bob"));
+    for (const host of ["b.test", "c.test"]) {
+        const id = host === "b.test" ? "ann" : "bob";
+        assertExists(await test.a.federation.resolve(test.a, { host, id }, "User"));
+    }
+    await test.send(user("bob", { destination: "c.test:bob2" }));
+
+    await test.send(user("ann"));
+    await test.send(user("bob"), test.c);
+
     assertEquals((await test.movedTo()).acct, "bob2@c.test");
 });
 

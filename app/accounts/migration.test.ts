@@ -289,10 +289,8 @@ Deno.test("a user moves only to an available account, fetched just now, saying i
         assertEquals(await move(acct), notPrevious, acct);
     }
     const now = network.clock.now();
-    for (
-        const set of [{ suspended_at: now }, { deleted_at: now }, { moved_to_account_id: alice }]
-    ) {
-        const unset = { suspended_at: null, deleted_at: null, moved_to_account_id: null };
+    for (const set of [{ suspended_at: now }, { deleted_at: now }]) {
+        const unset = { suspended_at: null, deleted_at: null };
         await ctx.db.updateTable("accounts").set({ ...unset, ...set }).where("id", "=", erin)
             .execute();
         assertEquals(
@@ -301,6 +299,23 @@ Deno.test("a user moves only to an available account, fetched just now, saying i
             Object.keys(set)[0],
         );
     }
+    await ctx.db.updateTable("accounts").set({ deleted_at: null }).where("id", "=", erin)
+        .execute();
+
+    // Erin moves on to fay, so the refetch before alice's move finds erin moved.
+    b.serve(path("erin"), {
+        ...user("erin"),
+        extensions: {
+            "pub.versia:migration": { previous: `a.test:${alice}`, destination: "b.test:fay" },
+        },
+    });
+    b.serve(path("fay"), user("fay", "b.test:erin"));
+    assertEquals(
+        await move("erin@b.test"),
+        [422, "The account can't be moved to"],
+        "moved_to_account_id",
+    );
+    assertExists((await findAccount(ctx, erin))?.moved_to_account_id);
 
     // Verso has bob saying it moved from alice, but bob no longer says it.
     b.serve(path("bob"), user("bob"));
