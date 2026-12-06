@@ -32,12 +32,15 @@ const avatarFit: Fit = { width: 400, height: 400 };
 /** Mastodon's size for headers: they are scaled down to fit this box. */
 const headerFit: Fit = { width: 1500, height: 500 };
 
-/** What the decorations that are images are called in errors, and the box they are scaled to fit. */
+/**
+ * What the decorations that are images are called in errors, the box they are scaled to fit, and
+ * whether they are kept as their first frame only: Versia says a mask isn't animated.
+ */
 const decorationImages = {
     // The avatar goes in the inner 80% of an overlay, and avatars fit 400x400.
-    avatar_overlay: { name: "Avatar overlay", fit: { width: 500, height: 500 } },
-    avatar_mask: { name: "Avatar mask", fit: { width: 400, height: 400 } },
-    background: { name: "Background", fit: { width: 1920, height: 1080 } },
+    avatar_overlay: { name: "Avatar overlay", fit: { width: 500, height: 500 }, still: false },
+    avatar_mask: { name: "Avatar mask", fit: { width: 400, height: 400 }, still: true },
+    background: { name: "Background", fit: { width: 1920, height: 1080 }, still: false },
 } as const;
 
 /** What a user changes about their profile. Omitted fields stay as they are. */
@@ -171,8 +174,8 @@ const uploadedDecorations = async (
             continue;
         }
 
-        const { name, fit } = decorationImages[kind];
-        const row = await uploadPicture(ctx, accountId, { file, mediaType: file.type }, fit);
+        const { name, fit, still } = decorationImages[kind];
+        const row = await uploadPicture(ctx, accountId, { file, mediaType: file.type }, fit, still);
         if (row === undefined) throw new Unprocessable(`${name} must be an image`);
 
         ids.push(row.id);

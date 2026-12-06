@@ -18,6 +18,8 @@ export type RemoteMedia = {
     readonly height?: number;
     readonly thumbhash?: string;
     readonly description?: string;
+    /** Whether only the first frame is kept, so it isn't animated. */
+    readonly still?: boolean;
 };
 
 /** The columns for what a remote instance said about its media, with omitted fields cleared. */
@@ -30,6 +32,7 @@ const claimsOf = (media: RemoteMedia) => ({
     height: media.height ?? null,
     thumbhash: media.thumbhash ?? null,
     description: media.description ?? null,
+    still: media.still ?? false,
 });
 
 /**

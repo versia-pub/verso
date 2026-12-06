@@ -172,8 +172,17 @@ export const vipsImages = (options: VipsOptions): ImageProcessor => {
 
     const refuse = (reason: ImageRefusal) => ({ ok: false, reason }) as const;
 
-    /** Processes the image at `input`, of `format`, to fit in `fit` if given, in `dir`. */
-    const processIn = async (dir: string, input: string, format: ImageFormat, fit?: Fit) => {
+    /**
+     * Processes the image at `input`, of `format`, to fit in `fit` if given, in `dir`. If `still`,
+     * only its first frame is read.
+     */
+    const processIn = async (
+        dir: string,
+        input: string,
+        format: ImageFormat,
+        fit: Fit | undefined,
+        still: boolean,
+    ) => {
         const [summary] = summariesOf((await run("vipsheader", [input])).stdout);
         if (summary === undefined) return refuse("broken");
 
@@ -182,7 +191,8 @@ export const vipsImages = (options: VipsOptions): ImageProcessor => {
 
         // Without the n option, vips reads an animation's first frame, so this is one frame's.
         const { width, height } = summary;
-        const frames = animated.has(format) ? await framesOf(input) : 1;
+        const reads = animated.has(format) && !still;
+        const frames = reads ? await framesOf(input) : 1;
         if (width * height * frames > maxInputPixels) return refuse("too-large");
 
         const { extension, options } = savers[format];
@@ -190,7 +200,7 @@ export const vipsImages = (options: VipsOptions): ImageProcessor => {
         // Within the pixel cap, and the box if there is one.
         const side = longestSide(width, height, maxPixels);
         const kept = await thumbnail(
-            animated.has(format) ? `${input}[n=-1]` : input,
+            reads ? `${input}[n=-1]` : input,
             `${original}[${options}]`,
             Math.min(side, fit?.width ?? side),
             Math.min(side, fit?.height ?? side),
@@ -236,7 +246,7 @@ export const vipsImages = (options: VipsOptions): ImageProcessor => {
     };
 
     return {
-        process: (stream, fit) =>
+        process: (stream, fit, still = false) =>
             withDirectory(async (dir) => {
                 const input = `${dir}/upload`;
                 await Deno.writeFile(input, stream);
@@ -244,7 +254,7 @@ export const vipsImages = (options: VipsOptions): ImageProcessor => {
                 const format = imageFormatOf(await headOf(input));
                 if (format === undefined) return refuse("unsupported");
 
-                return await processIn(dir, input, format, fit);
+                return await processIn(dir, input, format, fit, still);
             }),
         // Running vips throws if it isn't there.
         check: () =>

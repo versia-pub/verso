@@ -25,12 +25,13 @@ export const insertUpload = async (ctx: Context, row: Insertable<MediaTable>): P
 
 /**
  * A processed and stored upload of the same file as `uploadSha256`, scaled down to fit the same box
- * `fit` or to none, if there is one.
+ * `fit` or to none, and as still as `still`, if there is one.
  */
 export const processedUpload = (
     ctx: Context,
     uploadSha256: string,
     fit: Fit | undefined,
+    still: boolean,
 ): Promise<MediaRow | undefined> =>
     ctx.db.selectFrom("media").selectAll()
         .where("upload_sha256", "=", uploadSha256)
@@ -38,6 +39,7 @@ export const processedUpload = (
         .where("sha256", "is not", null)
         .where("fit_width", fit ? "=" : "is", fit?.width ?? null)
         .where("fit_height", fit ? "=" : "is", fit?.height ?? null)
+        .where("still", "=", still)
         .executeTakeFirst();
 
 /** Marks the upload `id` as processed, unless it already is. Returns whether it changed. */

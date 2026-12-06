@@ -155,6 +155,30 @@ Deno.test("avatar overlays are replaced as a whole, in the order sent, topmost f
     assertEquals(first.some(({ media_id }) => media_id === second[0]?.media_id), false);
 });
 
+Deno.test("an uploaded avatar mask is kept still, so it isn't animated, and other decorations aren't", async () => {
+    await using test = await createTestContext();
+    await createLocalAccount(test.ctx, "alice");
+
+    await updateProfile(test.ctx, "alice", {
+        avatarOverlays: [png(10)],
+        avatarMask: png(20),
+        background: png(30),
+    });
+
+    const rows = await test.ctx.db.selectFrom("account_decorations")
+        .innerJoin("media", "media.id", "account_decorations.media_id")
+        .select(["account_decorations.kind", "media.still"])
+        .where("account_decorations.account_id", "=", "alice")
+        .orderBy("account_decorations.kind")
+        .execute();
+
+    assertEquals(rows.map(({ kind, still }) => [kind, Boolean(still)]), [
+        ["avatar_mask", true],
+        ["avatar_overlay", false],
+        ["background", false],
+    ]);
+});
+
 Deno.test("a decoration of one kind is replaced while the other kinds stay", async () => {
     await using test = await createTestContext();
     await createLocalAccount(test.ctx, "alice");

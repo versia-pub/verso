@@ -509,6 +509,22 @@ Deno.test("a remote user's decorations are its header, overlays in order, mask, 
     );
 });
 
+Deno.test("a remote user's avatar mask is kept still, so it isn't animated, and the other decorations aren't", () => {
+    const account = remoteAccountOf(
+        "b.test",
+        withExtensions(undefined, {
+            avatar_overlays: [image("top")],
+            avatar_mask: image("mask"),
+            background: image("background"),
+        }),
+    );
+
+    assertEquals(
+        account.decorations.map(({ kind, media }) => [kind, media.still ?? false]),
+        [["avatar_overlay", false], ["avatar_mask", true], ["background", false]],
+    );
+});
+
 Deno.test("a remote user keeps at most ten avatar overlays, and skips those clients can't show", () => {
     const overlays = Array.from({ length: 15 }, (_, index) => image(`overlay${index}`));
     const account = remoteAccountOf(

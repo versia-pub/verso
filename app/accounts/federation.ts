@@ -306,6 +306,9 @@ const remoteDecorationsOf = (decorations: v0_7.Decorations): RemoteDecoration[] 
     const single = (kind: DecorationKind, media: RemoteMedia | null): RemoteDecoration[] =>
         media === null ? [] : [{ kind, position: 0, media }];
 
+    // Versia says a mask must not be animated.
+    const still = (media: RemoteMedia | null) => media && { ...media, still: true };
+
     const overlays = (decorations.avatar_overlays ?? []).flatMap((overlay) =>
         remoteImage(overlay) ?? []
     )
@@ -317,7 +320,7 @@ const remoteDecorationsOf = (decorations: v0_7.Decorations): RemoteDecoration[] 
             position,
             media,
         })),
-        ...single("avatar_mask", remoteImage(decorations.avatar_mask)),
+        ...single("avatar_mask", still(remoteImage(decorations.avatar_mask))),
         ...single("background", remoteImage(decorations.background)),
         ...single("audio", remoteMedia(decorations.audio, isPlayable)),
     ];

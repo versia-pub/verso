@@ -92,7 +92,7 @@ const cachedImage = async (
 
     let result: Awaited<ReturnType<Context["images"]["process"]>>;
     try {
-        result = await ctx.images.process(ReadableStream.from([bytes]));
+        result = await ctx.images.process(ReadableStream.from([bytes]), undefined, row.still);
     } catch (error) {
         if (!lastAttempt) return "retry";
         logger.warn("Couldn't process {id}, so it isn't cached: {error}", { id: row.id, error });

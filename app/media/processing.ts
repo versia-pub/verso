@@ -62,17 +62,18 @@ const failed: Processed = { sha256: null, size: null, width: null, height: null 
 
 /**
  * Marks the upload `id` as processed using another upload of the same file, `uploaded`, if one was
- * scaled down to fit the same box `fit`, and returns whether there was one. Its files are
- * locked and checked to still be stored first, so that if they were removed in the meantime, this
- * upload is processed again rather than left pointing at nothing.
+ * scaled down to fit the same box `fit` and as still as `still`, and returns whether there was one.
+ * Its files are locked and checked to still be stored first, so that if they were removed in the
+ * meantime, this upload is processed again rather than left pointing at nothing.
  */
 const reuseProcessed = async (
     ctx: Context,
     id: string,
     uploaded: string,
     fit: Fit | undefined,
+    still: boolean,
 ) => {
-    const before = await processedUpload(ctx, uploaded, fit);
+    const before = await processedUpload(ctx, uploaded, fit, still);
     if (before === undefined) return false;
 
     return await ctx.transaction(async (tx) => {
@@ -108,7 +109,7 @@ export const mediaHandler: Handler = async (ctx: Context, job: JobsTable): Promi
     // The other upload of the same file may also have removed the original, or left it for this
     // one. An upload that was already processed also gets here, because a run that stopped after
     // processing it may have left the original.
-    if (await reuseProcessed(ctx, row.id, uploaded, fit)) {
+    if (await reuseProcessed(ctx, row.id, uploaded, fit, row.still)) {
         return await deleteFileIfUnused(ctx, uploaded);
     }
 
@@ -117,7 +118,7 @@ export const mediaHandler: Handler = async (ctx: Context, job: JobsTable): Promi
 
     let result: Awaited<ReturnType<Context["images"]["process"]>> | undefined;
     try {
-        result = await ctx.images.process(stream, fit);
+        result = await ctx.images.process(stream, fit, row.still);
     } catch (error) {
         if (job.attempts < job.max_attempts) throw error;
         logger.warn("Couldn't process {id}, so it is removed: {error}", { id: row.id, error });

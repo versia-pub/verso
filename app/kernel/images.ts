@@ -102,11 +102,13 @@ export type ImageProcessor = {
      * `input`'s image upright, without metadata, in sRGB and scaled down if too large, or to fit
      * in `fit` if given, with a preview and placeholder hashes. Rejects what isn't an image in a
      * format Verso accepts, what can't be read at all, and what has too many pixels to read
-     * safely. Throws if it can't try.
+     * safely. Throws if it can't try. If `still`, only its first frame is kept, so it isn't
+     * animated.
      */
     readonly process: (
         input: ReadableStream<Uint8Array>,
         fit?: Fit,
+        still?: boolean,
     ) => Promise<{ ok: true; image: ProcessedImage } | { ok: false; reason: ImageRefusal }>;
     /** Throws unless Verso can process images, so it stops when it starts rather than later. */
     readonly check: () => Promise<void>;

@@ -325,6 +325,7 @@ const decoration = (
         focus_y: null,
         fit_width: null,
         fit_height: null,
+        still: false,
         ...media,
     },
 });

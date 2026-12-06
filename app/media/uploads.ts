@@ -120,7 +120,7 @@ const formatOf = async (file: Blob) => imageFormatOf(await file.slice(0, formatH
 
 /**
  * Stores a file uploaded by `accountId`, in the image format `format` if it is an image, which is
- * scaled down to fit in `fit` if given.
+ * scaled down to fit in `fit` if given, and kept as its first frame only if `still`.
  */
 const store = async (
     ctx: Context,
@@ -128,6 +128,7 @@ const store = async (
     given: NewUpload,
     format: ImageFormat | undefined,
     fit?: Fit,
+    still = false,
 ): Promise<MediaRow> => {
     const claimed = claimedTypeOf(given.mediaType);
     const type = keptTypeOf(format, claimed);
@@ -163,6 +164,7 @@ const store = async (
         focus_y: given.focus?.y ?? null,
         fit_width: fit?.width ?? null,
         fit_height: fit?.height ?? null,
+        still,
     };
 
     await ctx.transaction(async (tx) => {
@@ -191,18 +193,19 @@ export const upload = async (
 
 /**
  * Stores an image uploaded by `accountId`, like an avatar, to be scaled down to fit in `fit` when
- * it is processed. Otherwise it works like {@link upload}. Returns `undefined`, storing nothing, if
- * it isn't an image.
+ * it is processed, and to be kept as its first frame only if `still`. Otherwise it works like
+ * {@link upload}. Returns `undefined`, storing nothing, if it isn't an image.
  */
 export const uploadPicture = async (
     ctx: Context,
     accountId: string,
     given: NewUpload,
     fit: Fit,
+    still = false,
 ): Promise<MediaRow | undefined> => {
     const format = await formatOf(given.file);
 
-    return format && await store(ctx, accountId, given, format, fit);
+    return format && await store(ctx, accountId, given, format, fit, still);
 };
 
 /** How an upload is described: its alt text, and the point its thumbnails are cropped around. */

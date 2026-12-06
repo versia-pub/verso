@@ -9,7 +9,7 @@ import { isBlurhashValid } from "blurhash";
 import { decode, encode } from "fast-png";
 import { thumbHashToAverageRGBA } from "thumbhash";
 import { type Fit, type ImageFormat, imageFormats, type ProcessedImage } from "./images.ts";
-import { previewPixels, vipsImages } from "./vips_images.ts";
+import { previewPixels, vipsImages, type VipsOptions } from "./vips_images.ts";
 
 /** A `width`×`height` PNG, all of one colour. */
 const png = (width: number, height: number, [r, g, b, a = 255]: number[]) =>
@@ -86,10 +86,11 @@ const assertColour = (actual: number[], expected: number[]) =>
 /** Processes `bytes`, to fit in `fit` if given, and fails unless they are stored. */
 const processed = async (
     bytes: Uint8Array<ArrayBuffer>,
-    options = { maxPixels: 8_294_400 },
+    options: VipsOptions = { maxPixels: 8_294_400 },
     fit?: Fit,
+    still?: boolean,
 ): Promise<ProcessedImage> => {
-    const result = await vipsImages(options).process(ReadableStream.from([bytes]), fit);
+    const result = await vipsImages(options).process(ReadableStream.from([bytes]), fit, still);
     assert(result.ok, `refused as ${result.ok || result.reason}`);
     return result.image;
 };
@@ -237,6 +238,22 @@ for (const extension of ["gif", "webp"]) {
         assertEquals([image.width, image.height, image.frames], [20, 15, 3]);
         assertEquals(await field(image.bytes, "n-pages"), "3");
         assertEquals(await field(image.preview.bytes, "n-pages"), undefined);
+        assertColour(averageOf(image.thumbhash), [...red, 255]);
+    });
+}
+
+for (const extension of ["gif", "webp"]) {
+    Deno.test(`an animated ${extension} processed as still keeps only its first frame`, async () => {
+        const frames = [red, [30, 200, 30], [30, 30, 200]];
+        const image = await processed(
+            await animation(extension, 40, 30, frames),
+            { maxPixels: 8_294_400, maxInputPixels: 40 * 30 },
+            undefined,
+            true,
+        );
+
+        assertEquals([image.width, image.height, image.frames], [40, 30, 1]);
+        assert([undefined, "1"].includes(await field(image.bytes, "n-pages")));
         assertColour(averageOf(image.thumbhash), [...red, 255]);
     });
 }

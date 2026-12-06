@@ -498,3 +498,42 @@ Deno.test("a cached file removed before caching finishes is stored again", async
     assert(await files.has(row.sha256));
     assert(await files.has(row.preview_sha256));
 });
+
+Deno.test("remote media saved as still is cached as its first frame only, also when saved again", async () => {
+    const stills: (boolean | undefined)[] = [];
+    const images = vipsImages({ maxPixels: 8_294_400 });
+    await using test = await withFiles({
+        "/mask.png": served(png(4, 4)),
+        "/new.png": served(png(4, 4, 250)),
+    }, {
+        images: {
+            ...images,
+            process: (input, fit, still) => {
+                stills.push(still);
+                return images.process(input, fit, still);
+            },
+        },
+    });
+    const id = await saveRemoteMedia(
+        test.ctx,
+        "b.example",
+        null,
+        picture("/mask.png", { still: true }),
+    );
+    await drain(test.ctx, queues);
+
+    assertEquals((await findMedia(test.ctx, id))?.still, true);
+    assertEquals(stills, [true]);
+
+    await saveRemoteMedia(test.ctx, "b.example", id, picture("/new.png"));
+    await drain(test.ctx, queues);
+
+    assertEquals((await findMedia(test.ctx, id))?.still, false);
+    assertEquals(stills, [true, false]);
+
+    await saveRemoteMedia(test.ctx, "b.example", id, picture("/mask.png", { still: true }));
+    await drain(test.ctx, queues);
+
+    assertEquals((await findMedia(test.ctx, id))?.still, true);
+    assertEquals(stills, [true, false, true]);
+});

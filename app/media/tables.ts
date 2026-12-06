@@ -1,3 +1,5 @@
+import type { Generated } from "kysely";
+
 /**
  * Media, like an image. Remote media is stored by URL and the metadata its instance provided, and
  * a copy of its file is cached in the file store; local media is an upload stored in the file store
@@ -64,6 +66,8 @@ export type MediaTable = {
      */
     fit_width: number | null;
     fit_height: number | null;
+    /** Whether only the first frame of an image is kept, so it isn't animated, like an avatar mask. */
+    still: Generated<boolean>;
 };
 
 /** A media attachment on a status, at its position among the status's media, counting from 0. */

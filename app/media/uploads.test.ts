@@ -645,3 +645,38 @@ Deno.test("what processing keeps is kept again, if it was removed before it was 
     assertNotEquals(await test.file(processed?.sha256 ?? null), undefined);
     assertNotEquals(await test.file(processed?.preview_sha256 ?? null), undefined);
 });
+
+Deno.test("a still picture is processed apart from the same file uploaded animated", async () => {
+    const stills: (boolean | undefined)[] = [];
+    const images: ImageProcessor = {
+        process: (bytes, fit, still) => {
+            stills.push(still);
+            return vips.process(bytes, fit, still);
+        },
+        check: () => Promise.resolve(),
+    };
+    await using test = await open({ images });
+    const fit = { width: 4, height: 4 };
+
+    /** Uploads the same picture, as a still one or not, and returns its row once processed. */
+    const uploaded = async (still: boolean) => {
+        const row = await uploadPicture(
+            test.ctx,
+            "alice",
+            { file: new Blob([png(8, 4)]), mediaType: "image/png" },
+            fit,
+            still,
+        );
+        await drain(test.ctx, queues);
+
+        return await findMedia(test.ctx, row?.id ?? "");
+    };
+
+    assertEquals((await uploaded(false))?.still, false);
+    assertEquals((await uploaded(true))?.still, true);
+    assertEquals(stills, [false, true]);
+
+    assertEquals((await uploaded(true))?.still, true);
+    assertEquals((await uploaded(false))?.still, false);
+    assertEquals(stills, [false, true]);
+});
