@@ -69,6 +69,9 @@ $effect(() => {
                     domain={app.instance?.domain ?? location.host}
                     instanceIcon={app.instance && brandIcon(app.instance.icon)}
                     actions={app.actions}
+                    onreply={app.session.signedIn
+                    ? (status) => app.composer.open({ replyTo: status })
+                    : undefined}
                     viewerId={app.session.currentId}
                     toast={(message) => app.toasts.show(message, "error")}
                     emptyText={timeline.kind === "home" ? undefined : "No posts here yet."}

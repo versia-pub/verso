@@ -8,6 +8,8 @@ import { actionLabel, compactCount } from "./labels.ts";
 
 type Props = {
     status: Status;
+    /** Called when the viewer replies to it. The button is off without it. */
+    onreply?: () => void;
     /** Called when the viewer favourites or unfavourites it. The button is off without it. */
     onfavourite?: () => void;
     /** Called when the viewer boosts or unboosts it. The button is off without it. */
@@ -16,7 +18,7 @@ type Props = {
     onbookmark?: () => void;
 };
 
-let { status, onfavourite, onboost, onbookmark }: Props = $props();
+let { status, onreply, onfavourite, onboost, onbookmark }: Props = $props();
 
 const author = $derived(status.account.display_name || status.account.username);
 
@@ -40,14 +42,16 @@ const turnsOn =
 {/snippet}
 
 <div class="status-actions">
-    <a
+    <button
+        type="button"
         class="status-actions__action"
-        href="/compose"
         aria-label={actionLabel(`Reply to ${author}`, status.replies_count, "reply", "replies")}
+        disabled={onreply === undefined}
+        onclick={onreply}
     >
         <MessageCircle size={18} aria-hidden="true" />
         {@render count(status.replies_count)}
-    </a>
+    </button>
     <button
         type="button"
         class="status-actions__action"

@@ -22,6 +22,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     instanceIcon?: string;
     /** What the age of the status is measured against. */
     now?: Date;
+    /** Called when the viewer replies to it. The button is off without it. */
+    onreply?: () => void;
     /** Called when the viewer favourites or unfavourites it. The button is off without it. */
     onfavourite?: () => void;
     /** Called when the viewer boosts or unboosts it. The button is off without it. */
@@ -39,6 +41,7 @@ let {
     domain,
     instanceIcon,
     now = new Date(),
+    onreply,
     onfavourite,
     onboost,
     onbookmark,
@@ -104,7 +107,7 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
                 {/if}
             </StatusContent>
             <StatusReactions reactions={shown.reactions ?? []} {onreact} />
-            <StatusActions status={shown} {onfavourite} {onboost} {onbookmark} />
+            <StatusActions status={shown} {onreply} {onfavourite} {onboost} {onbookmark} />
         </div>
     </div>
 </article>

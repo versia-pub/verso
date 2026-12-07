@@ -21,6 +21,8 @@ type Props = {
     instanceIcon?: string;
     /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
     actions?: StatusActions;
+    /** Called with the status a reply answers. The reply buttons are off without it. */
+    onreply?: (status: ApiStatus) => void;
     /** Shows a message when one of those fails. */
     toast: (message: string) => void;
     /** The signed-in account's id, which lets a boost of the viewer's own post show. */
@@ -42,6 +44,7 @@ let {
     domain,
     instanceIcon,
     actions,
+    onreply,
     toast,
     viewerId,
     emptyText = "Nothing here yet. Posts from people you follow will show up.",
@@ -165,6 +168,7 @@ const showIncoming = async (): Promise<void> => {
                         {instanceIcon}
                         {now}
                         {viewerId}
+                        onreply={onreply && (() => onreply(status.reblog ?? status))}
                         onfavourite={actions && (() => toggle(status, "favourite"))}
                         onboost={actions && (() => toggle(status, "boost"))}
                         onbookmark={actions && (() => toggle(status, "bookmark"))}
