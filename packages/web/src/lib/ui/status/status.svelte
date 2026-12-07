@@ -18,6 +18,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     status: Status;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
+    /** The instance's icon, shown beside the domain of a local account. */
+    instanceIcon?: string;
     /** What the age of the status is measured against. */
     now?: Date;
     /** Called when the viewer favourites or unfavourites it. The button is off without it. */
@@ -28,16 +30,20 @@ type Props = HTMLAttributes<HTMLElement> & {
     onbookmark?: () => void;
     /** Called when the viewer adds or removes a reaction. The buttons are off without it. */
     onreact?: (reaction: StatusReaction) => void;
+    /** The signed-in account's id, so the viewer's own boost reads "You boosted". */
+    viewerId?: string;
 };
 
 let {
     status,
     domain,
+    instanceIcon,
     now = new Date(),
     onfavourite,
     onboost,
     onbookmark,
     onreact,
+    viewerId,
     ...rest
 }: Props = $props();
 
@@ -52,17 +58,20 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
         <p class="status__boost">
             <Repeat size={16} aria-hidden="true" />
             <span>
-                <EmojiText
-                    text={booster.display_name || booster.username}
-                    emojis={booster.emojis}
-                /> boosted
+                {#if booster.id === viewerId}
+                    You boosted
+                {:else}
+                    <EmojiText
+                        text={booster.display_name || booster.username}
+                        emojis={booster.emojis}
+                    /> boosted
+                {/if}
             </span>
         </p>
     {/if}
 
     <div class="status__layout" class:status__layout--boost={booster !== undefined}>
         <Avatar
-            size={44}
             name={shown.account.display_name || shown.account.username}
             src={shown.account.avatar_static}
         />
@@ -70,6 +79,7 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
             <StatusHeader
                 account={shown.account}
                 {domain}
+                {instanceIcon}
                 url={shown.url}
                 createdAt={shown.created_at}
                 {now}
@@ -105,11 +115,17 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
         --status-inset: 1.25rem;
         --status-gap: 0.875rem;
         --status-avatar: 44px;
+        --size-avatar: var(--status-avatar);
+
+        @media (width < 43.75em) {
+            --status-inset: 1rem;
+            --status-avatar: 40px;
+        }
     }
 
     .status__boost {
         display: flex;
-        align-items: center;
+        align-items: first baseline;
         gap: var(--space-2);
         margin: 0;
         padding: var(--space-3) var(--status-inset) 0
@@ -133,6 +149,7 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
     .status__main {
         display: grid;
         flex: 1;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-1);
         min-width: 0;
     }

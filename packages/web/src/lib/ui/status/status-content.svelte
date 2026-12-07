@@ -176,11 +176,5 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
             background: var(--soft);
         }
     }
-
-    @media (hover: hover) {
-        .status-content__toggle:hover {
-            background: var(--accent-soft);
-        }
-    }
 }
 </style>

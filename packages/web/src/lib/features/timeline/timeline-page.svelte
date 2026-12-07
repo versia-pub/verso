@@ -2,6 +2,7 @@
 import type { Snippet } from "svelte";
 import { untrack } from "svelte";
 import { useApp } from "../../ui/app-context.ts";
+import { brandIcon } from "../../ui/brand.ts";
 import Sheet from "../../ui/sheet.svelte";
 import { readState } from "./access.ts";
 import { catchUpOnReturn, follow } from "./follow.ts";
@@ -53,7 +54,7 @@ $effect(() => {
 
 <Sheet {title} hideTitle aria-busy={state === "waiting"}>
     {#if state === "waiting"}
-        <p>Loading</p>
+        <p>Loading posts…</p>
     {:else if state === "failed"}
         <p>Couldn't load posts.</p>
     {:else if state === "login"}
@@ -66,13 +67,15 @@ $effect(() => {
                     {feed}
                     store={app.store}
                     domain={app.instance?.domain ?? location.host}
+                    instanceIcon={app.instance && brandIcon(app.instance.icon)}
                     actions={app.actions}
+                    viewerId={app.session.currentId}
                     toast={(message) => app.toasts.show(message, "error")}
                     emptyText={timeline.kind === "home" ? undefined : "No posts here yet."}
                 />
             {/key}
         {:else}
-            <p>Loading</p>
+            <p>Loading posts…</p>
         {/if}
     {/if}
 </Sheet>

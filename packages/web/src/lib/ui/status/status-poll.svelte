@@ -59,8 +59,8 @@ const closing = $derived(pollClosing(poll, now));
         border-radius: var(--radius-sm);
         background: linear-gradient(
             to right,
-            var(--accent-soft) var(--share),
-            var(--soft) var(--share)
+            var(--soft) var(--share),
+            transparent var(--share)
         );
     }
 

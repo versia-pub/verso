@@ -72,11 +72,14 @@ const turnsOn =
         onclick={turnsOn(status.favourited, () => favourited++, onfavourite)}
     >
         {#key favourited}
-            <span
-                class="status-actions__icon"
-                class:status-actions__icon--favourite={favourited > 0}
-            >
-                <Star size={18} aria-hidden="true" />
+            <span class="status-actions__icon">
+                <span
+                    class="status-actions__icon"
+                    class:status-actions__icon--favourite={favourited > 0}
+                >
+                    <Star size={18} aria-hidden="true" />
+                </span>
+                <!-- Outside the popping span, so the dots don't take its scale. -->
                 {#if favourited > 0}
                     <span class="status-actions__burst" aria-hidden="true">
                         {#each [0, 60, 120, 180, 240, 300] as angle (angle)}
@@ -110,21 +113,24 @@ const turnsOn =
 <style>
 @layer components {
     .status-actions {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        --status-actions-width: 3.5rem;
+
+        /* Equal boxes with room for a two-digit count, so posts line up with each other. */
+        grid-template-columns: repeat(4, var(--status-actions-width));
         gap: 0.125rem;
-        /* Lines the first icon up with the text above it, inside the 44px target. */
-        margin: 0.375rem 0 0 calc(-1 * var(--space-3));
+        /* Lines the first (18px, countless) icon up with the text above it. */
+        margin-inline-start: calc((18px - var(--status-actions-width)) / 2);
     }
 
     .status-actions__action {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: var(--space-2);
-        min-width: var(--size-target);
-        min-height: var(--size-target);
-        padding: 0 var(--space-3);
+        gap: var(--space-1);
+        min-height: 2rem;
+        padding: 0 var(--space-2);
         border: 0;
         border-radius: var(--radius-md);
         background: transparent;
@@ -137,12 +143,22 @@ const turnsOn =
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
+        /* The 44px target, around a smaller hover box that keeps clear of the text above. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc((var(--size-target) - 100%) / -2) 0;
+        }
+
         &:not(:disabled):active {
             scale: var(--scale-press);
         }
 
+        /* Disabled controls are exempt from contrast minimums (WCAG 1.4.3, 1.4.11). */
         &:disabled {
+            color: var(--muted);
             cursor: default;
+            opacity: 0.5;
         }
 
         &[aria-pressed="true"] {

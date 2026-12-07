@@ -17,10 +17,14 @@ type Props = {
     store: StoreState;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
+    /** The instance's icon, shown beside the domain of a local account. */
+    instanceIcon?: string;
     /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
     actions?: StatusActions;
     /** Shows a message when one of those fails. */
     toast: (message: string) => void;
+    /** The signed-in account's id, which lets a boost of the viewer's own post show. */
+    viewerId?: string;
     /** What an empty feed says. */
     emptyText?: string;
 };
@@ -36,8 +40,10 @@ let {
     feed,
     store,
     domain,
+    instanceIcon,
     actions,
     toast,
+    viewerId,
     emptyText = "Nothing here yet. Posts from people you follow will show up.",
 }: Props = $props();
 
@@ -156,7 +162,9 @@ const showIncoming = async (): Promise<void> => {
                     <Status
                         {status}
                         {domain}
+                        {instanceIcon}
                         {now}
+                        {viewerId}
                         onfavourite={actions && (() => toggle(status, "favourite"))}
                         onboost={actions && (() => toggle(status, "boost"))}
                         onbookmark={actions && (() => toggle(status, "bookmark"))}
@@ -168,12 +176,12 @@ const showIncoming = async (): Promise<void> => {
 
     {#if feed.error !== undefined}
         <div class="timeline__notice" role="alert">
-            <p class="timeline__message">Couldn't load posts: {feed.error}</p>
+            <p class="timeline__message">Couldn't load posts.</p>
             <Button variant="soft" onclick={retry}>Retry</Button>
         </div>
     {:else if !empty}
         {#if feed.done}
-            <p class="timeline__end">You're all caught up</p>
+            <p class="timeline__end">You're all caught up.</p>
         {:else}
             <div class="timeline__more">
                 <div class="timeline__sentinel" bind:this={sentinel}></div>
@@ -190,7 +198,7 @@ const showIncoming = async (): Promise<void> => {
     .timeline {
         --timeline-top: var(--space-4);
         /* Lets the dividers run to the edges of the sheet, past its padding. */
-        --timeline-bleed: calc(-1 * var(--space-5));
+        --timeline-bleed: calc(-1 * var(--sheet-inset, var(--space-5)));
     }
 
     .timeline__incoming {
@@ -225,7 +233,7 @@ const showIncoming = async (): Promise<void> => {
 
         @starting-style {
             opacity: 0;
-            translate: 0 -0.5rem;
+            translate: 0 0.5rem;
             scale: 0.9;
         }
     }
