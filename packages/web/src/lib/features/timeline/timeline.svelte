@@ -24,6 +24,8 @@ type Props = {
 const PRELOAD = 600;
 /** How often the ages of the statuses are updated. */
 const TICK = 60_000;
+/** How near the top of the page counts as at the top, in pixels. */
+const TOP = 8;
 
 let { feed, store, domain, actions, toast }: Props = $props();
 
@@ -31,6 +33,7 @@ let asked = $state(false);
 let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
 let now = $state(new Date());
+let scrollY = $state(0);
 
 const statuses = $derived(feed.ids.flatMap((id) => store.status(id) ?? []));
 const empty = $derived(feed.ids.length === 0);
@@ -44,6 +47,11 @@ $effect(() => {
         if (feed.ids.length === 0 && !feed.loading) void feed.loadNewest();
         asked = true;
     });
+});
+
+// Nothing moves under the viewer when the list is empty or they're at the top, so posts go straight in.
+$effect(() => {
+    if (feed.incoming.length > 0 && (empty || scrollY <= TOP)) feed.showIncoming();
 });
 
 $effect(() => {
@@ -80,6 +88,8 @@ const showIncoming = async (): Promise<void> => {
     list?.focus({ preventScroll: true });
 };
 </script>
+
+<svelte:window bind:scrollY />
 
 <div class="timeline" aria-busy={feed.loading}>
     <div class="timeline__incoming" aria-live="polite">
