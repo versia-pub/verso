@@ -58,6 +58,8 @@ export default defineConfig(({ command }) => ({
         port: 5173,
         strictPort: true,
         proxy: {
+            // Only this path, so Vite's own hot reload socket isn't proxied.
+            "/api/v1/streaming": { target: backend, ws: true },
             "/": {
                 target: backend,
                 // Returning the URL has Vite serve the request itself.
