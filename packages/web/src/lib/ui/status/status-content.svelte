@@ -1,6 +1,5 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronUp from "@lucide/svelte/icons/chevron-up";
+import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
@@ -24,6 +23,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
 <div class="status-content">
     {#if warned}
         <div class="status-content__warning">
+            <TriangleAlert class="status-content__icon" size={18} aria-hidden="true" />
             <p class="status-content__spoiler">
                 <EmojiText text={status.spoiler_text} emojis={status.emojis} />
             </p>
@@ -34,13 +34,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
                 aria-controls="status-content-{id}"
                 onclick={() => (open = !open)}
             >
-                {#if open}
-                    <ChevronUp size={16} aria-hidden="true" />
-                    Show less
-                {:else}
-                    <ChevronDown size={16} aria-hidden="true" />
-                    Show more
-                {/if}
+                {open ? "Hide post" : "Show post"}
             </button>
         </div>
     {/if}
@@ -75,18 +69,38 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
         overflow-wrap: anywhere;
     }
 
+    .status-content__warning :global(.status-content__icon) {
+        flex: none;
+        color: var(--muted);
+    }
+
     .status-content__toggle {
+        position: relative;
         display: inline-flex;
         align-items: center;
-        gap: var(--space-1);
-        min-height: var(--size-target);
+        min-height: 36px;
         padding: 0 var(--space-3);
-        border: 0;
-        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-pill);
         background: transparent;
         color: var(--text);
+        font-size: var(--text-sm);
         font-weight: 600;
         cursor: pointer;
+        transition: border-color var(--duration-fast) var(--ease-out);
+
+        /* Keeps the 44px target around the smaller pill. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc((36px - var(--size-target)) / 2) 0;
+        }
+    }
+
+    @media (hover: hover) {
+        .status-content__toggle:hover {
+            border-color: var(--muted);
+        }
     }
 
     .status-content__body {

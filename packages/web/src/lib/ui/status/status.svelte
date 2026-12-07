@@ -1,5 +1,5 @@
 <script lang="ts">
-import Repeat2 from "@lucide/svelte/icons/repeat-2";
+import Repeat from "@lucide/svelte/icons/repeat";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Status, StatusReaction } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
@@ -50,7 +50,7 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
 <article {...rest} class="status" aria-labelledby={nameId}>
     {#if booster !== undefined}
         <p class="status__boost">
-            <Repeat2 size={16} aria-hidden="true" />
+            <Repeat size={16} aria-hidden="true" />
             <span>
                 <EmojiText
                     text={booster.display_name || booster.username}

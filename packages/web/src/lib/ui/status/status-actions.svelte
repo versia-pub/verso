@@ -1,7 +1,7 @@
 <script lang="ts">
 import Bookmark from "@lucide/svelte/icons/bookmark";
 import MessageCircle from "@lucide/svelte/icons/message-circle";
-import Repeat2 from "@lucide/svelte/icons/repeat-2";
+import Repeat from "@lucide/svelte/icons/repeat";
 import Star from "@lucide/svelte/icons/star";
 import type { Status } from "../../api/mod.ts";
 import { actionLabel, compactCount } from "./labels.ts";
@@ -44,7 +44,7 @@ const author = $derived(status.account.display_name || status.account.username);
         disabled={onboost === undefined}
         onclick={onboost}
     >
-        <Repeat2 size={18} aria-hidden="true" />
+        <Repeat size={18} aria-hidden="true" />
         {@render count(status.reblogs_count)}
     </button>
     <button
