@@ -5,7 +5,8 @@ import { can } from "../../access/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Sheet from "../../ui/sheet.svelte";
-import { feedName, loader, subscription, type TimelineKind } from "./sources.ts";
+import { catchUpOnReturn, follow } from "./follow.ts";
+import { feedName, loader, type TimelineKind } from "./sources.ts";
 import Timeline from "./timeline.svelte";
 
 type Props = {
@@ -39,23 +40,16 @@ const feed = $derived.by(() => {
 // Streams the timeline's new statuses into its feed while the page is open.
 $effect(() => {
     const { live, client, store } = app;
-    const stream = subscription(timeline);
-    if (live === undefined || client === undefined || store === undefined || stream === undefined) {
-        return;
-    }
+    if (live === undefined || client === undefined || store === undefined) return;
 
-    return live.live.subscribe(stream, {
-        statuses: store.store.feed(name, loader(timeline, client)),
-    });
+    return follow(timeline, live.live, store.store, client);
 });
 
 // Nothing fed the feed while the page was away. Home's stream stays open across pages.
 $effect(() => {
-    if (feed === undefined || subscription(timeline) === undefined) return;
+    if (feed === undefined) return;
 
-    untrack(() => {
-        if (feed.ids.length > 0) void feed.catchUp();
-    });
+    untrack(() => catchUpOnReturn(timeline, feed));
 });
 </script>
 
