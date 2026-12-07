@@ -61,8 +61,18 @@
         --size-tab-bar: 4rem;
 
         --duration-fast: 120ms;
+        --duration-press: 150ms;
+        --duration-exit: 150ms;
         --duration-base: 200ms;
+        --duration-spring: 350ms;
+        --duration-burst: 500ms;
         --ease-out: cubic-bezier(0.2, 0, 0, 1);
+        /* A damped spring (ratio 0.716, settled within 0.5%) with one 4% overshoot. */
+        --ease-spring: linear(
+            0, 0.041, 0.14, 0.27, 0.409, 0.543, 0.665, 0.768, 0.852, 0.918, 0.966, 1, 1.022, 1.034,
+            1.039, 1.04, 1.037, 1.032, 1.027, 1.021, 1.016, 1.012, 1.008, 1.005, 1
+        );
+        --scale-press: 0.96;
     }
 
     @media (prefers-color-scheme: dark) {
