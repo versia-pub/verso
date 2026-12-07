@@ -86,7 +86,7 @@ Deno.test("a built web app is read with its files' types and its inline scripts'
     assertEquals(
         web.policy,
         `default-src 'none'; script-src 'self' ${startHash} ${goHash}; ` +
-            "style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https:; " +
+            "style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; " +
             "connect-src 'self'; base-uri 'none'; form-action 'self'",
     );
 });

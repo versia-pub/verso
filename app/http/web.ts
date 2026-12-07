@@ -47,7 +47,8 @@ export const pagePolicy = async (page: string): Promise<string> => {
         ["script-src 'self'", ...hashes].join(" "),
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self'",
-        "img-src 'self' https:",
+        // blob: for the composer's previews of files still uploading.
+        "img-src 'self' https: blob:",
         "connect-src 'self'",
         "base-uri 'none'",
         "form-action 'self'",
