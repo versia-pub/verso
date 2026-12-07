@@ -29,7 +29,9 @@ let { title, level = 1, quiet = false, hideTitle = false, children, ...rest }: P
 <style>
 @layer components {
     .sheet {
-        padding: var(--space-5);
+        --sheet-inset: var(--space-5);
+
+        padding: var(--space-5) var(--sheet-inset);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
         background: var(--surface);
@@ -81,7 +83,11 @@ let { title, level = 1, quiet = false, hideTitle = false, children, ...rest }: P
 
     @media (width < 43.75em) {
         .sheet--level-1 {
-            padding-block-end: var(--sheet-clearance, var(--space-4));
+            --sheet-inset: var(--space-4);
+
+            padding-block: var(--space-2) var(--sheet-clearance, var(--space-4));
+            border-inline: 0;
+            border-radius: 0;
         }
 
         .sheet__title--level-1 {

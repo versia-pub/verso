@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Instance } from "../api/mod.ts";
-import { currentEntry, type NavEntry } from "../routes/nav.ts";
+import type { NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { AppError } from "./app-context.ts";
 import Button from "./button.svelte";
@@ -31,7 +31,7 @@ type Props = HTMLAttributes<HTMLDivElement> & {
 let { session, instance, entries, pathname, errors, toasts, children, aside, ...rest }: Props =
     $props();
 
-const title = $derived(currentEntry(entries, pathname)?.label ?? instance?.title ?? "Verso");
+const title = $derived(instance?.title ?? "Verso");
 const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
 const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 </script>
@@ -207,7 +207,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
             flex-direction: column;
             align-items: stretch;
             gap: 0;
-            padding: 0 var(--space-3) var(--app-shell-bottom);
+            padding: 0 0 var(--app-shell-bottom);
         }
 
         .app-shell--tabs {
@@ -222,6 +222,10 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
             flex: none;
             width: 100%;
             min-height: calc(100dvh - var(--size-top-bar) - var(--app-shell-bottom));
+        }
+
+        .app-shell__alerts {
+            padding-inline: var(--space-3);
         }
 
         .app-shell__fab {

@@ -29,16 +29,17 @@ const heading = $derived(
 {/snippet}
 
 {#snippet welcome()}
-    {#if instance?.description}
-        <div class="welcome">
-    <p class="welcome__text">{instance.description}</p>
+    <div class="welcome">
+    <p class="welcome__title">Welcome to {instance?.title ?? "Verso"}</p>
+    <p class="welcome__text">
+            {instance?.description || "Posts from people on this server."}
+        </p>
 </div>
-    {/if}
 {/snippet}
 
 {#snippet welcomeAndTabs()}
     {@render welcome()}
-    <TimelineTabs />
+    <TimelineTabs current="/explore/local" />
 {/snippet}
 
 <svelte:head>
@@ -49,7 +50,7 @@ const heading = $derived(
 
 {#if state === "waiting"}
     <Sheet title="Home" aria-busy="true">
-    <p>Loading</p>
+    <p>Loading posts…</p>
 </Sheet>
 {:else if session.signedIn}
     <TimelinePage timeline={home} title="Home" header={tabs} />
@@ -72,8 +73,14 @@ const heading = $derived(
         background: var(--soft);
     }
 
-    .welcome__text {
+    .welcome__title {
         margin: 0;
+        font-family: var(--font-display);
+        font-weight: 600;
+    }
+
+    .welcome__text {
+        margin: var(--space-1) 0 0;
     }
 }
 </style>

@@ -2,6 +2,13 @@
 import { page } from "$app/state";
 import { useApp } from "../../ui/app-context.ts";
 
+type Props = {
+    /** The href of the current tab, when the path doesn't say. */
+    current?: string;
+};
+
+let { current }: Props = $props();
+
 const app = useApp();
 
 const tabs = $derived([
@@ -18,7 +25,7 @@ const tabs = $derived([
                 <a
                     {href}
                     class="timeline-tabs__tab"
-                    aria-current={page.url.pathname === href ? "page" : undefined}
+                    aria-current={(current ?? page.url.pathname) === href ? "page" : undefined}
                 >{label}</a>
             </li>
         {/each}
@@ -43,17 +50,31 @@ const tabs = $derived([
     .timeline-tabs__tab {
         display: flex;
         align-items: center;
-        min-height: 2.5rem;
+        min-height: 2.75rem;
         padding: 0 0.875rem;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         background: transparent;
         color: var(--muted);
         font-weight: 600;
         text-decoration: none;
+        transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-current="page"] {
             background: var(--soft);
             color: var(--text);
+        }
+    }
+
+    @media (hover: hover) {
+        .timeline-tabs__tab:not([aria-current="page"]):hover {
+            background: var(--soft);
+            color: var(--text);
+        }
+    }
+
+    @media (width < 43.75em) {
+        .timeline-tabs {
+            margin-block-end: var(--space-2);
         }
     }
 }

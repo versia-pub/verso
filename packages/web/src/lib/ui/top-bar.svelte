@@ -11,7 +11,7 @@ type Props = HTMLAttributes<HTMLElement> & {
     session: Session;
     /** The entries behind the menu button. */
     entries: readonly NavEntry[];
-    /** What the bar says: the current page. */
+    /** What the bar says: the instance. */
     title: string;
     pathname: string;
 };
