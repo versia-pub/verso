@@ -3,7 +3,7 @@
  * @module
  */
 import { getContext, setContext } from "svelte";
-import type { Client, Instance } from "../api/mod.ts";
+import type { Client, Instance, Status } from "../api/mod.ts";
 import type { LiveState } from "../live/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
@@ -27,6 +27,26 @@ export type App = {
     readonly errors: readonly AppError[];
     /** The messages shown over the page. */
     readonly toasts: ToastsState;
+    /** The full composer, which the layout shows over the page. */
+    readonly composer: ComposerOpener;
+};
+
+/** What the full composer starts with. */
+export type ComposerTarget = {
+    /** The status it answers. Its author is mentioned. */
+    readonly replyTo?: Status;
+    /** The status it quotes. */
+    readonly quoteOf?: Status;
+    /** Text it starts with, after any mentions. A draft saved for the same target is shown instead. */
+    readonly text?: string;
+};
+
+/** Opens the full composer. */
+export type ComposerOpener = {
+    /** Shows the composer for `target`, in place of one that is already open. */
+    open(target?: ComposerTarget): void;
+    /** How many times it has closed, so a composer on the page can read the draft it saved. */
+    readonly closes: number;
 };
 
 /** Something that went wrong, shown above the page. */

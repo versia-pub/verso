@@ -14,7 +14,8 @@ import { browserContext } from "../lib/session/browser.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
 import type { StatusActions } from "../lib/store/actions.ts";
 import type { StoreState } from "../lib/store/state.svelte.ts";
-import { type AppError, provideApp } from "../lib/ui/app-context.ts";
+import ComposerDialog from "../lib/features/compose/composer-dialog.svelte";
+import { type AppError, type ComposerTarget, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import NotificationsPanel from "../lib/ui/notifications-panel.svelte";
 import { ToastsState } from "../lib/ui/toasts.svelte.ts";
@@ -30,6 +31,31 @@ let store = $state.raw<StoreState>();
 let live = $state.raw<LiveState>();
 let actions = $state.raw<StatusActions>();
 const toasts = new ToastsState();
+
+// Each opening is its own dialog, and one that replaces another saves its draft as it goes.
+let composing = $state.raw<{ id: number; target: ComposerTarget; opener: Element | null }>();
+let closes = $state(0);
+let opened = 0;
+const composer = {
+    open: (target: ComposerTarget = {}): void => {
+        composing = { id: ++opened, target, opener: composing?.opener ?? document.activeElement };
+    },
+
+    get closes() {
+        return closes;
+    },
+};
+
+// A dialog that was closed is done with. One that was removed is replaced or has no page left.
+const composerEnded = (reason: "closed" | "removed"): void => {
+    if (reason === "closed") composing = undefined;
+    closes++;
+};
+
+// A dialog unmounted by signing out must not open again for the next account.
+$effect(() => {
+    if (!session.signedIn) composing = undefined;
+});
 
 provideApp({
     session,
@@ -52,6 +78,7 @@ provideApp({
         return errors;
     },
     toasts,
+    composer,
 });
 
 // The login callback finishes storing the account first, so it is started after that.
@@ -94,6 +121,7 @@ const shell = $derived({
     pathname: page.url.pathname,
     errors,
     toasts,
+    onCompose: () => composer.open(),
     aside: session.signedIn ? notifications : undefined,
 });
 
@@ -169,4 +197,10 @@ $effect(() => {
     {@render children()}
 {:else}
     <AppShell {...shell}>{@render children()}</AppShell>
+    {#if session.signedIn && composing !== undefined}
+        {@const { id, target, opener } = composing}
+        {#key `${id}:${session.currentId}`}
+            <ComposerDialog {target} {opener} onClose={composerEnded} />
+        {/key}
+    {/if}
 {/if}

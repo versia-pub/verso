@@ -45,7 +45,7 @@ export const finishLogin = async (page: Page, username: string): Promise<void> =
     await page.getByRole("button", { name: "Log in" }).click();
 
     // The only signed-in control that shows at every width.
-    await expect(page.getByRole("link", { name: "New post" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New post" })).toBeVisible();
 };
 
 /** Logs in as `username` from the web app's home page, through the side nav or the phone's menu. */

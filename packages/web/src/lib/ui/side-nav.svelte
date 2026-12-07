@@ -14,9 +14,11 @@ type Props = HTMLAttributes<HTMLElement> & {
     /** The entries the viewer may see. */
     entries: readonly NavEntry[];
     pathname: string;
+    /** Called when the viewer asks for a new post. */
+    onCompose: () => void;
 };
 
-let { session, instance, entries, pathname, ...rest }: Props = $props();
+let { session, instance, entries, pathname, onCompose, ...rest }: Props = $props();
 
 const current = $derived(currentEntry(entries, pathname));
 const icon = $derived(instance === undefined ? undefined : brandIcon(instance.icon));
@@ -59,7 +61,7 @@ const title = $derived(instance?.title ?? "Verso");
 
     <div class="side-nav__foot">
         {#if session.signedIn}
-            <Button href="/compose">
+            <Button onclick={onCompose}>
                 <NavIcon icon="pen" size={18} />
                 New post
             </Button>

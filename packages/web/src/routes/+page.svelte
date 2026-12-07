@@ -1,9 +1,9 @@
 <script lang="ts">
 import { MediaQuery } from "svelte/reactivity";
-import type { Status } from "../lib/api/mod.ts";
 import ComposerInline from "../lib/features/compose/composer-inline.svelte";
 import { readState } from "../lib/features/timeline/access.ts";
-import { feedName, loader, type TimelineKind } from "../lib/features/timeline/sources.ts";
+import { showPostedOnHome } from "../lib/features/timeline/posted.ts";
+import type { TimelineKind } from "../lib/features/timeline/sources.ts";
 import TimelinePage from "../lib/features/timeline/timeline-page.svelte";
 import TimelineTabs from "../lib/features/timeline/timeline-tabs.svelte";
 import { useApp } from "../lib/ui/app-context.ts";
@@ -27,22 +27,13 @@ const heading = $derived(
         ? `Welcome to ${instance?.title}`
         : undefined,
 );
-
-// Shows the viewer's new post at the top of Home without waiting for the stream.
-const posted = (status: Status): void => {
-    const { client, store } = app;
-    if (client === undefined || store === undefined) return;
-
-    const id = store.store.addStatus(status);
-    store.feed(feedName(home), loader(home, client)).prepend(id);
-};
 </script>
 
 {#snippet tabs()}
     <TimelineTabs />
     {#if wide.current}
         {#key session.currentId}
-            <ComposerInline onPosted={posted} />
+            <ComposerInline onPosted={(status) => showPostedOnHome(app, status)} />
         {/key}
     {/if}
 {/snippet}

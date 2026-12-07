@@ -33,7 +33,7 @@ export type Autosave = {
 };
 
 /** Whether `draft` has nothing worth keeping. */
-const isEmpty = (draft: Draft): boolean =>
+export const isEmpty = (draft: Draft): boolean =>
     draft.text.trim() === "" && draft.spoiler.trim() === "" && draft.media.length === 0 &&
     draft.poll === null;
 

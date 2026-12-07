@@ -26,10 +26,22 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     children: Snippet;
     /** The side column, shown on wide screens. */
     aside?: Snippet;
+    /** Called when the viewer asks for a new post. */
+    onCompose: () => void;
 };
 
-let { session, instance, entries, pathname, errors, toasts, children, aside, ...rest }: Props =
-    $props();
+let {
+    session,
+    instance,
+    entries,
+    pathname,
+    errors,
+    toasts,
+    children,
+    aside,
+    onCompose,
+    ...rest
+}: Props = $props();
 
 const title = $derived(instance?.title ?? "Verso");
 const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
@@ -45,7 +57,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     class:app-shell--fab={session.signedIn}
     class:app-shell--aside={aside !== undefined}
 >
-    <SideNav {session} {instance} {entries} {pathname} />
+    <SideNav {session} {instance} {entries} {pathname} {onCompose} />
     <TopBar {session} entries={menu} {title} {pathname} />
 
     <main id="main" class="app-shell__main" tabindex="-1">
@@ -71,9 +83,9 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         {@render children()}
 
         {#if session.signedIn}
-            <a class="app-shell__fab" href="/compose" aria-label="New post">
+            <button type="button" class="app-shell__fab" aria-label="New post" onclick={onCompose}>
                 <NavIcon icon="pen" size={24} />
-            </a>
+            </button>
         {/if}
     </main>
 
@@ -185,9 +197,12 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         justify-content: center;
         width: var(--fab-size);
         height: var(--fab-size);
+        padding: 0;
+        border: 0;
         border-radius: var(--radius-xl);
         background: var(--accent);
         color: var(--on-accent);
+        cursor: pointer;
         box-shadow: var(--shadow-fab);
     }
 

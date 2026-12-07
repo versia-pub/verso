@@ -25,6 +25,9 @@
         --image-outline: oklch(0 0 0 / 0.1);
         --shadow-pop: 0 8px 24px rgb(18 10 23 / 0.18);
         --shadow-fab: 0 8px 22px rgb(34 22 43 / 0.28);
+        /* Dims what is behind a modal dialog. */
+        --scrim: rgb(34 22 43 / 0.55);
+        --opacity-disabled: 0.5;
 
         --font-display: "Bricolage Grotesque Variable", "Avenir Next", "Segoe UI", system-ui, sans-serif;
         --font-body: "Onest Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -94,6 +97,7 @@
             --danger: #ff8fa3;
             --image-outline: oklch(1 0 0 / 0.1);
             --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
+            --scrim: rgb(0 0 0 / 0.6);
         }
     }
 
@@ -111,6 +115,7 @@
         --danger: #ff8fa3;
         --image-outline: oklch(1 0 0 / 0.1);
         --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
+        --scrim: rgb(0 0 0 / 0.6);
     }
 
     :root[data-theme="light"] {

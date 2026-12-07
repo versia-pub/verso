@@ -42,9 +42,10 @@ test.describe("on a phone", () => {
     test("shows the top bar, tab bar and New post button instead of the side nav", async ({ page }) => {
         // The side nav is the only banner with its own nav, so none visible means it is hidden.
         await expect(page.getByRole("banner").getByRole("navigation")).toHaveCount(0);
-        await expect(page.getByRole("banner").getByRole("link", { name: "New post" })).toHaveCount(
-            0,
-        );
+        await expect(page.getByRole("banner").getByRole("button", { name: "New post" }))
+            .toHaveCount(
+                0,
+            );
 
         await expect(page.getByRole("banner").getByRole("button", { name: "Menu" })).toBeVisible();
 
@@ -52,6 +53,7 @@ test.describe("on a phone", () => {
         await expect(tabs).toHaveCount(1);
         await expect(tabs).toBeVisible();
         expect((await tabs.boundingBox())?.y).toBeGreaterThan(600);
-        await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
+        await expect(page.getByRole("main").getByRole("button", { name: "New post" }))
+            .toBeVisible();
     });
 });

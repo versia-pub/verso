@@ -95,7 +95,8 @@ const mount: Attachment<HTMLElement> = (node) => {
                     return true;
                 },
                 focus: () => void (focused = true),
-                blur: () => void (focused = false),
+                // Removing a focused editor blurs it where state can't be set, so this waits.
+                blur: () => queueMicrotask(() => (focused = false)),
             },
         })
     );

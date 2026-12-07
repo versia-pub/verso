@@ -1,19 +1,14 @@
 <script lang="ts">
+import Maximize2 from "@lucide/svelte/icons/maximize-2";
 import type { Status } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import Button from "../../ui/button.svelte";
-import { createAutosave } from "./autosave.ts";
+import { ComposerState } from "./composer-state.svelte.ts";
 import CountRing from "./count-ring.svelte";
-import { remaining } from "./count.ts";
-import { deviceStore, type Draft, draftIdFor, emptyDraft, listDrafts } from "./drafts.ts";
 import Editor from "./editor.svelte";
 import FormatBubble from "./format-bubble.svelte";
-import { composeLimits } from "./limits.ts";
-import { replyPrefill } from "./reply.ts";
-import { canSubmit, submit } from "./submit.ts";
 import SuggestionList from "./suggestion-list.svelte";
-import { Suggestions } from "./suggestions.ts";
 import VisibilityMenu from "./visibility-menu.svelte";
 import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
@@ -30,109 +25,45 @@ type Props = {
 let { replyTo, quoteOf, onPosted }: Props = $props();
 
 const app = useApp();
-// The page remakes the composer when the account changes, so the draft is always this account's.
-const accountId = app.session.currentId ?? "";
 
-const store = deviceStore();
-
-const startDraft = (): Draft => {
-    const id = draftIdFor({
-        ...(replyTo && { replyTo: replyTo.id }),
-        ...(quoteOf && { quoteOf: quoteOf.id }),
-    });
-    let saved: Draft | undefined;
-    try {
-        saved = listDrafts(store, accountId).find((draft) => draft.id === id);
-    } catch {
-        app.toasts.show("Couldn't open your saved draft.", "error");
-    }
-    if (saved !== undefined) return saved;
-
-    const { text, visibility } = replyPrefill(
-        replyTo,
-        accountId,
-        app.session.account?.source.privacy ?? "public",
-    );
-
-    return {
-        ...emptyDraft(visibility),
-        id,
-        text,
-        inReplyToId: replyTo?.id ?? null,
-        quotedStatusId: quoteOf?.id ?? null,
-    };
-};
-
-let draft = $state.raw(startDraft());
 let view = $state.raw<EditorView>();
 let editorState = $state.raw<EditorState>();
 let focused = $state(false);
-let posting = $state(false);
 let editor = $state<ReturnType<typeof Editor>>();
 let list = $state<ReturnType<typeof SuggestionList>>();
 
-let warned = false;
-const autosave = createAutosave({
-    store,
-    accountId,
-    onError: () => {
-        if (warned) return;
-        warned = true;
-        app.toasts.show("Couldn't keep your draft on this device.", "error");
-    },
+// The page remakes the composer when the account changes, so the draft is always this account's.
+const composer = new ComposerState({
+    app,
+    target: () => ({ replyTo, quoteOf }),
+    setText: (text) => editor?.setMarkdown(text),
+    onPosted: (status) => onPosted?.(status),
+    onScheduled: () => app.toasts.show("Scheduled your post."),
 });
-
-const limits = $derived(composeLimits(app.instance));
-const suggestions = $derived(app.client && new Suggestions(app.client));
-const left = $derived(remaining(draft.text, draft.spoiler, limits.characters));
-const disabled = $derived(posting || !canSubmit(draft, limits));
 const account = $derived(app.session.account);
 
-const change = (changes: Partial<Draft>): void => {
-    draft = { ...draft, ...changes };
-    autosave.schedule(draft);
-};
+// The full editor edits the same draft, so what it saved is read again when it closes.
+let closes = app.composer.closes;
+$effect(() => {
+    if (app.composer.closes === closes) return;
 
-const post = async (): Promise<void> => {
-    const { client } = app;
-    if (client === undefined || disabled) return;
-
-    posting = true;
-    let posted: Status | undefined;
-
-    try {
-        const result = await submit(client.statuses, draft);
-
-        draft = {
-            ...emptyDraft(draft.visibility),
-            id: draft.id,
-            inReplyToId: draft.inReplyToId,
-            quotedStatusId: draft.quotedStatusId,
-        };
-        autosave.schedule(draft);
-        autosave.flush();
-        editor?.setMarkdown("");
-
-        if (result.kind === "posted") posted = result.status;
-        else app.toasts.show("Scheduled your post.");
-    } catch (error) {
-        const reason = error instanceof Error && error.message !== "" ? `: ${error.message}` : "";
-        app.toasts.show(`Couldn't post${reason}`, "error");
-    } finally {
-        posting = false;
-    }
-
-    if (posted !== undefined && !destroyed) onPosted?.(posted);
-};
-
-let destroyed = false;
-$effect(() => () => {
-    destroyed = true;
+    closes = app.composer.closes;
+    composer.reload();
 });
-$effect(() => () => autosave.flush());
+
+// Saves on leaving the editor, so the full editor opened next reads what was typed.
+$effect(() => {
+    if (!focused) composer.flush();
+});
+$effect(() => () => composer.destroy());
+
+const openFull = (): void => {
+    composer.flush();
+    app.composer.open();
+};
 </script>
 
-<svelte:window onpagehide={() => autosave.flush()} />
+<svelte:window onpagehide={() => composer.flush()} />
 
 <div class="composer-inline" role="group" aria-label="New post">
     <Avatar
@@ -145,26 +76,38 @@ $effect(() => () => autosave.flush());
             bind:view
             bind:editorState
             bind:focused
-            initial={draft.text}
-            locked={posting}
-            onChange={(text) => change({ text })}
+            initial={composer.draft.text}
+            locked={composer.posting}
+            onChange={(text) => composer.change({ text })}
             onSubmit={() => {
-                void post();
+                void composer.post();
 
                 return true;
             }}
             onSuggestionKey={(event) => list?.handleKey(event) ?? false}
         />
         <FormatBubble {view} {editorState} {focused} />
-        <SuggestionList bind:this={list} {view} {editorState} {suggestions} />
+        <SuggestionList bind:this={list} {view} {editorState} suggestions={composer.suggestions} />
         <div class="composer-inline__footer">
             <VisibilityMenu
-                value={draft.visibility}
-                onChange={(visibility) => change({ visibility })}
+                value={composer.draft.visibility}
+                onChange={(visibility) => composer.change({ visibility })}
             />
             <span class="composer-inline__spacer"></span>
-            <CountRing remaining={left} max={limits.characters} />
-            <Button aria-disabled={disabled} aria-busy={posting} onclick={() => void post()}>
+            <button
+                type="button"
+                class="composer-inline__expand"
+                aria-label="Open the full editor"
+                onclick={openFull}
+            >
+                <Maximize2 size={18} aria-hidden="true" />
+            </button>
+            <CountRing remaining={composer.left} max={composer.limits.characters} />
+            <Button
+                aria-disabled={composer.disabled}
+                aria-busy={composer.posting}
+                onclick={() => void composer.post()}
+            >
                 Post
             </Button>
         </div>
@@ -200,6 +143,34 @@ $effect(() => () => autosave.flush());
 
     .composer-inline__spacer {
         flex: 1;
+    }
+
+    .composer-inline__expand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--size-target);
+        height: var(--size-target);
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
+
+        &:active {
+            scale: var(--scale-press);
+        }
+    }
+
+    @media (hover: hover) {
+        .composer-inline__expand:hover {
+            background: var(--soft);
+            color: var(--text);
+        }
     }
 }
 </style>
