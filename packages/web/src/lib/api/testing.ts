@@ -1,4 +1,4 @@
-import type { CredentialAccount } from "./mod.ts";
+import type { CredentialAccount, Notification, Status } from "./mod.ts";
 import { account } from "../../../../client-api/testing.ts";
 
 /** An account's own view, as the server sends it, for tests. */
@@ -28,5 +28,44 @@ export const credentialAccount = (
         collection_limit: 0,
     },
     permissions: [],
+    ...fields,
+});
+
+/** A status as a server sends it, for tests. */
+export const status = (fields: Partial<Status> = {}): Status => ({
+    id: "10",
+    uri: "https://social.example/.versia/v0.7/entities/Note/10",
+    created_at: "2026-02-01T00:00:00.000Z",
+    account,
+    content: "<p>Hello</p>",
+    visibility: "public",
+    sensitive: false,
+    spoiler_text: "",
+    media_attachments: [],
+    mentions: [],
+    tags: [],
+    emojis: [],
+    reblogs_count: 0,
+    favourites_count: 0,
+    replies_count: 0,
+    url: "https://social.example/@alice/10",
+    in_reply_to_id: null,
+    in_reply_to_account_id: null,
+    reblog: null,
+    poll: null,
+    card: null,
+    language: null,
+    text: null,
+    edited_at: null,
+    ...fields,
+});
+
+/** A notification as a server sends it, for tests. */
+export const notification = (fields: Partial<Notification> = {}): Notification => ({
+    id: "20",
+    type: "favourite",
+    group_key: "ungrouped-20",
+    created_at: "2026-02-01T00:00:00.000Z",
+    account,
     ...fields,
 });

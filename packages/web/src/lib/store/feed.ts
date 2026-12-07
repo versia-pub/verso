@@ -1,0 +1,233 @@
+/**
+ * An ordered list of status or notification ids, newest first, that grows from both ends.
+ * @module
+ */
+import type { PageQuery } from "../api/mod.ts";
+
+/** Gets a page of the list, adds what it got to the store and gives the ids, newest first. */
+export type LoadIds = (query: PageQuery) => Promise<readonly string[]>;
+
+const messageOf = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+
+/** How many pages `catchUp` gets before it gives up and marks the feed stale. */
+const CATCH_UP_PAGES = 5;
+
+const unique = (ids: readonly string[]): readonly string[] => [...new Set(ids)];
+
+/** What the ids of a feed are of. */
+export type FeedKind = "status" | "notification";
+
+/** The ids of a feed, with what is loading, incoming or missed. Every change calls `changed`. */
+export class Feed {
+    #ids: readonly string[] = [];
+    #incoming: readonly string[] = [];
+    #loading = false;
+    #done = false;
+    #error: string | undefined;
+    #stale = false;
+    /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
+    #epoch = 0;
+    #newest: Promise<void> | undefined;
+    #older: Promise<void> | undefined;
+
+    constructor(
+        readonly kind: FeedKind,
+        private readonly load: LoadIds,
+        private readonly changed: () => void,
+    ) {}
+
+    /** What is shown, newest first. */
+    get ids(): readonly string[] {
+        return this.#ids;
+    }
+
+    /** What arrived live and isn't shown yet, newest first. */
+    get incoming(): readonly string[] {
+        return this.#incoming;
+    }
+
+    get loading(): boolean {
+        return this.#loading;
+    }
+
+    /** Whether there is no older page. */
+    get done(): boolean {
+        return this.#done;
+    }
+
+    /** The message of the last failure, until the next load starts. */
+    get error(): string | undefined {
+        return this.#error;
+    }
+
+    /** Whether to load the newest page again, as the feed has missed too much to catch up. */
+    get stale(): boolean {
+        return this.#stale;
+    }
+
+    /** Replaces what is shown with the newest page, and drops any older page being loaded. */
+    loadNewest(): Promise<void> {
+        const epoch = ++this.#epoch;
+        this.#older = undefined;
+
+        const newest = this.#loadNewest(epoch).finally(() => {
+            if (this.#newest === newest) this.#newest = undefined;
+        });
+        this.#newest = newest;
+
+        return newest;
+    }
+
+    async #loadNewest(epoch: number): Promise<void> {
+        this.#begin();
+
+        try {
+            const ids = unique(await this.load({}));
+            if (epoch !== this.#epoch) return;
+
+            this.#ids = ids;
+            this.#incoming = [];
+            this.#done = false;
+            this.#stale = false;
+        } catch (error) {
+            if (epoch !== this.#epoch) return;
+
+            this.#error = messageOf(error);
+        }
+
+        this.#loading = false;
+        this.changed();
+    }
+
+    /**
+     * Adds the page older than the last id. A call while one is running joins it. A call while the
+     * newest page loads waits for it and then asks from the new last id; if the newest page is
+     * loaded again meanwhile, it does nothing.
+     */
+    loadOlder(): Promise<void> {
+        if (this.#done) return Promise.resolve();
+        if (this.#older !== undefined) return this.#older;
+
+        const older: Promise<void> = this.#waitThenLoadOlder().finally(() => {
+            if (this.#older === older) this.#older = undefined;
+        });
+        this.#older = older;
+
+        return older;
+    }
+
+    async #waitThenLoadOlder(): Promise<void> {
+        if (this.#newest !== undefined) {
+            const epoch = this.#epoch;
+            await this.#newest;
+            if (epoch !== this.#epoch) return;
+        }
+
+        await this.#loadOlder();
+    }
+
+    /** Shows `id`, which arrived live, once `showIncoming` is called. */
+    push(id: string): void {
+        if (this.#ids.includes(id) || this.#incoming.includes(id)) return;
+
+        this.#incoming = [id, ...this.#incoming];
+        this.changed();
+    }
+
+    /** Moves what arrived live to the front of what is shown. */
+    showIncoming(): void {
+        if (this.#incoming.length === 0) return;
+
+        this.#ids = unique([...this.#incoming, ...this.#ids]);
+        this.#incoming = [];
+        this.changed();
+    }
+
+    /**
+     * Gets what came after the newest known id while the feed was disconnected, as incoming. It
+     * marks the feed stale if that takes more than a few pages.
+     */
+    async catchUp(): Promise<void> {
+        let newest = this.#incoming[0] ?? this.#ids[0];
+        if (newest === undefined) return;
+
+        const epoch = this.#epoch;
+        let missed: readonly string[] = [];
+        let pages = 0;
+        this.#error = undefined;
+
+        try {
+            while (newest !== undefined) {
+                if (pages++ === CATCH_UP_PAGES) {
+                    this.#stale = true;
+                    this.changed();
+                    return;
+                }
+
+                const page = await this.load({ min_id: newest });
+                if (epoch !== this.#epoch) return;
+
+                newest = page[0];
+                missed = [...page, ...missed];
+            }
+        } catch (error) {
+            if (epoch !== this.#epoch) return;
+
+            this.#error = messageOf(error);
+            this.changed();
+            return;
+        }
+
+        const known = new Set([...this.#ids, ...this.#incoming]);
+        this.#incoming = [...unique(missed).filter((id) => !known.has(id)), ...this.#incoming];
+        this.changed();
+    }
+
+    /** Marks the feed as needing its newest page loaded again. */
+    markStale(): void {
+        if (this.#stale) return;
+
+        this.#stale = true;
+        this.changed();
+    }
+
+    /** Drops `ids` from what is shown and from what is incoming. */
+    remove(ids: readonly string[]): void {
+        const dropped = new Set(ids);
+        const shown = this.#ids.filter((id) => !dropped.has(id));
+        const incoming = this.#incoming.filter((id) => !dropped.has(id));
+        if (shown.length === this.#ids.length && incoming.length === this.#incoming.length) return;
+
+        this.#ids = shown;
+        this.#incoming = incoming;
+        this.changed();
+    }
+
+    async #loadOlder(): Promise<void> {
+        const epoch = this.#epoch;
+        this.#begin();
+
+        try {
+            const last = this.#ids.at(-1);
+            const page = await this.load(last === undefined ? {} : { max_id: last });
+            if (epoch !== this.#epoch) return;
+
+            this.#ids = unique([...this.#ids, ...page]);
+            this.#done = page.length === 0;
+        } catch (error) {
+            if (epoch !== this.#epoch) return;
+
+            this.#error = messageOf(error);
+        }
+
+        this.#loading = false;
+        this.changed();
+    }
+
+    #begin(): void {
+        this.#loading = true;
+        this.#error = undefined;
+        this.changed();
+    }
+}

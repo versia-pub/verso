@@ -1,0 +1,143 @@
+/**
+ * The store as the UI reads it: each read of an entity or feed updates what read it when it changes.
+ * @module
+ */
+import { createSubscriber } from "svelte/reactivity";
+import type { Account, Notification, PageQuery, Status } from "../api/mod.ts";
+import type { Feed } from "./feed.ts";
+import type { Store } from "./store.ts";
+
+/** A feed that updates what reads it. */
+export class FeedState {
+    readonly #feed: Feed;
+    readonly #track: () => void;
+
+    constructor(feed: Feed, track: () => void) {
+        this.#feed = feed;
+        this.#track = track;
+    }
+
+    /** What is shown, newest first. */
+    get ids(): readonly string[] {
+        this.#track();
+        return this.#feed.ids;
+    }
+
+    /** What arrived live and isn't shown yet, newest first. */
+    get incoming(): readonly string[] {
+        this.#track();
+        return this.#feed.incoming;
+    }
+
+    get loading(): boolean {
+        this.#track();
+        return this.#feed.loading;
+    }
+
+    /** Whether there is no older page. */
+    get done(): boolean {
+        this.#track();
+        return this.#feed.done;
+    }
+
+    /** The message of the last failure, until the next load starts. */
+    get error(): string | undefined {
+        this.#track();
+        return this.#feed.error;
+    }
+
+    /** Whether to load the newest page again. */
+    get stale(): boolean {
+        this.#track();
+        return this.#feed.stale;
+    }
+
+    /** Replaces what is shown with the newest page. */
+    loadNewest(): Promise<void> {
+        return this.#feed.loadNewest();
+    }
+
+    /** Adds the page older than the last id. */
+    loadOlder(): Promise<void> {
+        return this.#feed.loadOlder();
+    }
+
+    /** Moves what arrived live to the front of what is shown. */
+    showIncoming(): void {
+        this.#feed.showIncoming();
+    }
+
+    /** Gets what came after the newest known id, as incoming. */
+    catchUp(): Promise<void> {
+        return this.#feed.catchUp();
+    }
+
+    /** Marks the feed as needing its newest page loaded again. */
+    markStale(): void {
+        this.#feed.markStale();
+    }
+}
+
+/**
+ * A store whose entities and feeds are reactive. Writes go to `store`. Its subscribers live as
+ * long as the store, which never evicts.
+ */
+export class StoreState {
+    readonly #subscribers = new Map<string, () => void>();
+    readonly #feeds = new Map<string, FeedState>();
+
+    constructor(readonly store: Store) {}
+
+    /** The status, updating the reader when it or anything in it changes. */
+    status(id: string): Status | undefined {
+        this.#track(`status:${id}`)();
+        return this.store.status(id);
+    }
+
+    /** The account, updating the reader when it changes. */
+    account(id: string): Account | undefined {
+        this.#track(`account:${id}`)();
+        return this.store.account(id);
+    }
+
+    /** The notification, updating the reader when it or anything in it changes. */
+    notification(id: string): Notification | undefined {
+        this.#track(`notification:${id}`)();
+        return this.store.notification(id);
+    }
+
+    /** The feed of statuses called `name`, made with `load` if there is none. */
+    feed(name: string, load: (query: PageQuery) => Promise<readonly Status[]>): FeedState {
+        return this.#view(name, this.store.feed(name, load));
+    }
+
+    /** The feed of notifications called `name`, made with `load` if there is none. */
+    notificationFeed(
+        name: string,
+        load: (query: PageQuery) => Promise<readonly Notification[]>,
+    ): FeedState {
+        return this.#view(name, this.store.notificationFeed(name, load));
+    }
+
+    #view(name: string, feed: Feed): FeedState {
+        let state = this.#feeds.get(name);
+
+        if (state === undefined) {
+            state = new FeedState(feed, this.#track(`feed:${name}`));
+            this.#feeds.set(name, state);
+        }
+
+        return state;
+    }
+
+    #track(key: string): () => void {
+        let subscribe = this.#subscribers.get(key);
+
+        if (subscribe === undefined) {
+            subscribe = createSubscriber((update) => this.store.listen(key, update));
+            this.#subscribers.set(key, subscribe);
+        }
+
+        return subscribe;
+    }
+}
