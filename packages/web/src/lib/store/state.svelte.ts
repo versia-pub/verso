@@ -62,6 +62,11 @@ export class FeedState {
         return this.#feed.loadOlder();
     }
 
+    /** Shows `id` at the front of what is shown. */
+    prepend(id: string): void {
+        this.#feed.prepend(id);
+    }
+
     /** Moves what arrived live to the front of what is shown. */
     showIncoming(): void {
         this.#feed.showIncoming();

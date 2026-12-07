@@ -117,6 +117,36 @@ Deno.test("showing what is incoming moves it to the front", async () => {
     assertEquals(feed.incoming, []);
 });
 
+Deno.test("prepending shows an id at the front and drops it from incoming", async () => {
+    const { feed, calls } = feedOf(() => Promise.resolve(["2", "1"]));
+    await feed.loadNewest();
+    feed.push("3");
+    const before = calls.changed;
+
+    feed.prepend("3");
+
+    assertEquals(feed.ids, ["3", "2", "1"]);
+    assertEquals(feed.incoming, []);
+    assertEquals(calls.changed, before + 1);
+
+    feed.prepend("4");
+    feed.prepend("4");
+
+    assertEquals(feed.ids, ["4", "3", "2", "1"]);
+    assertEquals(calls.changed, before + 2);
+});
+
+Deno.test("an id that was prepended is ignored when it is pushed", async () => {
+    const { feed } = feedOf(() => Promise.resolve(["1"]));
+    await feed.loadNewest();
+
+    feed.prepend("2");
+    feed.push("2");
+
+    assertEquals(feed.ids, ["2", "1"]);
+    assertEquals(feed.incoming, []);
+});
+
 Deno.test("catching up gets pages after the newest id until one is empty", async () => {
     const queries: PageQuery[] = [];
     const pages = [["6", "5"], ["8", "7"], []];

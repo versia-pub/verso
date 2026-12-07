@@ -135,6 +135,15 @@ export class Feed {
         this.changed();
     }
 
+    /** Shows `id` at the front now, for a status the viewer just posted. */
+    prepend(id: string): void {
+        if (this.#ids.includes(id)) return;
+
+        this.#ids = [id, ...this.#ids];
+        this.#incoming = this.#incoming.filter((incoming) => incoming !== id);
+        this.changed();
+    }
+
     /** Moves what arrived live to the front of what is shown. */
     showIncoming(): void {
         if (this.#incoming.length === 0) return;
