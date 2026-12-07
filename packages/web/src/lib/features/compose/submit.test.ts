@@ -11,7 +11,15 @@ const draft = (fields: Partial<Draft> = {}): Draft => ({
     ...fields,
 });
 
-const media = (id: string) => ({ id, description: "", previewUrl: null, type: "image" });
+const media = (id: string) => ({
+    id,
+    description: "",
+    previewUrl: null,
+    type: "image",
+    url: "",
+    accountId: "1",
+    focus: null,
+});
 
 Deno.test("a plain draft is sent as Markdown with what it has to say", () => {
     assertEquals(toStatusDraft(draft()), {

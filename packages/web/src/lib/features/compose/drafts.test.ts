@@ -172,3 +172,18 @@ Deno.test("a blocked storage gives a store that throws on every use", () => {
     assertThrows(() => blocked.removeItem("a"), DOMException);
     assertThrows(() => listDrafts(blocked, "1"), DOMException);
 });
+
+Deno.test("a draft saved before focus points existed loads with no focus", () => {
+    const media = {
+        id: "1",
+        description: "",
+        previewUrl: null,
+        type: "image",
+        url: "",
+        accountId: "1",
+    };
+    const old = { ...draft("Hi"), updatedAt: "2026-02-01T00:00:00.000Z", media: [media] };
+    const store = memoryStore({ "verso.drafts.1": JSON.stringify([old]) });
+
+    assertEquals(listDrafts(store, "1").map((saved) => saved.media), [[{ ...media, focus: null }]]);
+});

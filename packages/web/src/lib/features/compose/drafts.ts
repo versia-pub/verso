@@ -25,6 +25,12 @@ const Draft = z.object({
         description: z.string(),
         previewUrl: z.string().nullable(),
         type: z.string(),
+        /** The original file, to upload it again for another account. */
+        url: z.string(),
+        /** The account that uploaded it, the only one that may attach it. */
+        accountId: z.string(),
+        /** Drafts saved before focus points existed have none. */
+        focus: z.object({ x: z.number(), y: z.number() }).nullable().default(null),
     })),
     poll: z.object({
         options: z.array(z.string()),

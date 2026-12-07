@@ -11,6 +11,7 @@ Deno.test("limits come from the instance's configuration", () => {
             },
             media_attachments: {
                 supported_mime_types: ["image/png"],
+                description_limit: 1500,
                 image_size_limit: 1,
                 image_matrix_limit: 2,
                 video_size_limit: 3,
@@ -29,6 +30,7 @@ Deno.test("limits come from the instance's configuration", () => {
     assertEquals(limits, {
         characters: 5000,
         mediaAttachments: 8,
+        descriptionCharacters: 1500,
         pollOptions: 6,
         pollOptionCharacters: 7,
         pollMinExpiry: 8,
@@ -44,6 +46,7 @@ Deno.test("limits are Mastodon's defaults until the instance is known", () => {
 
     assertEquals(limits.characters, 500);
     assertEquals(limits.mediaAttachments, 4);
+    assertEquals(limits.descriptionCharacters, undefined);
     assertEquals(limits.pollOptions, 4);
     assertEquals(limits.pollOptionCharacters, 50);
     assertEquals(limits.pollMinExpiry, 300);

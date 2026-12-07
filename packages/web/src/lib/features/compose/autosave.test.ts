@@ -132,7 +132,15 @@ Deno.test("a draft with only one media entry is saved, not deleted", () => {
     const { store, autosave } = setup();
     const withMedia = {
         ...draft(""),
-        media: [{ id: "1", description: "", previewUrl: null, type: "image" }],
+        media: [{
+            id: "1",
+            description: "",
+            previewUrl: null,
+            type: "image",
+            url: "",
+            accountId: "1",
+            focus: null,
+        }],
     };
 
     autosave.schedule(withMedia);

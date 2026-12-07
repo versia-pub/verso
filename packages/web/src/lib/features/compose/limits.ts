@@ -8,6 +8,8 @@ import type { Instance } from "../../api/mod.ts";
 export type ComposeLimits = {
     readonly characters: number;
     readonly mediaAttachments: number;
+    /** `undefined` when the instance doesn't say, like before Mastodon 4.4. */
+    readonly descriptionCharacters: number | undefined;
     readonly pollOptions: number;
     readonly pollOptionCharacters: number;
     readonly pollMinExpiry: number;
@@ -32,6 +34,7 @@ export const composeLimits = (instance: Configured | undefined): ComposeLimits =
         return {
             characters: 500,
             mediaAttachments: 4,
+            descriptionCharacters: undefined,
             pollOptions: 4,
             pollOptionCharacters: 50,
             pollMinExpiry: 300,
@@ -47,6 +50,7 @@ export const composeLimits = (instance: Configured | undefined): ComposeLimits =
     return {
         characters: statuses.max_characters,
         mediaAttachments: statuses.max_media_attachments,
+        descriptionCharacters: media.description_limit,
         pollOptions: polls.max_options,
         pollOptionCharacters: polls.max_characters_per_option,
         pollMinExpiry: polls.min_expiration,

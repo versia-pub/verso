@@ -4,6 +4,7 @@
  */
 import type { Client, MediaAttachment } from "../../api/mod.ts";
 import { wait } from "../../session/context.ts";
+import { type Focus, focusParam } from "./focus.ts";
 
 /** The calls uploads make. */
 export type MediaApi = Pick<Client["media"], "upload" | "get" | "update" | "delete">;
@@ -13,6 +14,13 @@ const giveUpAfter = 120;
 
 /** The longest wait between checks, in seconds. */
 const maxDelay = 8;
+
+/** What `Uploads.upload` takes besides the file. */
+export type UploadOptions = {
+    readonly description?: string;
+    readonly signal?: AbortSignal;
+    readonly onProcessing?: () => void;
+};
 
 /** Uploads, describes and removes media. */
 export class Uploads {
@@ -25,12 +33,17 @@ export class Uploads {
     }
 
     /**
-     * Uploads `file` and returns the attachment once it is processed. Throws if that takes about
-     * two minutes, or when `signal` aborts.
+     * Uploads `file` and returns the attachment once it is processed. Calls `onProcessing` once if
+     * the server has the file but is still processing it. Throws if that takes about two minutes,
+     * or when `signal` aborts.
      */
-    async upload(file: Blob, description?: string, signal?: AbortSignal): Promise<MediaAttachment> {
+    async upload(
+        file: Blob,
+        { description, signal, onProcessing }: UploadOptions = {},
+    ): Promise<MediaAttachment> {
         signal?.throwIfAborted();
         let attachment = await this.#api.upload({ file, description }, { signal });
+        if (attachment.url === null) onProcessing?.();
         let waited = 0;
         let delay = 1;
 
@@ -48,9 +61,9 @@ export class Uploads {
         return attachment;
     }
 
-    /** Changes the description of the upload `id`. */
-    describe(id: string, description: string): Promise<MediaAttachment> {
-        return this.#api.update(id, { description });
+    /** Changes the description and focus point of the upload `id`. */
+    describe(id: string, description: string, focus: Focus | null): Promise<MediaAttachment> {
+        return this.#api.update(id, { description, focus: focusParam(focus) });
     }
 
     /** Deletes the upload `id`. */
