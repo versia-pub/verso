@@ -16,6 +16,8 @@ type Props = {
 let { items, sensitive, href }: Props = $props();
 
 let revealed = $state(false);
+/** The item whose alt text is open, if any. */
+let altOpen = $state<string | undefined>();
 
 const grid = $derived(mediaLayout(items));
 const covered = $derived(sensitive && !revealed);
@@ -27,6 +29,15 @@ const animate = (video: HTMLVideoElement): void => {
 };
 </script>
 
+{#snippet picture(item: MediaAttachment)}
+    <img
+    class="status-media__picture"
+    src={item.preview_url ?? item.url ?? undefined}
+    alt={item.description ?? ""}
+    loading="lazy"
+/>
+{/snippet}
+
 {#if grid.shown.length > 0}
     <div class="status-media">
         <ul
@@ -36,20 +47,19 @@ const animate = (video: HTMLVideoElement): void => {
             {#each grid.shown as item, index (item.id)}
                 <li class="status-media__item">
                     {#if item.type === "image"}
-                        <a
-                            class="status-media__link"
-                            href={item.url ?? item.remote_url ?? undefined}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={item.description ? undefined : "Open image"}
-                        >
-                            <img
-                                class="status-media__picture"
-                                src={item.preview_url ?? item.url ?? undefined}
-                                alt={item.description ?? ""}
-                                loading="lazy"
-                            />
-                        </a>
+                        {#if grid.more > 0 && index === grid.shown.length - 1}
+                            {@render picture(item)}
+                        {:else}
+                            <a
+                                class="status-media__link"
+                                href={item.url ?? item.remote_url ?? undefined}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={item.description ? undefined : "Open image"}
+                            >
+                                {@render picture(item)}
+                            </a>
+                        {/if}
                     {:else if item.type === "gifv"}
                         <video
                             class="status-media__picture"
@@ -92,7 +102,23 @@ const animate = (video: HTMLVideoElement): void => {
                         </a>
                     {/if}
                     {#if item.description && hasPicture(item.type)}
-                        <span class="status-media__alt" aria-hidden="true">ALT</span>
+                        <button
+                            type="button"
+                            class="status-media__alt"
+                            aria-expanded={altOpen === item.id}
+                            onclick={() => (altOpen = altOpen === item.id ? undefined : item.id)}
+                            onkeydown={(event) => {
+                                if (event.key === "Escape" && altOpen === item.id) {
+                                    altOpen = undefined;
+                                    event.stopPropagation();
+                                }
+                            }}
+                        >
+                            ALT
+                        </button>
+                        {#if altOpen === item.id}
+                            <p class="status-media__caption">{item.description}</p>
+                        {/if}
                     {/if}
                     {#if grid.more > 0 && index === grid.shown.length - 1}
                         <a class="status-media__more" {href}>
@@ -108,8 +134,10 @@ const animate = (video: HTMLVideoElement): void => {
 
         {#if covered}
             <button type="button" class="status-media__cover" onclick={() => (revealed = true)}>
-                <Eye size={20} aria-hidden="true" />
-                Show sensitive media
+                <span class="status-media__cover-label">
+                    <Eye size={20} aria-hidden="true" />
+                    Show sensitive media
+                </span>
             </button>
         {:else if sensitive}
             <button
@@ -143,11 +171,21 @@ const animate = (video: HTMLVideoElement): void => {
         margin: 0;
         padding: 0;
         list-style: none;
-        transition: filter var(--duration-spring) var(--ease-out);
+        scale: 1;
+        transition:
+            filter var(--duration-spring) var(--ease-out),
+            scale var(--duration-spring) var(--ease-out);
 
         &[inert] {
             filter: blur(28px);
+            /* Pushes the blur's faded edge outside the clip. */
+            scale: 1.15;
         }
+    }
+
+    .status-media__grid--3,
+    .status-media__grid--4 {
+        aspect-ratio: 4 / 3;
     }
 
     .status-media__grid--flow {
@@ -176,13 +214,47 @@ const animate = (video: HTMLVideoElement): void => {
         position: absolute;
         inset-block-end: var(--space-2);
         inset-inline-start: var(--space-2);
+        z-index: 1;
         padding: 0.125rem 0.375rem;
+        border: 0;
         border-radius: var(--radius-xs);
         background: rgb(18 10 23 / 0.78);
         color: #fff;
+        font: inherit;
         font-size: var(--text-2xs);
         font-weight: 700;
-        pointer-events: none;
+        cursor: pointer;
+
+        /* A 44px target around the smaller badge. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc((var(--size-target) - 100%) / -2);
+        }
+
+        &[aria-expanded="true"] {
+            background: #fff;
+            color: rgb(18 10 23);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: 2px;
+        }
+    }
+
+    .status-media__caption {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 1;
+        max-height: calc(100% - 2.5rem);
+        margin: 0;
+        padding: var(--space-2) var(--space-3);
+        overflow-y: auto;
+        background: rgb(18 10 23 / 0.85);
+        color: #fff;
+        font-size: var(--text-sm);
+        overflow-wrap: anywhere;
     }
 
     .status-media__more {
@@ -203,6 +275,15 @@ const animate = (video: HTMLVideoElement): void => {
         display: block;
         width: 100%;
         height: 100%;
+    }
+
+    .status-media__link,
+    .status-media__more,
+    .status-media__cover {
+        &:focus-visible {
+            outline: 3px solid var(--focus-ring);
+            outline-offset: -3px;
+        }
     }
 
     .status-media__picture {
@@ -227,7 +308,7 @@ const animate = (video: HTMLVideoElement): void => {
         overflow-wrap: anywhere;
     }
 
-    .status-media__cover,
+    .status-media__cover-label,
     .status-media__hide {
         display: inline-flex;
         align-items: center;
@@ -239,17 +320,31 @@ const animate = (video: HTMLVideoElement): void => {
         font-weight: 600;
         cursor: pointer;
         transition: scale var(--duration-press) var(--ease-out);
+    }
 
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-        }
+    .status-media__hide:active,
+    .status-media__cover:active .status-media__cover-label {
+        scale: var(--scale-press);
     }
 
     .status-media__cover {
         position: absolute;
         inset: 0;
+        display: flex;
+        align-items: center;
         justify-content: center;
+        padding: 0;
+        border: 0;
         background: color-mix(in srgb, var(--surface) 55%, transparent);
+        color: var(--text);
+        cursor: pointer;
+        transition: background-color var(--duration-fast) var(--ease-out);
+
+        @media (hover: hover) {
+            &:hover {
+                background: color-mix(in srgb, var(--surface) 70%, transparent);
+            }
+        }
     }
 
     .status-media__hide {
