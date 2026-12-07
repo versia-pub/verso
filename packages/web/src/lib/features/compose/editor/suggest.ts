@@ -14,8 +14,14 @@ import {
 import type { EditorProps } from "prosemirror-view";
 import { schema } from "./schema.ts";
 
-/** What can be completed: a mention after `@`, a hashtag after `#` or an emoji after `:`. */
-export type SuggestionKind = "mention" | "hashtag" | "emoji";
+/**
+ * What can be completed: a mention after `@`, a hashtag after `#`, an emoji after `:` or a block
+ * command after `/` on a line of its own.
+ */
+export type SuggestionKind = "mention" | "hashtag" | "emoji" | "command";
+
+/** The kinds that the server is searched for. */
+export type SearchKind = Exclude<SuggestionKind, "command">;
 
 /** A key press, as the editor reports it. */
 export type SuggestionKeyEvent = Parameters<NonNullable<EditorProps["handleKeyDown"]>>[1];
@@ -32,7 +38,7 @@ export type SuggestionMatch = {
 };
 
 // The server's patterns for these in `app/kernel/markup.ts`, with a mention's domain still partial.
-const patterns: readonly [SuggestionKind, RegExp][] = [
+const patterns: readonly [SearchKind, RegExp][] = [
     [
         "mention",
         /(?<![\p{L}\p{N}_/])@([a-z0-9_][a-z0-9_.-]*(?:@[\p{L}\p{N}.-]*)?)$/iu,
@@ -45,6 +51,15 @@ const patterns: readonly [SuggestionKind, RegExp][] = [
 const leaf = "￼";
 
 const wordCharacter = /^[\p{L}\p{N}_]/u;
+
+// A command is the whole paragraph: a slash and the letters of its name so far.
+const commandPattern = /^\/(\p{L}*)$/u;
+
+/** What the plugin looks for besides mentions, hashtags and emoji. */
+export type SuggestOptions = {
+    /** Whether a `/` on a line of its own starts a command. */
+    commands?: boolean;
+};
 
 type State = {
     /** The match to show, if any. */
@@ -62,7 +77,7 @@ const textAfter = ($cursor: ResolvedPos, length: number): string =>
         Math.min($cursor.parentOffset + length, $cursor.parent.content.size),
     );
 
-const matchAt = (state: EditorState): SuggestionMatch | undefined => {
+const matchAt = (state: EditorState, commands: boolean): SuggestionMatch | undefined => {
     const { selection } = state;
     if (!(selection instanceof TextSelection) || !selection.$cursor) return undefined;
 
@@ -73,8 +88,13 @@ const matchAt = (state: EditorState): SuggestionMatch | undefined => {
     if (wordCharacter.test(textAfter($cursor, 2))) return undefined;
 
     const before = parent.textBetween(0, parentOffset, undefined, leaf);
+    const atEnd = parentOffset === parent.content.size;
+    const candidates: [SuggestionKind, RegExp][] =
+        commands && atEnd && $cursor.depth === 1 && parent.type === schema.nodes.paragraph
+            ? [["command", commandPattern], ...patterns]
+            : [...patterns];
 
-    for (const [kind, pattern] of patterns) {
+    for (const [kind, pattern] of candidates) {
         const found = pattern.exec(before);
         if (!found) continue;
 
@@ -142,16 +162,17 @@ export const acceptSuggestion =
  */
 export const suggestPlugin = (
     onKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean,
+    { commands = false }: SuggestOptions = {},
 ): Plugin<State> =>
     new Plugin<State>({
         key,
         state: {
-            init: (_config, state) => ({ match: matchAt(state) }),
+            init: (_config, state) => ({ match: matchAt(state, commands) }),
             apply: (tr, value, _old, state) => {
                 const dismiss = tr.getMeta(key) === "dismiss";
                 if (!dismiss && !tr.docChanged && !tr.selectionSet) return value;
 
-                const found = matchAt(state);
+                const found = matchAt(state, commands);
                 const kept = value.dismissed === undefined
                     ? undefined
                     : tr.mapping.map(value.dismissed);

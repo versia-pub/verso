@@ -1,12 +1,16 @@
 import { assert, assertEquals } from "@std/assert";
+import { history, undo } from "prosemirror-history";
 import { AllSelection, TextSelection } from "prosemirror-state";
 import {
+    afterDeleting,
     blockActive,
+    emptyParagraphAt,
     insertBreak,
     insertRule,
     linkAt,
     markActive,
     removeLink,
+    setCodeBlock,
     setLink,
     toggleBlockquote,
     toggleCode,
@@ -189,4 +193,89 @@ Deno.test("a link needs an absolute http, https or mailto address", () => {
         markdownAfter(state, setLink("  https://a.example ")),
         "hello [world](https://a.example)",
     );
+});
+
+Deno.test("a paragraph becomes a code block, and a heading too, keeping its text", () => {
+    assertEquals(markdownAfter(stateFor("a *b*", 2), setCodeBlock), "```\na b\n```");
+    assertEquals(markdownAfter(stateFor("## a", 2), setCodeBlock), "```\na\n```");
+});
+
+Deno.test("a line break in the paragraph becomes a space in the code block", () => {
+    assertEquals(markdownAfter(stateFor("a\\\nb", 2), setCodeBlock), "```\na b\n```");
+});
+
+Deno.test("only the paragraph at the cursor becomes a code block", () => {
+    assertEquals(markdownAfter(stateFor("a\n\nb", 4), setCodeBlock), "a\n\n```\nb\n```");
+});
+
+Deno.test("a code block can't be made of one that already is", () => {
+    assertEquals(apply(stateFor("```\na\n```", 2), setCodeBlock), undefined);
+});
+
+Deno.test("an empty paragraph holding the cursor at the top level has a position", () => {
+    const doc = stateFor("a", 2);
+    const empty = doc.apply(doc.tr.split(2));
+
+    assertEquals(emptyParagraphAt(empty), 3);
+    assertEquals(emptyParagraphAt(stateFor("a\n\nb", 1)), undefined);
+    assertEquals(emptyParagraphAt(stateFor("", 1, 1)), 0);
+});
+
+Deno.test("an empty paragraph in a quote or list, or an empty heading, has no position", () => {
+    const quote = stateFor("> a", 2);
+    const inQuote = quote.apply(quote.tr.split(2));
+
+    assertEquals(inQuote.selection.$from.depth, 2);
+    assertEquals(emptyParagraphAt(inQuote), undefined);
+
+    const list = stateFor("- a", 4);
+    const inList = list.apply(list.tr.split(4));
+
+    assertEquals(inList.selection.$from.parent.content.size, 0);
+    assertEquals(emptyParagraphAt(inList), undefined);
+
+    const heading = stateFor("## a", 2);
+
+    assertEquals(emptyParagraphAt(heading.apply(heading.tr.delete(1, 2))), undefined);
+});
+
+Deno.test("a range selection has no empty paragraph", () => {
+    assertEquals(emptyParagraphAt(stateFor("a\n\nb", 1, 4)), undefined);
+});
+
+Deno.test("deleting text and running a command is one transaction that one undo takes back", () => {
+    const state = stateFor("/he", 4, 4, [history()]);
+    let dispatched = 0;
+    let next = state;
+
+    const applied = afterDeleting(1, 4, toggleHeading(2))(state, (tr) => {
+        dispatched++;
+        next = state.apply(tr);
+    });
+
+    assert(applied);
+    assertEquals(dispatched, 1);
+    assertEquals(next.doc.firstChild?.type, schema.nodes.heading);
+    assertEquals(next.doc.textContent, "");
+
+    const undone = apply(next, undo);
+
+    assertEquals(undone?.doc.firstChild?.type, schema.nodes.paragraph);
+    assertEquals(undone?.doc.textContent, "/he");
+});
+
+Deno.test("deleting text and wrapping in a list keeps the cursor in the new block", () => {
+    const next = apply(stateFor("/he", 4, 4), afterDeleting(1, 4, toggleList("bullet")));
+
+    assertEquals(next?.doc.firstChild?.type, schema.nodes.bullet_list);
+    assertEquals(next?.doc.textContent, "");
+    assertEquals(next?.selection.$from.parent.type, schema.nodes.paragraph);
+    assertEquals(next?.selection.$from.depth, 3);
+});
+
+Deno.test("nothing is deleted when the command doesn't apply", () => {
+    const state = stateFor("```\n/he\n```", 4, 4);
+
+    assertEquals(state.doc.firstChild?.type, schema.nodes.code_block);
+    assertEquals(apply(state, afterDeleting(1, 4, setCodeBlock)), undefined);
 });

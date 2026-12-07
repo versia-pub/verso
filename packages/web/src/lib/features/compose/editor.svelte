@@ -23,6 +23,8 @@ type Props = {
     onFiles?: (files: File[]) => void;
     /** Called on the keys pressed while a suggestion shows. Returns whether it took the key. */
     onSuggestionKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean;
+    /** Whether a `/` on a line of its own offers block commands, and an empty line hints at them. */
+    commands?: boolean;
     /** The editor's view, once it is mounted. */
     view?: EditorView;
     /** The editor's state, which is replaced on every change. */
@@ -39,6 +41,7 @@ let {
     onSubmit,
     onFiles,
     onSuggestionKey,
+    commands = false,
     view = $bindable(),
     editorState = $bindable(),
     focused = $bindable(false),
@@ -46,7 +49,9 @@ let {
 
 const splash = pickSplash();
 
+// Read once with the other props that make the editor, so a change doesn't remake it.
 const plugins = composerPlugins({
+    commands: untrack(() => commands),
     onSubmit: () => onSubmit?.() ?? false,
     onSuggestionKey: (event, match) => onSuggestionKey?.(event, match) ?? false,
 });
@@ -170,6 +175,23 @@ const mount: Attachment<HTMLElement> = (node) => {
         overflow-wrap: anywhere;
         white-space: pre-wrap;
         font-variant-ligatures: none;
+    }
+
+    .editor__surface :global(.ProseMirror.ProseMirror-focused .editor__hint) {
+        position: relative;
+    }
+
+    /* Out of the flow, so the caret sits at the line's start; the end is left to the inserter's button. */
+    .editor__surface :global(.ProseMirror.ProseMirror-focused .editor__hint)::before {
+        content: attr(data-hint);
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0 var(--space-6);
+        overflow: hidden;
+        color: var(--muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
     }
 
     .editor--locked .editor__surface :global(.ProseMirror) {

@@ -5,7 +5,7 @@
  */
 import type { Account, Client, CustomEmoji } from "../../api/mod.ts";
 import { wait } from "../../session/context.ts";
-import type { SuggestionMatch } from "./editor/suggest.ts";
+import type { SearchKind, SuggestionMatch } from "./editor/suggest.ts";
 
 /** One thing to complete the typed text to. `text` is what replaces it in the post. */
 export type Suggestion =
@@ -102,7 +102,7 @@ export class Suggestions {
      * Throws if a request fails, or when `signal` aborts.
      */
     async find(
-        match: Pick<SuggestionMatch, "kind" | "query">,
+        match: Pick<SuggestionMatch, "query"> & { kind: SearchKind },
         signal?: AbortSignal,
     ): Promise<Suggestion[]> {
         const { kind, query } = match;

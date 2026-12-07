@@ -1,8 +1,10 @@
 import { assert, assertEquals } from "@std/assert";
-import type { EditorState, Plugin } from "prosemirror-state";
-import type { EditorView } from "prosemirror-view";
+import type { Node } from "prosemirror-model";
+import { EditorState, type Plugin, TextSelection } from "prosemirror-state";
+import { DecorationSet, type EditorView } from "prosemirror-view";
 import { serializeMarkdown } from "./markdown.ts";
-import { composerPlugins } from "./plugins.ts";
+import { commandHint, composerPlugins } from "./plugins.ts";
+import { schema } from "./schema.ts";
 import { stateFor, typeText } from "./testing.ts";
 
 const empty = (options?: Parameters<typeof composerPlugins>[0]): EditorState =>
@@ -175,4 +177,81 @@ Deno.test("mod-enter calls onSubmit and reports whether it was taken", () => {
     assertEquals(calls, 1);
     assertEquals(press(declining, { key: "Enter", ctrlKey: true }).handled, false);
     assertEquals(press(empty(), { key: "Enter", ctrlKey: true }).handled, false);
+});
+
+const { heading, paragraph } = schema.nodes;
+const on = composerPlugins({ commands: true });
+
+/** A state of `blocks`, with the cursor at `cursor`. */
+const stateOf = (blocks: Node[], cursor: number, plugins: Plugin[] = on): EditorState => {
+    const doc = schema.node("doc", null, blocks);
+
+    return EditorState.create({ doc, plugins, selection: TextSelection.create(doc, cursor) });
+};
+
+/** The ranges and classes the plugins decorate in `state`. */
+const hints = (state: EditorState): { from: number; to: number; class?: string }[] =>
+    state.plugins.flatMap((plugin) => {
+        const decorations = plugin.props.decorations?.call(plugin, state);
+
+        return decorations instanceof DecorationSet
+            ? decorations.find().map((found) => ({
+                from: found.from,
+                to: found.to,
+                // The attributes of a node decoration, which the library keeps on its type.
+                class:
+                    (found as unknown as { type: { attrs: { class?: string } } }).type.attrs.class,
+            }))
+            : [];
+    });
+
+const text = paragraph.create(null, schema.text("a"));
+const quote = (...blocks: Node[]): Node => schema.nodes.blockquote.create(null, blocks);
+
+Deno.test("an empty paragraph with the cursor is hinted when commands are on", () => {
+    assertEquals(hints(stateOf([text, paragraph.create()], 4)), [
+        { from: 3, to: 5, class: "editor__hint" },
+    ]);
+    assertEquals(commandHint, "Type / for headings, lists, code and more");
+});
+
+Deno.test("the hint is not shown with commands off, or when the whole document is empty", () => {
+    assertEquals(hints(stateOf([text, paragraph.create()], 4, composerPlugins())), []);
+    assertEquals(hints(stateOf([paragraph.create()], 1)), []);
+});
+
+Deno.test("the hint is not shown away from the empty paragraph or in other blocks", () => {
+    assertEquals(hints(stateOf([text, paragraph.create()], 1)), []);
+    assertEquals(hints(stateOf([text, heading.create({ level: 2 })], 4)), []);
+});
+
+Deno.test("the hint follows a document that is a single quote only with its own empty paragraph after", () => {
+    assertEquals(hints(stateOf([quote(text), paragraph.create()], 6)), [
+        { from: 5, to: 7, class: "editor__hint" },
+    ]);
+});
+
+Deno.test("the hint is not shown in an empty paragraph inside a quote or a list", () => {
+    assertEquals(hints(stateOf([quote(text, paragraph.create())], 5)), []);
+
+    const item = schema.nodes.list_item.create(null, paragraph.create());
+    const list = schema.nodes.bullet_list.create(null, item);
+
+    assertEquals(hints(stateOf([text, list], 6)), []);
+});
+
+Deno.test("the hint is not shown while an input method is composing", () => {
+    const plugins = composerPlugins({ commands: true });
+    const plugin = plugins.find((found) => found.spec.view !== undefined);
+    const state = stateOf([text, paragraph.create()], 4, plugins);
+
+    assertEquals(hints(state).length, 1);
+
+    const attached = plugin?.spec.view?.({ composing: true } as EditorView);
+
+    assertEquals(hints(state), []);
+
+    attached?.destroy?.();
+
+    assertEquals(hints(state).length, 1);
 });

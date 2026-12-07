@@ -33,7 +33,7 @@ let moved = $state(0);
 
 const match = $derived(editorState && suggestionAt(editorState));
 // Strings, so what is typed after the same trigger doesn't search again when only the cursor moves.
-const kind = $derived(match?.kind);
+const kind = $derived(match?.kind === "command" ? undefined : match?.kind);
 const query = $derived(match?.query);
 const from = $derived(match?.from);
 // Results of an earlier match are not taken while the next search runs.

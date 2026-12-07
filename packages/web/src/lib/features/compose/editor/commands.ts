@@ -8,7 +8,7 @@ import { liftListItem, wrapInList } from "prosemirror-schema-list";
 import {
     type Command,
     type EditorState,
-    type Selection,
+    Selection,
     TextSelection,
     type Transaction,
 } from "prosemirror-state";
@@ -58,6 +58,42 @@ export const blockActive = (state: EditorState, type: NodeType, attrs?: Attrs): 
     }
 
     return false;
+};
+
+/**
+ * Deletes `from` to `to`, then runs `command` on what is left, as one transaction so a single undo
+ * brings the deleted text back.
+ */
+export const afterDeleting =
+    (from: number, to: number, command: Command): Command => (state, dispatch) => {
+        const tr = state.tr.delete(from, to);
+        let rest: Transaction | undefined;
+
+        if (!command(state.apply(tr), (next) => (rest = next))) return false;
+
+        if (dispatch) {
+            for (const step of rest?.steps ?? []) tr.step(step);
+            if (rest !== undefined) {
+                tr.setSelection(Selection.fromJSON(tr.doc, rest.selection.toJSON()));
+                if (rest.scrolledIntoView) tr.scrollIntoView();
+            }
+            dispatch(tr);
+        }
+
+        return true;
+    };
+
+/** The position before the top-level paragraph that is empty and holds the cursor, if there is one. */
+export const emptyParagraphAt = (state: EditorState): number | undefined => {
+    const { selection } = state;
+    if (!(selection instanceof TextSelection) || !selection.$cursor) return undefined;
+
+    const { $cursor } = selection;
+
+    return $cursor.depth === 1 && $cursor.parent.type === nodes.paragraph &&
+            $cursor.parent.content.size === 0
+        ? $cursor.before()
+        : undefined;
 };
 
 /** The address of the link under the selection, if any. */
@@ -143,6 +179,9 @@ export const toggleHeading = (level: number): Command => (state, dispatch) =>
     blockActive(state, nodes.heading, { level })
         ? setBlock(nodes.paragraph)(state, dispatch)
         : setBlock(nodes.heading, { level })(state, dispatch);
+
+/** Turns the selected textblocks into a code block, keeping line breaks as spaces. */
+export const setCodeBlock: Command = setBlock(nodes.code_block);
 
 /** Wraps the selection in a quote, or lifts the whole quote it is in out. */
 export const toggleBlockquote = (state: EditorState, dispatch?: Dispatch): boolean => {
