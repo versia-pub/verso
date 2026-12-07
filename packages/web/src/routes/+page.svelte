@@ -1,10 +1,9 @@
 <script lang="ts">
-import { can } from "../lib/access/mod.ts";
+import { readState } from "../lib/features/timeline/access.ts";
 import type { TimelineKind } from "../lib/features/timeline/sources.ts";
 import TimelinePage from "../lib/features/timeline/timeline-page.svelte";
 import TimelineTabs from "../lib/features/timeline/timeline-tabs.svelte";
 import { useApp } from "../lib/ui/app-context.ts";
-import Button from "../lib/ui/button.svelte";
 import Sheet from "../lib/ui/sheet.svelte";
 
 const app = useApp();
@@ -14,13 +13,14 @@ const home: TimelineKind = { kind: "home" };
 const local: TimelineKind = { kind: "local" };
 
 const instance = $derived(app.instance);
-const waiting = $derived(session.loading || (!session.signedIn && instance === undefined));
-const canRead = $derived(
-    can("read:note", undefined, instance?.configuration.permissions.anonymous ?? []),
-);
+const state = $derived(readState(app));
 // The timeline sets the title when there is one.
 const heading = $derived(
-    waiting ? "Home" : !session.signedIn && !canRead ? `Welcome to ${instance?.title}` : undefined,
+    state === "waiting" || state === "failed"
+        ? "Home"
+        : state === "login"
+        ? `Welcome to ${instance?.title}`
+        : undefined,
 );
 </script>
 
@@ -29,12 +29,11 @@ const heading = $derived(
 {/snippet}
 
 {#snippet welcome()}
-    <div class="welcome">
-        {#if instance?.description}
-            <p class="welcome__text">{instance.description}</p>
-        {/if}
-        <Button onclick={() => session.login(location.pathname + location.search)}>Log in</Button>
-    </div>
+    {#if instance?.description}
+        <div class="welcome">
+    <p class="welcome__text">{instance.description}</p>
+</div>
+    {/if}
 {/snippet}
 
 {#snippet welcomeAndTabs()}
@@ -48,13 +47,17 @@ const heading = $derived(
     {/if}
 </svelte:head>
 
-{#if waiting}
+{#if state === "waiting"}
     <Sheet title="Home" aria-busy="true">
     <p>Loading</p>
 </Sheet>
 {:else if session.signedIn}
     <TimelinePage timeline={home} title="Home" header={tabs} />
-{:else if canRead}
+{:else if state === "failed"}
+    <Sheet title="Home">
+    <p>Couldn't load posts.</p>
+</Sheet>
+{:else if state === "ready"}
     <TimelinePage timeline={local} title="Welcome to {instance?.title}" header={welcomeAndTabs} />
 {:else}
     <Sheet title="Welcome to {instance?.title}">{@render welcome()}</Sheet>
@@ -63,11 +66,6 @@ const heading = $derived(
 <style>
 @layer components {
     .welcome {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
         margin-block-end: var(--space-2);
         padding: var(--space-3) var(--space-4);
         border-radius: var(--radius-md);

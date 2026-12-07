@@ -48,6 +48,9 @@ provideApp({
     get actions() {
         return actions;
     },
+    get errors() {
+        return errors;
+    },
     toasts,
 });
 

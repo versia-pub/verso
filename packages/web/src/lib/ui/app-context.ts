@@ -23,6 +23,8 @@ export type App = {
     readonly live: LiveState | undefined;
     /** What the current account may do to a status, once the account is checked. */
     readonly actions: StatusActions | undefined;
+    /** What went wrong, as the shell's banner shows it. */
+    readonly errors: readonly AppError[];
     /** The messages shown over the page. */
     readonly toasts: ToastsState;
 };

@@ -179,7 +179,9 @@ test("shows the local feed and welcome box to a signed-out visitor", async ({ pa
 
     const article = visitor.getByRole("article").filter({ hasText: text });
     await expect(article).toBeVisible();
-    await expect(visitor.getByRole("main").getByRole("button", { name: "Log in" })).toBeVisible();
+    await expect(visitor.getByRole("main").getByRole("button", { name: "Log in" })).toHaveCount(0);
+    await expect(visitor.locator("header.side-nav").getByRole("button", { name: "Log in" }))
+        .toBeVisible();
     for (const name of [/^Favourite/, /^Boost/, /^Bookmark/]) {
         await expect(article.getByRole("button", { name })).toBeDisabled();
     }

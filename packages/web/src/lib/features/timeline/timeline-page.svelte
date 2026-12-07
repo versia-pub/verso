@@ -1,10 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { untrack } from "svelte";
-import { can } from "../../access/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
-import Button from "../../ui/button.svelte";
 import Sheet from "../../ui/sheet.svelte";
+import { readState } from "./access.ts";
 import { catchUpOnReturn, follow } from "./follow.ts";
 import { feedName, loader, type TimelineKind } from "./sources.ts";
 import Timeline from "./timeline.svelte";
@@ -21,14 +20,9 @@ type Props = {
 let { timeline, title, header }: Props = $props();
 
 const app = useApp();
-const { session } = app;
 
 const name = $derived(feedName(timeline));
-const canRead = $derived(
-    session.signedIn ||
-        can("read:note", undefined, app.instance?.configuration.permissions.anonymous ?? []),
-);
-const waiting = $derived(session.loading || (!session.signedIn && app.instance === undefined));
+const state = $derived(readState(app));
 // The store's feeds aren't reactive, so asking again can't loop.
 const feed = $derived.by(() => {
     const { client, store } = app;
@@ -57,12 +51,13 @@ $effect(() => {
     <title>{title} - Verso</title>
 </svelte:head>
 
-<Sheet {title} hideTitle aria-busy={waiting}>
-    {#if waiting}
+<Sheet {title} hideTitle aria-busy={state === "waiting"}>
+    {#if state === "waiting"}
         <p>Loading</p>
-    {:else if !canRead}
+    {:else if state === "failed"}
+        <p>Couldn't load posts.</p>
+    {:else if state === "login"}
         <p>Log in to see posts.</p>
-        <Button variant="soft" onclick={() => session.login(location.pathname + location.search)}>Log in</Button>
     {:else}
         {@render header()}
         {#if feed !== undefined && app.store !== undefined}
