@@ -1108,8 +1108,9 @@ Deno.test("a user streams the statuses of one of their lists", async () => {
     const list = await alice.lists.create({ title: "Friends" });
     await alice.lists.addAccounts(list.id, [bobId]);
 
+    // A ws: URL, as the instance gives it, stays ws:.
     await using stream = await alice.streaming.connect({
-        url: server.url,
+        url: server.url.replace(/^http/, "ws"),
         subscribe: [{ stream: "list", list: list.id }],
     });
     stream.subscribe({ stream: "list", list: "missing" });

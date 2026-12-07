@@ -286,7 +286,8 @@ export class StreamingMethods {
      */
     async connect(options: ConnectOptions = {}): Promise<Stream> {
         const url = new URL("/api/v1/streaming", options.url ?? this.http.url);
-        url.protocol = url.protocol === "http:" ? "ws:" : "wss:";
+        // The instance's streaming URL is already ws: or wss:, and the client's is http: or https:.
+        url.protocol = url.protocol === "http:" || url.protocol === "ws:" ? "ws:" : "wss:";
 
         const socket = new WebSocket(url, this.http.token === undefined ? [] : [this.http.token]);
         const stream = new Stream(socket);
