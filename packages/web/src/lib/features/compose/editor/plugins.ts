@@ -24,6 +24,7 @@ import {
     toggleStrong,
 } from "./commands.ts";
 import { schema } from "./schema.ts";
+import { type SuggestionKeyEvent, type SuggestionMatch, suggestPlugin } from "./suggest.ts";
 
 const { marks, nodes } = schema;
 
@@ -31,6 +32,11 @@ const { marks, nodes } = schema;
 export type ComposerOptions = {
     /** Called on Mod-Enter. Returns whether it took the key. */
     onSubmit?: () => boolean;
+    /**
+     * Called on every key pressed while a suggestion shows, before the editor's own keys. Returns
+     * whether it took the key.
+     */
+    onSuggestionKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean;
 };
 
 /** A rule that gives the text between two delimiters of `length` characters a mark once the closing one is typed. */
@@ -79,6 +85,7 @@ const shiftEnter: Command = (state, dispatch, view) => {
 export const composerPlugins = (options: ComposerOptions = {}): Plugin[] => [
     history(),
     inputRules({ rules }),
+    suggestPlugin(options.onSuggestionKey),
     keymap({
         "Mod-b": toggleStrong,
         "Mod-i": toggleEm,
