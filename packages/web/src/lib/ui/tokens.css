@@ -7,6 +7,8 @@
 
         --accent: #e6a9fe;
         --on-accent: #22162b;
+        /* Text on the inverse (dark) surface, which is `--on-accent` in both themes. */
+        --on-inverse: #f4ecf8;
         --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
         --accent-strong: color-mix(in srgb, var(--accent) 45%, transparent);
         --focus-ring: color-mix(in srgb, var(--accent) 60%, var(--text));
@@ -57,6 +59,10 @@
 
         --size-target: 44px;
         --size-avatar: 40px;
+        /* The padding, gap and avatar of a post, which the composer shares so they line up. */
+        --post-inset: 1.25rem;
+        --post-gap: 0.875rem;
+        --post-avatar: 44px;
         --size-top-bar: 3.375rem;
         --size-tab-bar: 4rem;
 

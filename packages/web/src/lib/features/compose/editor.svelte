@@ -1,0 +1,212 @@
+<script lang="ts">
+import { EditorState, Selection } from "prosemirror-state";
+import { EditorView } from "prosemirror-view";
+import { untrack } from "svelte";
+import type { Attachment } from "svelte/attachments";
+import { parseMarkdown, serializeMarkdown } from "./editor/markdown.ts";
+import { composerPlugins } from "./editor/plugins.ts";
+import type { SuggestionKeyEvent, SuggestionMatch } from "./editor/suggest.ts";
+
+type Props = {
+    /** The Markdown the editor starts with. Later changes to it are ignored; use `setMarkdown`. */
+    initial?: string;
+    /** The editor's name and its placeholder. */
+    label?: string;
+    /** Stops edits, for while the text is being sent. The editor keeps its focus. */
+    locked?: boolean;
+    /** Called with the Markdown after each change the viewer makes. */
+    onChange?: (markdown: string) => void;
+    /** Called on Mod-Enter. Returns whether it took the key. */
+    onSubmit?: () => boolean;
+    /** Called on the keys pressed while a suggestion shows. Returns whether it took the key. */
+    onSuggestionKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean;
+    /** The editor's view, once it is mounted. */
+    view?: EditorView;
+    /** The editor's state, which is replaced on every change. */
+    editorState?: EditorState;
+    /** Whether the editor has focus. */
+    focused?: boolean;
+};
+
+let {
+    initial = "",
+    label = "Write a post",
+    locked = false,
+    onChange,
+    onSubmit,
+    onSuggestionKey,
+    view = $bindable(),
+    editorState = $bindable(),
+    focused = $bindable(false),
+}: Props = $props();
+
+const plugins = composerPlugins({
+    onSubmit: () => onSubmit?.() ?? false,
+    onSuggestionKey: (event, match) => onSuggestionKey?.(event, match) ?? false,
+});
+
+const create = (markdown: string): EditorState => {
+    const doc = parseMarkdown(markdown);
+
+    return EditorState.create({ doc, selection: Selection.atEnd(doc), plugins });
+};
+
+const empty = $derived(
+    editorState !== undefined && editorState.doc.childCount === 1 &&
+        editorState.doc.child(0).isTextblock && editorState.doc.child(0).content.size === 0,
+);
+
+/** Replaces the text and forgets the undo history. Doesn't call `onChange`. */
+export const setMarkdown = (markdown: string): void => {
+    if (view === undefined) return;
+
+    editorState = create(markdown);
+    view.updateState(editorState);
+};
+
+// ProseMirror only reads `attributes` when it is given them, so a new label is set again here.
+$effect(() => {
+    view?.setProps({
+        attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
+    });
+});
+
+// Props are read when the editor is made and from its callbacks, so a change doesn't remake it.
+const mount: Attachment<HTMLElement> = (node) => {
+    const mounted: EditorView = untrack(() =>
+        new EditorView(node, {
+            state: create(initial),
+            attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
+            dispatchTransaction: (transaction) => {
+                if (locked && transaction.docChanged) return;
+
+                const next = mounted.state.apply(transaction);
+                mounted.updateState(next);
+                editorState = next;
+
+                if (transaction.docChanged) onChange?.(serializeMarkdown(next.doc));
+            },
+            handleDOMEvents: {
+                beforeinput: (_view, event) => {
+                    if (!locked) return false;
+
+                    event.preventDefault();
+
+                    return true;
+                },
+                focus: () => void (focused = true),
+                blur: () => void (focused = false),
+            },
+        })
+    );
+    view = mounted;
+    editorState = mounted.state;
+
+    return () => {
+        mounted.destroy();
+        view = undefined;
+    };
+};
+</script>
+
+<div class="editor" class:editor--locked={locked}>
+    {#if empty}
+        <p class="editor__placeholder" aria-hidden="true">{label}</p>
+    {/if}
+    <div class="editor__surface" {@attach mount}></div>
+</div>
+
+<style>
+@layer components {
+    .editor {
+        position: relative;
+        min-width: 0;
+    }
+
+    .editor__placeholder {
+        position: absolute;
+        inset: 0 0 auto;
+        margin: 0;
+        color: var(--muted);
+        pointer-events: none;
+    }
+
+    .editor__surface :global(.ProseMirror) {
+        min-height: 3rem;
+        max-height: 50dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        outline: none;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        font-variant-ligatures: none;
+    }
+
+    .editor--locked .editor__surface :global(.ProseMirror) {
+        color: var(--muted);
+    }
+
+    .editor__surface :global(.ProseMirror > *) {
+        margin: 0;
+    }
+
+    .editor__surface :global(.ProseMirror > * + *) {
+        margin-block-start: var(--space-2);
+    }
+
+    .editor__surface :global(h1),
+    .editor__surface :global(h2),
+    .editor__surface :global(h3),
+    .editor__surface :global(h4),
+    .editor__surface :global(h5),
+    .editor__surface :global(h6) {
+        font-family: var(--font-display);
+        font-size: var(--text-xl);
+        line-height: var(--leading-tight);
+        letter-spacing: var(--tracking-heading);
+    }
+
+    .editor__surface :global(blockquote) {
+        padding-inline-start: var(--space-3);
+        border-inline-start: 3px solid var(--accent);
+        color: var(--muted);
+    }
+
+    .editor__surface :global(code) {
+        padding: 0.1em 0.3em;
+        border-radius: var(--radius-xs);
+        background: var(--soft);
+        font-size: 0.9em;
+    }
+
+    .editor__surface :global(pre) {
+        padding: var(--space-3);
+        overflow-x: auto;
+        border-radius: var(--radius-sm);
+        background: var(--soft);
+    }
+
+    .editor__surface :global(pre code) {
+        padding: 0;
+        background: none;
+    }
+
+    .editor__surface :global(ul),
+    .editor__surface :global(ol) {
+        padding-inline-start: var(--space-5);
+    }
+
+    .editor__surface :global(li) {
+        position: relative;
+    }
+
+    .editor__surface :global(hr) {
+        border: 0;
+        border-block-start: 1px solid var(--border);
+    }
+
+    .editor__surface :global(.ProseMirror-selectednode) {
+        outline: 2px solid var(--focus-ring);
+    }
+}
+</style>

@@ -41,8 +41,13 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
             filter var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
-        &:not(:disabled):active {
+        &:not(:disabled, [aria-disabled="true"]):active {
             scale: var(--scale-press);
+        }
+
+        &[aria-disabled="true"] {
+            opacity: 0.55;
+            cursor: default;
         }
     }
 
@@ -58,7 +63,7 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
     }
 
     @media (hover: hover) {
-        .button:hover {
+        .button:not([aria-disabled="true"]):hover {
             filter: brightness(0.96);
         }
     }
