@@ -1,0 +1,153 @@
+import { assert, assertEquals } from "@std/assert";
+import { Store } from "../store/store.ts";
+import { Live } from "./live.ts";
+import { FakeStream, feedOf, settle, setup } from "./testing.ts";
+
+Deno.test("the connection is reconnected after the stream ends, with every current subscription", async () => {
+    const { live, streams, connects, changes } = setup();
+    live.subscribe({ stream: "user" });
+    live.start();
+    await settle();
+    live.subscribe({ stream: "hashtag", tag: "cats" });
+
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(streams.length, 2);
+    assertEquals(connects[1], [{ stream: "user" }, { stream: "hashtag", tag: "cats" }]);
+    assertEquals(changes.map(({ state }) => state), [
+        "open",
+        "reconnecting",
+        "open",
+    ]);
+    live.close();
+});
+
+Deno.test("reconnects wait 1 s, then twice as long up to 60 s, and start again after 30 s open", async () => {
+    const { live, streams, delays, clock } = setup(Array(8).fill("fail"));
+
+    live.start();
+    await settle();
+
+    assertEquals(delays, [1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000]);
+
+    clock.now += 30_000;
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(delays.at(-1), 1000);
+    live.close();
+});
+
+Deno.test("a connection that ends at once makes the next reconnect wait longer", async () => {
+    const { live, streams, delays } = setup(["fail"]);
+    live.start();
+    await settle();
+
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(delays, [1000, 2000]);
+    live.close();
+});
+
+Deno.test("reconnects wait a random share of the delay, from half of it up to all", async () => {
+    const half = setup(["fail"], () => 0);
+    half.live.start();
+    await settle();
+
+    const most = setup(["fail"], () => 0.5);
+    most.live.start();
+    await settle();
+
+    assertEquals(half.delays, [500]);
+    assertEquals(most.delays, [750]);
+    half.live.close();
+    most.live.close();
+});
+
+Deno.test("a failed connect is kept as the error and tried again, and a connect clears it", async () => {
+    const { live, changes } = setup(["fail", "fail"]);
+
+    live.start();
+    await settle();
+
+    assertEquals(changes.map(({ state, error }) => [state, error]), [
+        ["reconnecting", "refused"],
+        ["reconnecting", "refused"],
+        ["open", undefined],
+    ]);
+    assertEquals(live.state, "open");
+    live.close();
+});
+
+Deno.test("a stream that fails while iterated is closed and reconnected", async () => {
+    const { live, streams, changes } = setup();
+    live.start();
+    await settle();
+
+    streams[0]?.fail(new Error("Not a streaming event"));
+    await settle();
+
+    assertEquals(streams.length, 2);
+    assert(
+        changes.some(({ state, error }) =>
+            state === "reconnecting" && error === "Not a streaming event"
+        ),
+    );
+    assertEquals(live.error, undefined);
+    assertEquals(streams[0]?.closes, 1);
+    live.close();
+});
+
+Deno.test("every feed catches up after a reconnect, but not after the first connect", async () => {
+    const { live, store, streams } = setup();
+    const home = await feedOf(store, "home", "status");
+    const notifications = await feedOf(store, "notifications", "notification");
+    live.subscribe({ stream: "user" }, { statuses: home.feed, notifications: notifications.feed });
+    live.start();
+    await settle();
+
+    assertEquals([home.queries, notifications.queries], [[], []]);
+
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(home.queries, [{ min_id: "1" }]);
+    assertEquals(notifications.queries, [{ min_id: "5" }]);
+    live.close();
+});
+
+Deno.test("closing closes the stream and stops reconnecting", async () => {
+    const { live, streams, connects, delays } = setup();
+    live.start();
+    await settle();
+
+    live.close();
+    await settle();
+
+    assertEquals(streams[0]?.closes, 1);
+    assertEquals(live.state, "closed");
+    assertEquals(connects.length, 1);
+    assertEquals(delays, []);
+});
+
+Deno.test("closing while connecting closes the stream that connects and doesn't use it", async () => {
+    const stream = new FakeStream();
+    let open: (stream: FakeStream) => void = () => {};
+    const live = new Live({
+        connect: () => new Promise((resolve) => open = resolve),
+        store: new Store(),
+        sleep: () => Promise.resolve(),
+        onChange: () => {},
+    });
+    live.start();
+    await settle();
+
+    live.close();
+    open(stream);
+    await settle();
+
+    assertEquals(stream.closes, 1);
+    assertEquals(live.state, "closed");
+});

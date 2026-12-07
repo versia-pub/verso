@@ -4,13 +4,19 @@
  */
 import { getContext, setContext } from "svelte";
 import type { Instance } from "../api/mod.ts";
+import type { LiveState } from "../live/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
+import type { StoreState } from "../store/state.svelte.ts";
 
-/** The session and the instance, which are read as they change. */
+/** The session, the instance, the store and the live connection, which are read as they change. */
 export type App = {
     readonly session: Session;
     /** The instance, once it has answered. */
     readonly instance: Instance | undefined;
+    /** The current account's store, once the account is checked. */
+    readonly store: StoreState | undefined;
+    /** The current account's live connection, once the account is checked. */
+    readonly live: LiveState | undefined;
 };
 
 /** Something that went wrong, shown above the page. */

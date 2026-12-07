@@ -3,12 +3,15 @@ import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "@fontsource-variable/onest";
 import "../lib/ui/tokens.css";
 import "../lib/ui/base.css";
-import type { Snippet } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import { page } from "$app/state";
 import { createClient, type Instance } from "../lib/api/mod.ts";
+import { startAccount } from "../lib/live/account.ts";
+import type { LiveState } from "../lib/live/state.svelte.ts";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { browserContext } from "../lib/session/browser.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
+import type { StoreState } from "../lib/store/state.svelte.ts";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import NotificationsPanel from "../lib/ui/notifications-panel.svelte";
@@ -19,11 +22,19 @@ const session = createSession(browserContext());
 let instance = $state.raw<Instance>();
 let instanceError = $state<string>();
 let started = false;
+let store = $state.raw<StoreState>();
+let live = $state.raw<LiveState>();
 
 provideApp({
     session,
     get instance() {
         return instance;
+    },
+    get store() {
+        return store;
+    },
+    get live() {
+        return live;
     },
 });
 
@@ -86,6 +97,26 @@ $effect(() => {
 
     void session.start();
     void loadInstance();
+});
+
+const accountId = $derived(session.account?.id);
+const token = $derived(session.current?.token);
+
+// Each account has its own store and connection, which end with the account.
+$effect(() => {
+    if (accountId === undefined || token === undefined) return;
+
+    // Read untracked, so the connection isn't rebuilt when the instance loads.
+    const url = untrack(() => instance?.configuration.urls.streaming);
+    const account = startAccount(location.origin, token, url);
+    store = account.store;
+    live = account.live;
+
+    return () => {
+        account.stop();
+        store = undefined;
+        live = undefined;
+    };
 });
 
 // Pages the server renders put their view here, until the app starts.

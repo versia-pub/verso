@@ -1,0 +1,44 @@
+/**
+ * The store and connection of a signed-in account.
+ * @module
+ */
+import { createClient } from "../api/mod.ts";
+import { StoreState } from "../store/state.svelte.ts";
+import { Store } from "../store/store.ts";
+import { LiveState } from "./state.svelte.ts";
+
+/** An account's store and its open connection, with the home and notifications feeds subscribed. */
+export type LiveAccount = {
+    readonly store: StoreState;
+    readonly live: LiveState;
+    /** Closes the connection. */
+    readonly stop: () => void;
+};
+
+/** Starts the connection of the account with `token`, to the streaming `url` if there is one. */
+export const startAccount = (
+    origin: string,
+    token: string,
+    url: string | undefined,
+): LiveAccount => {
+    const client = createClient(origin, { token });
+    const store = new StoreState(new Store());
+    const live = new LiveState({
+        store: store.store,
+        connect: (subscribe) => client.streaming.connect({ subscribe, url }),
+    });
+
+    live.live.subscribe({ stream: "user" }, {
+        statuses: store.store.feed(
+            "home",
+            async (query) => (await client.timelines.home(query)).items,
+        ),
+        notifications: store.store.notificationFeed(
+            "notifications",
+            async (query) => (await client.notifications.list(query)).items,
+        ),
+    });
+    live.live.start();
+
+    return { store, live, stop: () => live.live.close() };
+};

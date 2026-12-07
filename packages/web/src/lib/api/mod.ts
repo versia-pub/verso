@@ -8,6 +8,7 @@ export { ApiError, createPkce } from "@versia/client-api";
 export type {
     Account,
     Client,
+    Closed,
     CredentialAccount,
     Instance,
     Notification,
@@ -15,6 +16,9 @@ export type {
     Quote,
     ShallowQuote,
     Status,
+    Stream,
+    StreamEvent,
+    Subscription,
 } from "@versia/client-api";
 
 /** What `createClient` takes besides the instance. */
