@@ -143,6 +143,7 @@ const animate = (video: HTMLVideoElement): void => {
         margin: 0;
         padding: 0;
         list-style: none;
+        transition: filter var(--duration-spring) var(--ease-out);
 
         &[inert] {
             filter: blur(28px);
@@ -237,6 +238,11 @@ const animate = (video: HTMLVideoElement): void => {
         color: var(--text);
         font-weight: 600;
         cursor: pointer;
+        transition: scale var(--duration-press) var(--ease-out);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+        }
     }
 
     .status-media__cover {

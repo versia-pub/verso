@@ -37,7 +37,13 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
         font-weight: 700;
         text-decoration: none;
         cursor: pointer;
-        transition: filter var(--duration-fast) var(--ease-out);
+        transition:
+            filter var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+        }
     }
 
     .button--accent {

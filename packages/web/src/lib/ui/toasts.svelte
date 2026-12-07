@@ -1,5 +1,8 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
+import { flip } from "svelte/animate";
+import { fade } from "svelte/transition";
+import { BASE, EXIT, motionMs } from "./motion.ts";
 import type { ToastKind } from "./toasts.ts";
 import type { ToastsState } from "./toasts.svelte.ts";
 
@@ -25,11 +28,21 @@ const unpoint = (event: PointerEvent, id: number): void => {
     toasts.release(id);
 };
 
+// A toast that is fading out is still in the DOM, and is not a place for focus to go.
+const sibling = (item: Element, step: "nextElementSibling" | "previousElementSibling") => {
+    let found = item[step];
+
+    while (found?.hasAttribute("inert")) found = found[step];
+
+    return found;
+};
+
 // Keeps focus on a toast if one is left, and in the page otherwise, so it never falls to the body.
 const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number): void => {
     const item = event.currentTarget.closest(".toasts__item");
     const focused = item?.contains(document.activeElement) ?? false;
-    const neighbour = item?.nextElementSibling ?? item?.previousElementSibling;
+    const neighbour = item && (sibling(item, "nextElementSibling") ??
+        sibling(item, "previousElementSibling"));
 
     pointed.delete(id);
     toasts.dismiss(id);
@@ -47,6 +60,9 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     class="toasts__item"
     class:toasts__item--error={kind === "error"}
     role="presentation"
+    out:fade={{ duration: motionMs(EXIT) }}
+    animate:flip={{ duration: motionMs(BASE) }}
+    onoutrostart={(event) => event.currentTarget.setAttribute("inert", "")}
     onpointerenter={(event) => point(event, toast.id)}
     onpointerleave={(event) => unpoint(event, toast.id)}
     onpointercancel={(event) => unpoint(event, toast.id)}
@@ -125,6 +141,11 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         background: transparent;
         color: inherit;
         cursor: pointer;
+        transition: scale var(--duration-press) var(--ease-out);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+        }
 
         &:focus-visible {
             outline-color: currentcolor;
@@ -137,16 +158,23 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         }
     }
 
-    @keyframes toasts-in {
+    @keyframes toasts-fade-in {
         from {
             opacity: 0;
-            transform: translateY(var(--space-2));
+        }
+    }
+
+    @keyframes toasts-rise {
+        from {
+            translate: 0 var(--space-2);
         }
     }
 
     @media (prefers-reduced-motion: no-preference) {
         .toasts__item {
-            animation: toasts-in var(--duration-base) var(--ease-out);
+            animation:
+                toasts-fade-in var(--duration-base) var(--ease-out),
+                toasts-rise var(--duration-spring) var(--ease-spring);
         }
     }
 

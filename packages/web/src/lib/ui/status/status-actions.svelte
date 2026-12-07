@@ -19,6 +19,18 @@ type Props = {
 let { status, onfavourite, onboost, onbookmark }: Props = $props();
 
 const author = $derived(status.account.display_name || status.account.username);
+
+// Counts the clicks that turned each action on, so its icon animation replays.
+let boosted = $state(0);
+let favourited = $state(0);
+let bookmarked = $state(0);
+
+const turnsOn =
+    (pressed: boolean | null | undefined, bump: () => void, handler?: () => void) => () => {
+        if (!pressed) bump();
+
+        handler?.();
+    };
 </script>
 
 {#snippet count(value: number)}
@@ -42,9 +54,13 @@ const author = $derived(status.account.display_name || status.account.username);
         aria-label={actionLabel("Boost", status.reblogs_count, "boost", "boosts")}
         aria-pressed={status.reblogged ?? false}
         disabled={onboost === undefined}
-        onclick={onboost}
+        onclick={turnsOn(status.reblogged, () => boosted++, onboost)}
     >
-        <Repeat size={18} aria-hidden="true" />
+        {#key boosted}
+            <span class="status-actions__icon" class:status-actions__icon--boost={boosted > 0}>
+                <Repeat size={18} aria-hidden="true" />
+            </span>
+        {/key}
         {@render count(status.reblogs_count)}
     </button>
     <button
@@ -53,9 +69,23 @@ const author = $derived(status.account.display_name || status.account.username);
         aria-label={actionLabel("Favourite", status.favourites_count, "favourite", "favourites")}
         aria-pressed={status.favourited ?? false}
         disabled={onfavourite === undefined}
-        onclick={onfavourite}
+        onclick={turnsOn(status.favourited, () => favourited++, onfavourite)}
     >
-        <Star size={18} aria-hidden="true" />
+        {#key favourited}
+            <span
+                class="status-actions__icon"
+                class:status-actions__icon--favourite={favourited > 0}
+            >
+                <Star size={18} aria-hidden="true" />
+                {#if favourited > 0}
+                    <span class="status-actions__burst" aria-hidden="true">
+                        {#each [0, 60, 120, 180, 240, 300] as angle (angle)}
+                            <i style:--status-actions-angle="{angle}deg"></i>
+                        {/each}
+                    </span>
+                {/if}
+            </span>
+        {/key}
         {@render count(status.favourites_count)}
     </button>
     <button
@@ -64,9 +94,16 @@ const author = $derived(status.account.display_name || status.account.username);
         aria-label="Bookmark"
         aria-pressed={status.bookmarked ?? false}
         disabled={onbookmark === undefined}
-        onclick={onbookmark}
+        onclick={turnsOn(status.bookmarked, () => bookmarked++, onbookmark)}
     >
-        <Bookmark size={18} aria-hidden="true" />
+        {#key bookmarked}
+            <span
+                class="status-actions__icon"
+                class:status-actions__icon--bookmark={bookmarked > 0}
+            >
+                <Bookmark size={18} aria-hidden="true" />
+            </span>
+        {/key}
     </button>
 </div>
 
@@ -96,7 +133,13 @@ const author = $derived(status.account.display_name || status.account.username);
         font-weight: 600;
         text-decoration: none;
         cursor: pointer;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+        }
 
         &:disabled {
             cursor: default;
@@ -112,6 +155,88 @@ const author = $derived(status.account.display_name || status.account.username);
 
         &.status-actions__action--fill[aria-pressed="true"] :global(svg) {
             fill: currentColor;
+        }
+    }
+
+    .status-actions__icon {
+        position: relative;
+        display: inline-flex;
+
+        &.status-actions__icon--favourite {
+            animation: status-actions-pop var(--duration-spring) both;
+        }
+
+        &.status-actions__icon--boost {
+            /* Ends back at 0deg, which the half-turn-symmetric icon hides. */
+            animation: status-actions-turn var(--duration-spring) var(--ease-spring) backwards;
+        }
+
+        &.status-actions__icon--bookmark {
+            animation: status-actions-drop var(--duration-spring) var(--ease-spring) both;
+        }
+    }
+
+    .status-actions__burst {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+
+        & i {
+            position: absolute;
+            inset: calc(50% - 2px);
+            border-radius: 50%;
+            background: var(--accent);
+            opacity: 0;
+            rotate: var(--status-actions-angle);
+            animation: status-actions-burst var(--duration-burst) var(--ease-out) both;
+        }
+    }
+
+    @keyframes status-actions-pop {
+        0% {
+            scale: 1;
+            animation-timing-function: var(--ease-out);
+        }
+
+        35% {
+            scale: 1.25;
+            animation-timing-function: var(--ease-spring);
+        }
+
+        100% {
+            scale: 1;
+        }
+    }
+
+    @keyframes status-actions-turn {
+        from {
+            rotate: 0deg;
+        }
+
+        to {
+            rotate: 180deg;
+        }
+    }
+
+    @keyframes status-actions-drop {
+        from {
+            translate: 0 -0.25rem;
+        }
+
+        to {
+            translate: 0 0;
+        }
+    }
+
+    @keyframes status-actions-burst {
+        from {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateY(-0.875rem) scale(0);
         }
     }
 

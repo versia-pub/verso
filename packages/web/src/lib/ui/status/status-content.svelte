@@ -39,7 +39,12 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
         </div>
     {/if}
 
-    <div id="status-content-{id}" class="status-content__body" hidden={warned && !open}>
+    <div
+        id="status-content-{id}"
+        class="status-content__body"
+        class:status-content__body--warned={warned}
+        hidden={warned && !open}
+    >
         {#if status.content !== ""}
             <div class="status-content__text" lang={status.language ?? undefined} dir="auto">
                 {@html html}
@@ -87,7 +92,13 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
         font-size: var(--text-sm);
         font-weight: 600;
         cursor: pointer;
-        transition: border-color var(--duration-fast) var(--ease-out);
+        transition:
+            border-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+        }
 
         /* Keeps the 44px target around the smaller pill. */
         &::after {
@@ -110,6 +121,17 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
 
         &[hidden] {
             display: none;
+        }
+
+        &.status-content__body--warned {
+            transition:
+                opacity var(--duration-base) var(--ease-out),
+                translate var(--duration-base) var(--ease-out);
+
+            @starting-style {
+                opacity: 0;
+                translate: 0 0.25rem;
+            }
         }
     }
 

@@ -1,10 +1,13 @@
 <script lang="ts">
 import { tick, untrack } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
+import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { Status as ApiStatus } from "../../api/mod.ts";
 import { actionTarget, type StatusAction, type StatusActions } from "../../store/actions.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
+import { EXIT, motionMs } from "../../ui/motion.ts";
 import { actionError, newPostsLabel } from "../../ui/status/labels.ts";
 import Status from "../../ui/status/status.svelte";
 
@@ -43,12 +46,16 @@ let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
 let now = $state(new Date());
 let scrollY = $state(0);
+// The posts a live update revealed, which are the only ones that grow in.
+const revealed = new SvelteSet<string>();
 
 const statuses = $derived(feed.ids.flatMap((id) => store.status(id) ?? []));
 const empty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(empty && (feed.loading || !asked));
 const retry = $derived(empty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
 const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
+// Nothing moves under the viewer when the list is empty or they're at the top, so posts go straight in.
+const straightIn = $derived(empty || scrollY <= TOP);
 
 // Loads the newest page once, if nothing has been loaded yet.
 $effect(() => {
@@ -58,9 +65,17 @@ $effect(() => {
     });
 });
 
-// Nothing moves under the viewer when the list is empty or they're at the top, so posts go straight in.
+// The transition that ends a grow-in. Without `interpolate-size`, height doesn't transition.
+const grown = CSS.supports("interpolate-size", "allow-keywords") ? "height" : "opacity";
+
+const reveal = (): void => {
+    if (!prefersReducedMotion.current) { for (const id of feed.incoming) revealed.add(id); }
+
+    feed.showIncoming();
+};
+
 $effect(() => {
-    if (feed.incoming.length > 0 && (empty || scrollY <= TOP)) feed.showIncoming();
+    if (feed.incoming.length > 0 && straightIn) reveal();
 });
 
 $effect(() => {
@@ -89,7 +104,7 @@ const toggle = (status: ApiStatus, action: StatusAction): void => {
 };
 
 const showIncoming = async (): Promise<void> => {
-    feed.showIncoming();
+    reveal();
     window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
 
     // The pill is gone by then, so focus would fall to the page.
@@ -102,8 +117,13 @@ const showIncoming = async (): Promise<void> => {
 
 <div class="timeline" aria-busy={feed.loading}>
     <div class="timeline__incoming" aria-live="polite">
-        {#if feed.incoming.length > 0}
-            <button type="button" class="timeline__pill" onclick={() => void showIncoming()}>
+        {#if feed.incoming.length > 0 && !straightIn}
+            <button
+                type="button"
+                class="timeline__pill"
+                out:fade={{ duration: motionMs(EXIT) }}
+                onclick={() => void showIncoming()}
+            >
                 {newPostsLabel(feed.incoming.length)}
             </button>
         {/if}
@@ -123,7 +143,16 @@ const showIncoming = async (): Promise<void> => {
     {:else if !empty}
         <ol class="timeline__list" tabindex="-1" bind:this={list}>
             {#each statuses as status (status.id)}
-                <li class="timeline__item">
+                <!-- Dropping the class once grown frees the post from the clip. -->
+                <li
+                    class="timeline__item"
+                    class:timeline__item--new={revealed.has(status.id)}
+                    ontransitionend={(event) => {
+                        if (event.target === event.currentTarget && event.propertyName === grown) {
+                            revealed.delete(status.id);
+                        }
+                    }}
+                >
                     <Status
                         {status}
                         {domain}
@@ -183,16 +212,51 @@ const showIncoming = async (): Promise<void> => {
         color: var(--on-accent);
         font-weight: 700;
         cursor: pointer;
+        transition:
+            opacity var(--duration-base) var(--ease-out),
+            translate var(--duration-spring) var(--ease-spring),
+            scale var(--duration-spring) var(--ease-spring);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+            transition-duration: var(--duration-press);
+            transition-timing-function: var(--ease-out);
+        }
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 -0.5rem;
+            scale: 0.9;
+        }
     }
 
     .timeline__list {
         margin: 0 var(--timeline-bleed);
         padding: 0;
         list-style: none;
+        transition: opacity var(--duration-base) var(--ease-out);
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     .timeline__item {
         border-top: 1px solid var(--border);
+
+        &.timeline__item--new {
+            interpolate-size: allow-keywords;
+            overflow: clip;
+            overflow-clip-margin: var(--space-2);
+            transition:
+                height var(--duration-spring) var(--ease-out),
+                opacity var(--duration-base) var(--ease-out);
+
+            @starting-style {
+                height: 0;
+                opacity: 0;
+            }
+        }
     }
 
     .timeline__notice {
