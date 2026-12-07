@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "@std/assert";
-import { TextSelection } from "prosemirror-state";
+import { AllSelection, TextSelection } from "prosemirror-state";
 import {
     blockActive,
     insertBreak,
@@ -156,6 +156,14 @@ Deno.test("lifting a quote takes out all of its paragraphs", () => {
         markdownAfter(stateFor("x\n\n> a\n>\n> b\n\ny", 5), toggleBlockquote),
         "x\n\na\n\nb\n\ny",
     );
+});
+
+Deno.test("with everything selected, a quote shows as on and a second toggle lifts it", () => {
+    const state = stateFor("> a\n>\n> b");
+    const all = state.apply(state.tr.setSelection(new AllSelection(state.doc)));
+
+    assert(blockActive(all, schema.nodes.blockquote));
+    assertEquals(markdownAfter(all, toggleBlockquote), "a\n\nb");
 });
 
 Deno.test("a link needs an absolute http, https or mailto address", () => {

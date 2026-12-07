@@ -5,7 +5,13 @@
 import { setBlockType, toggleMark, wrapIn } from "prosemirror-commands";
 import type { Attrs, MarkType, NodeType } from "prosemirror-model";
 import { liftListItem, wrapInList } from "prosemirror-schema-list";
-import { type Command, type EditorState, TextSelection, type Transaction } from "prosemirror-state";
+import {
+    type Command,
+    type EditorState,
+    type Selection,
+    TextSelection,
+    type Transaction,
+} from "prosemirror-state";
 import { liftTarget } from "prosemirror-transform";
 import { schema } from "./schema.ts";
 
@@ -30,9 +36,16 @@ export const markActive = (state: EditorState, type: MarkType): boolean => {
         : state.doc.rangeHasMark(from, to, type);
 };
 
+/** The selection with its ends in text, as select-all puts them outside every block. */
+const inText = (state: EditorState): Selection => {
+    const { from, to } = state.selection;
+
+    return TextSelection.between(state.doc.resolve(from), state.doc.resolve(to));
+};
+
 /** Whether the selection sits inside a `type` node, with these attributes if given. */
 export const blockActive = (state: EditorState, type: NodeType, attrs?: Attrs): boolean => {
-    const { $from, to } = state.selection;
+    const { $from, to } = inText(state);
 
     for (let depth = $from.depth; depth > 0; depth--) {
         const node = $from.node(depth);
@@ -133,7 +146,7 @@ export const toggleHeading = (level: number): Command => (state, dispatch) =>
 
 /** Wraps the selection in a quote, or lifts the whole quote it is in out. */
 export const toggleBlockquote = (state: EditorState, dispatch?: Dispatch): boolean => {
-    const { $from, to } = state.selection;
+    const { $from, to } = inText(state);
 
     for (let depth = $from.depth; depth > 0; depth--) {
         if ($from.node(depth).type !== nodes.blockquote || to > $from.end(depth)) {
