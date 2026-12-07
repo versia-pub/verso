@@ -8,6 +8,7 @@ import { ComposerState } from "./composer-state.svelte.ts";
 import CountRing from "./count-ring.svelte";
 import Editor from "./editor.svelte";
 import FormatBubble from "./format-bubble.svelte";
+import { draftSummary } from "./media-labels.ts";
 import SuggestionList from "./suggestion-list.svelte";
 import VisibilityMenu from "./visibility-menu.svelte";
 import type { EditorState } from "prosemirror-state";
@@ -41,6 +42,7 @@ const composer = new ComposerState({
     onScheduled: () => app.toasts.show("Scheduled your post."),
 });
 const account = $derived(app.session.account);
+const summary = $derived(draftSummary(composer.draft));
 
 // The full editor edits the same draft, so what it saved is read again when it closes.
 let closes = app.composer.closes;
@@ -88,6 +90,14 @@ const openFull = (): void => {
         />
         <FormatBubble {view} {editorState} {focused} />
         <SuggestionList bind:this={list} {view} {editorState} suggestions={composer.suggestions} />
+        {#if summary !== ""}
+            <p class="composer-inline__summary">
+                {summary}
+                <button type="button" class="composer-inline__link" onclick={openFull}>
+                    Open in the full editor
+                </button>
+            </p>
+        {/if}
         <div class="composer-inline__footer">
             <VisibilityMenu
                 value={composer.draft.visibility}
@@ -139,6 +149,27 @@ const openFull = (): void => {
         display: flex;
         align-items: center;
         gap: var(--space-3);
+    }
+
+    .composer-inline__summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-3);
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--text-meta);
+    }
+
+    .composer-inline__link {
+        min-height: 24px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--link);
+        font: inherit;
+        text-decoration: underline;
+        cursor: pointer;
     }
 
     .composer-inline__spacer {

@@ -1,6 +1,5 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
-import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { MediaQuery } from "svelte/reactivity";
 import { type ComposerTarget, useApp } from "../../ui/app-context.ts";
@@ -9,11 +8,10 @@ import ToastList from "../../ui/toasts.svelte";
 import { showPostedOnHome } from "../timeline/posted.ts";
 import AccountPicker from "./account-picker.svelte";
 import { ComposerState } from "./composer-state.svelte.ts";
+import ComposerBody from "./composer-body.svelte";
+import ComposerNotices from "./composer-notices.svelte";
+import ComposerTools from "./composer-tools.svelte";
 import CountRing from "./count-ring.svelte";
-import Editor from "./editor.svelte";
-import { suggestionAt } from "./editor/suggest.ts";
-import FormatBubble from "./format-bubble.svelte";
-import SuggestionList from "./suggestion-list.svelte";
 import VisibilityMenu from "./visibility-menu.svelte";
 
 type Props = {
@@ -29,22 +27,18 @@ let { target, opener, onClose }: Props = $props();
 
 const app = useApp();
 const wide = new MediaQuery("width >= 43.75em");
-const clashAcct = $derived(
-    app.session.accounts.find(({ id }) => id === composer.clashWith)?.acct,
-);
 const title = $derived(target.replyTo === undefined ? "New post" : "Reply");
 
 let dialog = $state<HTMLDialogElement>();
 let view = $state.raw<EditorView>();
-let editorState = $state.raw<EditorState>();
-let focused = $state(false);
-let editor = $state<ReturnType<typeof Editor>>();
-let list = $state<ReturnType<typeof SuggestionList>>();
+let body = $state<ReturnType<typeof ComposerBody>>();
+let spoilerOn = $state(false);
 
 const composer = new ComposerState({
     app,
+    askAlt: true,
     target: () => target,
-    setText: (text) => editor?.setMarkdown(text),
+    setText: (text) => body?.setMarkdown(text),
     onPosted: (status, accountId) => {
         if (accountId === app.session.currentId) showPostedOnHome(app, status);
         dialog?.close();
@@ -55,6 +49,37 @@ const composer = new ComposerState({
         app.toasts.show("Scheduled your post.");
     },
 });
+
+const spoilerShown = $derived(spoilerOn || composer.draft.spoiler !== "");
+
+// The field isn't there to focus until the next render.
+const toggleSpoiler = async (): Promise<void> => {
+    if (spoilerShown) {
+        spoilerOn = false;
+        composer.change({ spoiler: "" });
+
+        return;
+    }
+
+    spoilerOn = true;
+    await body?.focusSpoiler();
+};
+
+const togglePoll = (): void => {
+    if (composer.draft.poll !== null) {
+        composer.removePoll();
+
+        return;
+    }
+
+    composer.startPoll();
+    void body?.focusPollOption(0);
+};
+
+const describe = (): void => {
+    composer.dismissAltAsk();
+    void body?.describeFirst();
+};
 
 // Opens once the editor is there to take focus.
 let node: HTMLDialogElement | undefined;
@@ -100,19 +125,10 @@ $effect(() => {
     composer.reload();
 });
 
+let pressedBackdrop = false;
+
 const close = (): void => {
     if (!composer.posting) dialog?.close();
-};
-
-// ProseMirror takes every Escape, so the dialog never gets its own close request from the editor.
-const closeOnEscape = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" || event.isComposing || !view?.dom.contains(event.target as Node)) {
-        return;
-    }
-    // The suggestion list takes the first Escape.
-    if (editorState !== undefined && suggestionAt(editorState) !== undefined) return;
-
-    close();
 };
 </script>
 
@@ -144,6 +160,11 @@ const closeOnEscape = (event: KeyboardEvent): void => {
     oncancel={(event) => {
         if (composer.posting) event.preventDefault();
     }}
+    onpointerdown={(event) => (pressedBackdrop = event.target === dialog)}
+    onclick={ (event) => {
+        // A click on the backdrop targets the dialog; a drag out from inside doesn't count.
+        if (pressedBackdrop && event.target === dialog) close();
+    }}
     onclose={() => finish("closed")}
 >
     <header class="composer-dialog__header">
@@ -166,40 +187,24 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         {/if}
     </header>
 
-    <div role="status">
-        {#if clashAcct !== undefined}
-            <div class="composer-dialog__clash">
-                <p class="composer-dialog__clash-text">@{clashAcct} has a draft for this already.</p>
-                <Button variant="soft" onclick={() => composer.resolveClash(false)}>Replace it</Button>
-                <Button variant="soft" onclick={() => composer.resolveClash(true)}>Keep both</Button>
-            </div>
-        {/if}
-    </div>
+    <ComposerNotices {composer} onDescribe={describe} />
 
-    <div class="composer-dialog__body" onkeydowncapture={closeOnEscape}>
-        {#if target.replyTo !== undefined}
-            <p class="composer-dialog__reply">Replying to @{target.replyTo.account.acct}</p>
-        {/if}
-        <Editor
-            bind:this={editor}
-            bind:view
-            bind:editorState
-            bind:focused
-            initial={composer.draft.text}
-            locked={composer.posting}
-            onChange={(text) => composer.change({ text })}
-            onSubmit={() => {
-                void composer.post();
-
-                return true;
-            }}
-            onSuggestionKey={(event) => list?.handleKey(event) ?? false}
-        />
-        <FormatBubble {view} {editorState} {focused} />
-        <SuggestionList bind:this={list} {view} {editorState} suggestions={composer.suggestions} />
-    </div>
+    <ComposerBody
+        bind:this={body}
+        bind:view
+        {composer}
+        replyTo={target.replyTo}
+        {spoilerShown}
+        onEscape={close}
+    />
 
     <footer class="composer-dialog__footer">
+        <ComposerTools
+            {composer}
+            {spoilerShown}
+            onSpoiler={() => void toggleSpoiler()}
+            onPoll={togglePoll}
+        />
         <VisibilityMenu
             value={composer.draft.visibility}
             onChange={(visibility) => composer.change({ visibility })}
@@ -224,6 +229,7 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         --composer-width: 42.5rem;
         /* The gap above and below the panel, which a taller editor can't take. */
         --composer-gap: 3.5rem;
+        --composer-blur: 8px;
 
         width: min(var(--composer-width), calc(100% - 2 * var(--space-4)));
         max-width: none;
@@ -244,6 +250,17 @@ const closeOnEscape = (event: KeyboardEvent): void => {
 
         &::backdrop {
             background: var(--scrim);
+            backdrop-filter: blur(var(--composer-blur));
+            transition:
+                opacity var(--duration-base) var(--ease-out),
+                backdrop-filter var(--duration-base) var(--ease-out);
+        }
+
+        @starting-style {
+            &[open]::backdrop {
+                opacity: 0;
+                backdrop-filter: blur(0);
+            }
         }
     }
 
@@ -298,45 +315,6 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         min-width: 0;
     }
 
-    .composer-dialog__body {
-        display: grid;
-        flex: 1;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-3);
-        align-content: start;
-        min-height: 12rem;
-        padding: var(--space-2) var(--space-5);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-
-        & :global(.ProseMirror) {
-            max-height: none;
-            min-height: 8rem;
-        }
-    }
-
-    .composer-dialog__reply {
-        margin: 0;
-        color: var(--muted);
-        font-size: var(--text-meta);
-    }
-
-    .composer-dialog__clash {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2) var(--space-3);
-        padding: var(--space-3) var(--space-5);
-        border-block: 1px solid var(--border);
-        background: var(--soft);
-    }
-
-    .composer-dialog__clash-text {
-        flex: 1 1 16rem;
-        margin: 0;
-        font-size: var(--text-meta);
-    }
-
     .composer-dialog__spacer {
         flex: 1;
     }
@@ -367,15 +345,9 @@ const closeOnEscape = (event: KeyboardEvent): void => {
             gap: var(--space-2);
         }
 
-        .composer-dialog__body {
-            padding-inline: var(--space-4);
-        }
-
-        .composer-dialog__clash {
-            padding-inline: var(--space-4);
-        }
-
         .composer-dialog__footer {
+            flex-wrap: wrap;
+            gap: var(--space-2);
             padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
             border-block-start: 1px solid var(--border);
         }

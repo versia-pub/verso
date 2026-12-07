@@ -1,0 +1,265 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, logIn, newUsername, test } from "./fixtures.ts";
+
+const png = (base64: string, name: string) => ({
+    name,
+    mimeType: "image/png",
+    buffer: Buffer.from(base64, "base64"),
+});
+
+const red = png(
+    "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAMUlEQVR4nGM4oaFBU8QwasFoEI2motF8MFpUjJamo/XBaJU52qoYbReNNh01hkg+AAAaNmA9dI8oKQAAAABJRU5ErkJggg==",
+    "red.png",
+);
+const blue = png(
+    "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAMUlEQVR4nGPQ0DhBU8QwasFoEI2motF8MFpUjJamo/XBaJU52qoYbReNNh01hkg+AAAZ62A9hOlgiQAAAABJRU5ErkJggg==",
+    "blue.png",
+);
+
+/** Opens a new post with `red` and `blue` attached, and returns the composer dialog. */
+const withMedia = async (page: Page, prefix: string): Promise<Locator> => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await logIn(page, newUsername(prefix));
+    await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().click();
+    const composer = page.getByRole("dialog", { name: "New post" });
+    await composer.locator('input[type="file"]').setInputFiles([red, blue]);
+    await expect(composer.getByRole("button", { name: /^Image \d/ })).toHaveCount(2);
+
+    return composer;
+};
+
+/** Opens the menu of the tile called `tile` and picks `item` from it. */
+const pick = async (page: Page, composer: Locator, tile: string | RegExp, item: string) => {
+    await composer.getByRole("button", { name: tile, exact: typeof tile === "string" }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+};
+
+test("opens a menu from a tile and describes, focuses, previews and removes the media", async ({ page }) => {
+    const composer = await withMedia(page, "media");
+    const tile = composer.getByRole("button", { name: "Image 2, no description" });
+
+    await tile.click();
+    const menu = page.getByRole("menu", { name: "Image 2" });
+    await expect(menu.getByRole("menuitem", { name: "Add description" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(tile).toBeFocused();
+
+    await pick(page, composer, "Image 2, no description", "Add description");
+    const description = page.getByRole("dialog", { name: "Describe image 2" });
+    await expect(description.getByRole("textbox", { name: "Description of image 2" }))
+        .toBeFocused();
+    await description.getByRole("textbox", { name: "Description of image 2" }).fill(
+        "A blue square",
+    );
+    await description.getByRole("button", { name: "Done" }).click();
+    await expect(description).toBeHidden();
+    await expect(composer.getByRole("button", { name: "Image 2", exact: true })).toBeFocused();
+
+    await pick(page, composer, "Image 2", "Set focus point");
+    const focus = page.getByRole("dialog", { name: "Focus point of image 2" });
+    await expect(focus.getByRole("button", { name: "Focus point" })).toBeFocused();
+    const picture = focus.locator(".focus-picker");
+    const box = await picture.boundingBox();
+    if (box === null) throw new Error("No picture");
+
+    await page.mouse.click(box.x + 5, box.y + 5);
+    await expect(focus.getByRole("button", { name: "Focus point" })).toHaveAttribute(
+        "style",
+        /left: [0-3](\.\d+)?%; top: [0-3](\.\d+)?%/,
+    );
+    const center = focus.getByRole("button", { name: "Centre" });
+    await expect(center).not.toHaveAttribute("aria-disabled", "true");
+    await center.click();
+    await expect(focus.getByRole("button", { name: "Focus point" })).toHaveAttribute(
+        "style",
+        /left: 50%; top: 50%/,
+    );
+    await expect(center).toHaveAttribute("aria-disabled", "true");
+    await expect(center).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(focus).toBeHidden();
+    await expect(composer.getByRole("button", { name: "Image 2", exact: true })).toBeFocused();
+
+    await pick(page, composer, "Image 2", "Preview");
+    const preview = page.getByRole("dialog", { name: "Image 2" });
+    await expect(preview.getByRole("img", { name: "A blue square" })).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(preview).toBeHidden();
+
+    await pick(page, composer, "Image 2", "Remove");
+    await expect(composer.getByRole("button", { name: /^Image \d/ })).toHaveCount(1);
+    await expect(composer.getByRole("button", { name: "Image 1, no description" })).toBeFocused();
+});
+
+test("moves a tile with Alt and the arrow keys", async ({ page }) => {
+    const composer = await withMedia(page, "keys");
+    await pick(page, composer, "Image 2, no description", "Add description");
+    await page.getByRole("textbox", { name: /^Description of image/ }).fill("Blue");
+    await page.keyboard.press("Escape");
+    const tile = composer.getByRole("button", { name: "Image 2", exact: true });
+    await expect(tile).toBeFocused();
+
+    await page.keyboard.press("Alt+ArrowLeft");
+
+    await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeFocused();
+    await expect(composer.getByRole("status").filter({ hasText: "Image 1 of 2" })).toBeAttached();
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeFocused();
+});
+
+test("drags a tile to a new place without opening its menu", async ({ page }) => {
+    const composer = await withMedia(page, "drag");
+    await pick(page, composer, "Image 2, no description", "Add description");
+    await page.getByRole("textbox", { name: /^Description of image/ }).fill("Blue");
+    await page.keyboard.press("Escape");
+    const tiles = composer.locator(".media-list__item");
+    const [first, last] = await Promise.all([
+        tiles.nth(0).boundingBox(),
+        tiles.nth(1).boundingBox(),
+    ]);
+    if (first === null || last === null) throw new Error("No tiles");
+
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(first.x + first.width / 2 + 20, first.y + first.height / 2, { steps: 4 });
+    await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 8 });
+    await page.mouse.up();
+
+    await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeVisible();
+    await expect(composer.getByRole("button", { name: "Image 2, no description" })).toBeVisible();
+    await expect(page.getByRole("menu")).toBeHidden();
+});
+
+test("dragging a tile past the grid's edge does not make the composer scroll", async ({ page }) => {
+    const composer = await withMedia(page, "edge");
+    const body = composer.locator(".composer-body");
+    const tile = composer.locator(".media-list__item").first();
+    const box = await tile.boundingBox();
+    if (box === null) throw new Error("No tile");
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 400, box.y + 400, { steps: 8 });
+
+    const scrolls = await body.evaluate((el) => ({
+        x: el.scrollWidth > el.clientWidth,
+        y: el.scrollHeight > el.clientHeight,
+    }));
+    await page.mouse.up();
+
+    expect(scrolls).toEqual({ x: false, y: false });
+});
+
+test("letting go after Escape puts the tile back without opening its menu", async ({ page }) => {
+    const composer = await withMedia(page, "esc");
+    const tiles = composer.locator(".media-list__item");
+    const [first, last] = await Promise.all([
+        tiles.nth(0).boundingBox(),
+        tiles.nth(1).boundingBox(),
+    ]);
+    if (first === null || last === null) throw new Error("No tiles");
+
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 8 });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+
+    await expect(composer).toBeVisible();
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(composer.getByRole("button", { name: "Image 1, no description" })).toBeVisible();
+});
+
+test("Tab closes the menu and moves on from the tile", async ({ page }) => {
+    const composer = await withMedia(page, "tab");
+    const first = composer.getByRole("button", { name: "Image 1, no description" });
+    await first.click();
+    const menu = page.getByRole("menu", { name: "Image 1" });
+    await expect(menu.getByRole("menuitem", { name: "Add description" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+
+    await expect(menu).toBeHidden();
+    await expect(composer.getByRole("button", { name: "Image 2, no description" })).toBeFocused();
+});
+
+test("clicking outside closes the menu, and the tile opens it again", async ({ page }) => {
+    const composer = await withMedia(page, "dismiss");
+    const tile = composer.getByRole("button", { name: "Image 1, no description" });
+    const menu = page.getByRole("menu", { name: "Image 1" });
+    await tile.click();
+    await expect(menu).toBeVisible();
+
+    await composer.getByRole("heading", { name: "New post" }).click();
+    await expect(menu).toBeHidden();
+    await tile.click();
+
+    await expect(menu).toBeVisible();
+    await tile.click();
+    await expect(menu).toBeHidden();
+    await tile.click();
+    await expect(menu).toBeVisible();
+});
+
+test("opens the menu with a click after a press that left the tile", async ({ page }) => {
+    const composer = await withMedia(page, "synthetic");
+    const tile = composer.getByRole("button", { name: "Image 1, no description" });
+    const menu = page.getByRole("menu", { name: "Image 1" });
+    await tile.click();
+    await expect(menu).toBeVisible();
+    const box = await tile.boundingBox();
+    if (box === null) throw new Error("No tile");
+
+    await page.mouse.move(box.x + 4, box.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+    await expect(menu).toBeHidden();
+    await tile.dispatchEvent("click");
+
+    await expect(menu).toBeVisible();
+});
+
+test("reaches the tips and Centre in a window too short for the dialog", async ({ page }) => {
+    const composer = await withMedia(page, "short");
+    await page.setViewportSize({ width: 1280, height: 500 });
+
+    await pick(page, composer, "Image 1, no description", "Add description");
+    const description = page.getByRole("dialog", { name: "Describe image 1" });
+    const last = description.getByText("A sentence or two is usually enough").filter({
+        visible: true,
+    });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(description.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(description).toBeHidden();
+
+    await pick(page, composer, "Image 1, no description", "Set focus point");
+    const focus = page.getByRole("dialog", { name: "Focus point of image 1" });
+    await page.keyboard.press("ArrowRight");
+    const centre = focus.getByRole("button", { name: "Centre" });
+    await centre.click();
+    await expect(focus.getByRole("button", { name: "Focus point" })).toHaveAttribute(
+        "style",
+        /left: 50%; top: 50%/,
+    );
+});
+
+test("describes media in the sheet on a phone, with the tips folded away", async ({ page }) => {
+    const composer = await withMedia(page, "phone");
+    await page.setViewportSize({ width: 390, height: 800 });
+
+    await pick(page, composer, "Image 1, no description", "Add description");
+    const description = page.getByRole("dialog", { name: "Describe image 1" });
+    const field = description.getByRole("textbox", { name: "Description of image 1" });
+    await expect(field).toBeFocused();
+    const tip = description.locator("details").getByText("Start with the most important thing.");
+    await expect(tip).toBeHidden();
+
+    await description.getByText("How to write a good description").click();
+
+    await expect(tip).toBeVisible();
+});

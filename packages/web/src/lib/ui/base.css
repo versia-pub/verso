@@ -9,6 +9,13 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         -webkit-text-size-adjust: 100%;
+        /* Keeps the layout still when a modal hides the scrollbar. */
+        scrollbar-gutter: stable;
+    }
+
+    /* The page behind a modal dialog doesn't scroll. */
+    html:has(dialog:modal) {
+        overflow: hidden;
     }
 
     /* Keeps a focused element clear of the sticky top bar and the fixed tab bar. */

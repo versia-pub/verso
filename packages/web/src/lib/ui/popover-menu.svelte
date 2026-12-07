@@ -9,10 +9,12 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     anchor: string;
     /** Which side of the button it opens on, and so how wide it is. */
     placement: "above" | "below";
+    /** Without anchor positioning, sits at the bottom of the page like a small sheet. */
+    sheet?: boolean;
     children: Snippet;
 };
 
-let { id, anchor, placement, children, ...rest }: Props = $props();
+let { id, anchor, placement, sheet = false, children, ...rest }: Props = $props();
 
 // Native popovers stay open when a link inside them is followed.
 const closeOnPick = (popover: HTMLElement): () => void => {
@@ -34,6 +36,7 @@ const closeOnPick = (popover: HTMLElement): () => void => {
     {...rest}
     {id}
     class="popover-menu popover-menu--{placement}"
+    class:popover-menu--sheet={sheet}
     style:position-anchor={anchor}
     popover="auto"
     {@attach closeOnPick}
@@ -80,11 +83,13 @@ const closeOnPick = (popover: HTMLElement): () => void => {
         position-try-fallbacks: flip-block;
     }
 
+    /* A menu below is 18rem wide unless its parent sets `--popover-width`. */
     .popover-menu--below {
         top: anchor(bottom);
         left: anchor(left);
-        width: min(18rem, calc(100vw - 2 * var(--space-4)));
+        width: min(var(--popover-width, 18rem), calc(100vw - 2 * var(--space-4)));
         margin: var(--space-1) 0 0;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
     }
 
     /* Without anchor positioning: above the side nav's account button, below the top bar. */
@@ -100,6 +105,11 @@ const closeOnPick = (popover: HTMLElement): () => void => {
             top: calc(var(--size-top-bar) + var(--space-1));
             left: var(--space-3);
             margin: 0;
+
+            &.popover-menu--sheet {
+                inset: auto 0 var(--space-4);
+                margin-inline: auto;
+            }
         }
     }
 }

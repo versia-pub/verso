@@ -18,6 +18,8 @@ type Props = {
     onChange?: (markdown: string) => void;
     /** Called on Mod-Enter. Returns whether it took the key. */
     onSubmit?: () => boolean;
+    /** Called with the files pasted or dropped on the editor, which then don't insert anything. */
+    onFiles?: (files: File[]) => void;
     /** Called on the keys pressed while a suggestion shows. Returns whether it took the key. */
     onSuggestionKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean;
     /** The editor's view, once it is mounted. */
@@ -34,6 +36,7 @@ let {
     locked = false,
     onChange,
     onSubmit,
+    onFiles,
     onSuggestionKey,
     view = $bindable(),
     editorState = $bindable(),
@@ -56,6 +59,16 @@ const empty = $derived(
         editorState.doc.child(0).isTextblock && editorState.doc.child(0).content.size === 0,
 );
 
+/** Hands the files in `transfer` to `onFiles`, and returns whether there were any. */
+const takeFiles = (transfer: DataTransfer | null): boolean => {
+    const files = [...transfer?.files ?? []];
+    if (onFiles === undefined || files.length === 0) return false;
+
+    onFiles(files);
+
+    return true;
+};
+
 /** Replaces the text and forgets the undo history. Doesn't call `onChange`. */
 export const setMarkdown = (markdown: string): void => {
     if (view === undefined) return;
@@ -77,6 +90,19 @@ const mount: Attachment<HTMLElement> = (node) => {
         new EditorView(node, {
             state: create(initial),
             attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
+            handlePaste: (_view, event) => {
+                // Office ranges carry text/plain beside an image; a browser's "Copy image" adds only text/html.
+                if (event.clipboardData?.types.includes("text/plain")) return false;
+
+                return takeFiles(event.clipboardData);
+            },
+            handleDrop: (_view, event) => {
+                if (!takeFiles(event.dataTransfer)) return false;
+
+                event.preventDefault();
+
+                return true;
+            },
             dispatchTransaction: (transaction) => {
                 if (locked && transaction.docChanged) return;
 
