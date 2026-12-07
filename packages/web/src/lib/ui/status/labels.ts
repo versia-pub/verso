@@ -3,6 +3,7 @@
  * @module
  */
 import type { StatusMention, StatusReaction } from "../../api/mod.ts";
+import type { StatusAction } from "../../store/actions.ts";
 import { handleOf } from "./handle.ts";
 
 const formats = new Map<string | undefined, Intl.NumberFormat>();
@@ -47,3 +48,13 @@ export const newPostsLabel = (count: number): string =>
 /** A reaction with its count, like `:blob: 6` for a custom emoji or `🎉 14`. */
 export const reactionLabel = (reaction: Pick<StatusReaction, "name" | "count" | "url">): string =>
     `${reaction.url === undefined ? reaction.name : `:${reaction.name}:`} ${reaction.count}`;
+
+const actionErrors: Record<StatusAction, readonly [make: string, undo: string]> = {
+    favourite: ["favourite this post", "remove your favourite"],
+    boost: ["boost this post", "undo your boost"],
+    bookmark: ["bookmark this post", "remove your bookmark"],
+};
+
+/** What to say when `action` failed, turning it on, or off if `on` is the state it was in. */
+export const actionError = (action: StatusAction, on: boolean): string =>
+    `Couldn't ${actionErrors[action][on ? 1 : 0]}. Try again.`;

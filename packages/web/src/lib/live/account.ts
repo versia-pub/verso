@@ -3,6 +3,7 @@
  * @module
  */
 import { type Client, createClient } from "../api/mod.ts";
+import { StatusActions } from "../store/actions.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import { Store } from "../store/store.ts";
 import { LiveState } from "./state.svelte.ts";
@@ -13,6 +14,8 @@ export type LiveAccount = {
     readonly client: Client;
     readonly store: StoreState;
     readonly live: LiveState;
+    /** Favourites, boosts and bookmarks statuses as the account. */
+    readonly actions: StatusActions;
     /** Closes the connection. */
     readonly stop: () => void;
 };
@@ -42,5 +45,7 @@ export const startAccount = (
     });
     live.live.start();
 
-    return { client, store, live, stop: () => live.live.close() };
+    const actions = new StatusActions(store.store, client.statuses);
+
+    return { client, store, live, actions, stop: () => live.live.close() };
 };

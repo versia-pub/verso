@@ -9,6 +9,8 @@ import Button from "./button.svelte";
 import NavIcon from "./nav-icon.svelte";
 import SideNav from "./side-nav.svelte";
 import TabBar from "./tab-bar.svelte";
+import ToastList from "./toasts.svelte";
+import type { ToastsState } from "./toasts.svelte.ts";
 import TopBar from "./top-bar.svelte";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
@@ -19,12 +21,15 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     pathname: string;
     /** What went wrong, shown above the page. */
     errors: readonly AppError[];
+    /** The messages shown over the page. */
+    toasts: ToastsState;
     children: Snippet;
     /** The side column, shown on wide screens. */
     aside?: Snippet;
 };
 
-let { session, instance, entries, pathname, errors, children, aside, ...rest }: Props = $props();
+let { session, instance, entries, pathname, errors, toasts, children, aside, ...rest }: Props =
+    $props();
 
 const title = $derived(currentEntry(entries, pathname)?.label ?? instance?.title ?? "Verso");
 const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
@@ -80,6 +85,8 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     {#if tabs.length > 1}
         <TabBar entries={tabs} {pathname} />
     {/if}
+
+    <ToastList {toasts} />
 </div>
 
 <style>

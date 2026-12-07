@@ -11,10 +11,12 @@ import type { LiveState } from "../lib/live/state.svelte.ts";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { browserContext } from "../lib/session/browser.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
+import type { StatusActions } from "../lib/store/actions.ts";
 import type { StoreState } from "../lib/store/state.svelte.ts";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import NotificationsPanel from "../lib/ui/notifications-panel.svelte";
+import { ToastsState } from "../lib/ui/toasts.svelte.ts";
 
 let { children }: { children: Snippet } = $props();
 
@@ -25,6 +27,8 @@ let started = false;
 let client = $state.raw<Client>();
 let store = $state.raw<StoreState>();
 let live = $state.raw<LiveState>();
+let actions = $state.raw<StatusActions>();
+const toasts = new ToastsState();
 
 provideApp({
     session,
@@ -40,6 +44,10 @@ provideApp({
     get live() {
         return live;
     },
+    get actions() {
+        return actions;
+    },
+    toasts,
 });
 
 // The login callback finishes storing the account first, so it is started after that.
@@ -81,6 +89,7 @@ const shell = $derived({
     entries,
     pathname: page.url.pathname,
     errors,
+    toasts,
     aside: session.signedIn ? notifications : undefined,
 });
 
@@ -116,12 +125,14 @@ $effect(() => {
     client = account.client;
     store = account.store;
     live = account.live;
+    actions = account.actions;
 
     return () => {
         account.stop();
         client = undefined;
         store = undefined;
         live = undefined;
+        actions = undefined;
     };
 });
 

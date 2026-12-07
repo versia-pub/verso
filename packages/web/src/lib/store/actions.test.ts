@@ -1,0 +1,280 @@
+import { assertEquals, assertRejects } from "@std/assert";
+import type { Status } from "../api/mod.ts";
+import { status } from "../api/testing.ts";
+import { type ActionApi, actionTarget, type StatusAction, StatusActions } from "./actions.ts";
+import { Store } from "./store.ts";
+
+type Call = { method: string; id: string; done: PromiseWithResolvers<Status> };
+
+/** An api whose calls stay open until the test settles them. */
+const fakeApi = () => {
+    const calls: Call[] = [];
+    const call = (method: string) => (id: string): Promise<Status> => {
+        const done = Promise.withResolvers<Status>();
+        calls.push({ method, id, done });
+
+        return done.promise;
+    };
+    const api: ActionApi = {
+        favourite: call("favourite"),
+        unfavourite: call("unfavourite"),
+        reblog: call("reblog"),
+        unreblog: call("unreblog"),
+        bookmark: call("bookmark"),
+        unbookmark: call("unbookmark"),
+    };
+
+    return { api, calls };
+};
+
+const setup = (stored: Status = status()) => {
+    const store = new Store();
+    store.addStatus(stored);
+    const { api, calls } = fakeApi();
+
+    return { store, calls, actions: new StatusActions(store, api) };
+};
+
+const cases: {
+    action: StatusAction;
+    flag: "favourited" | "reblogged" | "bookmarked";
+    count?: "favourites_count" | "reblogs_count";
+    on: string;
+    off: string;
+}[] = [
+    {
+        action: "favourite",
+        flag: "favourited",
+        count: "favourites_count",
+        on: "favourite",
+        off: "unfavourite",
+    },
+    { action: "boost", flag: "reblogged", count: "reblogs_count", on: "reblog", off: "unreblog" },
+    { action: "bookmark", flag: "bookmarked", on: "bookmark", off: "unbookmark" },
+];
+
+for (const { action, flag, count, on, off } of cases) {
+    Deno.test(`${action} shows the change before the server answers, and asks for it`, () => {
+        const { store, calls, actions } = setup(
+            status({ [flag]: false, ...(count && { [count]: 4 }) }),
+        );
+
+        void actions.toggle("10", action).catch(() => {});
+
+        const shown = store.status("10");
+        assertEquals(shown?.[flag], true);
+        if (count !== undefined) assertEquals(shown?.[count], 5);
+        assertEquals(calls.map(({ method, id }) => [method, id]), [[on, "10"]]);
+    });
+
+    Deno.test(`un${action} shows the change before the server answers, and asks for it`, () => {
+        const { store, calls, actions } = setup(
+            status({ [flag]: true, ...(count && { [count]: 4 }) }),
+        );
+
+        void actions.toggle("10", action).catch(() => {});
+
+        const shown = store.status("10");
+        assertEquals(shown?.[flag], false);
+        if (count !== undefined) assertEquals(shown?.[count], 3);
+        assertEquals(calls.map(({ method, id }) => [method, id]), [[off, "10"]]);
+    });
+
+    Deno.test(`a failed ${action} is put back, and its error is thrown`, async () => {
+        const stored = status({ [flag]: false, ...(count && { [count]: 4 }) });
+        const { store, calls, actions } = setup(stored);
+        const failure = new Error("offline");
+
+        const done = actions.toggle("10", action);
+        calls[0]?.done.reject(failure);
+
+        assertEquals(await assertRejects(() => done), failure);
+        assertEquals(store.status("10"), stored);
+    });
+
+    Deno.test(`a failed un${action} is put back`, async () => {
+        const stored = status({ [flag]: true, ...(count && { [count]: 4 }) });
+        const { store, calls, actions } = setup(stored);
+
+        const done = actions.toggle("10", action);
+        calls[0]?.done.reject(new Error("offline"));
+
+        await assertRejects(() => done, Error, "offline");
+        assertEquals(store.status("10"), stored);
+    });
+
+    Deno.test(`a ${action} is not repeated while it is being made, and can be after`, async () => {
+        const { calls, actions } = setup(status({ [flag]: false }));
+
+        const first = actions.toggle("10", action);
+        await actions.toggle("10", action);
+        assertEquals(calls.length, 1);
+
+        calls[0]?.done.reject(new Error("offline"));
+        await assertRejects(() => first);
+        const second = actions.toggle("10", action);
+        assertEquals(calls.length, 2);
+
+        calls[1]?.done.resolve(status({ [flag]: true }));
+        await second;
+        void actions.toggle("10", action).catch(() => {});
+        assertEquals(calls.length, 3);
+    });
+}
+
+Deno.test("the server's answer is stored", async () => {
+    const { store, calls, actions } = setup(status({ favourites_count: 4 }));
+
+    const done = actions.toggle("10", "favourite");
+    calls[0]?.done.resolve(status({ favourited: true, favourites_count: 9 }));
+    await done;
+
+    assertEquals(store.status("10")?.favourited, true);
+    assertEquals(store.status("10")?.favourites_count, 9);
+});
+
+Deno.test("a boost's answer, which wraps the status, stores both", async () => {
+    const { store, calls, actions } = setup(status({ reblogs_count: 1 }));
+
+    const done = actions.toggle("10", "boost");
+    const shown = status({ reblogged: true, reblogs_count: 2 });
+    calls[0]?.done.resolve(status({ id: "11", reblog: shown }));
+    await done;
+
+    assertEquals(store.status("10"), shown);
+    assertEquals(store.status("11")?.reblog, shown);
+});
+
+Deno.test("a failure puts back its own change on top of what arrived meanwhile", async () => {
+    const { store, calls, actions } = setup(status({ favourited: false, favourites_count: 4 }));
+
+    const done = actions.toggle("10", "favourite");
+    store.addStatus(status({ favourited: true, favourites_count: 7, replies_count: 2 }));
+    calls[0]?.done.reject(new Error("offline"));
+    await assertRejects(() => done);
+
+    const shown = store.status("10");
+    assertEquals(shown?.favourited, false);
+    assertEquals(shown?.favourites_count, 6);
+    assertEquals(shown?.replies_count, 2);
+});
+
+Deno.test("an undo of a count at 0 shows 0, and a failure of it leaves 0", async () => {
+    const { store, calls, actions } = setup(status({ favourited: true, favourites_count: 0 }));
+
+    const done = actions.toggle("10", "favourite");
+    assertEquals(store.status("10")?.favourites_count, 0);
+    calls[0]?.done.reject(new Error("offline"));
+    await assertRejects(() => done);
+
+    assertEquals(store.status("10")?.favourites_count, 0);
+    assertEquals(store.status("10")?.favourited, true);
+});
+
+Deno.test("a count that fell to 0 meanwhile stays at 0 when a failed boost is put back", async () => {
+    const { store, calls, actions } = setup(status({ reblogged: false, reblogs_count: 1 }));
+
+    const done = actions.toggle("10", "boost");
+    store.addStatus(status({ reblogged: true, reblogs_count: 0 }));
+    calls[0]?.done.reject(new Error("offline"));
+    await assertRejects(() => done);
+
+    assertEquals(store.status("10")?.reblogs_count, 0);
+});
+
+Deno.test("another action on the same status, or the same one on another, is not blocked", () => {
+    const { store, calls, actions } = setup(status());
+    store.addStatus(status({ id: "11" }));
+
+    void actions.toggle("10", "favourite").catch(() => {});
+    void actions.toggle("10", "boost").catch(() => {});
+    void actions.toggle("11", "favourite").catch(() => {});
+
+    assertEquals(calls.map(({ method, id }) => [method, id]), [
+        ["favourite", "10"],
+        ["reblog", "10"],
+        ["favourite", "11"],
+    ]);
+});
+
+Deno.test("a boost that holds the status shows the change, and tells its listeners", async () => {
+    const store = new Store();
+    store.addStatus(
+        status({ id: "11", reblog: status({ favourited: false, favourites_count: 1 }) }),
+    );
+    const { api, calls } = fakeApi();
+    const actions = new StatusActions(store, api);
+    let heard = 0;
+    store.listen("status:11", () => heard++);
+
+    const done = actions.toggle("10", "favourite");
+
+    assertEquals(store.status("11")?.reblog?.favourited, true);
+    assertEquals(store.status("11")?.reblog?.favourites_count, 2);
+    assertEquals(heard, 1);
+
+    calls[0]?.done.reject(new Error("offline"));
+    await assertRejects(() => done);
+
+    assertEquals(store.status("11")?.reblog?.favourited, false);
+    assertEquals(heard, 2);
+});
+
+Deno.test("a status that isn't stored is an error, and asks nothing", async () => {
+    const { calls, actions } = setup();
+
+    await assertRejects(() => actions.toggle("99", "favourite"), Error, "99");
+    assertEquals(calls.length, 0);
+});
+
+Deno.test("a status removed during the request is not brought back by a failure", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.toggle("10", "bookmark");
+    store.removeStatus("10");
+    calls[0]?.done.reject(new Error("offline"));
+    await assertRejects(() => done);
+
+    assertEquals(store.status("10"), undefined);
+});
+
+Deno.test("a reply for a status removed meanwhile is not stored", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.toggle("10", "favourite");
+    store.removeStatus("10");
+    calls[0]?.done.resolve(status({ favourited: true, favourites_count: 1 }));
+    await done;
+
+    assertEquals(store.status("10"), undefined);
+});
+
+Deno.test("a boost's reply for a status removed meanwhile is not stored, nor its wrapper", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.toggle("10", "boost");
+    store.removeStatus("10");
+    calls[0]?.done.resolve(status({ id: "11", reblog: status({ reblogged: true }) }));
+    await done;
+
+    assertEquals(store.status("10"), undefined);
+    assertEquals(store.status("11"), undefined);
+});
+
+Deno.test("an action is made on the status a boost shows, and on a status itself", () => {
+    const shown = status({ id: "10", reblogged: true, favourited: false });
+
+    assertEquals(actionTarget(status({ id: "11", reblog: shown }), "boost"), {
+        id: "10",
+        wasOn: true,
+    });
+    assertEquals(actionTarget(status({ id: "11", reblog: shown }), "favourite"), {
+        id: "10",
+        wasOn: false,
+    });
+    assertEquals(actionTarget(status({ id: "12", bookmarked: true }), "bookmark"), {
+        id: "12",
+        wasOn: true,
+    });
+    assertEquals(actionTarget(status({ id: "12" }), "bookmark"), { id: "12", wasOn: false });
+});

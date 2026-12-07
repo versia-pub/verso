@@ -6,7 +6,9 @@ import { getContext, setContext } from "svelte";
 import type { Client, Instance } from "../api/mod.ts";
 import type { LiveState } from "../live/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
+import type { StatusActions } from "../store/actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
+import type { ToastsState } from "./toasts.svelte.ts";
 
 /** The session, the instance, the store and the live connection, which are read as they change. */
 export type App = {
@@ -19,6 +21,10 @@ export type App = {
     readonly store: StoreState | undefined;
     /** The current account's live connection, once the account is checked. */
     readonly live: LiveState | undefined;
+    /** What the current account may do to a status, once the account is checked. */
+    readonly actions: StatusActions | undefined;
+    /** The messages shown over the page. */
+    readonly toasts: ToastsState;
 };
 
 /** Something that went wrong, shown above the page. */

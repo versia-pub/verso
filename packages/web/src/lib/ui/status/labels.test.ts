@@ -1,5 +1,12 @@
 import { assertEquals } from "@std/assert";
-import { actionLabel, compactCount, newPostsLabel, reactionLabel, replyLine } from "./labels.ts";
+import {
+    actionError,
+    actionLabel,
+    compactCount,
+    newPostsLabel,
+    reactionLabel,
+    replyLine,
+} from "./labels.ts";
 
 Deno.test("an action is named with its count, in the singular for one, and alone for none", () => {
     assertEquals(actionLabel("Boost", 9, "boost", "boosts", "en-US"), "Boost, 9 boosts");
@@ -37,4 +44,13 @@ Deno.test("a reaction is named by its emoji and count, with colons around a cust
         reactionLabel({ name: "blob", count: 6, url: "https://a.example/b.png" }),
         ":blob: 6",
     );
+});
+
+Deno.test("a failed action says what it couldn't do, to turn it on or off", () => {
+    assertEquals(actionError("favourite", false), "Couldn't favourite this post. Try again.");
+    assertEquals(actionError("favourite", true), "Couldn't remove your favourite. Try again.");
+    assertEquals(actionError("boost", false), "Couldn't boost this post. Try again.");
+    assertEquals(actionError("boost", true), "Couldn't undo your boost. Try again.");
+    assertEquals(actionError("bookmark", false), "Couldn't bookmark this post. Try again.");
+    assertEquals(actionError("bookmark", true), "Couldn't remove your bookmark. Try again.");
 });

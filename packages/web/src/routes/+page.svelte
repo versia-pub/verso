@@ -30,7 +30,13 @@ const feed = $derived.by(() => {
     {:else if session.signedIn}
         {#if feed !== undefined && app.store !== undefined}
             {#key feed}
-                <Timeline {feed} store={app.store} domain={app.instance?.domain ?? location.host} />
+                <Timeline
+                    {feed}
+                    store={app.store}
+                    domain={app.instance?.domain ?? location.host}
+                    actions={app.actions}
+                    toast={(message) => app.toasts.show(message)}
+                />
             {/key}
         {:else}
             <p>Loading</p>

@@ -1,0 +1,169 @@
+import { assertEquals } from "@std/assert";
+import { FakeTime } from "@std/testing/time";
+import { LIFETIME, Toasts } from "./toasts.ts";
+
+const messages = (toasts: Toasts): string[] => toasts.items.map(({ message }) => message);
+
+/** Runs `test` with the clock under its control, and puts the real one back after. */
+const timed = (test: (time: FakeTime, toasts: Toasts) => void) => () => {
+    using time = new FakeTime();
+    test(time, new Toasts());
+};
+
+Deno.test(
+    "a message shows, and is gone after its lifetime",
+    timed((time, toasts) => {
+        toasts.show("Saved");
+        assertEquals(messages(toasts), ["Saved"]);
+
+        time.tick(LIFETIME - 1);
+        assertEquals(messages(toasts), ["Saved"]);
+
+        time.tick(1);
+        assertEquals(messages(toasts), []);
+    }),
+);
+
+Deno.test(
+    "a fourth message drops the oldest, and the dropped one's timer is gone",
+    timed((time, toasts) => {
+        for (const message of ["a", "b", "c", "d"]) toasts.show(message);
+        assertEquals(messages(toasts), ["b", "c", "d"]);
+
+        for (const { id } of toasts.items) toasts.dismiss(id);
+        assertEquals(time.next(), false);
+    }),
+);
+
+Deno.test(
+    "dismissing one message leaves the others",
+    timed((_time, toasts) => {
+        for (const message of ["a", "b", "c"]) toasts.show(message);
+
+        toasts.dismiss(toasts.items[1].id);
+
+        assertEquals(messages(toasts), ["a", "c"]);
+    }),
+);
+
+Deno.test(
+    "the same message again restarts its time instead of showing twice",
+    timed((time, toasts) => {
+        toasts.show("Saved");
+        time.tick(LIFETIME - 1000);
+
+        toasts.show("Saved");
+        assertEquals(messages(toasts), ["Saved"]);
+
+        time.tick(LIFETIME - 1);
+        assertEquals(messages(toasts), ["Saved"]);
+
+        time.tick(1);
+        assertEquals(messages(toasts), []);
+    }),
+);
+
+Deno.test(
+    "a held message stays, and two holds need two releases",
+    timed((time, toasts) => {
+        toasts.show("Saved");
+        const [{ id }] = toasts.items;
+        toasts.hold(id);
+        toasts.hold(id);
+
+        time.tick(LIFETIME * 2);
+        assertEquals(messages(toasts), ["Saved"]);
+
+        toasts.release(id);
+        time.tick(LIFETIME * 2);
+        assertEquals(messages(toasts), ["Saved"]);
+
+        toasts.release(id);
+        time.tick(LIFETIME - 1);
+        assertEquals(messages(toasts), ["Saved"]);
+
+        time.tick(1);
+        assertEquals(messages(toasts), []);
+    }),
+);
+
+Deno.test(
+    "a release gives the message its whole lifetime again",
+    timed((time, toasts) => {
+        toasts.show("Saved");
+        const [{ id }] = toasts.items;
+
+        time.tick(LIFETIME - 1);
+        toasts.hold(id);
+        toasts.release(id);
+
+        time.tick(LIFETIME - 1);
+        assertEquals(messages(toasts), ["Saved"]);
+
+        time.tick(1);
+        assertEquals(messages(toasts), []);
+    }),
+);
+
+Deno.test(
+    "showing a held message again does not start its time",
+    timed((time, toasts) => {
+        toasts.show("Saved");
+        const [{ id }] = toasts.items;
+        toasts.hold(id);
+
+        toasts.show("Saved");
+        time.tick(LIFETIME * 2);
+
+        assertEquals(messages(toasts), ["Saved"]);
+    }),
+);
+
+Deno.test(
+    "a dismissed message leaves no timer, and a hold it had is forgotten",
+    timed((time, toasts) => {
+        toasts.show("Saved");
+        const [{ id }] = toasts.items;
+
+        toasts.dismiss(id);
+        assertEquals(messages(toasts), []);
+        assertEquals(time.next(), false);
+
+        toasts.show("Held");
+        const [{ id: held }] = toasts.items;
+        toasts.hold(held);
+        toasts.dismiss(held);
+        toasts.release(held);
+        assertEquals(time.next(), false);
+    }),
+);
+
+Deno.test(
+    "a release of a message that is gone starts nothing",
+    timed((time, toasts) => {
+        toasts.release(99);
+
+        assertEquals(time.next(), false);
+    }),
+);
+
+Deno.test(
+    "listeners hear each change, until they stop listening",
+    timed((time, toasts) => {
+        let heard = 0;
+        const stop = toasts.listen(() => heard++);
+
+        toasts.show("a");
+        assertEquals(heard, 1);
+
+        toasts.show("a");
+        assertEquals(heard, 1);
+
+        time.tick(LIFETIME);
+        assertEquals(heard, 2);
+
+        stop();
+        toasts.show("b");
+        assertEquals(heard, 2);
+    }),
+);

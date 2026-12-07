@@ -1,0 +1,95 @@
+/**
+ * The short messages shown over the page, which go away by themselves.
+ * @module
+ */
+
+/** How long a message stays, in milliseconds. */
+export const LIFETIME = 6000;
+/** How many are shown at once. */
+export const MAX = 3;
+
+export type Toast = { readonly id: number; readonly message: string };
+
+/** The messages shown, newest last. */
+export class Toasts {
+    #items: readonly Toast[] = [];
+    #next = 0;
+    readonly #timers = new Map<number, ReturnType<typeof setTimeout>>();
+    /** How many ways, pointer and focus, the viewer is holding each one, so it stays. */
+    readonly #held = new Map<number, number>();
+    readonly #listeners = new Set<() => void>();
+
+    get items(): readonly Toast[] {
+        return this.#items;
+    }
+
+    /** Calls `fn` when the messages shown change, until the function returned is called. */
+    listen(fn: () => void): () => void {
+        this.#listeners.add(fn);
+
+        return () => this.#listeners.delete(fn);
+    }
+
+    /** Shows `message`, or restarts the time of the same message if it is already shown. */
+    show(message: string): void {
+        const shown = this.#items.find((toast) => toast.message === message);
+        if (shown !== undefined) {
+            this.#start(shown.id);
+            return;
+        }
+
+        const id = this.#next++;
+        const items = [...this.#items, { id, message }];
+        for (const { id: dropped } of items.splice(0, Math.max(0, items.length - MAX))) {
+            this.#forget(dropped);
+        }
+
+        this.#set(items);
+        this.#start(id);
+    }
+
+    dismiss(id: number): void {
+        this.#forget(id);
+        this.#set(this.#items.filter((toast) => toast.id !== id));
+    }
+
+    /** Stops the time of the message `id` running out, until each `hold` has a `release`. */
+    hold(id: number): void {
+        this.#held.set(id, (this.#held.get(id) ?? 0) + 1);
+        this.#stop(id);
+    }
+
+    /** Ends a `hold`, and lets the time of the message run again, from the start, if none is left. */
+    release(id: number): void {
+        const left = (this.#held.get(id) ?? 0) - 1;
+        if (left > 0) {
+            this.#held.set(id, left);
+            return;
+        }
+
+        this.#held.delete(id);
+        if (this.#items.some((toast) => toast.id === id)) this.#start(id);
+    }
+
+    #set(items: readonly Toast[]): void {
+        this.#items = items;
+        for (const listener of this.#listeners) listener();
+    }
+
+    #start(id: number): void {
+        this.#stop(id);
+        if (this.#held.has(id)) return;
+
+        this.#timers.set(id, setTimeout(() => this.dismiss(id), LIFETIME));
+    }
+
+    #stop(id: number): void {
+        clearTimeout(this.#timers.get(id));
+        this.#timers.delete(id);
+    }
+
+    #forget(id: number): void {
+        this.#stop(id);
+        this.#held.delete(id);
+    }
+}

@@ -1,9 +1,11 @@
 <script lang="ts">
 import { tick, untrack } from "svelte";
 import { prefersReducedMotion } from "svelte/motion";
+import type { Status as ApiStatus } from "../../api/mod.ts";
+import { actionTarget, type StatusAction, type StatusActions } from "../../store/actions.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
-import { newPostsLabel } from "../../ui/status/labels.ts";
+import { actionError, newPostsLabel } from "../../ui/status/labels.ts";
 import Status from "../../ui/status/status.svelte";
 
 type Props = {
@@ -12,6 +14,10 @@ type Props = {
     store: StoreState;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
+    /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
+    actions?: StatusActions;
+    /** Shows a message when one of those fails. */
+    toast: (message: string) => void;
 };
 
 /** How far before the end of the list the next page starts to load, in pixels. */
@@ -19,7 +25,7 @@ const PRELOAD = 600;
 /** How often the ages of the statuses are updated. */
 const TICK = 60_000;
 
-let { feed, store, domain }: Props = $props();
+let { feed, store, domain, actions, toast }: Props = $props();
 
 let asked = $state(false);
 let sentinel = $state<HTMLElement>();
@@ -58,6 +64,13 @@ $effect(() => {
     return () => observer.disconnect();
 });
 
+// Acts on the status a boost shows, and tells the viewer if the server refused.
+const toggle = (status: ApiStatus, action: StatusAction): void => {
+    const { id, wasOn } = actionTarget(status, action);
+
+    actions?.toggle(id, action).catch(() => toast(actionError(action, wasOn)));
+};
+
 const showIncoming = async (): Promise<void> => {
     feed.showIncoming();
     window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
@@ -92,7 +105,14 @@ const showIncoming = async (): Promise<void> => {
         <ol class="timeline__list" tabindex="-1" bind:this={list}>
             {#each statuses as status (status.id)}
                 <li class="timeline__item">
-                    <Status {status} {domain} {now} />
+                    <Status
+                        {status}
+                        {domain}
+                        {now}
+                        onfavourite={actions && (() => toggle(status, "favourite"))}
+                        onboost={actions && (() => toggle(status, "boost"))}
+                        onbookmark={actions && (() => toggle(status, "bookmark"))}
+                    />
                 </li>
             {/each}
         </ol>
