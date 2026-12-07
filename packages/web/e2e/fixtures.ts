@@ -1,11 +1,16 @@
 import { expect, type Locator, type Page, test as base } from "@playwright/test";
 
 /** Every test fails on a console error or an uncaught exception in the page. */
-export const test = base.extend({
-    page: async ({ page }, use) => {
+export const test = base.extend<{ ignoredConsoleErrors: RegExp[] }>({
+    /** Console errors a test expects, like the browser's line for a failed request it forced. */
+    ignoredConsoleErrors: [[], { option: true }],
+    page: async ({ page, ignoredConsoleErrors }, use) => {
         const problems: string[] = [];
         page.on("console", (message) => {
-            if (message.type() === "error") problems.push(`console: ${message.text()}`);
+            const text = message.text();
+            if (message.type() === "error" && !ignoredConsoleErrors.some((m) => m.test(text))) {
+                problems.push(`console: ${text}`);
+            }
         });
         page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
 
@@ -49,4 +54,30 @@ export const logIn = async (page: Page, username: string): Promise<void> => {
     await page.getByRole("main").getByRole("button", { name: "Log in" }).click();
 
     await finishLogin(page, username);
+};
+
+/** The current account's access token, from the web app's stored accounts. */
+export const tokenOf = (page: Page): Promise<string> =>
+    page.evaluate(() => {
+        const stored = JSON.parse(localStorage.getItem("verso.accounts") ?? "null");
+        const account = stored?.accounts.find((a: { id: string }) => a.id === stored.current);
+        if (account === undefined) throw new Error("No signed-in account");
+
+        return account.token as string;
+    });
+
+/** Creates a status through the API as the owner of `token` and returns it. */
+export const post = async (
+    page: Page,
+    token: string,
+    text: string,
+    options: { visibility?: string } = {},
+): Promise<{ id: string }> => {
+    const response = await page.request.post("/api/v1/statuses", {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { status: text, visibility: options.visibility ?? "public" },
+    });
+    expect(response.ok()).toBe(true);
+
+    return await response.json();
 };
