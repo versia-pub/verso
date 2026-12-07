@@ -1,5 +1,5 @@
 /**
- * The short messages shown over the page, which go away by themselves.
+ * The short messages shown over the page. Info ones go away by themselves, errors stay until dismissed.
  * @module
  */
 
@@ -8,7 +8,10 @@ export const LIFETIME = 6000;
 /** How many are shown at once. */
 export const MAX = 3;
 
-export type Toast = { readonly id: number; readonly message: string };
+/** An error stays until dismissed, so no one misses it. */
+export type ToastKind = "info" | "error";
+
+export type Toast = { readonly id: number; readonly message: string; readonly kind: ToastKind };
 
 /** The messages shown, newest last. */
 export class Toasts {
@@ -31,7 +34,7 @@ export class Toasts {
     }
 
     /** Shows `message`, or restarts the time of the same message if it is already shown. */
-    show(message: string): void {
+    show(message: string, kind: ToastKind = "info"): void {
         const shown = this.#items.find((toast) => toast.message === message);
         if (shown !== undefined) {
             this.#start(shown.id);
@@ -39,7 +42,7 @@ export class Toasts {
         }
 
         const id = this.#next++;
-        const items = [...this.#items, { id, message }];
+        const items = [...this.#items, { id, message, kind }];
         for (const { id: dropped } of items.splice(0, Math.max(0, items.length - MAX))) {
             this.#forget(dropped);
         }
@@ -78,7 +81,9 @@ export class Toasts {
 
     #start(id: number): void {
         this.#stop(id);
-        if (this.#held.has(id)) return;
+        if (this.#held.has(id) || this.#items.find((toast) => toast.id === id)?.kind === "error") {
+            return;
+        }
 
         this.#timers.set(id, setTimeout(() => this.dismiss(id), LIFETIME));
     }

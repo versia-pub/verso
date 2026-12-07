@@ -167,3 +167,43 @@ Deno.test(
         assertEquals(heard, 2);
     }),
 );
+
+Deno.test(
+    "an error message stays long after the lifetime, until it is dismissed",
+    timed((time, toasts) => {
+        toasts.show("Failed", "error");
+
+        time.tick(LIFETIME * 10);
+        assertEquals(messages(toasts), ["Failed"]);
+
+        toasts.dismiss(toasts.items[0].id);
+        assertEquals(messages(toasts), []);
+    }),
+);
+
+Deno.test(
+    "holding and releasing an error message, or showing it again, starts no timer",
+    timed((time, toasts) => {
+        toasts.show("Failed", "error");
+        const [{ id }] = toasts.items;
+
+        toasts.hold(id);
+        toasts.release(id);
+        toasts.show("Failed", "error");
+
+        assertEquals(time.next(), false);
+        assertEquals(messages(toasts), ["Failed"]);
+    }),
+);
+
+Deno.test(
+    "an info message still expires beside an error message",
+    timed((time, toasts) => {
+        toasts.show("Failed", "error");
+        toasts.show("Saved");
+
+        time.tick(LIFETIME);
+
+        assertEquals(messages(toasts), ["Failed"]);
+    }),
+);

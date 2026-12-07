@@ -123,7 +123,7 @@ test.describe("actions", () => {
 
             await button.click();
 
-            await expect(page.getByRole("status")).toContainText(
+            await expect(page.getByRole("alert")).toContainText(
                 "Couldn't favourite this post. Try again.",
             );
             await expect(button).toHaveAttribute("aria-pressed", "false");

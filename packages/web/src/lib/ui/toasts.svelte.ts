@@ -3,7 +3,7 @@
  * @module
  */
 import { createSubscriber } from "svelte/reactivity";
-import { type Toast, Toasts } from "./toasts.ts";
+import { type Toast, type ToastKind, Toasts } from "./toasts.ts";
 
 /** A `Toasts` whose messages are reactive. */
 export class ToastsState {
@@ -16,8 +16,8 @@ export class ToastsState {
         return this.#toasts.items;
     }
 
-    show(message: string): void {
-        this.#toasts.show(message);
+    show(message: string, kind: ToastKind = "info"): void {
+        this.#toasts.show(message, kind);
     }
 
     dismiss(id: number): void {

@@ -67,7 +67,7 @@ $effect(() => {
                     store={app.store}
                     domain={app.instance?.domain ?? location.host}
                     actions={app.actions}
-                    toast={(message) => app.toasts.show(message)}
+                    toast={(message) => app.toasts.show(message, "error")}
                     emptyText={timeline.kind === "home" ? undefined : "No posts here yet."}
                 />
             {/key}

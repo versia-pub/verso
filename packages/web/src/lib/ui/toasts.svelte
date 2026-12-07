@@ -1,5 +1,6 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
+import type { ToastKind } from "./toasts.ts";
 import type { ToastsState } from "./toasts.svelte.ts";
 
 type Props = {
@@ -40,28 +41,35 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
 };
 </script>
 
-<div class="toasts" role="status" aria-atomic="false">
-    {#each toasts.items as toast (toast.id)}
+{#snippet list(kind: ToastKind)}
+    {#each toasts.items.filter((toast) => toast.kind === kind) as toast (toast.id)}
         <div
-            class="toasts__item"
-            role="presentation"
-            onpointerenter={(event) => point(event, toast.id)}
-            onpointerleave={(event) => unpoint(event, toast.id)}
-            onpointercancel={(event) => unpoint(event, toast.id)}
-            onfocusin={() => toasts.hold(toast.id)}
-            onfocusout={() => toasts.release(toast.id)}
-        >
-            <p class="toasts__message">{toast.message}</p>
-            <button
-                type="button"
-                class="toasts__dismiss"
-                aria-label="Dismiss"
-                onclick={(event) => dismiss(event, toast.id)}
-            >
-                <X size={18} aria-hidden="true" />
-            </button>
-        </div>
+    class="toasts__item"
+    class:toasts__item--error={kind === "error"}
+    role="presentation"
+    onpointerenter={(event) => point(event, toast.id)}
+    onpointerleave={(event) => unpoint(event, toast.id)}
+    onpointercancel={(event) => unpoint(event, toast.id)}
+    onfocusin={() => toasts.hold(toast.id)}
+    onfocusout={() => toasts.release(toast.id)}
+>
+    <p class="toasts__message">{toast.message}</p>
+    <button
+        type="button"
+        class="toasts__dismiss"
+        aria-label="Dismiss"
+        onclick={(event) => dismiss(event, toast.id)}
+    >
+        <X size={18} aria-hidden="true" />
+    </button>
+</div>
     {/each}
+{/snippet}
+
+<!-- Live regions announce only what is added to them once they exist, and mustn't nest. -->
+<div class="toasts">
+    <div class="toasts__region" role="status" aria-atomic="false">{@render list("info")}</div>
+    <div class="toasts__region" role="alert" aria-atomic="false">{@render list("error")}</div>
 </div>
 
 <style>
@@ -77,6 +85,10 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         gap: var(--space-2);
         padding-inline: var(--space-3);
         pointer-events: none;
+    }
+
+    .toasts__region {
+        display: contents;
     }
 
     .toasts__item {
