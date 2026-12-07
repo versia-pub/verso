@@ -25,6 +25,7 @@ export type {
     Stream,
     StreamEvent,
     Subscription,
+    Visibility,
 } from "@versia/client-api";
 
 /** What `createClient` takes besides the instance. */
