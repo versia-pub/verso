@@ -15,6 +15,7 @@
         "@sveltejs/adapter-static": "npm:@sveltejs/adapter-static@4.0.1",
         "@sveltejs/kit": "npm:@sveltejs/kit@3.1.1",
         "@sveltejs/vite-plugin-svelte": "npm:@sveltejs/vite-plugin-svelte@7.3.1",
+        "linkify-it": "npm:linkify-it@6.1.0",
         "svelte": "npm:svelte@5.57.3",
         "svelte-check": "npm:svelte-check@4.7.8",
         "typescript": "npm:typescript@6.0.3",
