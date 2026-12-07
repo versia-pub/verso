@@ -1,4 +1,4 @@
-import type { CredentialAccount, Notification, Status } from "./mod.ts";
+import type { CredentialAccount, MediaAttachment, Notification, Status } from "./mod.ts";
 import { account } from "../../../../client-api/testing.ts";
 
 /** An account's own view, as the server sends it, for tests. */
@@ -67,5 +67,18 @@ export const notification = (fields: Partial<Notification> = {}): Notification =
     group_key: "ungrouped-20",
     created_at: "2026-02-01T00:00:00.000Z",
     account,
+    ...fields,
+});
+
+/** A processed media attachment as a server sends it, for tests. */
+export const mediaAttachment = (fields: Partial<MediaAttachment> = {}): MediaAttachment => ({
+    id: "m1",
+    type: "image",
+    url: "https://social.example/media/m1.png",
+    preview_url: "https://social.example/media/m1-small.png",
+    remote_url: null,
+    meta: null,
+    description: null,
+    blurhash: null,
     ...fields,
 });
