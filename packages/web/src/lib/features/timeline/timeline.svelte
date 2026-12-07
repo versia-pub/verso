@@ -18,6 +18,8 @@ type Props = {
     actions?: StatusActions;
     /** Shows a message when one of those fails. */
     toast: (message: string) => void;
+    /** What an empty feed says. */
+    emptyText?: string;
 };
 
 /** How far before the end of the list the next page starts to load, in pixels. */
@@ -27,7 +29,14 @@ const TICK = 60_000;
 /** How near the top of the page counts as at the top, in pixels. */
 const TOP = 8;
 
-let { feed, store, domain, actions, toast }: Props = $props();
+let {
+    feed,
+    store,
+    domain,
+    actions,
+    toast,
+    emptyText = "Nothing here yet. Posts from people you follow will show up.",
+}: Props = $props();
 
 let asked = $state(false);
 let sentinel = $state<HTMLElement>();
@@ -110,7 +119,7 @@ const showIncoming = async (): Promise<void> => {
     {#if firstLoad}
         <p class="timeline__message">Loading posts…</p>
     {:else if empty && feed.error === undefined}
-        <p class="timeline__message">Nothing here yet. Posts from people you follow will show up.</p>
+        <p class="timeline__message">{emptyText}</p>
     {:else if !empty}
         <ol class="timeline__list" tabindex="-1" bind:this={list}>
             {#each statuses as status (status.id)}

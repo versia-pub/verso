@@ -9,15 +9,18 @@ type Props = HTMLAttributes<HTMLElement> & {
     level?: 1 | 2;
     /** A softer surface with no border, for a card beside the page. */
     quiet?: boolean;
+    /** Hides the heading from sight, for a page whose own content names it. */
+    hideTitle?: boolean;
     children: Snippet;
 };
 
-let { title, level = 1, quiet = false, children, ...rest }: Props = $props();
+let { title, level = 1, quiet = false, hideTitle = false, children, ...rest }: Props = $props();
 </script>
 
 <section {...rest} class="sheet sheet--level-{level}" class:sheet--quiet={quiet}>
     <svelte:element this={level === 1 ? "h1" : "h2"}
-        class="sheet__title sheet__title--level-{level}">{title}</svelte:element>
+        class="sheet__title sheet__title--level-{level}"
+        class:sheet__title--hidden={hideTitle}>{title}</svelte:element>
     <div class="sheet__body">
         {@render children()}
     </div>
@@ -56,6 +59,16 @@ let { title, level = 1, quiet = false, children, ...rest }: Props = $props();
         font-size: var(--text-lg);
         font-weight: 600;
         letter-spacing: 0;
+    }
+
+    .sheet__title--hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     .sheet__body > :global(:first-child) {

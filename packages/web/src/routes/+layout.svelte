@@ -7,6 +7,7 @@ import { type Snippet, untrack } from "svelte";
 import { page } from "$app/state";
 import { type Client, createClient, type Instance } from "../lib/api/mod.ts";
 import { startAccount } from "../lib/live/account.ts";
+import { startGuest } from "../lib/live/guest.ts";
 import type { LiveState } from "../lib/live/state.svelte.ts";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { browserContext } from "../lib/session/browser.ts";
@@ -133,6 +134,21 @@ $effect(() => {
         store = undefined;
         live = undefined;
         actions = undefined;
+    };
+});
+
+// A signed-out visitor reads public timelines through a client with no token and no connection.
+$effect(() => {
+    if (session.loading || session.signedIn) return;
+
+    const guest = startGuest(location.origin);
+    client = guest.client;
+    store = guest.store;
+
+    // The account's effect may already have replaced them.
+    return () => {
+        if (client === guest.client) client = undefined;
+        if (store === guest.store) store = undefined;
     };
 });
 

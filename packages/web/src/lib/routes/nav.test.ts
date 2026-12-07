@@ -38,6 +38,12 @@ Deno.test("an entry is current on its own path and below it", () => {
     assertEquals(currentEntry(navEntries, "/lists/5")?.label, "Lists");
 });
 
+Deno.test("explore, not home, is current on its timelines, and a tag's page has no entry", () => {
+    assertEquals(currentEntry(navEntries, "/explore/local")?.label, "Explore");
+    assertEquals(currentEntry(navEntries, "/explore/federated")?.label, "Explore");
+    assertEquals(currentEntry(navEntries, "/tags/cats"), undefined);
+});
+
 Deno.test("the home entry is current only on `/`", () => {
     assertEquals(currentEntry(navEntries, "/")?.label, "Home");
     assertEquals(currentEntry(navEntries, "/other"), undefined);

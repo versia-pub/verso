@@ -1,5 +1,8 @@
 <script lang="ts">
-import Timeline from "../lib/features/timeline/timeline.svelte";
+import { can } from "../lib/access/mod.ts";
+import type { TimelineKind } from "../lib/features/timeline/sources.ts";
+import TimelinePage from "../lib/features/timeline/timeline-page.svelte";
+import TimelineTabs from "../lib/features/timeline/timeline-tabs.svelte";
 import { useApp } from "../lib/ui/app-context.ts";
 import Button from "../lib/ui/button.svelte";
 import Sheet from "../lib/ui/sheet.svelte";
@@ -7,42 +10,72 @@ import Sheet from "../lib/ui/sheet.svelte";
 const app = useApp();
 const { session } = app;
 
-const title = $derived(
-    !session.signedIn && !session.loading ? `Welcome to ${app.instance?.title ?? "Verso"}` : "Home",
-);
-// The layout made the home feed, so this finds it. The store's feeds aren't reactive, so asking
-// again can't loop.
-const feed = $derived.by(() => {
-    const { client, store } = app;
-    if (client === undefined || store === undefined) return undefined;
+const home: TimelineKind = { kind: "home" };
+const local: TimelineKind = { kind: "local" };
 
-    return store.feed("home", async (query) => (await client.timelines.home(query)).items);
-});
+const instance = $derived(app.instance);
+const waiting = $derived(session.loading || (!session.signedIn && instance === undefined));
+const canRead = $derived(
+    can("read:note", undefined, instance?.configuration.permissions.anonymous ?? []),
+);
+// The timeline sets the title when there is one.
+const heading = $derived(
+    waiting ? "Home" : !session.signedIn && !canRead ? `Welcome to ${instance?.title}` : undefined,
+);
 </script>
 
+{#snippet tabs()}
+    <TimelineTabs />
+{/snippet}
+
+{#snippet welcome()}
+    <div class="welcome">
+        {#if instance?.description}
+            <p class="welcome__text">{instance.description}</p>
+        {/if}
+        <Button onclick={() => session.login(location.pathname + location.search)}>Log in</Button>
+    </div>
+{/snippet}
+
+{#snippet welcomeAndTabs()}
+    {@render welcome()}
+    <TimelineTabs />
+{/snippet}
+
 <svelte:head>
-    <title>Home - Verso</title>
+    {#if heading !== undefined}
+        <title>{heading} - Verso</title>
+    {/if}
 </svelte:head>
 
-<Sheet {title} aria-busy={session.loading}>
-    {#if session.loading}
-        <p>Loading</p>
-    {:else if session.signedIn}
-        {#if feed !== undefined && app.store !== undefined}
-            {#key feed}
-                <Timeline
-                    {feed}
-                    store={app.store}
-                    domain={app.instance?.domain ?? location.host}
-                    actions={app.actions}
-                    toast={(message) => app.toasts.show(message)}
-                />
-            {/key}
-        {:else}
-            <p>Loading</p>
-        {/if}
-    {:else}
-        <p>Log in to read and post.</p>
-        <Button variant="soft" onclick={() => session.login(location.pathname + location.search)}>Log in</Button>
-    {/if}
+{#if waiting}
+    <Sheet title="Home" aria-busy="true">
+    <p>Loading</p>
 </Sheet>
+{:else if session.signedIn}
+    <TimelinePage timeline={home} title="Home" header={tabs} />
+{:else if canRead}
+    <TimelinePage timeline={local} title="Welcome to {instance?.title}" header={welcomeAndTabs} />
+{:else}
+    <Sheet title="Welcome to {instance?.title}">{@render welcome()}</Sheet>
+{/if}
+
+<style>
+@layer components {
+    .welcome {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin-block-end: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--soft);
+    }
+
+    .welcome__text {
+        margin: 0;
+    }
+}
+</style>

@@ -15,11 +15,11 @@ export type App = {
     readonly session: Session;
     /** The instance, once it has answered. */
     readonly instance: Instance | undefined;
-    /** A client that makes requests as the current account, once the account is checked. */
+    /** Makes requests as the current account once it is checked, or with no token when signed out. */
     readonly client: Client | undefined;
-    /** The current account's store, once the account is checked. */
+    /** The current account's store once it is checked, or a signed-out visitor's. */
     readonly store: StoreState | undefined;
-    /** The current account's live connection, once the account is checked. */
+    /** The current account's live connection, once the account is checked. None when signed out. */
     readonly live: LiveState | undefined;
     /** What the current account may do to a status, once the account is checked. */
     readonly actions: StatusActions | undefined;
