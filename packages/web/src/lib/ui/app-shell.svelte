@@ -43,6 +43,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     class="app-shell"
     class:app-shell--tabs={tabs.length > 1}
     class:app-shell--fab={session.signedIn}
+    class:app-shell--aside={aside !== undefined}
 >
     <SideNav {session} {instance} {entries} {pathname} />
     <TopBar {session} entries={menu} {title} {pathname} />
@@ -94,11 +95,19 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     .app-shell {
         --fab-size: 60px;
         --app-shell-bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
-        display: flex;
-        align-items: flex-start;
+        --app-shell-aside-min: 0px;
+        /* Equal side tracks keep the main column on the viewport's centre while they fit. */
+        display: grid;
+        grid-template-columns:
+            minmax(12.5rem, 1fr) minmax(0, 42.5rem) minmax(var(--app-shell-aside-min), 1fr);
+        align-items: start;
         gap: var(--space-5);
         min-height: 100dvh;
         padding: var(--space-5);
+
+        &.app-shell--aside {
+            --app-shell-aside-min: 20rem;
+        }
     }
 
     .app-shell__skip {
@@ -120,13 +129,11 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 
     .app-shell__main {
         display: flex;
-        flex: 999 1 560px;
+        grid-area: 1 / 2;
         flex-direction: column;
         gap: var(--space-4);
         min-width: 0;
         min-height: calc(100dvh - 2 * var(--space-5));
-        max-width: 920px;
-        margin-inline: auto;
 
         &:focus {
             outline: none;
@@ -136,8 +143,10 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     .app-shell__aside {
         position: sticky;
         top: var(--space-5);
-        flex: 1 1 320px;
-        max-width: 380px;
+        grid-area: 1 / 3;
+        justify-self: end;
+        width: 100%;
+        max-width: 23.75rem;
     }
 
     .app-shell__alert {
@@ -182,14 +191,19 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         box-shadow: var(--shadow-fab);
     }
 
-    @media (max-width: 1099.98px) {
+    @media (width < 68.75em) {
+        .app-shell.app-shell--aside {
+            --app-shell-aside-min: 0px;
+        }
+
         .app-shell__aside {
             display: none;
         }
     }
 
-    @media (max-width: 699.98px) {
+    @media (width < 43.75em) {
         .app-shell {
+            display: flex;
             flex-direction: column;
             align-items: stretch;
             gap: 0;

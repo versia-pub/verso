@@ -73,16 +73,16 @@ const title = $derived(instance?.title ?? "Verso");
 <style>
 @layer components {
     .side-nav {
-        --side-nav-width: 240px;
+        --side-nav-width: 15rem;
         /* One inset for the brand tile and the nav icons, so they share an edge. */
-        --side-nav-inset: 14px;
+        --side-nav-inset: 0.875rem;
         position: sticky;
         top: var(--space-5);
         display: flex;
-        flex: 0 1 var(--side-nav-width);
         flex-direction: column;
         gap: var(--space-1);
-        min-width: 200px;
+        min-width: 12.5rem;
+        max-width: var(--side-nav-width);
         height: calc(100dvh - 2 * var(--space-5));
     }
 
@@ -177,7 +177,7 @@ const title = $derived(instance?.title ?? "Verso");
         flex: none;
     }
 
-    @media (max-width: 699.98px) {
+    @media (width < 43.75em) {
         .side-nav {
             display: none;
         }
