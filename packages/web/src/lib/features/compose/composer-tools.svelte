@@ -24,6 +24,11 @@ const mediaOff = $derived(
 const pollOff = $derived(draft.media.length > 0 || composer.pending.length > 0);
 
 let input = $state<HTMLInputElement>();
+
+/** Opens the file picker, unless media can't be added now. */
+export const pickMedia = (): void => {
+    if (!mediaOff) input?.click();
+};
 </script>
 
 <div class="composer-tools">
@@ -43,9 +48,7 @@ let input = $state<HTMLInputElement>();
         class="composer-tools__button"
         aria-label="Add media"
         aria-disabled={mediaOff}
-        onclick={() => {
-            if (!mediaOff) input?.click();
-        }}
+        onclick={pickMedia}
     >
         <ImagePlus size={20} aria-hidden="true" />
     </button>

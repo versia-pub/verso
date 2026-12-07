@@ -32,6 +32,7 @@ const title = $derived(target.replyTo === undefined ? "New post" : "Reply");
 let dialog = $state<HTMLDialogElement>();
 let view = $state.raw<EditorView>();
 let body = $state<ReturnType<typeof ComposerBody>>();
+let tools = $state<ReturnType<typeof ComposerTools>>();
 let spoilerOn = $state(false);
 
 const composer = new ComposerState({
@@ -196,10 +197,13 @@ const close = (): void => {
         replyTo={target.replyTo}
         {spoilerShown}
         onEscape={close}
+        onPoll={togglePoll}
+        onMedia={() => tools?.pickMedia()}
     />
 
     <footer class="composer-dialog__footer">
         <ComposerTools
+            bind:this={tools}
             {composer}
             {spoilerShown}
             onSpoiler={() => void toggleSpoiler()}
