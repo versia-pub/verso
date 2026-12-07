@@ -1,6 +1,14 @@
-import { assertEquals, assertNotEquals } from "@std/assert";
+import { assertEquals, assertNotEquals, assertThrows } from "@std/assert";
 import { memoryStore } from "../../session/testing.ts";
-import { deleteDraft, type Draft, emptyDraft, listDrafts, saveDraft } from "./drafts.ts";
+import {
+    deleteDraft,
+    deviceStore,
+    type Draft,
+    draftIdFor,
+    emptyDraft,
+    listDrafts,
+    saveDraft,
+} from "./drafts.ts";
 
 const at = (time: string) => () => new Date(time);
 
@@ -128,4 +136,39 @@ Deno.test("an empty draft has no content and takes the visibility it is given", 
     assertEquals(empty.poll, null);
     assertEquals(empty.media, []);
     assertEquals(empty.scheduledAt, null);
+});
+
+Deno.test("a draft's id is fixed by what it answers or quotes", () => {
+    assertEquals(draftIdFor(), "inline");
+    assertEquals(draftIdFor({}), "inline");
+    assertEquals(draftIdFor({ replyTo: "42" }), "reply-42");
+    assertEquals(draftIdFor({ quoteOf: "7" }), "quote-7");
+    assertEquals(draftIdFor({ replyTo: "42", quoteOf: "7" }), "reply-42-quote-7");
+});
+
+Deno.test("drafts saved under a target's id come back for that target only", () => {
+    const store = memoryStore();
+    saveDraft(store, "1", { ...draft("A"), id: draftIdFor() });
+    saveDraft(store, "1", { ...draft("B"), id: draftIdFor({ replyTo: "42" }) });
+    saveDraft(store, "1", { ...draft("C"), id: draftIdFor() });
+
+    const texts = (id: string) =>
+        listDrafts(store, "1").filter((d) => d.id === id).map((d) => d.text);
+
+    assertEquals(texts("inline"), ["C"]);
+    assertEquals(texts(draftIdFor({ replyTo: "42" })), ["B"]);
+    assertEquals(texts(draftIdFor({ replyTo: "43" })), []);
+});
+
+Deno.test("a blocked storage gives a store that throws on every use", () => {
+    const store = memoryStore();
+    assertEquals(deviceStore(() => store), store);
+
+    const blocked = deviceStore(() => {
+        throw new DOMException("denied", "SecurityError");
+    });
+    assertThrows(() => blocked.getItem("a"), DOMException);
+    assertThrows(() => blocked.setItem("a", "b"), DOMException);
+    assertThrows(() => blocked.removeItem("a"), DOMException);
+    assertThrows(() => listDrafts(blocked, "1"), DOMException);
 });

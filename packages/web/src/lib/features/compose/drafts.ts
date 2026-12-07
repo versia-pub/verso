@@ -37,6 +37,18 @@ const Draft = z.object({
 /** A status being written. */
 export type Draft = z.infer<typeof Draft>;
 
+/** What a draft answers or quotes. */
+export type DraftTarget = { readonly replyTo?: string; readonly quoteOf?: string };
+
+/** The id of the draft kept for `target`, so writing to the same status again restores it. */
+export const draftIdFor = ({ replyTo, quoteOf }: DraftTarget = {}): string => {
+    if (replyTo !== undefined && quoteOf !== undefined) return `reply-${replyTo}-quote-${quoteOf}`;
+    if (replyTo !== undefined) return `reply-${replyTo}`;
+    if (quoteOf !== undefined) return `quote-${quoteOf}`;
+
+    return "inline";
+};
+
 const keyFor = (accountId: string): string => `verso.drafts.${accountId}`;
 
 /** A new draft with nothing in it. It has no `updatedAt` until it is saved. */
@@ -112,4 +124,20 @@ export const deleteDraft = (store: KeyValueStore, accountId: string, id: string)
     const drafts = read(store, accountId).filter((draft) => draft.id !== id);
 
     store.setItem(keyFor(accountId), JSON.stringify(drafts));
+};
+
+/**
+ * `get()`, which is `localStorage` unless told otherwise. If the browser blocks access to it, a
+ * store whose every call throws, so the failure shows where the store is used.
+ */
+export const deviceStore = (get: () => KeyValueStore = () => localStorage): KeyValueStore => {
+    try {
+        return get();
+    } catch (error) {
+        const fail = (): never => {
+            throw error;
+        };
+
+        return { getItem: fail, setItem: fail, removeItem: fail };
+    }
 };
