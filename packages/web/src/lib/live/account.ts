@@ -2,13 +2,15 @@
  * The store and connection of a signed-in account.
  * @module
  */
-import { createClient } from "../api/mod.ts";
+import { type Client, createClient } from "../api/mod.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import { Store } from "../store/store.ts";
 import { LiveState } from "./state.svelte.ts";
 
 /** An account's store and its open connection, with the home and notifications feeds subscribed. */
 export type LiveAccount = {
+    /** The client that makes requests as the account. */
+    readonly client: Client;
     readonly store: StoreState;
     readonly live: LiveState;
     /** Closes the connection. */
@@ -40,5 +42,5 @@ export const startAccount = (
     });
     live.live.start();
 
-    return { store, live, stop: () => live.live.close() };
+    return { client, store, live, stop: () => live.live.close() };
 };

@@ -5,7 +5,7 @@ import "../lib/ui/tokens.css";
 import "../lib/ui/base.css";
 import { type Snippet, untrack } from "svelte";
 import { page } from "$app/state";
-import { createClient, type Instance } from "../lib/api/mod.ts";
+import { type Client, createClient, type Instance } from "../lib/api/mod.ts";
 import { startAccount } from "../lib/live/account.ts";
 import type { LiveState } from "../lib/live/state.svelte.ts";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
@@ -22,6 +22,7 @@ const session = createSession(browserContext());
 let instance = $state.raw<Instance>();
 let instanceError = $state<string>();
 let started = false;
+let client = $state.raw<Client>();
 let store = $state.raw<StoreState>();
 let live = $state.raw<LiveState>();
 
@@ -29,6 +30,9 @@ provideApp({
     session,
     get instance() {
         return instance;
+    },
+    get client() {
+        return client;
     },
     get store() {
         return store;
@@ -109,11 +113,13 @@ $effect(() => {
     // Read untracked, so the connection isn't rebuilt when the instance loads.
     const url = untrack(() => instance?.configuration.urls.streaming);
     const account = startAccount(location.origin, token, url);
+    client = account.client;
     store = account.store;
     live = account.live;
 
     return () => {
         account.stop();
+        client = undefined;
         store = undefined;
         live = undefined;
     };
