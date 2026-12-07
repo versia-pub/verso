@@ -9,7 +9,7 @@ let error = $state<string>();
 onMount(async () => {
     try {
         const returnTo = await finishLogin(browserContext(), location.href);
-        await goto(returnTo, { replaceState: true });
+        await goto(returnTo, { replace: true });
     } catch (thrown) {
         error = thrown instanceof Error ? thrown.message : String(thrown);
     }
