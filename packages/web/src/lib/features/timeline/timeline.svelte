@@ -232,7 +232,7 @@ const showIncoming = async (): Promise<void> => {
         text-align: center;
     }
 
-    @media (max-width: 699.98px) {
+    @media (width < 43.75em) {
         .timeline {
             --timeline-top: calc(var(--size-top-bar) + var(--space-2));
         }

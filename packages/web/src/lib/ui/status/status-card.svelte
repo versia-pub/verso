@@ -45,7 +45,7 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
 
     .status-card__text {
         display: grid;
-        gap: 2px;
+        gap: 0.125rem;
         min-width: 0;
         padding: var(--space-3);
         overflow-wrap: anywhere;

@@ -24,7 +24,7 @@ const bare = `<!doctype html>
 /** The few styles a view needs to be readable before the web app starts, light or dark. */
 const styles = `
     :root { color-scheme: light dark; }
-    .verso-view { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }
+    .verso-view { font: 1rem/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }
     .verso-view img { max-width: 100%; }
     .verso-view .avatar { width: 6rem; height: 6rem; border-radius: 0.75rem; }
     .verso-view .status { border-top: 1px solid #8886; padding: 0.75rem 0; }

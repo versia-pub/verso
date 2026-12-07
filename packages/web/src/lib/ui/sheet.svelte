@@ -40,7 +40,7 @@ let { title, level = 1, quiet = false, hideTitle = false, children, ...rest }: P
     }
 
     .sheet--level-2 {
-        padding: var(--space-4) 18px;
+        padding: var(--space-4) 1.125rem;
     }
 
     .sheet--quiet {
@@ -79,7 +79,7 @@ let { title, level = 1, quiet = false, hideTitle = false, children, ...rest }: P
         margin-bottom: 0;
     }
 
-    @media (max-width: 699.98px) {
+    @media (width < 43.75em) {
         .sheet--level-1 {
             padding-block-end: var(--sheet-clearance, var(--space-4));
         }

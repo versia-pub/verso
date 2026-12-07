@@ -44,16 +44,16 @@ let { reactions, onreact }: Props = $props();
     .status-reactions {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
-        margin-block-start: 6px;
+        gap: 0.375rem;
+        margin-block-start: 0.375rem;
     }
 
     .status-reactions__reaction {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        min-height: 32px;
-        padding: 0 10px;
+        gap: 0.375rem;
+        min-height: 2rem;
+        padding: 0 0.625rem;
         border: 1px solid var(--border);
         border-radius: var(--radius-pill);
         background: var(--surface);
@@ -73,8 +73,8 @@ let { reactions, onreact }: Props = $props();
     }
 
     .status-reactions__emoji {
-        width: 18px;
-        height: 18px;
+        width: 1.125rem;
+        height: 1.125rem;
         object-fit: contain;
     }
 

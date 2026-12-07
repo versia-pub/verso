@@ -57,7 +57,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
         align-items: center;
         gap: var(--space-1) var(--space-3);
         margin-block-start: var(--space-2);
-        padding: var(--space-2) var(--space-2) var(--space-2) 14px;
+        padding: var(--space-2) var(--space-2) var(--space-2) 0.875rem;
         border-radius: var(--radius-md);
         background: var(--soft);
     }
@@ -78,7 +78,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
         position: relative;
         display: inline-flex;
         align-items: center;
-        min-height: 36px;
+        min-height: 2.25rem;
         padding: 0 var(--space-3);
         border: 1px solid var(--border);
         border-radius: var(--radius-pill);
@@ -93,7 +93,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
         &::after {
             content: "";
             position: absolute;
-            inset: calc((36px - var(--size-target)) / 2) 0;
+            inset: calc((2.25rem - var(--size-target)) / 2) 0;
         }
     }
 
@@ -105,7 +105,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
 
     .status-content__body {
         display: grid;
-        gap: 10px;
+        gap: 0.625rem;
         margin-block-start: var(--space-1);
 
         &[hidden] {

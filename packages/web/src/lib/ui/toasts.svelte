@@ -138,7 +138,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         }
     }
 
-    @media (max-width: 699.98px) {
+    @media (width < 43.75em) {
         .toasts {
             bottom: calc(var(--app-shell-bottom, var(--space-3)) + var(--fab-size, 0px) + 2 *
                 var(--space-4));

@@ -175,7 +175,7 @@ const animate = (video: HTMLVideoElement): void => {
         position: absolute;
         inset-block-end: var(--space-2);
         inset-inline-start: var(--space-2);
-        padding: 2px 6px;
+        padding: 0.125rem 0.375rem;
         border-radius: var(--radius-xs);
         background: rgb(18 10 23 / 0.78);
         color: #fff;

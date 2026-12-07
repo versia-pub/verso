@@ -44,7 +44,7 @@ const closing = $derived(pollClosing(poll, now));
 @layer components {
     .status-poll__options {
         display: grid;
-        gap: 6px;
+        gap: 0.375rem;
         margin: 0;
         padding: 0;
         list-style: none;

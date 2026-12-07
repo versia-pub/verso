@@ -158,7 +158,7 @@ const current = $derived(currentEntry(entries, pathname));
         }
     }
 
-    @media (min-width: 700px) {
+    @media (width >= 43.75em) {
         .top-bar {
             display: none;
         }

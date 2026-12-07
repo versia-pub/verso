@@ -40,7 +40,7 @@ const handle = $derived(splitAcct(account.acct, domain));
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
+        gap: 0.375rem;
         color: var(--muted);
         font-size: var(--text-meta);
     }
@@ -58,7 +58,7 @@ const handle = $derived(splitAcct(account.acct, domain));
     }
 
     .status-header__domain {
-        padding: 1px 6px;
+        padding: 1px 0.375rem;
         border-radius: var(--radius-xs);
         background: var(--soft);
         font-size: var(--text-xs);

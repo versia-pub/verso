@@ -25,7 +25,7 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
 <style>
 @layer components {
     .button {
-        --button-padding: 18px;
+        --button-padding: 1.125rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;

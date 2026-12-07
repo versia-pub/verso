@@ -77,7 +77,7 @@ const current = $derived(currentEntry(entries, pathname));
         background: var(--accent-strong);
     }
 
-    @media (min-width: 700px) {
+    @media (width >= 43.75em) {
         .tab-bar {
             display: none;
         }

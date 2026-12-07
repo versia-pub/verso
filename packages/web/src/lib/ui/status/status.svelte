@@ -102,8 +102,8 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
 <style>
 @layer components {
     .status {
-        --status-inset: 20px;
-        --status-gap: 14px;
+        --status-inset: 1.25rem;
+        --status-gap: 0.875rem;
         --status-avatar: 44px;
     }
 

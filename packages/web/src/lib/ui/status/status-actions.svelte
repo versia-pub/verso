@@ -75,9 +75,9 @@ const author = $derived(status.account.display_name || status.account.username);
     .status-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 2px;
+        gap: 0.125rem;
         /* Lines the first icon up with the text above it, inside the 44px target. */
-        margin: 6px 0 0 calc(-1 * var(--space-3));
+        margin: 0.375rem 0 0 calc(-1 * var(--space-3));
     }
 
     .status-actions__action {
