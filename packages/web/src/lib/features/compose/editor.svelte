@@ -6,11 +6,12 @@ import type { Attachment } from "svelte/attachments";
 import { parseMarkdown, serializeMarkdown } from "./editor/markdown.ts";
 import { composerPlugins } from "./editor/plugins.ts";
 import type { SuggestionKeyEvent, SuggestionMatch } from "./editor/suggest.ts";
+import { pickSplash } from "./splash.ts";
 
 type Props = {
     /** The Markdown the editor starts with. Later changes to it are ignored; use `setMarkdown`. */
     initial?: string;
-    /** The editor's name and its placeholder. */
+    /** The editor's accessible name. */
     label?: string;
     /** Stops edits, for while the text is being sent. The editor keeps its focus. */
     locked?: boolean;
@@ -42,6 +43,8 @@ let {
     editorState = $bindable(),
     focused = $bindable(false),
 }: Props = $props();
+
+const splash = pickSplash();
 
 const plugins = composerPlugins({
     onSubmit: () => onSubmit?.() ?? false,
@@ -138,7 +141,7 @@ const mount: Attachment<HTMLElement> = (node) => {
 
 <div class="editor" class:editor--locked={locked}>
     {#if empty}
-        <p class="editor__placeholder" aria-hidden="true">{label}</p>
+        <p class="editor__placeholder" aria-hidden="true">{splash}</p>
     {/if}
     <div class="editor__surface" {@attach mount}></div>
 </div>
