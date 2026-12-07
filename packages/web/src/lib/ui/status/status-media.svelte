@@ -1,0 +1,257 @@
+<script lang="ts">
+import Eye from "@lucide/svelte/icons/eye";
+import EyeOff from "@lucide/svelte/icons/eye-off";
+import type { MediaAttachment } from "../../api/mod.ts";
+import { prefersReducedMotion } from "svelte/motion";
+import { hasPicture, mediaLayout } from "./media.ts";
+
+type Props = {
+    items: readonly MediaAttachment[];
+    /** Whether to blur the media until the viewer shows it. */
+    sensitive: boolean;
+    /** The status's page, where media past the shown ones can be seen. */
+    href: string;
+};
+
+let { items, sensitive, href }: Props = $props();
+
+let revealed = $state(false);
+
+const grid = $derived(mediaLayout(items));
+const covered = $derived(sensitive && !revealed);
+
+// Plays a gif only while it is shown and motion is welcome. A refused play leaves it still.
+const animate = (video: HTMLVideoElement): void => {
+    if (covered || prefersReducedMotion.current) video.pause();
+    else video.play().catch(() => {});
+};
+</script>
+
+{#if grid.shown.length > 0}
+    <div class="status-media">
+        <ul
+            class="status-media__grid status-media__grid--{grid.layout}"
+            inert={covered}
+        >
+            {#each grid.shown as item, index (item.id)}
+                <li class="status-media__item">
+                    {#if item.type === "image"}
+                        <a
+                            class="status-media__link"
+                            href={item.url ?? item.remote_url ?? undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={item.description ? undefined : "Open image"}
+                        >
+                            <img
+                                class="status-media__picture"
+                                src={item.preview_url ?? item.url ?? undefined}
+                                alt={item.description ?? ""}
+                                loading="lazy"
+                            />
+                        </a>
+                    {:else if item.type === "gifv"}
+                        <video
+                            class="status-media__picture"
+                            src={item.url ?? undefined}
+                            poster={item.preview_url ?? undefined}
+                            aria-label={item.description || "Animated image"}
+                            controls={prefersReducedMotion.current}
+                            loop
+                            muted
+                            playsinline
+                            {@attach animate}
+                        ></video>
+                    {:else if item.type === "video"}
+                        <!-- svelte-ignore a11y_media_has_caption (the API has no captions) -->
+                        <video
+                            class="status-media__picture status-media__picture--contain"
+                            src={item.url ?? undefined}
+                            poster={item.preview_url ?? undefined}
+                            aria-label={item.description || "Video"}
+                            controls
+                            preload="metadata"
+                            playsinline
+                        ></video>
+                    {:else if item.type === "audio"}
+                        <audio
+                            class="status-media__audio"
+                            src={item.url ?? undefined}
+                            aria-label={item.description || "Audio"}
+                            controls
+                            preload="none"
+                        ></audio>
+                    {:else}
+                        <a
+                            class="status-media__file"
+                            href={item.url ?? item.remote_url ?? undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {item.description || "Open attachment"}
+                        </a>
+                    {/if}
+                    {#if item.description && hasPicture(item.type)}
+                        <span class="status-media__alt" aria-hidden="true">ALT</span>
+                    {/if}
+                    {#if grid.more > 0 && index === grid.shown.length - 1}
+                        <a class="status-media__more" {href}>
+                            +{grid.more}
+                            <span class="visually-hidden">
+                                more {grid.more === 1 ? "attachment" : "attachments"}
+                            </span>
+                        </a>
+                    {/if}
+                </li>
+            {/each}
+        </ul>
+
+        {#if covered}
+            <button type="button" class="status-media__cover" onclick={() => (revealed = true)}>
+                <Eye size={20} aria-hidden="true" />
+                Show sensitive media
+            </button>
+        {:else if sensitive}
+            <button
+                type="button"
+                class="status-media__hide"
+                onclick={() => (revealed = false)}
+            >
+                <EyeOff size={18} aria-hidden="true" />
+                Hide media
+            </button>
+        {/if}
+    </div>
+{/if}
+
+<style>
+@layer components {
+    .status-media {
+        --status-media-gap: 6px;
+        position: relative;
+        overflow: hidden;
+        border-radius: var(--radius-md);
+        outline: 1px solid var(--image-outline);
+        outline-offset: -1px;
+    }
+
+    .status-media__grid {
+        display: grid;
+        grid-template: 1fr 1fr / 1fr 1fr;
+        gap: var(--status-media-gap);
+        aspect-ratio: 16 / 9;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        &[inert] {
+            filter: blur(28px);
+        }
+    }
+
+    .status-media__grid--flow {
+        display: flex;
+        flex-direction: column;
+        aspect-ratio: auto;
+    }
+
+    .status-media__grid--1 > .status-media__item {
+        grid-area: 1 / 1 / 3 / 3;
+    }
+
+    .status-media__grid--2 > .status-media__item,
+    .status-media__grid--3 > .status-media__item:first-child {
+        grid-row: 1 / 3;
+    }
+
+    .status-media__item {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        background: var(--soft);
+    }
+
+    .status-media__alt {
+        position: absolute;
+        inset-block-end: var(--space-2);
+        inset-inline-start: var(--space-2);
+        padding: 2px 6px;
+        border-radius: var(--radius-xs);
+        background: rgb(18 10 23 / 0.78);
+        color: #fff;
+        font-size: var(--text-2xs);
+        font-weight: 700;
+        pointer-events: none;
+    }
+
+    .status-media__more {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgb(18 10 23 / 0.6);
+        color: #fff;
+        font-family: var(--font-display);
+        font-size: var(--text-2xl);
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .status-media__link {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .status-media__picture {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .status-media__picture--contain {
+        object-fit: contain;
+    }
+
+    .status-media__audio {
+        display: block;
+        width: 100%;
+    }
+
+    .status-media__file {
+        display: block;
+        padding: var(--space-3);
+        overflow-wrap: anywhere;
+    }
+
+    .status-media__cover,
+    .status-media__hide {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: var(--size-target);
+        padding: 0 var(--space-4);
+        border: 0;
+        color: var(--text);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .status-media__cover {
+        position: absolute;
+        inset: 0;
+        justify-content: center;
+        background: color-mix(in srgb, var(--surface) 55%, transparent);
+    }
+
+    .status-media__hide {
+        position: absolute;
+        inset-block-start: var(--space-2);
+        inset-inline-start: var(--space-2);
+        border-radius: var(--radius-pill);
+        background: color-mix(in srgb, var(--surface) 85%, transparent);
+    }
+}
+</style>

@@ -1,0 +1,79 @@
+import { assertEquals } from "@std/assert";
+import type { Poll } from "../../api/mod.ts";
+import { pollClosing, pollShares, pollVotes } from "./poll.ts";
+
+const poll = (fields: Partial<Poll>): Poll => ({
+    id: "1",
+    expires_at: null,
+    expired: false,
+    multiple: false,
+    votes_count: 4,
+    voters_count: 4,
+    options: [{ title: "Yes", votes_count: 3 }, { title: "No", votes_count: 1 }],
+    emojis: [],
+    ...fields,
+});
+
+Deno.test("each option's share is of all the votes, and the viewer's choices are marked", () => {
+    assertEquals(pollShares(poll({ own_votes: [1] })), [
+        { title: "Yes", votes: 3, percent: 75, own: false },
+        { title: "No", votes: 1, percent: 25, own: true },
+    ]);
+});
+
+Deno.test("a poll that allows several votes shares by its voters", () => {
+    const shares = pollShares(poll({ multiple: true, votes_count: 6, voters_count: 3 }));
+
+    assertEquals(shares.map(({ percent }) => percent), [100, 33]);
+});
+
+Deno.test("a multiple-choice poll with no voter count shares by its votes", () => {
+    const shares = pollShares(poll({ multiple: true, voters_count: null }));
+
+    assertEquals(shares.map(({ percent }) => percent), [75, 25]);
+});
+
+Deno.test("an option's share is capped at 100 even when it has more votes than the total", () => {
+    const shares = pollShares(poll({
+        votes_count: 4,
+        options: [{ title: "Yes", votes_count: 9 }],
+    }));
+
+    assertEquals(shares.map(({ percent }) => percent), [100]);
+});
+
+Deno.test("a share is rounded to a whole percent", () => {
+    const shares = pollShares(poll({
+        votes_count: 3,
+        voters_count: 3,
+        options: [{ title: "Yes", votes_count: 2 }, { title: "No", votes_count: 1 }],
+    }));
+
+    assertEquals(shares.map(({ percent }) => percent), [67, 33]);
+});
+
+Deno.test("a poll with no votes, or hidden votes, shows no share", () => {
+    const hidden = pollShares(poll({
+        votes_count: 0,
+        options: [{ title: "Yes", votes_count: null }],
+    }));
+
+    assertEquals(hidden, [{ title: "Yes", votes: undefined, percent: 0, own: false }]);
+});
+
+Deno.test("a poll's votes are counted, in the singular for one", () => {
+    assertEquals(pollVotes(poll({ votes_count: 4 })), "4 votes");
+    assertEquals(pollVotes(poll({ votes_count: 1 })), "1 vote");
+    assertEquals(pollVotes(poll({ votes_count: 0 })), "0 votes");
+});
+
+Deno.test("a poll closes in some time, is closed, or never closes", () => {
+    const now = new Date("2026-02-01T00:00:00.000Z");
+
+    assertEquals(pollClosing(poll({ expires_at: "2026-02-01T03:30:00.000Z" }), now), "3h left");
+    assertEquals(
+        pollClosing(poll({ expires_at: "2026-01-31T00:00:00.000Z", expired: true }), now),
+        "Closed",
+    );
+    assertEquals(pollClosing(poll({ expires_at: null }), now), undefined);
+});

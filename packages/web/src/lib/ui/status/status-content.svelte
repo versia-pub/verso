@@ -1,0 +1,150 @@
+<script lang="ts">
+import ChevronDown from "@lucide/svelte/icons/chevron-down";
+import ChevronUp from "@lucide/svelte/icons/chevron-up";
+import type { Snippet } from "svelte";
+import type { Status } from "../../api/mod.ts";
+import EmojiText from "./emoji-text.svelte";
+import { emojifyHtml } from "./emoji.ts";
+
+type Props = {
+    status: Status;
+    /** What comes after the text, like its media. It is behind the content warning too. */
+    children: Snippet;
+};
+
+let { status, children }: Props = $props();
+
+const id = $props.id();
+let open = $state(false);
+
+const warned = $derived(status.spoiler_text !== "");
+const html = $derived(emojifyHtml(status.content, status.emojis));
+</script>
+
+<div class="status-content">
+    {#if warned}
+        <div class="status-content__warning">
+            <p class="status-content__spoiler">
+                <EmojiText text={status.spoiler_text} emojis={status.emojis} />
+            </p>
+            <button
+                type="button"
+                class="status-content__toggle"
+                aria-expanded={open}
+                aria-controls="status-content-{id}"
+                onclick={() => (open = !open)}
+            >
+                {#if open}
+                    <ChevronUp size={16} aria-hidden="true" />
+                    Show less
+                {:else}
+                    <ChevronDown size={16} aria-hidden="true" />
+                    Show more
+                {/if}
+            </button>
+        </div>
+    {/if}
+
+    <div id="status-content-{id}" class="status-content__body" hidden={warned && !open}>
+        {#if status.content !== ""}
+            <div class="status-content__text" lang={status.language ?? undefined} dir="auto">
+                {@html html}
+            </div>
+        {/if}
+        {@render children()}
+    </div>
+</div>
+
+<style>
+@layer components {
+    .status-content__warning {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) var(--space-3);
+        margin-block-start: var(--space-2);
+        padding: var(--space-2) var(--space-2) var(--space-2) 14px;
+        border-radius: var(--radius-md);
+        background: var(--soft);
+    }
+
+    .status-content__spoiler {
+        flex: 1 1 12ch;
+        margin: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .status-content__toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-height: var(--size-target);
+        padding: 0 var(--space-3);
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--text);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .status-content__body {
+        display: grid;
+        gap: 10px;
+        margin-block-start: var(--space-1);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .status-content__text {
+        overflow-wrap: anywhere;
+
+        & :global(p) {
+            margin: 0 0 var(--space-3);
+        }
+
+        & :global(p:last-child) {
+            margin-bottom: 0;
+        }
+
+        & :global(a) {
+            color: var(--link);
+        }
+
+        & :global(.emoji) {
+            height: 1.2em;
+            vertical-align: -0.25em;
+        }
+
+        & :global(.invisible) {
+            display: none;
+        }
+
+        & :global(.ellipsis)::after {
+            content: "…";
+        }
+
+        & :global(code),
+        & :global(pre) {
+            font-family: var(--font-mono);
+            font-size: 0.9em;
+        }
+
+        & :global(pre) {
+            overflow-x: auto;
+            padding: var(--space-3);
+            border-radius: var(--radius-sm);
+            background: var(--soft);
+        }
+    }
+
+    @media (hover: hover) {
+        .status-content__toggle:hover {
+            background: var(--accent-soft);
+        }
+    }
+}
+</style>

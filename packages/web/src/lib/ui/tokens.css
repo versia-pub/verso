@@ -28,9 +28,12 @@
         --font-body: "Onest Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
         --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
 
+        --text-2xs: 0.6875rem;
         --text-xs: 0.75rem;
         --text-sm: 0.8125rem;
+        --text-meta: 0.875rem;
         --text-md: 0.9375rem;
+        --text-base: 1rem;
         --text-lg: 1.0625rem;
         --text-xl: 1.25rem;
         --text-2xl: 1.625rem;
