@@ -214,7 +214,8 @@ export const vipsImages = (options: VipsOptions): ImageProcessor => {
         const hashed = `${dir}/hashed.png`;
         await Promise.all([
             thumbnail(
-                original,
+                // Clients show the preview in timelines, so an animation's preview is animated too.
+                frames > 1 ? `${original}[n=-1]` : original,
                 `${preview}[keep=none]`,
                 longestSide(size.width, size.height, previewPixels),
             ),

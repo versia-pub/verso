@@ -197,6 +197,7 @@ Deno.test("a picture given a box is scaled down to fit in it, as it is, and neve
     assertEquals([tall.width, tall.height], [10, 20]);
     assertEquals([small.width, small.height], [10, 8]);
     assertEquals([frames.width, frames.height, frames.frames], [40, 20, 2]);
+    assertEquals(await field(frames.preview.bytes, "n-pages"), "2");
 });
 
 Deno.test("a picture given a box larger than allowed has no more pixels than allowed", async () => {
@@ -228,7 +229,7 @@ Deno.test("a preview has at most a preview's pixels", async () => {
 });
 
 for (const extension of ["gif", "webp"]) {
-    Deno.test(`an animated ${extension} stays animated, with its first frame as the preview`, async () => {
+    Deno.test(`an animated ${extension} stays animated, and so does its preview`, async () => {
         const frames = [red, [30, 200, 30], [30, 30, 200]];
         const image = await processed(await animation(extension, 40, 30, frames), {
             maxPixels: 300,
@@ -237,7 +238,8 @@ for (const extension of ["gif", "webp"]) {
         // Each frame is scaled down to the limit.
         assertEquals([image.width, image.height, image.frames], [20, 15, 3]);
         assertEquals(await field(image.bytes, "n-pages"), "3");
-        assertEquals(await field(image.preview.bytes, "n-pages"), undefined);
+        assertEquals(await field(image.preview.bytes, "n-pages"), "3");
+        assertEquals([image.preview.width, image.preview.height], [20, 15]);
         assertColour(averageOf(image.thumbhash), [...red, 255]);
     });
 }
