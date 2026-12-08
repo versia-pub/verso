@@ -1,0 +1,372 @@
+import { assertEquals } from "@std/assert";
+import type { Account } from "../../api/mod.ts";
+import { groupResults, notification, notificationGroup } from "../../api/testing.ts";
+import { account } from "../../../../../client-api/testing.ts";
+import { settle } from "../../live/testing.ts";
+import { Store } from "../../store/store.ts";
+import { type FollowRequestPage, FollowRequests, type RequestsContext } from "./requests.ts";
+
+const accountOf = (id: string): Account => ({ ...account, id, username: `user${id}` });
+
+/** A page of the accounts `ids`, followed by `rest` if there are any. */
+const pageOf = (ids: string[], rest: FollowRequestPage | undefined): FollowRequestPage => ({
+    items: ids.map(accountOf),
+    hasNext: rest !== undefined,
+    next: () => Promise.resolve(rest),
+});
+
+type Options = { first?: FollowRequestPage; count?: number; withFeed?: boolean };
+
+/** A `FollowRequests` over fakes, with a notifications feed of three follow request groups. */
+const setup = async (
+    { first = pageOf([], undefined), count = 3, withFeed = true }: Options = {},
+) => {
+    const store = new Store();
+    const calls = { lists: 0, authorized: [] as string[], rejected: [] as string[], changes: 0 };
+    const answers = {
+        authorize: (_id: string): Promise<unknown> => Promise.resolve({}),
+        reject: (_id: string): Promise<unknown> => Promise.resolve({}),
+        list: (): Promise<FollowRequestPage> => Promise.resolve(first),
+    };
+    const feed = store.groupFeed(
+        "notifications",
+        () =>
+            Promise.resolve(groupResults({
+                accounts: [accountOf("1"), accountOf("2"), accountOf("3")],
+                notification_groups: [
+                    notificationGroup({
+                        group_key: "ungrouped-30",
+                        type: "follow_request",
+                        most_recent_notification_id: "30",
+                        sample_account_ids: ["1"],
+                    }),
+                    notificationGroup({
+                        group_key: "fav",
+                        type: "favourite",
+                        most_recent_notification_id: "29",
+                        sample_account_ids: ["1"],
+                    }),
+                    notificationGroup({
+                        group_key: "ungrouped-28",
+                        type: "follow_request",
+                        most_recent_notification_id: "28",
+                        sample_account_ids: ["2"],
+                    }),
+                ],
+            })),
+    );
+    await feed.loadNewest();
+
+    const context: RequestsContext = {
+        list: () => {
+            calls.lists++;
+            return answers.list();
+        },
+        authorize: (id) => {
+            calls.authorized.push(id);
+            return answers.authorize(id);
+        },
+        reject: (id) => {
+            calls.rejected.push(id);
+            return answers.reject(id);
+        },
+        store,
+        ...(withFeed ? { feed } : {}),
+        count,
+        onChange: () => calls.changes++,
+    };
+
+    return { requests: new FollowRequests(context), store, feed, calls, answers };
+};
+
+Deno.test("loadMore loads the first page, then each older one, until there is none", async () => {
+    const { requests, store } = await setup({
+        first: pageOf(["1", "2"], pageOf(["3"], undefined)),
+    });
+
+    await requests.loadMore();
+    assertEquals([requests.ids, requests.done], [["1", "2"], false]);
+    await requests.loadMore();
+    await requests.loadMore();
+
+    assertEquals([requests.ids, requests.done, requests.loading], [["1", "2", "3"], true, false]);
+    assertEquals(store.account("3")?.username, "user3");
+});
+
+Deno.test("loadMore while one loads joins it", async () => {
+    const { requests, calls, answers } = await setup({ first: pageOf(["1"], undefined) });
+    const list = Promise.withResolvers<FollowRequestPage>();
+    answers.list = () => list.promise;
+
+    const first = requests.loadMore();
+    const second = requests.loadMore();
+    assertEquals(requests.loading, true);
+    list.resolve(pageOf(["1"], undefined));
+    await Promise.all([first, second]);
+
+    assertEquals([calls.lists, requests.ids, requests.loading], [1, ["1"], false]);
+});
+
+Deno.test("loadMore with no requests is done", async () => {
+    const { requests } = await setup();
+
+    await requests.loadMore();
+
+    assertEquals([requests.ids, requests.done, requests.error], [[], true, undefined]);
+});
+
+Deno.test("a failed loadMore sets the error and the next one tries again", async () => {
+    const { requests, answers } = await setup({ first: pageOf(["1"], undefined) });
+    const list = answers.list;
+    answers.list = () => Promise.reject(new Error("down"));
+
+    await requests.loadMore();
+    assertEquals([requests.ids, requests.error, requests.done], [[], "down", false]);
+    answers.list = list;
+    await requests.loadMore();
+
+    assertEquals([requests.ids, requests.error], [["1"], undefined]);
+});
+
+Deno.test("accept marks the request pending, then drops it and its notification", async () => {
+    const { requests, feed, calls, answers } = await setup({
+        first: pageOf(["1", "2"], undefined),
+        count: 2,
+    });
+    await requests.loadMore();
+    const sent = Promise.withResolvers<unknown>();
+    answers.authorize = () => sent.promise;
+
+    const accepted = requests.accept("1");
+    assertEquals(requests.pending("1"), true);
+    assertEquals(requests.pending("2"), false);
+    sent.resolve({});
+    await accepted;
+
+    assertEquals(calls.authorized, ["1"]);
+    assertEquals([requests.pending("1"), requests.ids, requests.count], [false, ["2"], 1]);
+    assertEquals([requests.outcome("1"), requests.outcome("2")], ["accepted", undefined]);
+    assertEquals(feed.ids, ["fav", "ungrouped-28"]);
+});
+
+Deno.test("decline calls reject and records the outcome", async () => {
+    const { requests, calls } = await setup({ first: pageOf(["2"], undefined), count: 1 });
+    await requests.loadMore();
+
+    await requests.decline("2");
+
+    assertEquals(calls.rejected, ["2"]);
+    assertEquals([requests.ids, requests.count, requests.outcome("2")], [[], 0, "declined"]);
+});
+
+Deno.test("an answer drops the follow request group that is incoming too, and no other", async () => {
+    const { requests, store, feed } = await setup({ first: pageOf(["2"], undefined) });
+    store.addLiveNotification(
+        notification({ id: "40", type: "follow_request", account: accountOf("2") }),
+        [],
+    );
+    feed.push("ungrouped-40");
+    store.addLiveNotification(
+        notification({ id: "41", type: "follow_request", account: accountOf("3") }),
+        [],
+    );
+    feed.push("ungrouped-41");
+    await requests.loadMore();
+
+    await requests.accept("2");
+
+    assertEquals(feed.ids, ["ungrouped-30", "fav"]);
+    assertEquals(feed.incoming, ["ungrouped-41"]);
+});
+
+Deno.test("the count doesn't go below 0", async () => {
+    const { requests } = await setup({ first: pageOf(["1"], undefined), count: 0 });
+
+    await requests.accept("1");
+
+    assertEquals(requests.count, 0);
+});
+
+Deno.test("accept works without a feed, and for a request that isn't listed", async () => {
+    const { requests, calls } = await setup({ withFeed: false, count: 5 });
+
+    await requests.accept("9");
+
+    assertEquals([calls.authorized, requests.count, requests.outcome("9")], [["9"], 4, "accepted"]);
+});
+
+Deno.test("a failed accept keeps the request, clears pending and sets the error without throwing", async () => {
+    const { requests, feed, answers } = await setup({
+        first: pageOf(["1"], undefined),
+        count: 1,
+    });
+    await requests.loadMore();
+    answers.authorize = () => Promise.reject(new Error("refused"));
+
+    await requests.accept("1");
+
+    assertEquals([requests.pending("1"), requests.ids, requests.count], [false, ["1"], 1]);
+    assertEquals([requests.outcome("1"), requests.error], [undefined, "refused"]);
+    assertEquals(feed.ids, ["ungrouped-30", "fav", "ungrouped-28"]);
+});
+
+Deno.test("a failed decline sets the error, and a later answer clears it", async () => {
+    const { requests, answers } = await setup({ first: pageOf(["1"], undefined), count: 1 });
+    await requests.loadMore();
+    answers.reject = () => Promise.reject(new Error("refused"));
+    await requests.decline("1");
+    assertEquals(requests.error, "refused");
+
+    await requests.accept("1");
+
+    assertEquals([requests.error, requests.ids], [undefined, []]);
+});
+
+Deno.test("answering a request that is pending does nothing", async () => {
+    const { requests, calls, answers } = await setup({ first: pageOf(["1"], undefined) });
+    answers.authorize = () => new Promise(() => {});
+
+    void requests.accept("1");
+    await requests.decline("1");
+
+    assertEquals([calls.authorized, calls.rejected], [["1"], []]);
+});
+
+Deno.test("notified counts a follow request and lists its account at the end if loaded", async () => {
+    const { requests, store } = await setup({ first: pageOf(["1"], undefined), count: 1 });
+    await requests.loadMore();
+
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+
+    assertEquals([requests.ids, requests.count], [["1", "5"], 2]);
+    assertEquals(store.account("5")?.username, "user5");
+});
+
+Deno.test("notified before the list is loaded only counts, and other types do nothing", async () => {
+    const { requests, store, calls } = await setup({ count: 1 });
+
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+    const changes = calls.changes;
+    requests.notified(notification({ type: "follow", account: accountOf("6") }));
+
+    assertEquals([requests.ids, requests.count, calls.changes], [[], 2, changes]);
+    assertEquals(store.account("5"), undefined);
+});
+
+Deno.test("every change calls onChange", async () => {
+    const { requests, calls } = await setup({ first: pageOf(["1"], undefined) });
+
+    await requests.loadMore();
+    await settle();
+    const loaded = calls.changes;
+    await requests.accept("1");
+
+    assertEquals(loaded > 0, true);
+    assertEquals(calls.changes > loaded, true);
+});
+
+Deno.test("a page that loads while a request is answered doesn't list it again", async () => {
+    const { requests, answers } = await setup({ first: pageOf(["1", "2"], undefined), count: 2 });
+    const list = Promise.withResolvers<FollowRequestPage>();
+    answers.list = () => list.promise;
+
+    const loaded = requests.loadMore();
+    await requests.accept("1");
+    list.resolve(pageOf(["1", "2"], undefined));
+    await loaded;
+
+    assertEquals([requests.ids, requests.count], [["2"], 1]);
+});
+
+Deno.test("answering a request that is answered does nothing, until a new request from it", async () => {
+    const { requests, calls } = await setup({ count: 2 });
+    await requests.accept("1");
+
+    await requests.accept("1");
+    await requests.decline("1");
+    assertEquals([calls.authorized, calls.rejected, requests.count], [["1"], [], 1]);
+    requests.notified(notification({ type: "follow_request", account: accountOf("1") }));
+
+    assertEquals([requests.outcome("1"), requests.count], [undefined, 2]);
+    await requests.decline("1");
+    assertEquals([calls.rejected, requests.count, requests.outcome("1")], [["1"], 1, "declined"]);
+});
+
+Deno.test("a duplicate live event before the list loads counts once", async () => {
+    const { requests } = await setup({ count: 1 });
+
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+
+    assertEquals(requests.count, 2);
+});
+
+Deno.test("a live event for a listed or already counted account counts once", async () => {
+    const { requests } = await setup({ first: pageOf(["1"], undefined), count: 1 });
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+    await requests.loadMore();
+
+    requests.notified(notification({ type: "follow_request", account: accountOf("1") }));
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+
+    assertEquals([requests.ids, requests.count], [["1"], 2]);
+});
+
+Deno.test("loadMore doesn't list an account twice that was notified after the first page", async () => {
+    const { requests } = await setup({ first: pageOf(["1"], pageOf(["2"], undefined)) });
+    await requests.loadMore();
+    requests.notified(notification({ type: "follow_request", account: accountOf("2") }));
+
+    await requests.loadMore();
+
+    assertEquals(requests.ids, ["1", "2"]);
+});
+
+Deno.test("loadMore adds each loaded account to the store", async () => {
+    const { requests, store } = await setup({ first: pageOf(["7", "8"], undefined) });
+
+    await requests.loadMore();
+
+    assertEquals([store.account("7")?.username, store.account("8")?.username], ["user7", "user8"]);
+});
+
+Deno.test("loadMore when done calls neither list nor next", async () => {
+    const calls = { next: 0 };
+    const first: FollowRequestPage = {
+        items: [accountOf("1")],
+        hasNext: false,
+        next: () => {
+            calls.next++;
+            return Promise.resolve(undefined);
+        },
+    };
+    const { requests, calls: setupCalls } = await setup({ first });
+    await requests.loadMore();
+    assertEquals(requests.done, true);
+
+    await requests.loadMore();
+
+    assertEquals([setupCalls.lists, calls.next], [1, 0]);
+});
+
+Deno.test("a new request from an answered account is counted again", async () => {
+    const { requests } = await setup({ count: 1 });
+    const request = notification({ type: "follow_request", account: accountOf("1") });
+    requests.notified(request);
+    await requests.accept("1");
+    assertEquals(requests.count, 1);
+
+    requests.notified(request);
+
+    assertEquals(requests.count, 2);
+});
+
+Deno.test("notified before the list is loaded calls onChange", async () => {
+    const { requests, calls } = await setup({ count: 1 });
+    const changes = calls.changes;
+
+    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
+
+    assertEquals(calls.changes, changes + 1);
+});
