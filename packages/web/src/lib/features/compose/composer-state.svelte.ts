@@ -3,7 +3,8 @@
  * @module
  */
 import { type Client, createClient, type Status } from "../../api/mod.ts";
-import { deleteDraft, deviceStore, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
+import { deleteDraft, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
+import { deviceStore } from "../../session/stored.ts";
 import { otherDrafts } from "./draft-list.ts";
 import { checkFile, draftMedia, emptyPoll, moved, rehost, undescribed } from "./attachments.ts";
 import type { Focus } from "./focus.ts";

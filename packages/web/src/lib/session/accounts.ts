@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import type { KeyValueStore, SessionContext } from "./context.ts";
+import { type Stored as StoredValue, stored } from "./stored.ts";
 
 /** An account kept in the browser, with the token to act as it. */
 export type StoredAccount = {
@@ -21,24 +22,14 @@ const Stored = z.object({
 });
 type Stored = z.infer<typeof Stored>;
 
-/** What is stored, or nothing if it is missing, isn't JSON or isn't the shape this writes. */
-const read = (store: KeyValueStore): Stored => {
-    const empty: Stored = { version: 1, current: null, accounts: [] };
-    const raw = store.getItem(key);
-    if (raw === null) return empty;
+const empty: Stored = { version: 1, current: null, accounts: [] };
 
-    try {
-        const parsed = Stored.safeParse(JSON.parse(raw));
+/** The stored accounts, or none if they are missing, aren't JSON or aren't the shape this writes. */
+const accounts = (store: KeyValueStore): StoredValue<Stored> => stored(store, key, Stored, empty);
 
-        return parsed.success ? parsed.data : empty;
-    } catch {
-        return empty;
-    }
-};
+const read = (store: KeyValueStore): Stored => accounts(store).get();
 
-const write = (store: KeyValueStore, stored: Stored): void => {
-    store.setItem(key, JSON.stringify(stored));
-};
+const write = (store: KeyValueStore, value: Stored): void => accounts(store).set(value);
 
 /** Every stored account, in the order they were added. */
 export const listAccounts = (context: SessionContext): readonly StoredAccount[] =>

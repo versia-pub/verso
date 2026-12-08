@@ -1,8 +1,7 @@
-import { assertEquals, assertNotEquals, assertThrows } from "@std/assert";
+import { assertEquals, assertNotEquals } from "@std/assert";
 import { memoryStore } from "../../session/testing.ts";
 import {
     deleteDraft,
-    deviceStore,
     type Draft,
     draftIdFor,
     emptyDraft,
@@ -158,19 +157,6 @@ Deno.test("drafts saved under a target's id come back for that target only", () 
     assertEquals(texts("new"), ["C"]);
     assertEquals(texts(draftIdFor({ replyTo: "42" })), ["B"]);
     assertEquals(texts(draftIdFor({ replyTo: "43" })), []);
-});
-
-Deno.test("a blocked storage gives a store that throws on every use", () => {
-    const store = memoryStore();
-    assertEquals(deviceStore(() => store), store);
-
-    const blocked = deviceStore(() => {
-        throw new DOMException("denied", "SecurityError");
-    });
-    assertThrows(() => blocked.getItem("a"), DOMException);
-    assertThrows(() => blocked.setItem("a", "b"), DOMException);
-    assertThrows(() => blocked.removeItem("a"), DOMException);
-    assertThrows(() => listDrafts(blocked, "1"), DOMException);
 });
 
 Deno.test("a draft saved before focus points existed loads with no focus", () => {

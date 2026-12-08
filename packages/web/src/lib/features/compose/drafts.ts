@@ -5,6 +5,7 @@
 import { z } from "zod";
 import type { Visibility } from "../../api/mod.ts";
 import type { KeyValueStore } from "../../session/context.ts";
+import { lenientArray, type Stored, stored } from "../../session/stored.ts";
 
 /** The most drafts kept for an account. */
 const maxDrafts = 50;
@@ -74,38 +75,22 @@ export const emptyDraft = (visibility: Visibility): Draft => ({
     scheduledAt: null,
 });
 
-/** The stored drafts in their stored order, leaving out whatever isn't a draft. */
-const read = (store: KeyValueStore, accountId: string): Draft[] => {
-    const raw = store.getItem(keyFor(accountId));
-    if (raw === null) return [];
+/** The drafts stored for the account, in their stored order. Whatever isn't a draft is left out. */
+const drafts = (store: KeyValueStore, accountId: string): Stored<Draft[]> =>
+    stored(store, keyFor(accountId), lenientArray(Draft), []);
 
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(raw);
-    } catch {
-        return [];
-    }
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed.flatMap((entry) => {
-        const draft = Draft.safeParse(entry);
-
-        return draft.success ? [draft.data] : [];
-    });
-};
-
-/** `drafts` without repeated ids, the latest saved first. */
-const newestFirst = (drafts: Draft[]): Draft[] => {
+/** `list` without repeated ids, the latest saved first. */
+const newestFirst = (list: readonly Draft[]): Draft[] => {
     const seen = new Set<string>();
 
-    return drafts
+    return [...list]
         .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
         .filter(({ id }) => !seen.has(id) && seen.add(id));
 };
 
 /** The account's drafts, the latest saved first. */
 export const listDrafts = (store: KeyValueStore, accountId: string): Draft[] =>
-    newestFirst(read(store, accountId));
+    newestFirst(drafts(store, accountId).get());
 
 /**
  * Saves `draft`, replacing the one with its id, and returns it as saved. Of the others, only the
@@ -118,32 +103,16 @@ export const saveDraft = (
     now: () => Date = () => new Date(),
 ): Draft => {
     const saved = { ...draft, updatedAt: now().toISOString() };
-    const others = newestFirst(read(store, accountId).filter(({ id }) => id !== draft.id));
+    const others = newestFirst(drafts(store, accountId).get().filter(({ id }) => id !== draft.id));
 
-    store.setItem(keyFor(accountId), JSON.stringify([saved, ...others].slice(0, maxDrafts)));
+    drafts(store, accountId).set([saved, ...others].slice(0, maxDrafts));
 
     return saved;
 };
 
 /** Deletes the draft `id`. Throws if the storage is full. */
 export const deleteDraft = (store: KeyValueStore, accountId: string, id: string): void => {
-    const drafts = read(store, accountId).filter((draft) => draft.id !== id);
+    const kept = drafts(store, accountId);
 
-    store.setItem(keyFor(accountId), JSON.stringify(drafts));
-};
-
-/**
- * `get()`, which is `localStorage` unless told otherwise. If the browser blocks access to it, a
- * store whose every call throws, so the failure shows where the store is used.
- */
-export const deviceStore = (get: () => KeyValueStore = () => localStorage): KeyValueStore => {
-    try {
-        return get();
-    } catch (error) {
-        const fail = (): never => {
-            throw error;
-        };
-
-        return { getItem: fail, setItem: fail, removeItem: fail };
-    }
+    kept.set(kept.get().filter((draft) => draft.id !== id));
 };

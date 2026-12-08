@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createPkce } from "../api/mod.ts";
 import { addAccount } from "./accounts.ts";
 import { clientFor, clientId, type SessionContext } from "./context.ts";
+import { type Stored, stored } from "./stored.ts";
 
 /** Why a login didn't finish. */
 export class LoginError extends Error {
@@ -17,6 +18,9 @@ const scopes = ["read", "write", "follow", "push", "profile", "admin:read", "adm
 const key = "verso.pendingLogin";
 
 const Pending = z.object({ state: z.string(), verifier: z.string(), returnTo: z.string() });
+
+const pendingLogin = (context: SessionContext): Stored<z.infer<typeof Pending> | undefined> =>
+    stored(context.pending, key, Pending.optional(), undefined);
 
 /** Where the instance sends the user back to. */
 const redirectUri = (context: SessionContext): string => `${context.origin}/oauth/web-callback`;
@@ -41,17 +45,11 @@ const sameOriginPath = (path: string): string => {
 
 /** The pending login, which is cleared as it is read. Nothing if there is none or it's unreadable. */
 const takePending = (context: SessionContext): z.infer<typeof Pending> | undefined => {
-    const raw = context.pending.getItem(key);
-    context.pending.removeItem(key);
-    if (raw === null) return undefined;
+    const pending = pendingLogin(context);
+    const value = pending.get();
+    pending.remove();
 
-    try {
-        const parsed = Pending.safeParse(JSON.parse(raw));
-
-        return parsed.success ? parsed.data : undefined;
-    } catch {
-        return undefined;
-    }
+    return value;
 };
 
 /** Starts a login that ends back at `returnTo`, and gives the page to send the user to. */
@@ -59,7 +57,7 @@ export const startLogin = async (context: SessionContext, returnTo: string): Pro
     const { verifier, challenge } = await createPkce();
     const state = randomState();
 
-    context.pending.setItem(key, JSON.stringify({ state, verifier, returnTo }));
+    pendingLogin(context).set({ state, verifier, returnTo });
 
     return clientFor(context).oauth.authorizationUrl({
         client_id: clientId,
