@@ -1,0 +1,63 @@
+import { assertEquals } from "@std/assert";
+import { type Draft, emptyDraft } from "./drafts.ts";
+import { draftExcerpt, draftKind, otherDrafts } from "./draft-list.ts";
+
+const draft = (fields: Partial<Draft> = {}): Draft => ({ ...emptyDraft("public"), ...fields });
+
+const media = (id: string) => ({
+    id,
+    description: "",
+    previewUrl: null,
+    type: "image",
+    url: "",
+    accountId: "1",
+    focus: null,
+});
+
+Deno.test("other drafts leave out the current one and empty ones, keeping the order", () => {
+    const drafts = [
+        draft({ id: "a", text: "one" }),
+        draft({ id: "b", text: "  " }),
+        draft({ id: "c", text: "two" }),
+        draft({ id: "d", text: "three" }),
+    ];
+
+    assertEquals(otherDrafts(drafts, "c").map(({ id }) => id), ["a", "d"]);
+});
+
+Deno.test("an excerpt is plain words on one line", () => {
+    assertEquals(
+        draftExcerpt(draft({ text: "**Hello**\n\nthere [friend](https://a.example)" })),
+        "Hello there friend",
+    );
+});
+
+Deno.test("a long excerpt is cut with an ellipsis", () => {
+    assertEquals(draftExcerpt(draft({ text: "abcdefghij" }), 4), "abcd…");
+    assertEquals(draftExcerpt(draft({ text: "abcd" }), 4), "abcd");
+    assertEquals(draftExcerpt(draft({ text: "ab cdefgh" }), 3), "ab…");
+    assertEquals(draftExcerpt(draft({ text: "a😀😀" }), 2), "a😀…");
+});
+
+Deno.test("without text an excerpt is the spoiler, the attachments or the poll", () => {
+    const poll = { options: ["a", "b"], expiresIn: 60, multiple: false };
+
+    assertEquals(draftExcerpt(draft({ spoiler: "Food", media: [media("1")] })), "Food");
+    assertEquals(draftExcerpt(draft({ media: [media("1")] })), "1 attachment");
+    assertEquals(
+        draftExcerpt(draft({ media: [media("1"), media("2"), media("3")] })),
+        "3 attachments",
+    );
+    assertEquals(draftExcerpt(draft({ poll })), "Poll");
+    assertEquals(draftExcerpt(draft()), "");
+});
+
+Deno.test("a draft that answers and quotes is a reply", () => {
+    assertEquals(draftKind(draft({ inReplyToId: "1", quotedStatusId: "2" })), "reply");
+    assertEquals(draftKind(draft({ quotedStatusId: "2" })), "quote");
+    assertEquals(draftKind(draft()), "post");
+});
+
+Deno.test("an excerpt puts line breaks and runs of spaces on one line", () => {
+    assertEquals(draftExcerpt(draft({ text: "one\ntwo   three" })), "one two three");
+});

@@ -33,6 +33,10 @@ export type App = {
 
 /** What the full composer starts with. */
 export type ComposerTarget = {
+    /** The account the draft belongs to, if it isn't the current one. */
+    readonly accountId?: string;
+    /** The saved draft to open, which wins over the one kept for `replyTo` and `quoteOf`. */
+    readonly draftId?: string;
     /** The status it answers. Its author is mentioned. */
     readonly replyTo?: Status;
     /** The status it quotes. */

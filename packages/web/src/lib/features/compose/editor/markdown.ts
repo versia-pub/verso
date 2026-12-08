@@ -200,3 +200,6 @@ const serializer = new MarkdownSerializer({
 
 /** The Markdown of `doc`, without a trailing newline. */
 export const serializeMarkdown = (doc: Node): string => serializer.serialize(doc).trimEnd();
+
+/** `text` as the Markdown the rich editor would write for it. */
+export const normaliseMarkdown = (text: string): string => serializeMarkdown(parseMarkdown(text));

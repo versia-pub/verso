@@ -35,14 +35,17 @@ export const loadDraft = (
         ...(replyTo && { replyTo: replyTo.id }),
         ...(quoteOf && { quoteOf: quoteOf.id }),
     });
-    let saved: Draft | undefined;
+    let drafts: Draft[] = [];
     let failed = false;
 
     try {
-        saved = listDrafts(store, accountId).find((draft) => draft.id === id);
+        drafts = listDrafts(store, accountId);
     } catch {
         failed = true;
     }
+
+    const saved = drafts.find((draft) => draft.id === target.draftId) ??
+        drafts.find((draft) => draft.id === id);
     if (saved !== undefined) return { draft: saved, failed };
 
     const prefill = replyPrefill(replyTo, accountId, preferred);

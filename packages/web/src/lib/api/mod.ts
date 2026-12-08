@@ -13,6 +13,7 @@ export type {
     CredentialAccount,
     CustomEmoji,
     Instance,
+    Language,
     MediaAttachment,
     Notification,
     PageQuery,

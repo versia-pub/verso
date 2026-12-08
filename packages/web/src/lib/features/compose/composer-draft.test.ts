@@ -196,3 +196,26 @@ Deno.test("a clash is a draft with content on both sides under the same id", () 
     assertEquals(draftClash(store, "5", draft), false);
     assertEquals(draftClash(store, "2", saved("")), false);
 });
+
+Deno.test("a draft opened by id wins over the one kept for the target", () => {
+    const store = memoryStore();
+    const target = { replyTo: status({ id: "9" }) };
+    saveDraft(store, "1", { ...saved("for the reply"), id: "reply-9" });
+    saveDraft(store, "1", { ...saved("picked"), id: "other" });
+
+    const { draft } = loadDraft(store, "1", { ...target, draftId: "other" }, "public");
+
+    assertEquals(draft.text, "picked");
+});
+
+Deno.test("an unknown draft id falls back to the draft for the target", () => {
+    const store = memoryStore();
+    const replyTo = status({ id: "9" });
+    saveDraft(store, "1", { ...saved("for the reply"), id: "reply-9" });
+
+    const kept = loadDraft(store, "1", { replyTo, draftId: "gone" }, "public").draft;
+    const fresh = loadDraft(store, "1", { draftId: "gone" }, "public").draft;
+
+    assertEquals(kept.text, "for the reply");
+    assertEquals([fresh.id, fresh.text], ["inline", ""]);
+});

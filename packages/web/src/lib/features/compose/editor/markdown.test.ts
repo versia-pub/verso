@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import type { Node } from "prosemirror-model";
-import { parseMarkdown, serializeMarkdown } from "./markdown.ts";
+import { normaliseMarkdown, parseMarkdown, serializeMarkdown } from "./markdown.ts";
 import { schema } from "./schema.ts";
 import { serverHtml, serverText } from "./testing.ts";
 
@@ -299,4 +299,8 @@ Deno.test("an ordered list that gains a digit indents its continuation lines to 
     assertEquals(markdown, " 9. a\n\n    b\n10. c");
     assertEquals(serializeMarkdown(parseMarkdown(markdown)), markdown);
     assert(parseMarkdown(markdown).eq(doc(list)));
+});
+
+Deno.test("normalising Markdown tidies its syntax and keeps what it says", () => {
+    assertEquals(normaliseMarkdown("* one\n* two\n\n\n__bold__"), "- one\n- two\n\n**bold**");
 });
