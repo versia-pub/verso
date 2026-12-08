@@ -4,6 +4,7 @@
  */
 import { getContext, setContext } from "svelte";
 import type { Client, Instance, Status } from "../api/mod.ts";
+import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { LiveState } from "../live/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
@@ -21,6 +22,8 @@ export type App = {
     readonly store: StoreState | undefined;
     /** The current account's live connection, once the account is checked. None when signed out. */
     readonly live: LiveState | undefined;
+    /** The current account's unread count, follow requests and mentions, once it is checked. */
+    readonly notifications: NotificationsState | undefined;
     /** What the current account may do to a status, once the account is checked. */
     readonly actions: StatusActions | undefined;
     /** What went wrong, as the shell's banner shows it. */

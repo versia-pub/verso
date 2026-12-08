@@ -2,8 +2,9 @@
  * The store and connection of a signed-in account.
  * @module
  */
-import { type Client, createClient } from "../api/mod.ts";
+import { type Client, createClient, type Notification } from "../api/mod.ts";
 import { StatusActions } from "../store/actions.ts";
+import type { Feed } from "../store/feed.ts";
 import { GROUPED_TYPES } from "../store/groups.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import { Store } from "../store/store.ts";
@@ -15,17 +16,23 @@ export type LiveAccount = {
     readonly client: Client;
     readonly store: StoreState;
     readonly live: LiveState;
+    /** The feed of all notification groups. */
+    readonly notifications: Feed;
     /** Favourites, boosts and bookmarks statuses as the account. */
     readonly actions: StatusActions;
     /** Closes the connection. */
     readonly stop: () => void;
 };
 
-/** Starts the connection of the account with `token`, to the streaming `url` if there is one. */
+/**
+ * Starts the connection of the account with `token`, to the streaming `url` if there is one.
+ * Calls `onNotification` with each live notification that is new to the store.
+ */
 export const startAccount = (
     origin: string,
     token: string,
     url: string | undefined,
+    onNotification?: (notification: Notification) => void,
 ): LiveAccount => {
     const client = createClient(origin, { token });
     const store = new StoreState(new Store());
@@ -33,26 +40,28 @@ export const startAccount = (
         store: store.store,
         fetchGroup: (key) => client.groupedNotifications.get(key),
         connect: (subscribe) => client.streaming.connect({ subscribe, url }),
+        onNotification,
     });
 
+    const notifications = store.store.groupFeed(
+        "notifications",
+        async (query) =>
+            (await client.groupedNotifications.list({
+                ...query,
+                grouped_types: GROUPED_TYPES,
+                expand_accounts: "partial_avatars",
+            })).body,
+    );
     live.live.subscribe({ stream: "user" }, {
         statuses: store.store.feed(
             "home",
             async (query) => (await client.timelines.home(query)).items,
         ),
-        notifications: store.store.groupFeed(
-            "notifications",
-            async (query) =>
-                (await client.groupedNotifications.list({
-                    ...query,
-                    grouped_types: GROUPED_TYPES,
-                    expand_accounts: "partial_avatars",
-                })).body,
-        ),
+        notifications,
     });
     live.live.start();
 
     const actions = new StatusActions(store.store, client.statuses);
 
-    return { client, store, live, actions, stop: () => live.live.close() };
+    return { client, store, live, notifications, actions, stop: () => live.live.close() };
 };

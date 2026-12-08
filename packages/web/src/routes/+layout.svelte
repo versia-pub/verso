@@ -6,6 +6,7 @@ import "../lib/ui/base.css";
 import { type Snippet, untrack } from "svelte";
 import { page } from "$app/state";
 import { type Client, createClient, type Instance } from "../lib/api/mod.ts";
+import { NotificationsState } from "../lib/features/notifications/notifications.svelte.ts";
 import { startAccount } from "../lib/live/account.ts";
 import { startGuest } from "../lib/live/guest.ts";
 import type { LiveState } from "../lib/live/state.svelte.ts";
@@ -30,6 +31,7 @@ let client = $state.raw<Client>();
 let store = $state.raw<StoreState>();
 let live = $state.raw<LiveState>();
 let actions = $state.raw<StatusActions>();
+let notificationState = $state.raw<NotificationsState>();
 const toasts = new ToastsState();
 
 // Each opening is its own dialog, and one that replaces another saves its draft as it goes.
@@ -70,6 +72,9 @@ provideApp({
     },
     get live() {
         return live;
+    },
+    get notifications() {
+        return notificationState;
     },
     get actions() {
         return actions;
@@ -153,11 +158,21 @@ $effect(() => {
 
     // Read untracked, so the connection isn't rebuilt when the instance loads.
     const url = untrack(() => instance?.configuration.urls.streaming);
-    const account = startAccount(location.origin, token, url);
+    const requestCount = untrack(() => session.account?.source?.follow_requests_count ?? 0);
+    let state: NotificationsState | undefined;
+    const account = startAccount(location.origin, token, url, (n) => state?.notified(n));
+    state = new NotificationsState(
+        account.client,
+        account.store,
+        account.notifications,
+        requestCount,
+    );
+    void state.start();
     client = account.client;
     store = account.store;
     live = account.live;
     actions = account.actions;
+    notificationState = state;
 
     return () => {
         account.stop();
@@ -165,6 +180,8 @@ $effect(() => {
         store = undefined;
         live = undefined;
         actions = undefined;
+        notificationState = undefined;
+        state = undefined;
     };
 });
 
