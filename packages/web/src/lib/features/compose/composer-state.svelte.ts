@@ -3,7 +3,8 @@
  * @module
  */
 import { type Client, createClient, type Status } from "../../api/mod.ts";
-import { deviceStore, type Draft, emptyDraft } from "./drafts.ts";
+import { deleteDraft, deviceStore, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
+import { otherDrafts } from "./draft-list.ts";
 import { checkFile, draftMedia, emptyPoll, moved, rehost, undescribed } from "./attachments.ts";
 import type { Focus } from "./focus.ts";
 import { Uploads } from "./media.ts";
@@ -73,6 +74,8 @@ export class ComposerState {
     pending = $state<PendingUpload[]>([]);
     /** Whether to ask for descriptions before posting media without them. */
     askAlt = $state(false);
+    /** Changes when the saved drafts of the account do, for what `otherDrafts` is derived into. */
+    draftsVersion = $state(0);
 
     /** The client of `accountId`: the app's for the current account, one with its token otherwise. */
     readonly client = $derived.by((): Client | undefined => {
@@ -83,6 +86,7 @@ export class ComposerState {
 
         return token === undefined ? undefined : createClient(location.origin, { token });
     });
+    readonly #draftId = $derived(this.draft.id);
     readonly limits = $derived.by(() => composeLimits(this.#app.instance));
     readonly left = $derived(
         remaining(this.draft.text, this.draft.spoiler, this.limits.characters),
@@ -101,9 +105,38 @@ export class ComposerState {
         this.#options = options;
 
         const { session } = options.app;
-        this.accountId = session.currentId ?? "";
+        const wanted = options.target?.().accountId;
+        this.accountId = wanted !== undefined && session.accounts.some(({ id }) => id === wanted)
+            ? wanted
+            : session.currentId ?? "";
         this.#autosave = this.#autosaveFor(this.accountId);
         this.draft = this.#load();
+    }
+
+    /** The account's other saved drafts with something in them, the latest saved first. */
+    otherDrafts(): Draft[] {
+        void this.draftsVersion;
+
+        try {
+            return otherDrafts(listDrafts(this.#store, this.accountId), this.#draftId);
+        } catch {
+            // A derived may not change state, as the toast does.
+            queueMicrotask(() => this.#warn());
+
+            return [];
+        }
+    }
+
+    /** Deletes the saved draft `id` of this account, which is never the one being written. */
+    deleteDraft(id: string): void {
+        if (id === this.draft.id) return;
+
+        try {
+            deleteDraft(this.#store, this.accountId, id);
+        } catch {
+            this.#warn();
+        }
+        this.draftsVersion++;
     }
 
     /** Applies `changes` to the draft and saves it a moment later. */
@@ -329,6 +362,7 @@ export class ComposerState {
             this.#autosave.flush();
             this.#options.setText("");
             this.#askedAlt = false;
+            this.draftsVersion++;
         } catch (error) {
             const reason = error instanceof Error && error.message !== ""
                 ? `: ${error.message}`
@@ -364,6 +398,7 @@ export class ComposerState {
 
         this.accountId = id;
         this.#autosave = this.#autosaveFor(id);
+        this.draftsVersion++;
     }
 
     #load(): Draft {

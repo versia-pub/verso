@@ -175,6 +175,8 @@ const closeOnEscape = (event: KeyboardEvent): void => {
 >
     {#if replyTo !== undefined}
         <p class="composer-body__reply">Replying to @{replyTo.account.acct}</p>
+    {:else if composer.draft.inReplyToId !== null}
+        <p class="composer-body__reply">Replying to a post that's no longer available</p>
     {/if}
     {#if spoilerShown}
         <SpoilerField

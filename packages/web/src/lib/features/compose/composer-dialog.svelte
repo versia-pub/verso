@@ -1,17 +1,18 @@
 <script lang="ts">
-import X from "@lucide/svelte/icons/x";
 import type { EditorView } from "prosemirror-view";
+import { tick } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
 import { type ComposerTarget, useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import ToastList from "../../ui/toasts.svelte";
 import { showPostedOnHome } from "../timeline/posted.ts";
-import AccountPicker from "./account-picker.svelte";
 import { ComposerState } from "./composer-state.svelte.ts";
 import ComposerBody from "./composer-body.svelte";
+import ComposerHeader from "./composer-header.svelte";
 import ComposerNotices from "./composer-notices.svelte";
 import ComposerTools from "./composer-tools.svelte";
 import CountRing from "./count-ring.svelte";
+import DraftsPanel from "./drafts-panel.svelte";
 import MoreMenu from "./more-menu.svelte";
 import ScheduleChip from "./schedule-chip.svelte";
 import VisibilityMenu from "./visibility-menu.svelte";
@@ -29,7 +30,6 @@ let { target, opener, onClose }: Props = $props();
 
 const app = useApp();
 const wide = new MediaQuery("width >= 43.75em");
-const title = $derived(target.replyTo === undefined ? "New post" : "Reply");
 
 let dialog = $state<HTMLDialogElement>();
 let view = $state.raw<EditorView>();
@@ -37,7 +37,9 @@ let ready = $state(false);
 let body = $state<ReturnType<typeof ComposerBody>>();
 let tools = $state<ReturnType<typeof ComposerTools>>();
 let more = $state<ReturnType<typeof MoreMenu>>();
+let header = $state<ReturnType<typeof ComposerHeader>>();
 let spoilerOn = $state(false);
+let draftsOpen = $state(false);
 
 const composer = new ComposerState({
     app,
@@ -55,6 +57,8 @@ const composer = new ComposerState({
     },
 });
 
+const title = $derived(composer.draft.inReplyToId === null ? "New post" : "Reply");
+const otherDrafts = $derived(composer.otherDrafts());
 const spoilerShown = $derived(spoilerOn || composer.draft.spoiler !== "");
 
 // The field isn't there to focus until the next render.
@@ -135,6 +139,19 @@ let pressedBackdrop = false;
 const close = (): void => {
     if (!composer.posting) dialog?.close();
 };
+
+const openDrafts = (): void => {
+    composer.flush();
+    draftsOpen = true;
+};
+
+// The list may have emptied, which hides the pill.
+const closeDrafts = async (): Promise<void> => {
+    draftsOpen = false;
+    await tick();
+    if (otherDrafts.length > 0) header?.focusDrafts();
+    else body?.focus();
+};
 </script>
 
 {#snippet post()}
@@ -147,15 +164,6 @@ const close = (): void => {
     </Button>
 {/snippet}
 
-{#snippet picker()}
-    <AccountPicker
-    session={app.session}
-    value={composer.accountId}
-    onChange={(id) => composer.switchAccount(id)}
-    disabled={composer.posting}
-/>
-{/snippet}
-
 <svelte:window onpagehide={() => composer.flush()} />
 
 <dialog
@@ -165,6 +173,18 @@ const close = (): void => {
     oncancel={(event) => {
         if (composer.posting) event.preventDefault();
     }}
+    onkeydown={(event) => {
+        // Escape leaves the list, not the dialog. Cancelling the key, not the `cancel` event,
+        // since Chrome lets a second Escape through after a cancelled `cancel`.
+        if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || !draftsOpen) {
+            return;
+        }
+        // A menu that is open takes the key to close itself.
+        if ((event.target as Element).closest(":popover-open") !== null) return;
+
+        event.preventDefault();
+        void closeDrafts();
+    }}
     onpointerdown={(event) => (pressedBackdrop = event.target === dialog)}
     onclick={ (event) => {
         // A click on the backdrop targets the dialog; a drag out from inside doesn't count.
@@ -172,73 +192,69 @@ const close = (): void => {
     }}
     onclose={() => finish("closed")}
 >
-    <header class="composer-dialog__header">
-        {#if wide.current}
-            <h2 class="composer-dialog__title">{title}</h2>
-            {@render picker()}
-            <button
-                type="button"
-                class="composer-dialog__close"
-                aria-label="Close"
-                aria-disabled={composer.posting}
-                onclick={close}
-            >
-                <X size={20} aria-hidden="true" />
-            </button>
-        {:else}
-            <Button variant="soft" aria-disabled={composer.posting} onclick={close}>Cancel</Button>
-            <div class="composer-dialog__picker">{@render picker()}</div>
-            {@render post()}
-        {/if}
-    </header>
-
-    <ComposerNotices {composer} onDescribe={describe} />
-
-    <ComposerBody
-        bind:this={body}
-        bind:view
-        bind:ready
+    <ComposerHeader
+        bind:this={header}
         {composer}
-        replyTo={target.replyTo}
-        {spoilerShown}
-        onEscape={close}
-        onPoll={togglePoll}
-        onMedia={() => tools?.pickMedia()}
+        {title}
+        wide={wide.current}
+        draftCount={otherDrafts.length}
+        {draftsOpen}
+        {post}
+        onClose={close}
+        onDrafts={() => (draftsOpen ? void closeDrafts() : openDrafts())}
     />
 
-    {#if composer.draft.scheduledAt !== null}
-        <div class="composer-dialog__schedule">
-            <ScheduleChip
-                scheduledAt={composer.draft.scheduledAt}
-                disabled={composer.posting}
-                onClear={() => {
-                    composer.change({ scheduledAt: null });
-                    // The chip's button is gone, which would drop focus to the dialog.
-                    more?.focus();
-                }}
-/>
-        </div>
-    {/if}
+    {#if draftsOpen}
+        <DraftsPanel {composer} onBack={() => void closeDrafts()} />
+    {:else}
+        <ComposerNotices {composer} onDescribe={describe} />
 
-    <footer class="composer-dialog__footer">
-        <ComposerTools
-            bind:this={tools}
+        <ComposerBody
+            bind:this={body}
+            bind:view
+            bind:ready
             {composer}
+            replyTo={target.replyTo}
             {spoilerShown}
-            onSpoiler={() => void toggleSpoiler()}
+            onEscape={close}
             onPoll={togglePoll}
+            onMedia={() => tools?.pickMedia()}
         />
-        <MoreMenu bind:this={more} {composer} />
-        <VisibilityMenu
-            value={composer.draft.visibility}
-            onChange={(visibility) => composer.change({ visibility })}
-        />
-        <span class="composer-dialog__spacer"></span>
-        <CountRing remaining={composer.left} max={composer.limits.characters} />
-        {#if wide.current}
-            {@render post()}
+
+        {#if composer.draft.scheduledAt !== null}
+            <div class="composer-dialog__schedule">
+                <ScheduleChip
+                    scheduledAt={composer.draft.scheduledAt}
+                    disabled={composer.posting}
+                    onClear={() => {
+                        composer.change({ scheduledAt: null });
+                        // The chip's button is gone, which would drop focus to the dialog.
+                        more?.focus();
+                    }}
+/>
+            </div>
         {/if}
-    </footer>
+
+        <footer class="composer-dialog__footer">
+            <ComposerTools
+                bind:this={tools}
+                {composer}
+                {spoilerShown}
+                onSpoiler={() => void toggleSpoiler()}
+                onPoll={togglePoll}
+            />
+            <MoreMenu bind:this={more} {composer} />
+            <VisibilityMenu
+                value={composer.draft.visibility}
+                onChange={(visibility) => composer.change({ visibility })}
+            />
+            <span class="composer-dialog__spacer"></span>
+            <CountRing remaining={composer.left} max={composer.limits.characters} />
+            {#if wide.current}
+                {@render post()}
+            {/if}
+        </footer>
+    {/if}
 
     <!-- The page's own list is behind the dialog. -->
     <ToastList toasts={app.toasts} />
@@ -288,55 +304,12 @@ const close = (): void => {
         }
     }
 
-    .composer-dialog__header,
     .composer-dialog__footer {
         display: flex;
         flex: none;
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-3) var(--space-5);
-    }
-
-    .composer-dialog__title {
-        margin: 0;
-        margin-inline-end: var(--space-2);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
-    }
-
-    .composer-dialog__close {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        margin-inline-start: auto;
-        padding: 0;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--text);
-        cursor: pointer;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:not([aria-disabled="true"]):active {
-            scale: var(--scale-press);
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
-        }
-    }
-
-    .composer-dialog__picker {
-        display: flex;
-        flex: 1;
-        justify-content: center;
-        min-width: 0;
     }
 
     .composer-dialog__schedule {
@@ -347,12 +320,6 @@ const close = (): void => {
 
     .composer-dialog__spacer {
         flex: 1;
-    }
-
-    @media (hover: hover) {
-        .composer-dialog__close:hover {
-            background: var(--soft);
-        }
     }
 
     @media (width < 43.75em) {
@@ -366,17 +333,12 @@ const close = (): void => {
             box-shadow: none;
         }
 
-        .composer-dialog__header,
-        .composer-dialog__footer,
         .composer-dialog__schedule {
             padding-inline: var(--space-3);
         }
 
-        .composer-dialog__header {
-            gap: var(--space-2);
-        }
-
         .composer-dialog__footer {
+            padding-inline: var(--space-3);
             flex-wrap: wrap;
             gap: var(--space-2);
             padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
