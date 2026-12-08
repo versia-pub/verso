@@ -208,6 +208,27 @@ test("posts with a content warning", async ({ page }) => {
     await expect(status.getByText(secret)).toBeVisible();
 });
 
+test("grows the editor from the grip's keys and keeps the height after a reload", async ({ page }) => {
+    await start(page, "grip");
+    let composer = await openComposer(page);
+    const grip = composer.getByRole("separator", { name: "Resize the editor" });
+    const before = Math.round((await composer.boundingBox())?.height ?? 0);
+
+    await grip.focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+
+    await expect(grip).toHaveAttribute("aria-valuenow", "96");
+    await expect.poll(async () => Math.round((await composer.boundingBox())?.height ?? 0)).toBe(
+        before + 96,
+    );
+
+    await page.reload();
+    composer = await openComposer(page);
+
+    await expect(composer.getByRole("separator", { name: "Resize the editor" }))
+        .toHaveAttribute("aria-valuenow", "96");
+});
+
 test.describe("on a phone", () => {
     test.use({ viewport: { width: 390, height: 800 } });
 
@@ -220,6 +241,7 @@ test.describe("on a phone", () => {
 
             return box === null ? null : [box.x, box.y, box.width, box.height].map(Math.round);
         }).toEqual([0, 0, 390, 800]);
+        await expect(composer.getByRole("separator", { name: "Resize the editor" })).toHaveCount(0);
     });
 
     test("posts", async ({ page }) => {

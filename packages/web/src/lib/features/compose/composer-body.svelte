@@ -302,20 +302,34 @@ const closeOnEscape = (event: KeyboardEvent): void => {
 <style>
 @layer components {
     .composer-body {
+        --composer-body-min: 12rem;
+
         display: grid;
         flex: 1;
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-3);
         align-content: start;
-        min-height: 12rem;
+        min-height: calc(var(--composer-body-min) + var(--composer-grown));
         padding: var(--space-2) var(--space-5);
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
 
+        /* What the viewer dragged the editor taller by, on a wide screen. */
+        --composer-grow: 0px;
+        /* The growth stops short of the dialog's maximum height, leaving room for its header and footer. */
+        --composer-grown: max(
+            0px,
+            min(var(--composer-grow), calc(100dvh - 2 * var(--composer-gap) - 2 * var(--composer-body-min)))
+        );
+
         & :global(.ProseMirror) {
             max-height: none;
-            min-height: 8rem;
+            min-height: calc(8rem + var(--composer-grown));
+        }
+
+        &:has(:global(.media-list__grid, .poll-editor)) :global(.ProseMirror) {
+            min-height: calc(3rem + var(--composer-grown));
         }
 
         &.composer-body--dragging {
@@ -333,7 +347,7 @@ const closeOnEscape = (event: KeyboardEvent): void => {
     .composer-body__markdown {
         box-sizing: border-box;
         inline-size: 100%;
-        min-block-size: 8rem;
+        min-block-size: calc(8rem + var(--composer-grown));
         padding: 0;
         border: 0;
         outline: none;
@@ -381,6 +395,12 @@ const closeOnEscape = (event: KeyboardEvent): void => {
             display: inline;
             margin-inline-end: var(--space-1);
             vertical-align: -2px;
+        }
+    }
+
+    @media (width >= 43.75em) {
+        .composer-body {
+            --composer-grow: var(--composer-editor-extra, 0px);
         }
     }
 

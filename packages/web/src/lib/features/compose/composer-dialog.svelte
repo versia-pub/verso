@@ -12,9 +12,11 @@ import ComposerBody from "./composer-body.svelte";
 import ComposerHeader from "./composer-header.svelte";
 import ComposerNotices from "./composer-notices.svelte";
 import ComposerTools from "./composer-tools.svelte";
+import { readExtra, writeExtra } from "./composer-height.ts";
 import CountRing from "./count-ring.svelte";
 import DraftsPanel from "./drafts-panel.svelte";
 import MoreMenu from "./more-menu.svelte";
+import ResizeGrip from "./resize-grip.svelte";
 import ScheduleChip from "./schedule-chip.svelte";
 import VisibilityMenu from "./visibility-menu.svelte";
 // Global, in its own file to keep this one short.
@@ -43,6 +45,8 @@ let more = $state<ReturnType<typeof MoreMenu>>();
 let header = $state<ReturnType<typeof ComposerHeader>>();
 let spoilerOn = $state(false);
 let draftsOpen = $state(false);
+/** How many px taller than by default the viewer has made the editor, on a wide screen. */
+let extra = $state(readExtra());
 /** Whether a body has replaced another, which fades the new one in. The first one doesn't. */
 let swapped = $state(false);
 
@@ -195,6 +199,7 @@ const closeDrafts = async (): Promise<void> => {
     class="composer-dialog"
     class:composer-dialog--swapped={swapped}
     aria-label={title}
+    style:--composer-editor-extra={extra > 0 ? `${extra}px` : undefined}
     oncancel={(event) => {
         if (composer.posting) event.preventDefault();
     }}
@@ -280,6 +285,10 @@ const closeDrafts = async (): Promise<void> => {
                 {@render post()}
             {/if}
         </footer>
+
+        {#if wide.current}
+            <ResizeGrip bind:value={extra} onCommit={writeExtra} />
+        {/if}
     {/if}
 
     <!-- The page's own list is behind the dialog. -->
