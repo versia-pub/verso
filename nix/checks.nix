@@ -24,13 +24,14 @@ let
     }:
     pkgs.runCommand name { nativeBuildInputs = [ pkgs.deno ] ++ packages; } ''
       export DENO_DIR="$TMPDIR/deno" DENO_NO_UPDATE_CHECK=1
-      cp -r --no-preserve=mode ${source} "$TMPDIR/src"
-      cp -r --no-preserve=mode ${linked-deps}/vendor ${linked-deps}/node_modules "$TMPDIR/src/"
-      chmod -R a-w "$TMPDIR/src"
+      # Not "src": svelte-check reports on any file under a `src/node_modules/`, libraries included.
+      cp -r --no-preserve=mode ${source} "$TMPDIR/verso"
+      cp -r --no-preserve=mode ${linked-deps}/vendor ${linked-deps}/node_modules "$TMPDIR/verso/"
+      chmod -R a-w "$TMPDIR/verso"
       # Every deno command opens this bin script for writing, to make it executable.
-      chmod u+w "$TMPDIR"/src/node_modules/.deno/playwright@*/node_modules/playwright/cli.js
+      chmod u+w "$TMPDIR"/verso/node_modules/.deno/playwright@*/node_modules/playwright/cli.js
       ${setup}
-      cd "$TMPDIR/src"
+      cd "$TMPDIR/verso"
       ${run}
       touch $out
     '';
