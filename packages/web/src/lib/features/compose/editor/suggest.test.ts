@@ -256,12 +256,25 @@ Deno.test("accepting before a space moves the cursor past it", () => {
     assertEquals(next.doc.textBetween(next.selection.from, next.selection.from + 1), "b");
 });
 
-Deno.test("accepting an emoji puts it where the shortcode was", () => {
+Deno.test("accepting an emoji puts it where the shortcode was, with no space after", () => {
     const state = typeText(empty(), ":thumbsu");
     const next = accepted(state, "👍");
 
-    assertEquals(next.doc.textContent, "👍 ");
-    assertEquals(next.selection.from, 1 + "👍 ".length);
+    assertEquals(next.doc.textContent, "👍");
+    assertEquals(next.selection.from, 1 + "👍".length);
+});
+
+Deno.test("accepting a custom emoji spaces it only from a code right after it", () => {
+    const alone = accepted(typeText(empty(), ":blo"), ":blob:");
+    const beforeSpace = accepted(stateFor(":blo b", 5, 5, [suggestPlugin()]), ":blob:");
+    const beforeCode = accepted(stateFor(":blo:cat:", 5, 5, [suggestPlugin()]), ":blob:");
+
+    assertEquals(alone.doc.textContent, ":blob:");
+    assertEquals(alone.selection.from, 1 + ":blob:".length);
+    assertEquals(beforeSpace.doc.textContent, ":blob: b");
+    assertEquals(beforeSpace.selection.from, 1 + ":blob:".length);
+    assertEquals(beforeCode.doc.textContent, ":blob: :cat:");
+    assertEquals(beforeCode.selection.from, 1 + ":blob: ".length);
 });
 
 Deno.test("accepting a match the cursor has left does nothing", () => {

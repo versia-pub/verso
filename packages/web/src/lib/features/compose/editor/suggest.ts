@@ -12,6 +12,7 @@ import {
     type Transaction,
 } from "prosemirror-state";
 import type { EditorProps } from "prosemirror-view";
+import { emojiInsertion } from "../emoji-insertion.ts";
 import { schema } from "./schema.ts";
 
 /**
@@ -143,13 +144,15 @@ export const acceptSuggestion =
         ) return false;
 
         if (dispatch) {
-            const followedBySpace = /^\s/.test(textAfter(state.doc.resolve(match.to), 1));
-            const tr = state.tr.insertText(
-                followedBySpace ? text : `${text} `,
-                match.from,
-                match.to,
-            );
-            const end = match.from + text.length + 1;
+            const after = textAfter(state.doc.resolve(match.to), 1);
+            // An emoji gets no space after it, unless a custom one's code would touch a word.
+            const inserted = match.kind === "emoji"
+                ? emojiInsertion("", after, text, text.startsWith(":"))
+                : /^\s/.test(after)
+                ? text
+                : `${text} `;
+            const tr = state.tr.insertText(inserted, match.from, match.to);
+            const end = match.from + (match.kind === "emoji" ? inserted.length : text.length + 1);
 
             dispatch(tr.setSelection(TextSelection.create(tr.doc, end)).scrollIntoView());
         }
