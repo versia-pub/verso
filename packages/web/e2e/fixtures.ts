@@ -77,7 +77,7 @@ export const post = async (
     token: string,
     text: string,
     options: { visibility?: string } = {},
-): Promise<{ id: string }> => {
+): Promise<{ id: string; account: { id: string; acct: string } }> => {
     const response = await page.request.post("/api/v1/statuses", {
         headers: { Authorization: `Bearer ${token}` },
         data: { status: text, visibility: options.visibility ?? "public" },
@@ -85,4 +85,20 @@ export const post = async (
     expect(response.ok()).toBe(true);
 
     return await response.json();
+};
+
+/** The newest status of the current account, from the API as the owner of `token`. */
+export const latestStatus = async (
+    page: Page,
+    token: string,
+): Promise<{ content: string; poll: { options: { title: string }[] } | null }> => {
+    const headers = { Authorization: `Bearer ${token}` };
+    const me = await page.request.get("/api/v1/accounts/verify_credentials", { headers });
+    expect(me.ok()).toBe(true);
+    const { id } = await me.json();
+    const statuses = await page.request.get(`/api/v1/accounts/${id}/statuses`, { headers });
+    expect(statuses.ok()).toBe(true);
+    const [status] = await statuses.json();
+
+    return status;
 };

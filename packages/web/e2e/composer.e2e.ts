@@ -1,0 +1,235 @@
+import type { Locator, Page } from "@playwright/test";
+import {
+    accountMenu,
+    expect,
+    finishLogin,
+    latestStatus,
+    logIn,
+    newUsername,
+    post,
+    test,
+    tokenOf,
+} from "./fixtures.ts";
+
+const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
+
+/** Logs in as a new user on a desktop-sized window. */
+const start = async (page: Page, prefix: string): Promise<string> => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const username = newUsername(prefix);
+    await logIn(page, username);
+
+    return username;
+};
+
+/** Opens the composer from whichever "New post" button shows, and returns its dialog. */
+const openComposer = async (page: Page, name = "New post"): Promise<Locator> => {
+    await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().click();
+    const composer = page.getByRole("dialog", { name });
+    await expect(composer).toBeVisible();
+
+    return composer;
+};
+
+const homePosts = (page: Page): Locator => page.getByRole("article");
+
+const get = async (page: Page, token: string, path: string) => {
+    const response = await page.request.get(path, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(response.ok()).toBe(true);
+
+    return await response.json();
+};
+
+test("posts a new status to the top of Home", async ({ page }) => {
+    await start(page, "new");
+    const composer = await openComposer(page);
+    const text = newText("hello");
+
+    await composer.getByRole("textbox", { name: "Write a post" }).fill(text);
+    await composer.getByRole("button", { name: "Post", exact: true }).click();
+
+    await expect(composer).toBeHidden();
+    await expect(homePosts(page).filter({ hasText: text })).toBeVisible();
+});
+
+test("replies to another user's status with their mention filled in", async ({ page }) => {
+    const author = await start(page, "author");
+    const text = newText("original");
+    const created = await post(page, await tokenOf(page), text);
+
+    await accountMenu(page, author).click();
+    await page.getByRole("button", { name: "Add account" }).click();
+    const replier = newUsername("replier");
+    await finishLogin(page, replier);
+    const token = await tokenOf(page);
+    const follow = await page.request.post(`/api/v1/accounts/${created.account.id}/follow`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(follow.ok()).toBe(true);
+    await page.goto("/");
+    const original = homePosts(page).filter({ hasText: text });
+
+    await original.getByRole("button", { name: /^Reply to/ }).click();
+    const composer = page.getByRole("dialog", { name: "Reply" });
+    await expect(composer).toBeVisible();
+    await expect(composer.getByText(`Replying to @${created.account.acct}`)).toBeVisible();
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+    await expect(editor).toContainText(`@${created.account.acct}`);
+    const reply = newText("answer");
+
+    await editor.focus();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type(` ${reply}`);
+    await composer.getByRole("button", { name: "Post", exact: true }).click();
+
+    await expect(composer).toBeHidden();
+    const context = await get(page, token, `/api/v1/statuses/${created.id}/context`);
+    expect(context.descendants).toHaveLength(1);
+    expect(context.descendants[0].in_reply_to_id).toBe(created.id);
+    expect(context.descendants[0].content).toContain(reply);
+    expect(context.descendants[0].content).toContain(created.account.acct.split("@")[0]);
+});
+
+test("keeps the draft when the composer is closed", async ({ page }) => {
+    await start(page, "draft");
+    let composer = await openComposer(page);
+    const text = newText("unfinished");
+    await composer.getByRole("textbox", { name: "Write a post" }).fill(text);
+
+    await composer.getByRole("button", { name: "Close" }).click();
+
+    await expect(composer).toBeHidden();
+    composer = await openComposer(page);
+    await expect(composer.getByRole("textbox", { name: "Write a post" })).toHaveText(text);
+});
+
+test("opens the composer over Home from /compose", async ({ page }) => {
+    await start(page, "deeplink");
+
+    await page.goto("/compose");
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("dialog", { name: "New post" })).toBeVisible();
+});
+
+test("switches between the rich editor and Markdown, and posts bold text", async ({ page }) => {
+    await start(page, "markdown");
+    const token = await tokenOf(page);
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+    const word = newText("bold").replace(" ", "");
+
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+b");
+    await page.keyboard.type(word);
+    await page.keyboard.press("ControlOrMeta+b");
+    await composer.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("checkbox", { name: "Write in Markdown" }).check();
+
+    await expect(editor).toHaveValue(`**${word}**`);
+
+    await editor.fill(`**${word}** and more`);
+    await page.getByRole("checkbox", { name: "Write in Markdown" }).uncheck();
+
+    await expect(editor.locator("strong")).toHaveText(word);
+    await expect(editor).toContainText("and more");
+
+    await composer.getByRole("button", { name: "More options" }).click();
+    await expect(page.getByRole("checkbox", { name: "Write in Markdown" })).toBeHidden();
+    await expect(composer).toBeVisible();
+    await composer.getByRole("button", { name: "Post", exact: true }).click();
+
+    await expect(composer).toBeHidden();
+    await expect(homePosts(page).filter({ hasText: word }).locator("strong")).toHaveText(word);
+    const status = await latestStatus(page, token);
+    expect(status.content).toContain(`<strong>${word}</strong>`);
+});
+
+test("inserts an emoji from the picker at the cursor", async ({ page }) => {
+    await start(page, "emoji");
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+    await editor.fill("ab");
+    await page.keyboard.press("ArrowLeft");
+
+    await composer.getByRole("button", { name: "Emoji" }).click();
+    const picker = page.getByRole("dialog", { name: "Emoji" });
+    await picker.getByRole("searchbox", { name: "Search emoji" }).fill("thumbs up");
+    const cell = picker.getByRole("gridcell").first();
+    await expect(cell).toHaveAccessibleName(/thumbs up/i);
+    await cell.click();
+
+    await expect(editor).toHaveText("a👍b");
+});
+
+test("posts a poll", async ({ page }) => {
+    await start(page, "poll");
+    const token = await tokenOf(page);
+    const composer = await openComposer(page);
+    const question = newText("which");
+
+    await composer.getByRole("textbox", { name: "Write a post" }).fill(question);
+    await composer.getByRole("button", { name: "Poll" }).click();
+    await composer.getByRole("textbox", { name: "Option 1" }).fill("Red");
+    await composer.getByRole("textbox", { name: "Option 2" }).fill("Blue");
+    await composer.getByRole("button", { name: "Post", exact: true }).click();
+
+    await expect(composer).toBeHidden();
+    const status = homePosts(page).filter({ hasText: question });
+    await expect(status).toContainText(question);
+    await expect(status).toContainText("Red");
+    await expect(status).toContainText("Blue");
+    const created = await latestStatus(page, token);
+    expect(created.poll?.options.map((o) => o.title)).toEqual(["Red", "Blue"]);
+});
+
+test("posts with a content warning", async ({ page }) => {
+    await start(page, "warning");
+    const composer = await openComposer(page);
+    const warning = newText("spoilers");
+
+    const secret = newText("secret");
+
+    await composer.getByRole("textbox", { name: "Write a post" }).fill(secret);
+    await composer.getByRole("button", { name: "Content warning" }).click();
+    await composer.getByRole("textbox", { name: "Content warning" }).fill(warning);
+    await composer.getByRole("button", { name: "Post", exact: true }).click();
+
+    await expect(composer).toBeHidden();
+    const status = homePosts(page).filter({ hasText: warning });
+    await expect(status).toBeVisible();
+    await expect(status.getByText(secret)).toBeHidden();
+
+    await status.getByRole("button", { name: "Show post" }).click();
+
+    await expect(status.getByText(secret)).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 800 } });
+
+    test("fills the screen", async ({ page }) => {
+        await logIn(page, newUsername("phone"));
+        const composer = await openComposer(page);
+
+        await expect.poll(async () => {
+            const box = await composer.boundingBox();
+
+            return box === null ? null : [box.x, box.y, box.width, box.height].map(Math.round);
+        }).toEqual([0, 0, 390, 800]);
+    });
+
+    test("posts", async ({ page }) => {
+        await logIn(page, newUsername("phone"));
+        const composer = await openComposer(page);
+        const text = newText("small");
+
+        await composer.getByRole("textbox", { name: "Write a post" }).fill(text);
+        await composer.getByRole("button", { name: "Post", exact: true }).click();
+
+        await expect(composer).toBeHidden();
+        await expect(homePosts(page).filter({ hasText: text })).toBeVisible();
+    });
+});
