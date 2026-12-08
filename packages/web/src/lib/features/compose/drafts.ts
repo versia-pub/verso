@@ -52,7 +52,7 @@ export const draftIdFor = ({ replyTo, quoteOf }: DraftTarget = {}): string => {
     if (replyTo !== undefined) return `reply-${replyTo}`;
     if (quoteOf !== undefined) return `quote-${quoteOf}`;
 
-    return "inline";
+    return "new";
 };
 
 const keyFor = (accountId: string): string => `verso.drafts.${accountId}`;

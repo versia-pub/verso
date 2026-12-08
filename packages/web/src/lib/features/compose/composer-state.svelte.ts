@@ -1,5 +1,5 @@
 /**
- * What the inline and the dialog composer share: the draft, its autosave and posting it.
+ * A composer's draft, its autosave and posting it.
  * @module
  */
 import { type Client, createClient, type Status } from "../../api/mod.ts";

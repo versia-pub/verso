@@ -1,8 +1,5 @@
 <script lang="ts">
-import { MediaQuery } from "svelte/reactivity";
-import ComposerInline from "../lib/features/compose/composer-inline.svelte";
 import { readState } from "../lib/features/timeline/access.ts";
-import { showPostedOnHome } from "../lib/features/timeline/posted.ts";
 import type { TimelineKind } from "../lib/features/timeline/sources.ts";
 import TimelinePage from "../lib/features/timeline/timeline-page.svelte";
 import TimelineTabs from "../lib/features/timeline/timeline-tabs.svelte";
@@ -11,8 +8,6 @@ import Sheet from "../lib/ui/sheet.svelte";
 
 const app = useApp();
 const { session } = app;
-// The inline composer is only mounted where it is shown.
-const wide = new MediaQuery("width >= 43.75em");
 
 const home: TimelineKind = { kind: "home" };
 const local: TimelineKind = { kind: "local" };
@@ -31,11 +26,6 @@ const heading = $derived(
 
 {#snippet tabs()}
     <TimelineTabs />
-    {#if wide.current}
-        {#key session.currentId}
-            <ComposerInline onPosted={(status) => showPostedOnHome(app, status)} />
-        {/key}
-    {/if}
 {/snippet}
 
 {#snippet welcome()}

@@ -139,8 +139,8 @@ Deno.test("an empty draft has no content and takes the visibility it is given", 
 });
 
 Deno.test("a draft's id is fixed by what it answers or quotes", () => {
-    assertEquals(draftIdFor(), "inline");
-    assertEquals(draftIdFor({}), "inline");
+    assertEquals(draftIdFor(), "new");
+    assertEquals(draftIdFor({}), "new");
     assertEquals(draftIdFor({ replyTo: "42" }), "reply-42");
     assertEquals(draftIdFor({ quoteOf: "7" }), "quote-7");
     assertEquals(draftIdFor({ replyTo: "42", quoteOf: "7" }), "reply-42-quote-7");
@@ -155,7 +155,7 @@ Deno.test("drafts saved under a target's id come back for that target only", () 
     const texts = (id: string) =>
         listDrafts(store, "1").filter((d) => d.id === id).map((d) => d.text);
 
-    assertEquals(texts("inline"), ["C"]);
+    assertEquals(texts("new"), ["C"]);
     assertEquals(texts(draftIdFor({ replyTo: "42" })), ["B"]);
     assertEquals(texts(draftIdFor({ replyTo: "43" })), []);
 });

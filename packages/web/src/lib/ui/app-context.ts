@@ -49,7 +49,7 @@ export type ComposerTarget = {
 export type ComposerOpener = {
     /** Shows the composer for `target`, in place of one that is already open. */
     open(target?: ComposerTarget): void;
-    /** How many times it has closed, so a composer on the page can read the draft it saved. */
+    /** How many times it has closed, so a composer that replaced it can read the draft it saved. */
     readonly closes: number;
 };
 

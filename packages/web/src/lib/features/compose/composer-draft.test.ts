@@ -28,7 +28,7 @@ Deno.test("without a saved draft a reply starts with mentions, and a new post wi
     assertEquals(reply.text, `@${replyTo.account.acct} `);
     assertEquals(reply.inReplyToId, "9");
     assertEquals(reply.id, "reply-9");
-    assertEquals([post.text, post.visibility, post.id], ["", "private", "inline"]);
+    assertEquals([post.text, post.visibility, post.id], ["", "private", "new"]);
 });
 
 Deno.test("a reply starts no wider than the post it answers", () => {
@@ -98,7 +98,7 @@ Deno.test("moving a draft saves it under the new account and deletes it from the
 
     assertEquals(listDrafts(store, "1"), []);
     assertEquals(listDrafts(store, "2").map(({ id, text }) => [id, text]), [
-        ["inline", "hello"],
+        ["new", "hello"],
         ["keep", "other"],
     ]);
     assertEquals(listDrafts(store, "2")[0]?.updatedAt, "2027-01-01T00:00:00.000Z");
@@ -217,5 +217,5 @@ Deno.test("an unknown draft id falls back to the draft for the target", () => {
     const fresh = loadDraft(store, "1", { draftId: "gone" }, "public").draft;
 
     assertEquals(kept.text, "for the reply");
-    assertEquals([fresh.id, fresh.text], ["inline", ""]);
+    assertEquals([fresh.id, fresh.text], ["new", ""]);
 });
