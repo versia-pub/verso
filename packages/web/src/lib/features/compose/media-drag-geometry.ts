@@ -25,9 +25,9 @@ export const pointIn = (list: HTMLElement | undefined, event: PointerEvent): Poi
     };
 };
 
-/** The tiles of `list`, which are the elements with a `data-media-id`, in order. */
+/** The tiles of `list`, the elements with a `data-media-id`, in order. A fading one isn't. */
 export const tilesIn = (list: HTMLElement | undefined): HTMLElement[] => [
-    ...list?.querySelectorAll<HTMLElement>("[data-media-id]") ?? [],
+    ...list?.querySelectorAll<HTMLElement>("[data-media-id]:not([inert])") ?? [],
 ];
 
 /** Where `tile` lies in its list, ignoring any transform on it. */

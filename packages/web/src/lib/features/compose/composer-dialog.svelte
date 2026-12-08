@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
 import { type ComposerTarget, useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
+import { conceal, reveal, transitionsEnded } from "../../ui/motion.ts";
 import ToastList from "../../ui/toasts.svelte";
 import { showPostedOnHome } from "../timeline/posted.ts";
 import { ComposerState } from "./composer-state.svelte.ts";
@@ -16,6 +17,8 @@ import DraftsPanel from "./drafts-panel.svelte";
 import MoreMenu from "./more-menu.svelte";
 import ScheduleChip from "./schedule-chip.svelte";
 import VisibilityMenu from "./visibility-menu.svelte";
+// Global, in its own file to keep this one short.
+import "./composer-dialog.css";
 
 type Props = {
     /** What the draft answers or quotes. */
@@ -40,6 +43,8 @@ let more = $state<ReturnType<typeof MoreMenu>>();
 let header = $state<ReturnType<typeof ComposerHeader>>();
 let spoilerOn = $state(false);
 let draftsOpen = $state(false);
+/** Whether a body has replaced another, which fades the new one in. The first one doesn't. */
+let swapped = $state(false);
 
 const composer = new ComposerState({
     app,
@@ -93,11 +98,13 @@ const describe = (): void => {
 // Opens once the editor, or the Markdown field, is there to take focus.
 let node: HTMLDialogElement | undefined;
 let finished = false;
+let gone = false;
 
 $effect(() => {
     if (dialog === undefined || !ready || dialog.open) return;
 
     node = dialog;
+    dialog.inert = false;
     dialog.showModal();
     body?.focus();
 });
@@ -120,10 +127,25 @@ const finish = (reason: "closed" | "removed"): void => {
         ) {
             (opener as HTMLElement).focus();
         }
-        onClose(reason);
+
+        if (reason === "removed" || node === undefined) {
+            onClose(reason);
+
+            return;
+        }
+
+        // The panel fades out first, with nothing in it to reach. A dialog that was replaced
+        // meanwhile must not close its successor.
+        node.inert = true;
+        void transitionsEnded(node).then(() => {
+            if (!gone) onClose(reason);
+        });
     });
 };
-$effect(() => () => finish("removed"));
+$effect(() => () => {
+    gone = true;
+    finish("removed");
+});
 
 // A dialog that replaced this one is built before this one saves, so it reads the draft again.
 let closes = app.composer.closes;
@@ -142,11 +164,13 @@ const close = (): void => {
 
 const openDrafts = (): void => {
     composer.flush();
+    swapped = true;
     draftsOpen = true;
 };
 
 // The list may have emptied, which hides the pill.
 const closeDrafts = async (): Promise<void> => {
+    swapped = true;
     draftsOpen = false;
     await tick();
     if (otherDrafts.length > 0) header?.focusDrafts();
@@ -169,6 +193,7 @@ const closeDrafts = async (): Promise<void> => {
 <dialog
     bind:this={dialog}
     class="composer-dialog"
+    class:composer-dialog--swapped={swapped}
     aria-label={title}
     oncancel={(event) => {
         if (composer.posting) event.preventDefault();
@@ -222,7 +247,7 @@ const closeDrafts = async (): Promise<void> => {
         />
 
         {#if composer.draft.scheduledAt !== null}
-            <div class="composer-dialog__schedule">
+            <div class="composer-dialog__schedule" in:reveal out:conceal>
                 <ScheduleChip
                     scheduledAt={composer.draft.scheduledAt}
                     disabled={composer.posting}
@@ -260,91 +285,3 @@ const closeDrafts = async (): Promise<void> => {
     <!-- The page's own list is behind the dialog. -->
     <ToastList toasts={app.toasts} />
 </dialog>
-
-<style>
-@layer components {
-    .composer-dialog {
-        /* Toasts sit above the bottom bar. */
-        --app-shell-bottom: calc(env(safe-area-inset-bottom) + 3rem);
-        /* The main column's maximum width, which the app shell sets in its grid. */
-        --composer-width: 42.5rem;
-        /* The gap above and below the panel, which a taller editor can't take. */
-        --composer-gap: 3.5rem;
-        --composer-blur: 8px;
-
-        width: min(var(--composer-width), calc(100% - 2 * var(--space-4)));
-        max-width: none;
-        max-height: calc(100dvh - 2 * var(--composer-gap));
-        margin: var(--composer-gap) auto auto;
-        padding: 0;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-xl);
-        background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow-pop);
-        overflow: hidden;
-
-        &[open] {
-            display: flex;
-            flex-direction: column;
-        }
-
-        &::backdrop {
-            background: var(--scrim);
-            backdrop-filter: blur(var(--composer-blur));
-            transition:
-                opacity var(--duration-base) var(--ease-out),
-                backdrop-filter var(--duration-base) var(--ease-out);
-        }
-
-        @starting-style {
-            &[open]::backdrop {
-                opacity: 0;
-                backdrop-filter: blur(0);
-            }
-        }
-    }
-
-    .composer-dialog__footer {
-        display: flex;
-        flex: none;
-        align-items: center;
-        gap: var(--space-3);
-        padding: var(--space-3) var(--space-5);
-    }
-
-    .composer-dialog__schedule {
-        display: flex;
-        flex: none;
-        padding-inline: var(--space-5);
-    }
-
-    .composer-dialog__spacer {
-        flex: 1;
-    }
-
-    @media (width < 43.75em) {
-        .composer-dialog {
-            width: 100%;
-            height: 100dvh;
-            max-height: none;
-            margin: 0;
-            border: 0;
-            border-radius: 0;
-            box-shadow: none;
-        }
-
-        .composer-dialog__schedule {
-            padding-inline: var(--space-3);
-        }
-
-        .composer-dialog__footer {
-            padding-inline: var(--space-3);
-            flex-wrap: wrap;
-            gap: var(--space-2);
-            padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
-            border-block-start: 1px solid var(--border);
-        }
-    }
-}
-</style>

@@ -1,0 +1,149 @@
+@layer components {
+    .composer-dialog {
+        /* Toasts sit above the bottom bar. */
+        --app-shell-bottom: calc(env(safe-area-inset-bottom) + 3rem);
+        /* The main column's maximum width, which the app shell sets in its grid. */
+        --composer-width: 42.5rem;
+        /* The gap above and below the panel, which a taller editor can't take. */
+        --composer-gap: 3.5rem;
+        /* How far below its place the panel starts when it opens and ends when it closes. */
+        --composer-rise: 12px;
+        --composer-fall: 8px;
+
+        flex-direction: column;
+        width: min(var(--composer-width), calc(100% - 2 * var(--space-4)));
+        max-width: none;
+        max-height: calc(100dvh - 2 * var(--composer-gap));
+        margin: var(--composer-gap) auto auto;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow-pop);
+        overflow: hidden;
+
+        /*
+         * The panel stays in the page and the top layer while it fades out. A browser without
+         * `overlay` would show it as a box with no backdrop, so it closes at once there.
+         */
+        @supports (overlay: auto) {
+            opacity: 0;
+            translate: 0 var(--composer-fall);
+            pointer-events: none;
+            transition:
+                opacity var(--duration-exit) var(--ease-out),
+                translate var(--duration-exit) var(--ease-out),
+                display var(--duration-exit) allow-discrete,
+                overlay var(--duration-exit) allow-discrete;
+        }
+
+        &[open] {
+            display: flex;
+            opacity: 1;
+            translate: 0 0;
+            pointer-events: auto;
+            transition:
+                opacity var(--duration-base) var(--ease-out),
+                translate var(--duration-spring) var(--ease-spring);
+        }
+
+        &::backdrop {
+            --composer-blur: 8px;
+
+            background: var(--scrim);
+            opacity: 0;
+            backdrop-filter: blur(0);
+            transition:
+                opacity var(--duration-exit) var(--ease-out),
+                backdrop-filter var(--duration-exit) var(--ease-out);
+        }
+
+        &[open]::backdrop {
+            opacity: 1;
+            backdrop-filter: blur(var(--composer-blur));
+            transition:
+                opacity var(--duration-base) var(--ease-out),
+                backdrop-filter var(--duration-base) var(--ease-out);
+        }
+
+        @starting-style {
+            &[open] {
+                opacity: 0;
+                translate: 0 var(--composer-rise);
+            }
+
+            &[open]::backdrop {
+                opacity: 0;
+                backdrop-filter: blur(0);
+            }
+        }
+    }
+
+    /* The body that replaces another, from the drafts list or back, fades in. */
+    .composer-dialog--swapped :is(.composer-body, .drafts-panel, .composer-dialog__footer) {
+        transition: opacity var(--duration-base) var(--ease-out);
+
+        @starting-style {
+            opacity: 0;
+        }
+    }
+
+    .composer-dialog__footer {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-5);
+    }
+
+    .composer-dialog__schedule {
+        display: flex;
+        flex: none;
+        padding-inline: var(--space-5);
+    }
+
+    .composer-dialog__spacer {
+        flex: 1;
+    }
+
+    @media (width < 43.75em) {
+        .composer-dialog {
+            --composer-fall: 25%;
+
+            width: 100%;
+            height: 100dvh;
+            max-height: none;
+            margin: 0;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+
+            /* The sheet slides up from the bottom edge, with no overshoot that would show a gap. */
+            &[open] {
+                transition:
+                    opacity var(--duration-base) var(--ease-out),
+                    translate var(--duration-spring) var(--ease-out);
+            }
+
+            @starting-style {
+                &[open] {
+                    opacity: 1;
+                    translate: 0 100%;
+                }
+            }
+        }
+
+        .composer-dialog__schedule {
+            padding-inline: var(--space-3);
+        }
+
+        .composer-dialog__footer {
+            padding-inline: var(--space-3);
+            flex-wrap: wrap;
+            gap: var(--space-2);
+            padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
+            border-block-start: 1px solid var(--border);
+        }
+    }
+}

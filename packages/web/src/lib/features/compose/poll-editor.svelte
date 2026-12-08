@@ -4,6 +4,7 @@ import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick } from "svelte";
 import Checkbox from "../../ui/checkbox.svelte";
+import { conceal, reveal } from "../../ui/motion.ts";
 import { pollDurations } from "./attachments.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { optionHint } from "./poll-hint.ts";
@@ -51,7 +52,7 @@ const removeOption = (index: number): void => {
 </script>
 
 {#if poll !== null}
-    <fieldset bind:this={root} class="poll-editor">
+    <fieldset bind:this={root} class="poll-editor" in:reveal out:conceal>
         <legend class="visually-hidden">Poll</legend>
         {#each poll.options as option, index (index)}
             {@const hint = optionHint(option, limits.pollOptionCharacters)}

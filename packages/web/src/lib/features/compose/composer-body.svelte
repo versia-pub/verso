@@ -2,6 +2,7 @@
 import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { tick, untrack } from "svelte";
+import { conceal, reveal } from "../../ui/motion.ts";
 import CommandList from "./command-list.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import Editor from "./editor.svelte";
@@ -217,16 +218,22 @@ const closeOnEscape = (event: KeyboardEvent): void => {
     }}
 >
     {#if replyTo !== undefined}
-        <p class="composer-body__reply">Replying to @{replyTo.account.acct}</p>
+        <p class="composer-body__reply" in:reveal out:conceal>
+            Replying to @{replyTo.account.acct}
+        </p>
     {:else if composer.draft.inReplyToId !== null}
-        <p class="composer-body__reply">Replying to a post that's no longer available</p>
+        <p class="composer-body__reply" in:reveal out:conceal>
+            Replying to a post that's no longer available
+        </p>
     {/if}
     {#if spoilerShown}
-        <SpoilerField
-            bind:this={spoilerField}
-            value={composer.draft.spoiler}
-            onChange={(spoiler) => composer.change({ spoiler })}
-        />
+        <div in:reveal out:conceal>
+            <SpoilerField
+                bind:this={spoilerField}
+                value={composer.draft.spoiler}
+                onChange={(spoiler) => composer.change({ spoiler })}
+            />
+        </div>
     {/if}
     {#if markdownMode}
         <textarea

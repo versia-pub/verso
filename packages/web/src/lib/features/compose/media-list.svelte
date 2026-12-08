@@ -2,7 +2,7 @@
 import { tick } from "svelte";
 import { flip } from "svelte/animate";
 import Checkbox from "../../ui/checkbox.svelte";
-import { motionMs } from "../../ui/motion.ts";
+import { conceal, motionMs } from "../../ui/motion.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { TileDrag } from "./media-drag.svelte.ts";
 import MediaDialogs from "./media-dialogs.svelte";
@@ -115,10 +115,10 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
     composer.removeMedia(mediaId);
     await tick();
 
-    const buttons = root?.querySelectorAll<HTMLElement>(".media-tile__button") ?? [];
-    const next = buttons[Math.min(index, buttons.length - 1)];
-    if (next === undefined) onEmpty?.();
-    else next.focus();
+    // The tile that takes the removed one's place, or the one before it if that was the last.
+    const nextId = items[Math.min(index, items.length - 1)]?.id;
+    if (nextId === undefined) onEmpty?.();
+    else editButton(nextId)?.focus();
 };
 </script>
 
@@ -137,6 +137,8 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
                     style:translate={drag.id === item.id ? `${drag.x}px ${drag.y}px` : undefined}
                     data-media-id={item.id}
                     animate:flipTile={{ duration: motionMs(350) }}
+                    out:conceal
+                    onoutrostart={(event) => event.currentTarget.setAttribute("inert", "")}
                 >
                     <MediaTile
                         {item}
@@ -147,7 +149,7 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
                 </li>
             {/each}
             {#each composer.pending as upload (upload.key)}
-                <li class="media-list__item"><MediaTile {upload} /></li>
+                <li class="media-list__item media-list__item--pending"><MediaTile {upload} /></li>
             {/each}
         </ul>
     {/if}
@@ -203,6 +205,18 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
 
         &.media-list__item--settling {
             z-index: 1;
+        }
+
+        /* A new upload springs in. Its tile replaces it without a second entrance. */
+        &.media-list__item--pending {
+            transition:
+                scale var(--duration-spring) var(--ease-spring),
+                opacity var(--duration-base) var(--ease-out);
+
+            @starting-style {
+                scale: 0.9;
+                opacity: 0;
+            }
         }
 
         /* The tile follows the pointer, so only its lift is eased. */
