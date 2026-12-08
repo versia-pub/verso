@@ -6,6 +6,7 @@ import CommandList from "./command-list.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import Editor from "./editor.svelte";
 import { suggestionAt } from "./editor/suggest.ts";
+import { emojiInsertion } from "./emoji-insertion.ts";
 import FormatBubble from "./format-bubble.svelte";
 import InsertButton from "./insert-button.svelte";
 import { makeInserts } from "./inserts.ts";
@@ -13,6 +14,7 @@ import MediaList from "./media-list.svelte";
 import PollEditor from "./poll-editor.svelte";
 import SpoilerField from "./spoiler-field.svelte";
 import SuggestionList from "./suggestion-list.svelte";
+import type { EmojiSuggestion } from "./suggestions.ts";
 
 type Props = {
     composer: ComposerState;
@@ -89,6 +91,47 @@ const inserts = $derived(
         onMedia,
     }),
 );
+
+/** Inserts `emoji` at the cursor, in place of the selection, and records that it was used. */
+export const insertEmoji = (emoji: EmojiSuggestion): void => {
+    const custom = emoji.url !== undefined;
+
+    if (markdownMode) {
+        const field = markdownField;
+        if (field === undefined) return;
+
+        const { value, selectionStart, selectionEnd } = field;
+        const text = emojiInsertion(
+            value.slice(0, selectionStart),
+            value.slice(selectionEnd),
+            emoji.text,
+            custom,
+        );
+
+        field.setRangeText(text, selectionStart, selectionEnd, "end");
+        composer.change({ text: field.value });
+        field.focus();
+    } else {
+        if (view === undefined) return;
+
+        const { $from: start, $to: end } = view.state.selection;
+        // A selected block or the whole document has no line to put text in.
+        if (!start.parent.inlineContent || !end.parent.inlineContent) return;
+
+        // A hard break stands as a character that doesn't touch the code.
+        const text = emojiInsertion(
+            start.parent.textBetween(0, start.parentOffset, undefined, "\uFFFC"),
+            end.parent.textBetween(end.parentOffset, end.parent.content.size, undefined, "\uFFFC"),
+            emoji.text,
+            custom,
+        );
+
+        view.dispatch(view.state.tr.insertText(text).scrollIntoView());
+        view.focus();
+    }
+
+    composer.useEmoji(emoji);
+};
 
 /** Replaces the editor's text and forgets its undo history. */
 export const setMarkdown = (markdown: string): void => {
@@ -220,7 +263,13 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         <InsertButton {view} {editorState} {inserts} />
     </div>
     <FormatBubble {view} {editorState} {focused} />
-    <SuggestionList bind:this={list} {view} {editorState} suggestions={composer.suggestions} />
+    <SuggestionList
+        bind:this={list}
+        {view}
+        {editorState}
+        suggestions={composer.suggestions}
+        onEmoji={composer.useEmoji}
+    />
     <CommandList bind:this={commandList} {view} {editorState} {inserts} />
     {/if}
     <MediaList bind:this={mediaList} {composer} onEmpty={() => view?.focus()} />

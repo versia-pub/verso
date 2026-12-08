@@ -7,16 +7,18 @@ import { placeNear } from "./placement.ts";
 import { nextIndex } from "./roving.ts";
 import { type Found, keyOf, suggestionsFor } from "./suggestion-results.ts";
 import SuggestionRow from "./suggestion-row.svelte";
-import type { Suggestion, Suggestions } from "./suggestions.ts";
+import type { EmojiSuggestion, Suggestion, Suggestions } from "./suggestions.ts";
 
 type Props = {
     view: EditorView | undefined;
     editorState: EditorState | undefined;
     /** Finds what to suggest. Nothing is suggested without it. */
     suggestions: Suggestions | undefined;
+    /** Called with an emoji once it is accepted. */
+    onEmoji?: (emoji: EmojiSuggestion) => void;
 };
 
-let { view, editorState, suggestions }: Props = $props();
+let { view, editorState, suggestions, onEmoji }: Props = $props();
 
 const id = $props.id();
 const listId = `${id}-list`;
@@ -126,6 +128,7 @@ const accept = (suggestion: Suggestion): void => {
     if (view === undefined || current === undefined) return;
 
     acceptSuggestion(current, suggestion.text)(view.state, view.dispatch);
+    if (suggestion.kind === "emoji") onEmoji?.(suggestion);
 };
 
 /** Takes the keys that move through or pick a suggestion. Returns whether it took the key. */

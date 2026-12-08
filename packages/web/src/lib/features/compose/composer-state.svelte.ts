@@ -16,7 +16,8 @@ import { afterPost, draftClash, loadDraft, moveDraft } from "./composer-draft.ts
 import { composeLimits } from "./limits.ts";
 import { SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
 import { canSubmit, submit, type Submitted } from "./submit.ts";
-import { Suggestions } from "./suggestions.ts";
+import { EmojiState } from "./emoji-state.svelte.ts";
+import { type EmojiSuggestion, Suggestions } from "./suggestions.ts";
 
 /** What a composer reads of the app. */
 export type ComposerApp = Pick<App, "session" | "instance" | "client" | "toasts">;
@@ -99,7 +100,18 @@ export class ComposerState {
     );
     /** Whether the draft is set to post later. */
     readonly scheduled = $derived(this.draft.scheduledAt !== null);
-    readonly suggestions = $derived(this.client && new Suggestions(this.client, this.accountId));
+    /** The skin tone, recent emoji and catalog of the emoji picker. */
+    readonly emoji = new EmojiState({
+        store: this.#store,
+        accountId: () => this.accountId,
+        client: () => this.client,
+        onError: () =>
+            this.#app.toasts.show("Couldn't keep your emoji choices on this device.", "error"),
+    });
+    readonly suggestions = $derived(
+        this.client &&
+            new Suggestions(this.client, this.accountId, { recent: () => this.emoji.recent }),
+    );
 
     constructor(options: ComposerOptions) {
         this.#app = options.app;
@@ -401,6 +413,9 @@ export class ComposerState {
         this.#autosave = this.#autosaveFor(id);
         this.draftsVersion++;
     }
+
+    /** Records `emoji` as used. */
+    readonly useEmoji = (emoji: EmojiSuggestion): void => this.emoji.use(emoji);
 
     #load(): Draft {
         const { session, toasts } = this.#app;
