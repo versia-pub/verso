@@ -77,10 +77,29 @@ Deno.test("each trigger finds its query", () => {
     assertEquals(typed("hi :smi"), { kind: "emoji", query: "smi", from: 4, to: 8 });
 });
 
-Deno.test("a trigger alone has no query to find yet", () => {
-    assertEquals(typed("@"), undefined);
+Deno.test("a mention or an emoji trigger alone is a match with no query", () => {
+    assertEquals(typed("@"), { kind: "mention", query: "", from: 1, to: 2 });
+    assertEquals(typed(":"), { kind: "emoji", query: "", from: 1, to: 2 });
+    assertEquals(typed("hi @"), { kind: "mention", query: "", from: 4, to: 5 });
+    assertEquals(typed("hi :"), { kind: "emoji", query: "", from: 4, to: 5 });
+});
+
+Deno.test("a hashtag trigger alone has no query to find yet", () => {
     assertEquals(typed("#"), undefined);
-    assertEquals(typed(":"), undefined);
+    assertEquals(typed("hi #"), undefined);
+});
+
+Deno.test("a bare mention is found after a hard break but not after a letter", () => {
+    const withBreak = (state: EditorState): EditorState => {
+        const tr = state.tr.insert(2, schema.nodes.hard_break.create());
+
+        return state.apply(tr.setSelection(TextSelection.create(tr.doc, 3)));
+    };
+
+    assertEquals(suggestionAt(typeText(withBreak(typeText(empty(), "a")), "@"))?.query, "");
+    assertEquals(typed("a@"), undefined);
+    assertEquals(typed("a/@"), undefined);
+    assertEquals(typed("a@b.c@"), undefined);
 });
 
 Deno.test("a mention may have a partial domain", () => {
@@ -100,10 +119,35 @@ Deno.test("a trigger straight after a letter, a slash or a colon is not one", ()
     assertEquals(typed("a)#b"), undefined);
 });
 
-Deno.test("an emoji needs two characters", () => {
-    assertEquals(typed(":a"), undefined);
+Deno.test("an emoji may have one character or none after the colon", () => {
+    assertEquals(typed(":a")?.query, "a");
     assertEquals(typed(":ab")?.query, "ab");
     assertEquals(typed(":+1")?.query, "+1");
+});
+
+Deno.test("a colon after a letter or a digit, or before a closing bracket, is not an emoji", () => {
+    assertEquals(typed("Note:"), undefined);
+    assertEquals(typed("10:"), undefined);
+    assertEquals(typed("10:30"), undefined);
+    assertEquals(typed("https://example.com"), undefined);
+    assertEquals(typed(":)"), undefined);
+    assertEquals(typed("hi :("), undefined);
+    assertEquals(typed("hi :-"), undefined);
+});
+
+Deno.test("a bare trigger is not found in inline code or in a link", () => {
+    for (
+        const mark of [
+            schema.marks.code.create(),
+            schema.marks.link.create({ href: "https://a.b" }),
+        ]
+    ) {
+        const state = empty();
+        const tr = state.tr.insertText("@", 1).addMark(1, 2, mark);
+        const marked = state.apply(tr.setSelection(TextSelection.create(tr.doc, 2)));
+
+        assertEquals(suggestionAt(marked), undefined);
+    }
 });
 
 Deno.test("a match ends at a space", () => {

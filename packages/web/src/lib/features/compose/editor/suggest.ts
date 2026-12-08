@@ -38,13 +38,14 @@ export type SuggestionMatch = {
 };
 
 // The server's patterns for these in `app/kernel/markup.ts`, with a mention's domain still partial.
+// A mention or an emoji matches the bare trigger, so the list can open before anything is typed.
 const patterns: readonly [SearchKind, RegExp][] = [
     [
         "mention",
-        /(?<![\p{L}\p{N}_/])@([a-z0-9_][a-z0-9_.-]*(?:@[\p{L}\p{N}.-]*)?)$/iu,
+        /(?<![\p{L}\p{N}_/])@((?:[a-z0-9_][a-z0-9_.-]*(?:@[\p{L}\p{N}.-]*)?)?)$/iu,
     ],
     ["hashtag", /(?<![\p{L}\p{M}\p{N}_/)])#([\p{L}\p{M}\p{N}_·‌]+)$/u],
-    ["emoji", /(?<![\p{L}\p{N}:]):([a-zA-Z0-9_+-]{2,})$/u],
+    ["emoji", /(?<![\p{L}\p{N}:]):((?:[a-zA-Z0-9_+][a-zA-Z0-9_+-]*)?)$/u],
 ];
 
 // Stands for a hard break in the text before the cursor, so a match can't reach across one.

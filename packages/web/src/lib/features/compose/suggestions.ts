@@ -5,6 +5,7 @@
  */
 import type { Account, Client, CustomEmoji } from "../../api/mod.ts";
 import { wait } from "../../session/context.ts";
+import { compare, rank, type Ranked } from "./emoji-rank.ts";
 import type { SearchKind, SuggestionMatch } from "./editor/suggest.ts";
 
 /** One thing to complete the typed text to. `text` is what replaces it in the post. */
@@ -22,9 +23,17 @@ export type Suggestion =
         unicode?: string;
     };
 
+/** An emoji to complete a shortcode to. */
+export type EmojiSuggestion = Extract<Suggestion, { kind: "emoji" }>;
+
 /** The calls suggestions make. */
 export type SuggestionsApi = Pick<Client, "search"> & {
-    accounts: Pick<Client["accounts"], "search">;
+    accounts: Pick<Client["accounts"], "search"> & {
+        following(
+            id: string,
+            query: { limit?: number },
+        ): Promise<{ readonly items: readonly Account[] }>;
+    };
     emojis: Pick<Client["emojis"], "list">;
 };
 
@@ -42,6 +51,13 @@ const searchLimit = 5;
 
 /** How many emoji to suggest. */
 const emojiLimit = 8;
+
+/** How many followed accounts to ask for, and how many accounts to suggest for a mention. */
+const followingLimit = 40;
+const mentionLimit = 8;
+
+/** The longest mention that is also matched against the accounts followed. */
+const localLength = 3;
 
 const loadIamcal = async (): Promise<UnicodeShortcodes> =>
     (await import("emojibase-data/en/shortcodes/iamcal.json", { with: { type: "json" } })).default;
@@ -62,69 +78,74 @@ const toUnicodeEmojis = (data: UnicodeShortcodes): UnicodeEmoji[] =>
         shortcodes: Array.isArray(shortcodes) ? shortcodes : [shortcodes],
     }));
 
-/** How well `shortcode` fits `query`, lower being better, or undefined if it doesn't. */
-const rank = (shortcode: string, query: string): number | undefined => {
-    const lower = shortcode.toLowerCase();
-    if (lower.startsWith(query)) return 0;
-    if (lower.split("_").some((word) => word.startsWith(query))) return 1;
+type Candidate = Ranked & { suggestion: Suggestion };
 
-    return lower.includes(query) ? 2 : undefined;
+const asSuggestion = (account: Account): Suggestion => ({
+    kind: "account",
+    account,
+    text: `@${account.acct}`,
+});
+
+/** The accounts whose address, username or name starts with `query`. */
+const startingWith = (accounts: readonly Account[], query: string): Account[] => {
+    const lower = query.toLowerCase();
+
+    return accounts.filter((account) =>
+        [account.acct, account.username, account.display_name].some((name) =>
+            name.toLowerCase().startsWith(lower)
+        )
+    );
 };
-
-type Candidate = { rank: number; custom: boolean; shortcode: string; suggestion: Suggestion };
-
-const compare = (a: Candidate, b: Candidate): number =>
-    a.rank - b.rank || Number(b.custom) - Number(a.custom) ||
-    a.shortcode.length - b.shortcode.length || a.shortcode.localeCompare(b.shortcode);
 
 /** Finds what to complete a typed mention, hashtag or emoji to. */
 export class Suggestions {
     readonly #api: SuggestionsApi;
     readonly #sleep: (ms: number) => Promise<void>;
     readonly #loadUnicode: () => Promise<UnicodeShortcodes>;
+    readonly #accountId: string;
+    readonly #recent: () => EmojiSuggestion[];
+    #followed?: Promise<readonly Account[]>;
     #custom?: Promise<CustomEmoji[]>;
     #unicode?: Promise<UnicodeEmoji[]>;
 
     constructor(
         api: SuggestionsApi,
+        /** The account that is posting, whose followed accounts a mention suggests. */
+        accountId: string,
         options: {
             sleep?: (ms: number) => Promise<void>;
             loadUnicode?: () => Promise<UnicodeShortcodes>;
+            /** The emoji used lately, which a bare colon suggests. */
+            recent?: () => EmojiSuggestion[];
         } = {},
     ) {
         this.#api = api;
+        this.#accountId = accountId;
+        this.#recent = options.recent ?? (() => []);
         this.#sleep = options.sleep ?? wait;
         this.#loadUnicode = options.loadUnicode ?? loadIamcal;
     }
 
     /**
-     * The suggestions for `match`, best first. Mentions and hashtags wait for a pause in typing.
-     * Throws if a request fails, or when `signal` aborts.
+     * The suggestions for `match`, best first. A bare `:` gives the recent emoji and a bare `@` the
+     * followed accounts. Other mentions and hashtags wait for a pause in typing, and a short
+     * mention starts with the followed accounts that fit. Throws if a request fails, or when
+     * `signal` aborts.
      */
     async find(
         match: Pick<SuggestionMatch, "query"> & { kind: SearchKind },
         signal?: AbortSignal,
     ): Promise<Suggestion[]> {
         const { kind, query } = match;
-        if (kind === "emoji") return await this.#emojis(query.toLowerCase(), signal);
+        if (kind === "emoji") {
+            return query === ""
+                ? this.#recent().slice(0, emojiLimit)
+                : await this.#emojis(query.toLowerCase(), signal);
+        }
+        if (kind === "mention") return await this.#mentions(query, signal);
 
         await this.#sleep(debounce);
         signal?.throwIfAborted();
-
-        if (kind === "mention") {
-            const accounts = await this.#api.accounts.search({
-                q: query,
-                limit: searchLimit,
-                resolve: query.includes("@"),
-            }, { signal });
-            signal?.throwIfAborted();
-
-            return accounts.map((account) => ({
-                kind: "account",
-                account,
-                text: `@${account.acct}`,
-            }));
-        }
 
         const { hashtags } = await this.#api.search({
             q: query,
@@ -134,6 +155,43 @@ export class Suggestions {
         signal?.throwIfAborted();
 
         return hashtags.map((tag) => ({ kind: "hashtag", name: tag.name, text: `#${tag.name}` }));
+    }
+
+    async #mentions(query: string, signal?: AbortSignal): Promise<Suggestion[]> {
+        if (query === "") {
+            const followed = await this.#followedAccounts();
+            signal?.throwIfAborted();
+
+            return followed.slice(0, mentionLimit).map(asSuggestion);
+        }
+
+        // If the followed accounts can't be loaded, the server search still answers.
+        const followed = query.length <= localLength
+            ? this.#followedAccounts().catch((): readonly Account[] => [])
+            : Promise.resolve([]);
+
+        await this.#sleep(debounce);
+        signal?.throwIfAborted();
+
+        const nearby = startingWith(await followed, query);
+        let found: readonly Account[];
+        try {
+            found = await this.#api.accounts.search({
+                q: query,
+                limit: searchLimit,
+                resolve: query.includes("@"),
+            }, { signal });
+        } catch (error) {
+            if (nearby.length === 0 || signal?.aborted) throw error;
+
+            return nearby.slice(0, mentionLimit).map(asSuggestion);
+        }
+        signal?.throwIfAborted();
+
+        const ids = new Set(nearby.map(({ id }) => id));
+
+        return [...nearby, ...found.filter(({ id }) => !ids.has(id))].slice(0, mentionLimit)
+            .map(asSuggestion);
     }
 
     async #emojis(query: string, signal?: AbortSignal): Promise<Suggestion[]> {
@@ -192,6 +250,17 @@ export class Suggestions {
         });
 
         return this.#custom;
+    }
+
+    #followedAccounts(): Promise<readonly Account[]> {
+        this.#followed ??= this.#api.accounts.following(this.#accountId, { limit: followingLimit })
+            .then((page) => page.items).catch((error) => {
+                this.#followed = undefined;
+
+                throw error;
+            });
+
+        return this.#followed;
     }
 
     #unicodeEmojis(): Promise<UnicodeEmoji[]> {

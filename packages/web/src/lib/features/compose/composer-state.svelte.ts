@@ -99,7 +99,7 @@ export class ComposerState {
     );
     /** Whether the draft is set to post later. */
     readonly scheduled = $derived(this.draft.scheduledAt !== null);
-    readonly suggestions = $derived(this.client && new Suggestions(this.client));
+    readonly suggestions = $derived(this.client && new Suggestions(this.client, this.accountId));
 
     constructor(options: ComposerOptions) {
         this.#app = options.app;
