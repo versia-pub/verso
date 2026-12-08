@@ -131,7 +131,7 @@ const hintPlugin = (): Plugin => {
 export const composerPlugins = (options: ComposerOptions = {}): Plugin[] => [
     history(),
     inputRules({ rules }),
-    suggestPlugin(options.onSuggestionKey, { commands: options.commands }),
+    suggestPlugin(options.onSuggestionKey, { commands: options.commands, quietStart: true }),
     ...(options.commands ? [hintPlugin()] : []),
     keymap({
         "Mod-b": toggleStrong,

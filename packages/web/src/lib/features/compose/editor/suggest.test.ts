@@ -483,3 +483,51 @@ Deno.test("there is no command in a paragraph inside a quote or a list item", ()
     assertEquals(list.selection.$from.depth, 3);
     assertEquals(suggestionAt(list), undefined);
 });
+
+Deno.test("content the editor starts with opens nothing until the user edits or moves", () => {
+    const state = stateFor("@alice", undefined, undefined, [
+        suggestPlugin(undefined, { quietStart: true }),
+    ]);
+
+    assertEquals(suggestionAt(state), undefined);
+    assertEquals(suggestionAt(typeText(state, "x"))?.query, "alicex");
+
+    const moved = state.apply(state.tr.setSelection(TextSelection.create(state.doc, 4)));
+    assertEquals(suggestionAt(moved), undefined);
+    assertEquals(
+        suggestionAt(moved.apply(moved.tr.setSelection(TextSelection.create(moved.doc, 7))))?.query,
+        "alice",
+    );
+});
+
+Deno.test("after a quiet start, Escape still dismisses the match", () => {
+    const state = typeText(
+        stateFor("@alice", undefined, undefined, [suggestPlugin(undefined, { quietStart: true })]),
+        "x",
+    );
+
+    assertEquals(suggestionAt(state)?.query, "alicex");
+
+    const { handled, state: next } = press(state, "Escape");
+
+    assertEquals(handled, true);
+    assertEquals(suggestionAt(next), undefined);
+});
+
+Deno.test("a command in the starting content is held back too", () => {
+    const state = stateFor("/he", undefined, undefined, [
+        suggestPlugin(undefined, { commands: true, quietStart: true }),
+    ]);
+
+    assertEquals(suggestionAt(state), undefined);
+    assertEquals(suggestionAt(typeText(state, "l"))?.kind, "command");
+});
+
+Deno.test("starting content with no match leaves a typed trigger working", () => {
+    const state = stateFor("hello ", 7, 7, [
+        suggestPlugin(undefined, { quietStart: true }),
+    ]);
+
+    assertEquals(suggestionAt(state), undefined);
+    assertEquals(suggestionAt(typeText(state, "@al"))?.query, "al");
+});

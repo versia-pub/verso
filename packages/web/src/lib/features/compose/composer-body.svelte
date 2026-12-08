@@ -1,7 +1,10 @@
 <script lang="ts">
+import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
 import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { tick, untrack } from "svelte";
+import type { Status } from "../../api/mod.ts";
+import Avatar from "../../ui/avatar.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
 import CommandList from "./command-list.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
@@ -15,12 +18,13 @@ import MediaList from "./media-list.svelte";
 import PollEditor from "./poll-editor.svelte";
 import SpoilerField from "./spoiler-field.svelte";
 import SuggestionList from "./suggestion-list.svelte";
+import { replyExcerpt } from "./reply-excerpt.ts";
 import type { EmojiSuggestion } from "./suggestions.ts";
 
 type Props = {
     composer: ComposerState;
     /** The post this one replies to, if any. */
-    replyTo?: { account: { acct: string } };
+    replyTo?: Pick<Status, "account" | "content" | "spoiler_text" | "media_attachments">;
     /** Whether the content warning field shows. */
     spoilerShown: boolean;
     /** The rich editor's view, once it is made. */
@@ -218,9 +222,21 @@ const closeOnEscape = (event: KeyboardEvent): void => {
     }}
 >
     {#if replyTo !== undefined}
-        <p class="composer-body__reply" in:reveal out:conceal>
-            Replying to @{replyTo.account.acct}
-        </p>
+        {@const name = replyTo.account.display_name || replyTo.account.username}
+        {@const excerpt = replyExcerpt(replyTo)}
+        <div class="composer-body__reply composer-body__excerpt" in:reveal out:conceal>
+            <Avatar {name} src={replyTo.account.avatar_static} size={20} />
+            <p class="composer-body__excerpt-text">
+                <span class="visually-hidden">Replying to </span><strong>{name}</strong><span
+                    class="visually-hidden">:</span>
+                {#if excerpt.warning !== undefined}
+                    <TriangleAlert size={14} aria-hidden="true" class="composer-body__warning" /><span
+                        class="visually-hidden">Content warning: </span>{excerpt.warning}
+                {:else}
+                    {excerpt.text}
+                {/if}
+            </p>
+        </div>
     {:else if composer.draft.inReplyToId !== null}
         <p class="composer-body__reply" in:reveal out:conceal>
             Replying to a post that's no longer available
@@ -338,6 +354,34 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         margin: 0;
         color: var(--muted);
         font-size: var(--text-meta);
+    }
+
+    .composer-body__excerpt {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-2);
+    }
+
+    .composer-body__excerpt-text {
+        display: -webkit-box;
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        line-clamp: 2;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow-wrap: anywhere;
+
+        & strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        & :global(.composer-body__warning) {
+            display: inline;
+            margin-inline-end: var(--space-1);
+            vertical-align: -2px;
+        }
     }
 
     @media (width < 43.75em) {

@@ -61,6 +61,8 @@ const commandPattern = /^\/(\p{L}*)$/u;
 export type SuggestOptions = {
     /** Whether a `/` on a line of its own starts a command. */
     commands?: boolean;
+    /** Whether a match in the starting content stays hidden until the first edit or caret move. */
+    quietStart?: boolean;
 };
 
 type State = {
@@ -166,12 +168,16 @@ export const acceptSuggestion =
  */
 export const suggestPlugin = (
     onKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean,
-    { commands = false }: SuggestOptions = {},
+    { commands = false, quietStart = false }: SuggestOptions = {},
 ): Plugin<State> =>
     new Plugin<State>({
         key,
         state: {
-            init: (_config, state) => ({ match: matchAt(state, commands) }),
+            init: (_config, state) => {
+                const found = matchAt(state, commands);
+
+                return quietStart ? {} : { match: found };
+            },
             apply: (tr, value, _old, state) => {
                 const dismiss = tr.getMeta(key) === "dismiss";
                 if (!dismiss && !tr.docChanged && !tr.selectionSet) return value;

@@ -74,9 +74,10 @@ test("replies to another user's status with their mention filled in", async ({ p
     await original.getByRole("button", { name: /^Reply to/ }).click();
     const composer = page.getByRole("dialog", { name: "Reply" });
     await expect(composer).toBeVisible();
-    await expect(composer.getByText(`Replying to @${created.account.acct}`)).toBeVisible();
+    await expect(composer.getByText(text)).toBeVisible();
     const editor = composer.getByRole("textbox", { name: "Write a post" });
     await expect(editor).toContainText(`@${created.account.acct}`);
+    await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeHidden();
     const reply = newText("answer");
 
     await editor.focus();

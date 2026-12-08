@@ -1,0 +1,35 @@
+import { assertEquals } from "@std/assert";
+import { plainText } from "./plain-text.ts";
+
+Deno.test("tags go, and paragraphs and breaks become spaces", () => {
+    assertEquals(
+        plainText('<p>Hi <a href="https://a.b/?x=">there</a></p><p>you<br>all</p>'),
+        "Hi there you all",
+    );
+    assertEquals(plainText("a \n\t b"), "a b");
+});
+
+Deno.test("entities are decoded once, and unknown ones stay", () => {
+    assertEquals(
+        plainText("<p>a &amp;lt; &lt;b&gt; &#128075; &#x1F44B; &bogus; &#99999999;</p>"),
+        "a &lt; <b> 👋 👋 &bogus; &#99999999;",
+    );
+    assertEquals(plainText("a&nbsp;b &AMP;"), "a b &");
+});
+
+Deno.test("an attribute holding a > does not end its tag early", () => {
+    assertEquals(plainText('<a title="a>b">x</a>'), "x");
+});
+
+Deno.test("NUL and lone surrogates stay as written", () => {
+    assertEquals(
+        plainText("a&#0;b &#xD800; &#57343; &#xDFFF;"),
+        "a&#0;b &#xD800; &#57343; &#xDFFF;",
+    );
+    assertEquals(plainText("&#xE000; &#x10FFFF; &#x110000;"), " \u{10FFFF} &#x110000;");
+});
+
+Deno.test("empty input is empty, and an unclosed < is kept", () => {
+    assertEquals(plainText(""), "");
+    assertEquals(plainText("a <b and c"), "a <b and c");
+});
