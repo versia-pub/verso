@@ -5,6 +5,7 @@ import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { parseMarkdown, serializeMarkdown } from "./editor/markdown.ts";
 import { composerPlugins } from "./editor/plugins.ts";
+import { schema } from "./editor/schema.ts";
 import type { SuggestionKeyEvent, SuggestionMatch } from "./editor/suggest.ts";
 import { pickSplash } from "./splash.ts";
 
@@ -64,7 +65,8 @@ const create = (markdown: string): EditorState => {
 
 const empty = $derived(
     editorState !== undefined && editorState.doc.childCount === 1 &&
-        editorState.doc.child(0).isTextblock && editorState.doc.child(0).content.size === 0,
+        editorState.doc.child(0).type === schema.nodes.paragraph &&
+        editorState.doc.child(0).content.size === 0,
 );
 
 /** Hands the files in `transfer` to `onFiles`, and returns whether there were any. */
