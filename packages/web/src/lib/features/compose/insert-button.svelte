@@ -21,8 +21,17 @@ const id = $props.id();
 const menuId = `${id}-menu`;
 const anchor = `--insert-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 
-// Counts resizes, which rewrap the text above the button.
+// Counts the editor's resizes, from its first layout, a font loading or rewrapped text above the button.
 let resized = $state(0);
+
+$effect(() => {
+    if (view === undefined) return;
+
+    const observer = new ResizeObserver(() => resized++);
+    observer.observe(view.dom);
+
+    return () => observer.disconnect();
+});
 // Focus in the open menu, which is in the top layer, doesn't make the button `:focus-within`.
 let open = $state(false);
 
@@ -69,8 +78,6 @@ const pick = (insert: Insert): void => {
 // Keeps the cursor: a click on the button must not move focus out of the editor.
 const keepFocus = (event: MouseEvent): void => event.preventDefault();
 </script>
-
-<svelte:window onresize={() => resized++} />
 
 {#if middle !== undefined}
     <div
