@@ -12,6 +12,8 @@ import ComposerBody from "./composer-body.svelte";
 import ComposerNotices from "./composer-notices.svelte";
 import ComposerTools from "./composer-tools.svelte";
 import CountRing from "./count-ring.svelte";
+import MoreMenu from "./more-menu.svelte";
+import ScheduleChip from "./schedule-chip.svelte";
 import VisibilityMenu from "./visibility-menu.svelte";
 
 type Props = {
@@ -31,8 +33,10 @@ const title = $derived(target.replyTo === undefined ? "New post" : "Reply");
 
 let dialog = $state<HTMLDialogElement>();
 let view = $state.raw<EditorView>();
+let ready = $state(false);
 let body = $state<ReturnType<typeof ComposerBody>>();
 let tools = $state<ReturnType<typeof ComposerTools>>();
+let more = $state<ReturnType<typeof MoreMenu>>();
 let spoilerOn = $state(false);
 
 const composer = new ComposerState({
@@ -82,16 +86,16 @@ const describe = (): void => {
     void body?.describeFirst();
 };
 
-// Opens once the editor is there to take focus.
+// Opens once the editor, or the Markdown field, is there to take focus.
 let node: HTMLDialogElement | undefined;
 let finished = false;
 
 $effect(() => {
-    if (dialog === undefined || view === undefined || dialog.open) return;
+    if (dialog === undefined || !ready || dialog.open) return;
 
     node = dialog;
     dialog.showModal();
-    view.focus();
+    body?.focus();
 });
 
 // Runs once, from the close event or, if the dialog is removed while open, from its teardown.
@@ -139,7 +143,7 @@ const close = (): void => {
     aria-busy={composer.posting}
     onclick={() => void composer.post()}
 >
-        Post
+        {composer.scheduled ? "Schedule" : "Post"}
     </Button>
 {/snippet}
 
@@ -193,6 +197,7 @@ const close = (): void => {
     <ComposerBody
         bind:this={body}
         bind:view
+        bind:ready
         {composer}
         replyTo={target.replyTo}
         {spoilerShown}
@@ -200,6 +205,20 @@ const close = (): void => {
         onPoll={togglePoll}
         onMedia={() => tools?.pickMedia()}
     />
+
+    {#if composer.draft.scheduledAt !== null}
+        <div class="composer-dialog__schedule">
+            <ScheduleChip
+                scheduledAt={composer.draft.scheduledAt}
+                disabled={composer.posting}
+                onClear={() => {
+                    composer.change({ scheduledAt: null });
+                    // The chip's button is gone, which would drop focus to the dialog.
+                    more?.focus();
+                }}
+/>
+        </div>
+    {/if}
 
     <footer class="composer-dialog__footer">
         <ComposerTools
@@ -209,6 +228,7 @@ const close = (): void => {
             onSpoiler={() => void toggleSpoiler()}
             onPoll={togglePoll}
         />
+        <MoreMenu bind:this={more} {composer} />
         <VisibilityMenu
             value={composer.draft.visibility}
             onChange={(visibility) => composer.change({ visibility })}
@@ -319,6 +339,12 @@ const close = (): void => {
         min-width: 0;
     }
 
+    .composer-dialog__schedule {
+        display: flex;
+        flex: none;
+        padding-inline: var(--space-5);
+    }
+
     .composer-dialog__spacer {
         flex: 1;
     }
@@ -341,7 +367,8 @@ const close = (): void => {
         }
 
         .composer-dialog__header,
-        .composer-dialog__footer {
+        .composer-dialog__footer,
+        .composer-dialog__schedule {
             padding-inline: var(--space-3);
         }
 

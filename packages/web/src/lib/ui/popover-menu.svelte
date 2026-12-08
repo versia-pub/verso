@@ -75,10 +75,16 @@ const closeOnPick = (popover: HTMLElement): () => void => {
         }
     }
 
+    /* A menu above is as wide as its button unless its parent sets `--popover-width`, and stays on the page. */
     .popover-menu--above {
+        --popover-above-width: min(
+            var(--popover-width, anchor-size(width)),
+            calc(100vw - 2 * var(--space-4))
+        );
+
         bottom: anchor(top);
-        left: anchor(left);
-        width: anchor-size(width);
+        left: min(anchor(left), calc(100vw - var(--space-4) - var(--popover-above-width)));
+        width: var(--popover-above-width);
         margin: 0 0 var(--space-2);
         position-try-fallbacks: flip-block;
     }
@@ -97,7 +103,7 @@ const closeOnPick = (popover: HTMLElement): () => void => {
         .popover-menu--above {
             bottom: calc(var(--space-5) + var(--size-target) + var(--space-5));
             left: var(--space-5);
-            width: min(15rem, calc(100vw - 2 * var(--space-4)));
+            width: min(var(--popover-width, 15rem), calc(100vw - 2 * var(--space-4)));
             margin: 0;
         }
 

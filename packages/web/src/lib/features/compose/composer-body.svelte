@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 import CommandList from "./command-list.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import Editor from "./editor.svelte";
@@ -20,8 +20,10 @@ type Props = {
     replyTo?: { account: { acct: string } };
     /** Whether the content warning field shows. */
     spoilerShown: boolean;
-    /** The editor's view, once it is made. */
+    /** The rich editor's view, once it is made. */
     view?: EditorView;
+    /** Whether there is a field to focus: the rich editor or, in Markdown mode, the textarea. */
+    ready?: boolean;
     /** Called when Escape is pressed in the editor with nothing of its own to close. */
     onEscape: () => void;
     /** Called to add or remove the poll. */
@@ -30,8 +32,16 @@ type Props = {
     onMedia: () => void;
 };
 
-let { composer, replyTo, spoilerShown, view = $bindable(), onEscape, onPoll, onMedia }: Props =
-    $props();
+let {
+    composer,
+    replyTo,
+    spoilerShown,
+    view = $bindable(),
+    ready = $bindable(false),
+    onEscape,
+    onPoll,
+    onMedia,
+}: Props = $props();
 
 let editorState = $state.raw<EditorState>();
 let focused = $state(false);
@@ -41,7 +51,31 @@ let commandList = $state<ReturnType<typeof CommandList>>();
 let spoilerField = $state<ReturnType<typeof SpoilerField>>();
 let pollEditor = $state<ReturnType<typeof PollEditor>>();
 let mediaList = $state<ReturnType<typeof MediaList>>();
+let markdownField = $state<HTMLTextAreaElement>();
 let dragging = $state(false);
+
+const markdownMode = $derived(composer.draft.markdownMode);
+
+$effect(() => {
+    ready = view !== undefined || markdownField !== undefined;
+});
+
+/** Puts the cursor in the post's field. */
+export const focus = (): void => {
+    if (markdownMode) markdownField?.focus();
+    else view?.focus();
+};
+
+// Swapping the fields removes the focused one, so focus follows to the new one.
+let wasMarkdown = untrack(() => markdownMode);
+
+$effect.pre(() => {
+    if (markdownMode === wasMarkdown) return;
+
+    wasMarkdown = markdownMode;
+    const hadFocus = (view?.hasFocus() ?? false) || document.activeElement === markdownField;
+    if (hadFocus) void tick().then(focus);
+});
 
 // The same rules as the tools' buttons.
 const inserts = $derived(
@@ -57,7 +91,10 @@ const inserts = $derived(
 );
 
 /** Replaces the editor's text and forgets its undo history. */
-export const setMarkdown = (markdown: string): void => editor?.setMarkdown(markdown);
+export const setMarkdown = (markdown: string): void => {
+    // The textarea shows the draft's text as it is.
+    if (!markdownMode) editor?.setMarkdown(markdown);
+};
 
 /** Puts the cursor in the content warning field, once it is there. */
 export const focusSpoiler = async (): Promise<void> => {
@@ -76,6 +113,29 @@ const hasFiles = (event: DragEvent): boolean =>
     event.dataTransfer?.types.includes("Files") ?? false;
 
 const addFiles = (files: File[]): void => void composer.addFiles(files);
+
+const onMarkdownKeyDown = (event: KeyboardEvent): void => {
+    if (event.isComposing) return;
+
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        void composer.post();
+    } else if (event.key === "Escape") {
+        event.preventDefault();
+        onEscape();
+    }
+};
+
+const onMarkdownPaste = (event: ClipboardEvent): void => {
+    // As in the editor: a copied image can come with text beside it, and the text wins.
+    if (event.clipboardData?.types.includes("text/plain")) return;
+
+    const files = [...event.clipboardData?.files ?? []];
+    if (files.length === 0) return;
+
+    event.preventDefault();
+    addFiles(files);
+};
 
 // ProseMirror takes every Escape, so the dialog never gets its own close request from the editor.
 const closeOnEscape = (event: KeyboardEvent): void => {
@@ -123,6 +183,19 @@ const closeOnEscape = (event: KeyboardEvent): void => {
             onChange={(spoiler) => composer.change({ spoiler })}
         />
     {/if}
+    {#if markdownMode}
+        <textarea
+            bind:this={markdownField}
+            class="composer-body__markdown"
+            aria-label="Write a post"
+            spellcheck="true"
+            readonly={composer.posting}
+            value={composer.draft.text}
+            oninput={(event) => composer.change({ text: event.currentTarget.value })}
+            onkeydown={onMarkdownKeyDown}
+            onpaste={onMarkdownPaste}
+        ></textarea>
+    {:else}
     <div class="composer-body__editor">
         <Editor
             bind:this={editor}
@@ -147,6 +220,7 @@ const closeOnEscape = (event: KeyboardEvent): void => {
     <FormatBubble {view} {editorState} {focused} />
     <SuggestionList bind:this={list} {view} {editorState} suggestions={composer.suggestions} />
     <CommandList bind:this={commandList} {view} {editorState} {inserts} />
+    {/if}
     <MediaList bind:this={mediaList} {composer} onEmpty={() => view?.focus()} />
     <PollEditor bind:this={pollEditor} {composer} />
 </div>
@@ -180,6 +254,26 @@ const closeOnEscape = (event: KeyboardEvent): void => {
     .composer-body__editor {
         position: relative;
         min-width: 0;
+    }
+
+    .composer-body__markdown {
+        box-sizing: border-box;
+        inline-size: 100%;
+        min-block-size: 8rem;
+        padding: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-family: var(--font-mono);
+        field-sizing: content;
+        overflow-wrap: anywhere;
+        resize: none;
+
+        &:read-only {
+            color: var(--muted);
+        }
     }
 
     .composer-body__reply {

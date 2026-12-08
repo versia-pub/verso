@@ -12,6 +12,7 @@ import { type Autosave, createAutosave } from "./autosave.ts";
 import { remaining } from "./count.ts";
 import { afterPost, draftClash, loadDraft, moveDraft } from "./composer-draft.ts";
 import { composeLimits } from "./limits.ts";
+import { SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
 import { canSubmit, submit, type Submitted } from "./submit.ts";
 import { Suggestions } from "./suggestions.ts";
 
@@ -88,8 +89,11 @@ export class ComposerState {
     );
     readonly disabled = $derived(
         this.posting || this.clashWith !== undefined || this.pending.length > 0 ||
-            !canSubmit(this.draft, this.limits),
+            !canSubmit(this.draft, this.limits) ||
+            scheduleProblem(this.draft.scheduledAt, new Date()) === "soon",
     );
+    /** Whether the draft is set to post later. */
+    readonly scheduled = $derived(this.draft.scheduledAt !== null);
     readonly suggestions = $derived(this.client && new Suggestions(this.client));
 
     constructor(options: ComposerOptions) {
@@ -274,7 +278,15 @@ export class ComposerState {
     /** Posts or schedules the draft, and starts a new one with the same target. */
     async post(): Promise<void> {
         const { client } = this;
-        if (client === undefined || this.disabled) return;
+        if (client === undefined || this.posting) return;
+
+        // Read before `disabled`, which is stale once the clock passes the time, and tells the viewer why.
+        if (scheduleProblem(this.draft.scheduledAt, new Date()) === "soon") {
+            this.#app.toasts.show(`Pick a time ${SCHEDULE_LEAD_TEXT}.`, "error");
+
+            return;
+        }
+        if (this.disabled) return;
 
         if (this.#options.askAlt && !this.#askedAlt && undescribed(this.draft) > 0) {
             this.#askedAlt = true;
