@@ -3,7 +3,13 @@
  * into the store and onto the feeds that asked for it.
  * @module
  */
-import type { GroupedNotificationsResults, Stream, StreamEvent, Subscription } from "../api/mod.ts";
+import type {
+    GroupedNotificationsResults,
+    Notification,
+    Stream,
+    StreamEvent,
+    Subscription,
+} from "../api/mod.ts";
 import { wait } from "../session/context.ts";
 import type { Feed } from "../store/feed.ts";
 import { GROUPED_TYPES } from "../store/groups.ts";
@@ -39,6 +45,8 @@ export type LiveContext = {
     readonly random?: () => number;
     /** The time in milliseconds, to tell how long a connection lasted. Defaults to `Date.now`. */
     readonly now?: () => number;
+    /** Called with each notification that was new to the store, after it is merged in. */
+    readonly onNotification?: (notification: Notification) => void;
     readonly onChange: (snapshot: LiveSnapshot) => void;
 };
 
@@ -257,6 +265,7 @@ export class Live {
                 if (added.created && !added.key.startsWith("ungrouped-")) {
                     this.#loadGroup(added.key);
                 }
+                this.#context.onNotification?.(event.notification);
                 break;
             }
             case "filters_changed":

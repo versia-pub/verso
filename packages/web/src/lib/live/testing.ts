@@ -86,6 +86,7 @@ export const setup = (
     random = () => 1,
     store = new Store(),
     fetchGroup?: LiveContext["fetchGroup"],
+    onNotification?: LiveContext["onNotification"],
 ): Setup => {
     const streams: FakeStream[] = [];
     const connects: (readonly Subscription[])[] = [];
@@ -104,6 +105,7 @@ export const setup = (
         },
         store,
         ...(fetchGroup === undefined ? {} : { fetchGroup }),
+        ...(onNotification === undefined ? {} : { onNotification }),
         sleep: (ms) => {
             delays.push(ms);
             return Promise.resolve();

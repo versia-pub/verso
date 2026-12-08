@@ -81,6 +81,40 @@ Deno.test("a notification is added to its group and the notifications feed of it
     live.close();
 });
 
+Deno.test("onNotification gets each new notification once, after it is in the store", async () => {
+    const store = new Store();
+    const heard: [string, string | undefined][] = [];
+    const { live, streams } = setup([], () => 1, store, undefined, ({ id, group_key }) => {
+        heard.push([id, store.group(group_key)?.group_key]);
+    });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    streams[0]?.push(notified("A", { type: "follow_request" }));
+    await settle();
+
+    assertEquals(heard, [["9", "fav-10"], ["A", "ungrouped-A"]]);
+    live.close();
+});
+
+Deno.test("onNotification is called for a notification merged into an existing group", async () => {
+    const heard: string[] = [];
+    const { live, streams } = setup([], () => 1, new Store(), undefined, ({ id }) => {
+        heard.push(id);
+    });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("8", { group_key: "fav-10" }));
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    await settle();
+
+    assertEquals(heard, ["8", "9"]);
+    live.close();
+});
+
 Deno.test("a favourite joins the group of its key, and a type that isn't grouped has its own", async () => {
     const { live, store, streams } = setup();
     const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
