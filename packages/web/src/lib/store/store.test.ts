@@ -1,6 +1,8 @@
 import { assertEquals, assertNotStrictEquals, assertStrictEquals, assertThrows } from "@std/assert";
+import type { PageQuery } from "../api/mod.ts";
 import { account as serverAccount } from "../../../../client-api/testing.ts";
-import { notification, status } from "../api/testing.ts";
+import { groupResults, notification, notificationGroup, status } from "../api/testing.ts";
+import { GROUPED_TYPES } from "./groups.ts";
 import { Store } from "./store.ts";
 
 const alice = serverAccount;
@@ -51,17 +53,6 @@ Deno.test("a full quote stores the quoted status, and a shallow one is kept as i
     assertEquals("quote" in (store.status("10") ?? {}), false);
 });
 
-Deno.test("a notification stores its account and status by id", () => {
-    const store = new Store();
-    const sent = notification({ account: bob, status: status({ id: "11" }) });
-
-    store.addNotification(sent);
-
-    assertEquals(store.notification("20"), sent);
-    assertEquals(store.status("11"), sent.status);
-    assertEquals(store.account("2"), bob);
-});
-
 Deno.test("a status is the same object until something in it changes", () => {
     const store = new Store();
     const boost = status({ id: "12", reblog: status({ id: "11" }) });
@@ -76,26 +67,6 @@ Deno.test("a status is the same object until something in it changes", () => {
 
     assertNotStrictEquals(store.status("12"), before);
     assertEquals(store.status("12")?.reblog?.account.display_name, "Alice B.");
-});
-
-Deno.test("a notification is the same object until something in it changes", () => {
-    const store = new Store();
-    store.addNotification(notification({ status: status({ id: "11" }) }));
-    const before = store.notification("20");
-
-    assertStrictEquals(store.notification("20"), before);
-});
-
-Deno.test("a newer copy of a status or notification replaces the stored one", () => {
-    const store = new Store();
-    store.addStatus(status());
-    store.addNotification(notification());
-
-    store.addStatus(status({ favourites_count: 3 }));
-    store.addNotification(notification({ group_key: "changed" }));
-
-    assertEquals(store.status("10")?.favourites_count, 3);
-    assertEquals(store.notification("20")?.group_key, "changed");
 });
 
 Deno.test("a status's listeners fire when it, its account, its boost or its quote changes", () => {
@@ -124,36 +95,13 @@ Deno.test("a status's listeners fire when it, its account, its boost or its quot
 
 Deno.test("listeners don't fire when an entity is added again unchanged", () => {
     const store = new Store();
-    const sent = notification({ status: status({ id: "11" }) });
-    store.addNotification(sent);
-    const keys = ["status:11", "account:1", "notification:20"].map((key) => counted(store, key));
+    const sent = status({ id: "12", reblog: status({ id: "11" }) });
+    store.addStatus(sent);
+    const keys = ["status:11", "status:12", "account:1"].map((key) => counted(store, key));
 
-    store.addNotification(sent);
+    store.addStatus(sent);
 
     assertEquals(keys.map(({ count }) => count), [0, 0, 0]);
-});
-
-Deno.test("a notification's listeners fire when its account or status changes", () => {
-    const store = new Store();
-    store.addNotification(notification({ status: status({ id: "11" }) }));
-    const seen = counted(store, "notification:20");
-
-    store.addStatus(status({ id: "11", favourites_count: 1 }));
-    store.addAccount({ ...alice, display_name: "Alice B." });
-
-    assertEquals(seen.count, 2);
-});
-
-Deno.test("a notification's listeners fire when its account is added again with changed data", () => {
-    const store = new Store();
-    store.addNotification(notification());
-    const seen = counted(store, "notification:20");
-    const renamed = { ...alice, display_name: "Alice B." };
-
-    store.addNotification(notification({ account: renamed }));
-
-    assertEquals(seen.count, 1);
-    assertEquals(store.notification("20")?.account.display_name, "Alice B.");
 });
 
 Deno.test("a listener stops being called once it is removed", () => {
@@ -190,19 +138,22 @@ Deno.test("removing a status removes its boosts, and drops them from status feed
     assertEquals(removed.count, 1);
 });
 
-Deno.test("removing a status leaves notification feeds alone and unquotes its quoters", async () => {
+Deno.test("removing a status leaves group feeds alone and unquotes its quoters", async () => {
     const store = new Store();
     const quoted = status({ id: "11" });
     store.addStatus(status({ id: "12", quote: { state: "accepted", quoted_status: quoted } }));
-    const feed = store.notificationFeed(
+    const feed = store.groupFeed(
         "notifications",
-        () => Promise.resolve([notification({ id: "11" })]),
+        () =>
+            Promise.resolve(groupResults({
+                notification_groups: [notificationGroup({ group_key: "g", status_id: "11" })],
+            })),
     );
     await feed.loadNewest();
 
     store.removeStatus("11");
 
-    assertEquals(feed.ids, ["11"]);
+    assertEquals(feed.ids, ["g"]);
     assertEquals(store.status("12")?.quote, { state: "accepted", quoted_status: null });
 });
 
@@ -218,12 +169,15 @@ Deno.test("a feed adds what it loads to the store, and is made once per name", a
 
 Deno.test("a feed's listeners fire when it changes", async () => {
     const store = new Store();
-    const feed = store.notificationFeed("notifications", () => Promise.resolve([notification()]));
+    const feed = store.groupFeed(
+        "notifications",
+        () => Promise.resolve(groupResults({ notification_groups: [notificationGroup()] })),
+    );
     const seen = counted(store, "feed:notifications");
 
     await feed.loadNewest();
 
-    assertEquals(store.notification("20")?.id, "20");
+    assertEquals(store.group("ungrouped-20")?.group_key, "ungrouped-20");
     assertEquals(seen.count, 2);
 });
 
@@ -273,5 +227,340 @@ Deno.test("a feed name is for one kind of feed", () => {
     const store = new Store();
     store.feed("home", () => Promise.resolve([]));
 
-    assertThrows(() => store.notificationFeed("home", () => Promise.resolve([])), Error, "home");
+    assertThrows(
+        () => store.groupFeed("home", () => Promise.resolve(groupResults())),
+        Error,
+        "home",
+    );
+});
+
+const bobPartial = {
+    id: "2",
+    acct: "bob",
+    url: bob.url,
+    avatar: bob.avatar,
+    avatar_static: bob.avatar_static,
+    locked: false,
+    bot: false,
+};
+
+Deno.test("a page of groups stores its accounts, statuses and groups, and gives the keys in order", () => {
+    const store = new Store();
+    const groups = [
+        notificationGroup({ group_key: "b", status_id: "11", sample_account_ids: ["2", "1"] }),
+        notificationGroup({ group_key: "a" }),
+    ];
+
+    const keys = store.addGroups(groupResults({
+        accounts: [alice, bob],
+        statuses: [status({ id: "11" })],
+        notification_groups: groups,
+    }));
+
+    assertEquals(keys, ["b", "a"]);
+    assertEquals(store.group("b"), groups[0]);
+    assertEquals(store.status("11")?.id, "11");
+    assertEquals(store.account("2"), bob);
+    assertEquals(store.group("none"), undefined);
+});
+
+Deno.test("a partial account gives its avatar until the full account is stored", () => {
+    const store = new Store();
+
+    store.addGroups(groupResults({ accounts: [alice], partial_accounts: [bobPartial] }));
+
+    assertEquals(store.account("2"), undefined);
+    assertEquals(store.avatarAccount("2"), bobPartial);
+
+    store.addAccount(bob);
+
+    assertEquals(store.avatarAccount("2"), bob);
+
+    store.addGroups(groupResults({ accounts: [alice], partial_accounts: [bobPartial] }));
+
+    assertEquals(store.avatarAccount("2"), bob);
+});
+
+Deno.test("a group's listeners fire when it, its accounts or its status change", () => {
+    const store = new Store();
+    store.addGroups(groupResults({
+        statuses: [status({ id: "11" })],
+        partial_accounts: [bobPartial],
+        notification_groups: [
+            notificationGroup({ group_key: "g", status_id: "11", sample_account_ids: ["1", "2"] }),
+        ],
+    }));
+    const seen = counted(store, "group:g");
+
+    store.addStatus(status({ id: "11", favourites_count: 1 }));
+    store.addAccount({ ...alice, display_name: "Alice B." });
+    store.addGroups(groupResults({
+        accounts: [alice],
+        partial_accounts: [{ ...bobPartial, avatar: "https://x.example/b.png" }],
+    }));
+
+    assertEquals(seen.count, 3);
+});
+
+Deno.test("a group added again unchanged does not tell its listeners", () => {
+    const store = new Store();
+    const results = groupResults({ notification_groups: [notificationGroup({ group_key: "g" })] });
+    store.addGroups(results);
+    const seen = counted(store, "group:g");
+
+    store.addGroups(results);
+
+    assertEquals(seen.count, 0);
+});
+
+Deno.test("a live notification makes a group, or joins the one of its key", () => {
+    const store = new Store();
+    const first = notification({ id: "20", group_key: "fav-10", status: status({ id: "11" }) });
+    const second = notification({ id: "21", group_key: "fav-10", account: bob });
+    const seen = counted(store, "group:fav-10");
+
+    const added = store.addLiveNotification(first, GROUPED_TYPES);
+    store.addLiveNotification(second, GROUPED_TYPES);
+
+    assertEquals(added, { key: "fav-10", created: true });
+    assertEquals(store.group("fav-10")?.notifications_count, 2);
+    assertEquals(store.group("fav-10")?.sample_account_ids, ["2", "1"]);
+    assertEquals(store.group("fav-10")?.status_id, "11");
+    assertEquals(store.account("2"), bob);
+    assertEquals(seen.count, 2);
+});
+
+Deno.test("a live mention or a type that is not grouped makes a group of its own", () => {
+    const store = new Store();
+
+    const mention = store.addLiveNotification(
+        notification({ id: "20", type: "mention", group_key: "stored" }),
+        GROUPED_TYPES,
+    );
+    const request = store.addLiveNotification(
+        notification({ id: "21", type: "follow_request", group_key: "stored" }),
+        GROUPED_TYPES,
+    );
+
+    assertEquals([mention?.key, request?.key], ["ungrouped-20", "ungrouped-21"]);
+    assertEquals(store.group("stored"), undefined);
+});
+
+Deno.test("a live notification that its group has is ignored", () => {
+    const store = new Store();
+    const sent = notification({ id: "20", group_key: "fav-10" });
+    store.addLiveNotification(sent, GROUPED_TYPES);
+    const seen = counted(store, "group:fav-10");
+
+    assertEquals(store.addLiveNotification(sent, GROUPED_TYPES), undefined);
+    assertEquals(seen.count, 0);
+    assertEquals(store.group("fav-10")?.notifications_count, 1);
+});
+
+Deno.test("a group feed pages by the cursors of its groups", async () => {
+    const store = new Store();
+    const queries: PageQuery[] = [];
+    const pages = [
+        [notificationGroup({ group_key: "b", page_min_id: "15", page_max_id: "18" })],
+        [notificationGroup({ group_key: "a", page_min_id: "5", page_max_id: "9" })],
+        [],
+    ];
+    const feed = store.groupFeed("notifications", (query) => {
+        queries.push(query);
+        return Promise.resolve(groupResults({ notification_groups: pages.shift() ?? [] }));
+    });
+
+    await feed.loadNewest();
+    await feed.loadOlder();
+    await feed.catchUp();
+
+    assertEquals(feed.ids, ["b", "a"]);
+    assertEquals(queries, [{}, { max_id: "15" }, { min_id: "18" }]);
+});
+
+Deno.test("a live group is queued in a group feed, and a duplicate is not", async () => {
+    const store = new Store();
+    const feed = store.groupFeed(
+        "notifications",
+        () =>
+            Promise.resolve(groupResults({
+                notification_groups: [
+                    notificationGroup({ group_key: "b", most_recent_notification_id: "18" }),
+                    notificationGroup({ group_key: "a", most_recent_notification_id: "09" }),
+                ],
+            })),
+    );
+    await feed.loadNewest();
+
+    for (const id of ["19", "20"]) {
+        const added = store.addLiveNotification(
+            notification({ id, group_key: "a", type: "follow" }),
+            GROUPED_TYPES,
+        );
+        if (added !== undefined) feed.push(added.key);
+    }
+
+    assertEquals(feed.incoming, ["a"]);
+
+    feed.showIncoming();
+
+    assertEquals(feed.ids, ["a", "b"]);
+});
+
+Deno.test("a live group of a page not loaded yet is replaced by the server's when it loads", () => {
+    const store = new Store();
+    store.addLiveNotification(notification({ id: "20", group_key: "fav-10" }), GROUPED_TYPES);
+
+    store.addGroups(groupResults({
+        notification_groups: [
+            notificationGroup({ group_key: "fav-10", notifications_count: 5 }),
+        ],
+    }));
+
+    assertEquals(store.group("fav-10")?.notifications_count, 5);
+});
+
+Deno.test("a page loaded while a live notification joined its group does not roll the group back", async () => {
+    const store = new Store();
+    const old = notificationGroup({
+        group_key: "fav-10",
+        notifications_count: 2,
+        most_recent_notification_id: "20",
+        page_max_id: "20",
+    });
+    const results = groupResults({ notification_groups: [old] });
+    let resolve: (results: ReturnType<typeof groupResults>) => void = () => {};
+    let first = true;
+    const feed = store.groupFeed("notifications", () => {
+        if (first) return Promise.resolve(results);
+
+        return new Promise((done) => resolve = done);
+    });
+    await feed.loadNewest();
+    first = false;
+    const loading = feed.loadNewest();
+    const live = notification({ id: "21", group_key: "fav-10", account: bob });
+    store.addLiveNotification(live, GROUPED_TYPES);
+
+    resolve(results);
+    await loading;
+
+    assertEquals(store.group("fav-10")?.most_recent_notification_id, "21");
+    assertEquals(store.group("fav-10")?.notifications_count, 3);
+    assertEquals(store.addLiveNotification(live, GROUPED_TYPES), undefined);
+});
+
+Deno.test("a group pushed live while the newest page loads is still incoming after it", async () => {
+    const store = new Store();
+    let resolve: (results: ReturnType<typeof groupResults>) => void = () => {};
+    const feed = store.groupFeed("notifications", () => new Promise((done) => resolve = done));
+    const loading = feed.loadNewest();
+    const added = store.addLiveNotification(
+        notification({ id: "30", type: "mention" }),
+        GROUPED_TYPES,
+    );
+    if (added !== undefined) feed.push(added.key);
+
+    resolve(groupResults({ notification_groups: [notificationGroup({ group_key: "a" })] }));
+    await loading;
+
+    assertEquals(feed.ids, ["a"]);
+    assertEquals(feed.incoming, ["ungrouped-30"]);
+});
+
+Deno.test("an account dropped from a group's sample no longer tells the group", () => {
+    const store = new Store();
+    store.addGroups(groupResults({
+        accounts: [alice, bob],
+        notification_groups: [
+            notificationGroup({ group_key: "g", sample_account_ids: ["1", "2"] }),
+        ],
+    }));
+    const seen = counted(store, "group:g");
+
+    store.addGroups(groupResults({
+        accounts: [alice, bob],
+        notification_groups: [notificationGroup({
+            group_key: "g",
+            most_recent_notification_id: "21",
+            sample_account_ids: ["1"],
+        })],
+    }));
+    store.addAccount({ ...bob, display_name: "Bobby" });
+
+    assertEquals(seen.count, 1);
+
+    store.addAccount({ ...alice, display_name: "Alice B." });
+
+    assertEquals(seen.count, 2);
+});
+
+Deno.test("loading an older page after the last group moved live asks from the same cursor", async () => {
+    const store = new Store();
+    const queries: PageQuery[] = [];
+    const pages = [
+        [
+            notificationGroup({
+                group_key: "b",
+                page_min_id: "15",
+                most_recent_notification_id: "18",
+            }),
+            notificationGroup({
+                group_key: "a",
+                page_min_id: "5",
+                most_recent_notification_id: "09",
+            }),
+        ],
+        [notificationGroup({
+            group_key: "z",
+            page_min_id: "1",
+            most_recent_notification_id: "03",
+        })],
+    ];
+    const feed = store.groupFeed("notifications", (query) => {
+        queries.push(query);
+        return Promise.resolve(groupResults({ notification_groups: pages.shift() ?? [] }));
+    });
+    await feed.loadNewest();
+    const added = store.addLiveNotification(
+        notification({ id: "25", type: "follow", group_key: "a", account: bob }),
+        GROUPED_TYPES,
+    );
+    if (added !== undefined) feed.push(added.key);
+    feed.showIncoming();
+
+    await feed.loadOlder();
+
+    assertEquals(queries.at(-1), { max_id: "15" });
+    assertEquals(feed.ids, ["a", "b", "z"]);
+});
+
+Deno.test("a partial account that a full one is stored for is ignored, and a group reads either", () => {
+    const store = new Store();
+    store.addGroups(groupResults({
+        accounts: [alice, bob],
+        notification_groups: [
+            notificationGroup({ group_key: "g", sample_account_ids: ["1", "2"] }),
+        ],
+    }));
+    const seen = counted(store, "account:2");
+
+    store.addGroups(groupResults({ accounts: [alice], partial_accounts: [bobPartial] }));
+
+    const group = store.group("g");
+    const read = group?.sample_account_ids.map((id) => store.avatarAccount(id));
+
+    assertEquals(seen.count, 0);
+    assertEquals(read, [alice, bob]);
+});
+
+Deno.test("a live notification stores its status", () => {
+    const store = new Store();
+
+    store.addLiveNotification(
+        notification({ id: "20", type: "mention", status: status({ id: "11" }) }),
+        GROUPED_TYPES,
+    );
+
+    assertEquals(store.status("11")?.id, "11");
 });

@@ -1,10 +1,22 @@
 /**
- * A cache of one signed-in account's statuses, accounts and notifications, each held once, and the
- * feeds that list them. It is thrown away when the account changes.
+ * A cache of one signed-in account's statuses, accounts and notification groups, each held once,
+ * and the feeds that list them. It is thrown away when the account changes.
  * @module
  */
-import type { Account, Notification, PageQuery, Quote, ShallowQuote, Status } from "../api/mod.ts";
-import { Feed } from "./feed.ts";
+import type {
+    Account,
+    GroupedNotificationsResults,
+    Notification,
+    NotificationGroup,
+    NotificationType,
+    PageQuery,
+    PartialAccountWithAvatar,
+    Quote,
+    ShallowQuote,
+    Status,
+} from "../api/mod.ts";
+import { type Cursors, Feed } from "./feed.ts";
+import { groupCursors, groupKeyOf, joinGroup } from "./groups.ts";
 
 /** A full quote with its status given by id. */
 type StoredQuote = { readonly state: Quote["state"]; readonly quoted_status: string | null };
@@ -16,26 +28,21 @@ type StoredStatus = Omit<Status, "account" | "reblog" | "quote"> & {
     readonly quote?: StoredQuote | ShallowQuote | null;
 };
 
-/** A notification with its account and status given by id. */
-type StoredNotification = Omit<Notification, "account" | "status"> & {
-    readonly account: string;
-    readonly status?: string;
-};
-
 /** Whether two stored entities have the same data. */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The keys to listen to are `status:<id>`, `account:<id>`, `notification:<id>` and `feed:<name>`.
- * A status or notification changes with the account and statuses it holds.
+ * The keys to listen to are `status:<id>`, `account:<id>`, `group:<group_key>` and `feed:<name>`.
+ * A status or group changes with the accounts and statuses it holds.
  */
 export class Store {
     readonly #statuses = new Map<string, StoredStatus>();
     readonly #accounts = new Map<string, Account>();
-    readonly #notifications = new Map<string, StoredNotification>();
+    /** The accounts that only a group's avatars are known of. */
+    readonly #partialAccounts = new Map<string, PartialAccountWithAvatar>();
+    readonly #groups = new Map<string, NotificationGroup>();
     /** The rebuilt objects, by key, until something they hold changes. */
     readonly #statusObjects = new Map<string, Status>();
-    readonly #notificationObjects = new Map<string, Notification>();
     /** The keys of what holds the entity at a key, which change when it does. */
     readonly #dependents = new Map<string, Set<string>>();
     /** The keys of what the entity at a key holds, the other way round from `#dependents`. */
@@ -108,38 +115,87 @@ export class Store {
         return this.#batch(() => statuses.map((status) => this.#addStatus(status)));
     }
 
-    /** Stores `notification` with its account and status, and gives its id. */
-    addNotification(notification: Notification): string {
-        return this.#batch(() => this.#addNotification(notification));
+    /**
+     * Stores the groups of `results` with their accounts and statuses, and gives their keys in the
+     * same order. An account that is only known in part is kept apart, so that `account` gives
+     * only the full ones.
+     */
+    addGroups(results: GroupedNotificationsResults): string[] {
+        return this.#batch(() => {
+            for (const account of results.accounts) this.#addAccount(account);
+            for (const partial of results.partial_accounts ?? []) this.#addPartialAccount(partial);
+            for (const status of results.statuses) this.#addStatus(status);
+
+            return results.notification_groups.map((group) => this.#addGroup(group));
+        });
     }
 
-    #addNotification(notification: Notification): string {
-        const { account, status, ...rest } = notification;
-        const key = `notification:${notification.id}`;
-        this.#addAccount(account);
-        this.#holds(`account:${account.id}`, key);
+    /**
+     * Stores `notification` with its account and status, and adds it to its group. It gives the
+     * group's key and whether the notification made the group, or `undefined` if the group has
+     * the notification already. Only the types `grouped` share a group.
+     */
+    addLiveNotification(
+        notification: Notification,
+        grouped: readonly NotificationType[],
+    ): { readonly key: string; readonly created: boolean } | undefined {
+        return this.#batch(() => {
+            const { account, status } = notification;
+            this.#addAccount(account);
+            if (status !== undefined) this.#addStatus(status);
 
-        const statusId = status === undefined ? undefined : this.#addStatus(status);
-        if (statusId !== undefined) this.#holds(`status:${statusId}`, key);
+            const key = groupKeyOf(notification, grouped);
+            const before = this.#groups.get(key);
+            const group = joinGroup(before, notification, key);
+            if (group === undefined) return undefined;
 
-        const stored: StoredNotification = {
-            ...rest,
-            account: account.id,
-            ...(statusId === undefined ? {} : { status: statusId }),
-        };
-        const before = this.#notifications.get(notification.id);
+            return { key: this.#addGroup(group), created: before === undefined };
+        });
+    }
 
-        if (before === undefined || !same(before, stored)) {
-            this.#notifications.set(notification.id, stored);
+    #addPartialAccount(account: PartialAccountWithAvatar): void {
+        if (this.#accounts.has(account.id)) return;
+
+        const stored = this.#partialAccounts.get(account.id);
+
+        if (stored === undefined || !same(stored, account)) {
+            this.#partialAccounts.set(account.id, account);
+            this.#pending.add(`account:${account.id}`);
+        }
+    }
+
+    #addGroup(group: NotificationGroup): string {
+        const key = `group:${group.group_key}`;
+        const before = this.#groups.get(group.group_key);
+
+        // A page that was in flight while a live notification joined the group is older.
+        if (
+            before !== undefined &&
+            before.most_recent_notification_id > group.most_recent_notification_id
+        ) {
+            return group.group_key;
+        }
+
+        this.#release(key);
+        for (const id of group.sample_account_ids) this.#holds(`account:${id}`, key);
+        if (group.status_id !== undefined) this.#holds(`status:${group.status_id}`, key);
+
+        if (before === undefined || !same(before, group)) {
+            this.#groups.set(group.group_key, group);
             this.#pending.add(key);
         }
 
-        return notification.id;
+        return group.group_key;
     }
 
     /** The account as the server sent it. */
     account(id: string): Account | undefined {
         return this.#accounts.get(id);
+    }
+
+    /** The account as far as it is known: in full if it is stored so, else just its avatar. */
+    avatarAccount(id: string): PartialAccountWithAvatar | undefined {
+        return this.#accounts.get(id) ?? this.#partialAccounts.get(id);
     }
 
     /** The status with its account, boosted status and quoted status in it, as the server sent it. */
@@ -163,25 +219,9 @@ export class Store {
         return object;
     }
 
-    /** The notification with its account and status in it, as the server sent it. */
-    notification(id: string): Notification | undefined {
-        const key = `notification:${id}`;
-        const built = this.#notificationObjects.get(key);
-        if (built !== undefined) return built;
-
-        const stored = this.#notifications.get(id);
-        if (stored === undefined) return undefined;
-
-        const { account, status, ...rest } = stored;
-        const shown = status === undefined ? undefined : this.status(status);
-        const object: Notification = {
-            ...rest,
-            account: this.#accountOf(account),
-            ...(shown === undefined ? {} : { status: shown }),
-        };
-        this.#notificationObjects.set(key, object);
-
-        return object;
+    /** The notification group as the server sent it. Read its accounts and status by id. */
+    group(key: string): NotificationGroup | undefined {
+        return this.#groups.get(key);
     }
 
     /** Drops the status and the statuses that boost it, from the store and from the feeds. */
@@ -202,13 +242,7 @@ export class Store {
         this.#changed(keys);
 
         for (const removed of keys) {
-            for (const held of this.#holding.get(removed) ?? []) {
-                const holders = this.#dependents.get(held);
-                holders?.delete(removed);
-                if (holders?.size === 0) this.#dependents.delete(held);
-            }
-
-            this.#holding.delete(removed);
+            this.#release(removed);
             this.#dependents.delete(removed);
         }
     }
@@ -232,26 +266,32 @@ export class Store {
         return this.#feed(name, "status", async (query) => this.addStatuses(await load(query)));
     }
 
-    /** The feed of notifications called `name`, made with `load` if there is none. */
-    notificationFeed(
+    /** The feed of notification groups called `name`, made with `load` if there is none. */
+    groupFeed(
         name: string,
-        load: (query: PageQuery) => Promise<readonly Notification[]>,
+        load: (query: PageQuery) => Promise<GroupedNotificationsResults>,
     ): Feed {
         return this.#feed(
             name,
-            "notification",
-            async (query) => (await load(query)).map((item) => this.addNotification(item)),
+            "group",
+            async (query) => this.addGroups(await load(query)),
+            groupCursors((key) => this.#groups.get(key)),
         );
     }
 
-    #feed(name: string, kind: Feed["kind"], load: (query: PageQuery) => Promise<string[]>): Feed {
+    #feed(
+        name: string,
+        kind: Feed["kind"],
+        load: (query: PageQuery) => Promise<string[]>,
+        cursors?: Cursors,
+    ): Feed {
         let feed = this.#feeds.get(name);
         if (feed !== undefined && feed.kind !== kind) {
             throw new Error(`The feed ${name} holds ${feed.kind} ids, not ${kind} ids`);
         }
 
         if (feed === undefined) {
-            feed = new Feed(kind, load, () => this.#emit(`feed:${name}`));
+            feed = new Feed(kind, load, () => this.#emit(`feed:${name}`), cursors);
             this.#feeds.set(name, feed);
         }
 
@@ -271,6 +311,17 @@ export class Store {
         const quoted = quote.quoted_status === null ? null : this.status(quote.quoted_status);
 
         return { state: quote.state, quoted_status: quoted ?? null };
+    }
+
+    /** Forgets what the entity at `holder` holds, so that changes of it no longer reach `holder`. */
+    #release(holder: string): void {
+        for (const held of this.#holding.get(holder) ?? []) {
+            const holders = this.#dependents.get(held);
+            holders?.delete(holder);
+            if (holders?.size === 0) this.#dependents.delete(held);
+        }
+
+        this.#holding.delete(holder);
     }
 
     /** Records that the entity at `key` is part of the one at `holder`. */
@@ -307,7 +358,6 @@ export class Store {
             seen.add(key);
 
             this.#statusObjects.delete(key);
-            this.#notificationObjects.delete(key);
             for (const holder of this.#dependents.get(key) ?? []) visit(holder);
         };
 

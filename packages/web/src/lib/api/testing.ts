@@ -1,4 +1,11 @@
-import type { CredentialAccount, MediaAttachment, Notification, Status } from "./mod.ts";
+import type {
+    CredentialAccount,
+    GroupedNotificationsResults,
+    MediaAttachment,
+    Notification,
+    NotificationGroup,
+    Status,
+} from "./mod.ts";
 import { account } from "../../../../client-api/testing.ts";
 
 /** An account's own view, as the server sends it, for tests. */
@@ -67,6 +74,26 @@ export const notification = (fields: Partial<Notification> = {}): Notification =
     group_key: "ungrouped-20",
     created_at: "2026-02-01T00:00:00.000Z",
     account,
+    ...fields,
+});
+
+/** A notification group as a server sends it, for tests. */
+export const notificationGroup = (fields: Partial<NotificationGroup> = {}): NotificationGroup => ({
+    group_key: "ungrouped-20",
+    notifications_count: 1,
+    type: "favourite",
+    most_recent_notification_id: "20",
+    sample_account_ids: [account.id],
+    ...fields,
+});
+
+/** A page of notification groups as a server sends it, for tests. */
+export const groupResults = (
+    fields: Partial<GroupedNotificationsResults> = {},
+): GroupedNotificationsResults => ({
+    accounts: [account],
+    statuses: [],
+    notification_groups: [],
     ...fields,
 });
 

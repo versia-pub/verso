@@ -339,3 +339,92 @@ Deno.test("loadNewest drops the older load being joined, so loadOlder starts a n
     assertEquals(queries.at(-1), { max_id: "5" });
     assertEquals(feed.ids, ["6", "5", "4"]);
 });
+
+const groupFeedOf = (load: (query: PageQuery) => Promise<readonly string[]>) => {
+    const cursors = {
+        older: (id: string) => `older-${id}`,
+        newer: (id: string) => `newer-${id}`,
+    };
+
+    return new Feed("group", load, () => {}, cursors);
+};
+
+Deno.test("a feed with cursors pages by them", async () => {
+    const queries: PageQuery[] = [];
+    const pages = [["b", "a"], ["c"], ["d"], []];
+    const feed = groupFeedOf((query) => {
+        queries.push(query);
+        return Promise.resolve(pages.shift() ?? []);
+    });
+
+    await feed.loadNewest();
+    await feed.loadOlder();
+    await feed.catchUp();
+
+    assertEquals(queries, [{}, { max_id: "older-a" }, { min_id: "newer-b" }, {
+        min_id: "newer-d",
+    }]);
+});
+
+Deno.test("a group already shown is queued by push to move to the front, unless it is there", async () => {
+    const feed = groupFeedOf(() => Promise.resolve(["c", "b", "a"]));
+    await feed.loadNewest();
+
+    feed.push("c");
+
+    assertEquals(feed.incoming, []);
+
+    feed.push("a");
+    feed.push("new");
+    feed.push("a");
+
+    assertEquals(feed.incoming, ["a", "new"]);
+
+    feed.showIncoming();
+
+    assertEquals(feed.ids, ["a", "new", "c", "b"]);
+});
+
+Deno.test("catching up puts a shown group that came again at the front", async () => {
+    const pages = [["c", "b", "a"], ["a", "x"], []];
+    const feed = groupFeedOf(() => Promise.resolve(pages.shift() ?? []));
+    await feed.loadNewest();
+
+    await feed.catchUp();
+
+    assertEquals(feed.incoming, ["a", "x"]);
+
+    feed.showIncoming();
+
+    assertEquals(feed.ids, ["a", "x", "c", "b"]);
+});
+
+Deno.test("a group pushed while the newest page loads stays incoming, and a status doesn't", async () => {
+    let resolve: (ids: readonly string[]) => void = () => {};
+    const groups = groupFeedOf(() => new Promise((done) => resolve = done));
+    const loading = groups.loadNewest();
+    groups.push("live");
+
+    resolve(["b", "a"]);
+    await loading;
+
+    assertEquals(groups.ids, ["b", "a"]);
+    assertEquals(groups.incoming, ["live"]);
+
+    groups.push("old");
+    const again = groups.loadNewest();
+    resolve(["c"]);
+    await again;
+
+    assertEquals(groups.incoming, []);
+});
+
+Deno.test("a shown group pushed after another is queued in front of it", async () => {
+    const feed = groupFeedOf(() => Promise.resolve(["a"]));
+    await feed.loadNewest();
+
+    feed.push("b");
+    feed.push("a");
+
+    assertEquals(feed.incoming, ["a", "b"]);
+});

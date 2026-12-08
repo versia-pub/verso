@@ -4,6 +4,7 @@
  */
 import { type Client, createClient } from "../api/mod.ts";
 import { StatusActions } from "../store/actions.ts";
+import { GROUPED_TYPES } from "../store/groups.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import { Store } from "../store/store.ts";
 import { LiveState } from "./state.svelte.ts";
@@ -30,6 +31,7 @@ export const startAccount = (
     const store = new StoreState(new Store());
     const live = new LiveState({
         store: store.store,
+        fetchGroup: (key) => client.groupedNotifications.get(key),
         connect: (subscribe) => client.streaming.connect({ subscribe, url }),
     });
 
@@ -38,9 +40,14 @@ export const startAccount = (
             "home",
             async (query) => (await client.timelines.home(query)).items,
         ),
-        notifications: store.store.notificationFeed(
+        notifications: store.store.groupFeed(
             "notifications",
-            async (query) => (await client.notifications.list(query)).items,
+            async (query) =>
+                (await client.groupedNotifications.list({
+                    ...query,
+                    grouped_types: GROUPED_TYPES,
+                    expand_accounts: "partial_avatars",
+                })).body,
         ),
     });
     live.live.start();

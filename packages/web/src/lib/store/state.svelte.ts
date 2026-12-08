@@ -3,7 +3,14 @@
  * @module
  */
 import { createSubscriber } from "svelte/reactivity";
-import type { Account, Notification, PageQuery, Status } from "../api/mod.ts";
+import type {
+    Account,
+    GroupedNotificationsResults,
+    NotificationGroup,
+    PageQuery,
+    PartialAccountWithAvatar,
+    Status,
+} from "../api/mod.ts";
 import type { Feed } from "./feed.ts";
 import type { Store } from "./store.ts";
 
@@ -105,10 +112,16 @@ export class StoreState {
         return this.store.account(id);
     }
 
-    /** The notification, updating the reader when it or anything in it changes. */
-    notification(id: string): Notification | undefined {
-        this.#track(`notification:${id}`)();
-        return this.store.notification(id);
+    /** The account as far as it is known, updating the reader when it changes. */
+    avatarAccount(id: string): PartialAccountWithAvatar | undefined {
+        this.#track(`account:${id}`)();
+        return this.store.avatarAccount(id);
+    }
+
+    /** The notification group, updating the reader when it or anything it holds changes. */
+    group(key: string): NotificationGroup | undefined {
+        this.#track(`group:${key}`)();
+        return this.store.group(key);
     }
 
     /** The feed of statuses called `name`, made with `load` if there is none. */
@@ -116,12 +129,12 @@ export class StoreState {
         return this.#view(name, this.store.feed(name, load));
     }
 
-    /** The feed of notifications called `name`, made with `load` if there is none. */
-    notificationFeed(
+    /** The feed of notification groups called `name`, made with `load` if there is none. */
+    groupFeed(
         name: string,
-        load: (query: PageQuery) => Promise<readonly Notification[]>,
+        load: (query: PageQuery) => Promise<GroupedNotificationsResults>,
     ): FeedState {
-        return this.#view(name, this.store.notificationFeed(name, load));
+        return this.#view(name, this.store.groupFeed(name, load));
     }
 
     #view(name: string, feed: Feed): FeedState {

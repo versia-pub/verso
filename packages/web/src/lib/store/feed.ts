@@ -1,5 +1,6 @@
 /**
- * An ordered list of status or notification ids, newest first, that grows from both ends.
+ * An ordered list of status ids or notification group keys, newest first, that grows from both
+ * ends.
  * @module
  */
 import type { PageQuery } from "../api/mod.ts";
@@ -16,7 +17,17 @@ const CATCH_UP_PAGES = 5;
 const unique = (ids: readonly string[]): readonly string[] => [...new Set(ids)];
 
 /** What the ids of a feed are of. */
-export type FeedKind = "status" | "notification";
+export type FeedKind = "status" | "group";
+
+/** The paging cursors of an id, for a feed whose ids aren't the ids that the server pages by. */
+export type Cursors = {
+    /** The `max_id` that asks for the page older than `id`. */
+    readonly older: (id: string) => string;
+    /** The `min_id` that asks for the page newer than `id`. */
+    readonly newer: (id: string) => string;
+};
+
+const IDENTITY: Cursors = { older: (id) => id, newer: (id) => id };
 
 /** The ids of a feed, with what is loading, incoming or missed. Every change calls `changed`. */
 export class Feed {
@@ -29,12 +40,15 @@ export class Feed {
     /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
     #epoch = 0;
     #newest: Promise<void> | undefined;
+    /** The groups pushed since the newest page was asked for, which it doesn't replace. */
+    #pushed: Set<string> | undefined;
     #older: Promise<void> | undefined;
 
     constructor(
         readonly kind: FeedKind,
         private readonly load: LoadIds,
         private readonly changed: () => void,
+        private readonly cursors: Cursors = IDENTITY,
     ) {}
 
     /** What is shown, newest first. */
@@ -81,18 +95,21 @@ export class Feed {
 
     async #loadNewest(epoch: number): Promise<void> {
         this.#begin();
+        this.#pushed = new Set();
 
         try {
             const ids = unique(await this.load({}));
             if (epoch !== this.#epoch) return;
 
             this.#ids = ids;
-            this.#incoming = [];
+            this.#incoming = this.#incoming.filter((id) => this.#pushed?.has(id));
+            this.#pushed = undefined;
             this.#done = false;
             this.#stale = false;
         } catch (error) {
             if (epoch !== this.#epoch) return;
 
+            this.#pushed = undefined;
             this.#error = messageOf(error);
         }
 
@@ -127,8 +144,21 @@ export class Feed {
         await this.#loadOlder();
     }
 
-    /** Shows `id`, which arrived live, once `showIncoming` is called. */
+    /**
+     * Shows `id`, which arrived live, once `showIncoming` is called. A group that is shown already
+     * is queued too, to move to the front, unless it is there.
+     */
     push(id: string): void {
+        if (this.kind === "group") {
+            if (this.#incoming.length === 0 && this.#ids[0] === id) return;
+
+            this.#pushed?.add(id);
+            this.#incoming = [id, ...this.#incoming.filter((incoming) => incoming !== id)];
+            this.changed();
+
+            return;
+        }
+
         if (this.#ids.includes(id) || this.#incoming.includes(id)) return;
 
         this.#incoming = [id, ...this.#incoming];
@@ -174,7 +204,7 @@ export class Feed {
                     return;
                 }
 
-                const page = await this.load({ min_id: newest });
+                const page = await this.load({ min_id: this.cursors.newer(newest) });
                 if (epoch !== this.#epoch) return;
 
                 newest = page[0];
@@ -188,8 +218,12 @@ export class Feed {
             return;
         }
 
-        const known = new Set([...this.#ids, ...this.#incoming]);
-        this.#incoming = [...unique(missed).filter((id) => !known.has(id)), ...this.#incoming];
+        // A group in the missed pages has new notifications, so it is shown again at the front.
+        const known = new Set(this.kind === "group" ? [] : [...this.#ids, ...this.#incoming]);
+        this.#incoming = unique([
+            ...unique(missed).filter((id) => !known.has(id)),
+            ...this.#incoming,
+        ]);
         this.changed();
     }
 
@@ -219,7 +253,9 @@ export class Feed {
 
         try {
             const last = this.#ids.at(-1);
-            const page = await this.load(last === undefined ? {} : { max_id: last });
+            const page = await this.load(
+                last === undefined ? {} : { max_id: this.cursors.older(last) },
+            );
             if (epoch !== this.#epoch) return;
 
             this.#ids = unique([...this.#ids, ...page]);

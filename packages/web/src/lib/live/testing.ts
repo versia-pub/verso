@@ -3,10 +3,10 @@
  * @module
  */
 import type { Closed, PageQuery, StreamEvent, Subscription } from "../api/mod.ts";
-import { notification, status } from "../api/testing.ts";
+import { groupResults, notificationGroup, status } from "../api/testing.ts";
 import type { Feed } from "../store/feed.ts";
 import { Store } from "../store/store.ts";
-import { Live, type LiveSnapshot, type LiveStream } from "./live.ts";
+import { Live, type LiveContext, type LiveSnapshot, type LiveStream } from "./live.ts";
 
 /** Lets what a `Live` started run until it waits for the stream. */
 export const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -85,6 +85,7 @@ export const setup = (
     plan: ("fail" | "ok")[] = [],
     random = () => 1,
     store = new Store(),
+    fetchGroup?: LiveContext["fetchGroup"],
 ): Setup => {
     const streams: FakeStream[] = [];
     const connects: (readonly Subscription[])[] = [];
@@ -102,6 +103,7 @@ export const setup = (
             return Promise.resolve(stream);
         },
         store,
+        ...(fetchGroup === undefined ? {} : { fetchGroup }),
         sleep: (ms) => {
             delays.push(ms);
             return Promise.resolve();
@@ -114,11 +116,11 @@ export const setup = (
     return { live, store, streams, connects, delays, changes, clock };
 };
 
-/** A feed of `store` with one status or notification, and the queries its loads were given. */
+/** A feed of `store` with one status or notification group, and the queries its loads were given. */
 export const feedOf = async (
     store: Store,
     name: string,
-    kind: "status" | "notification",
+    kind: "status" | "group",
 ): Promise<{ feed: Feed; queries: PageQuery[] }> => {
     const queries: PageQuery[] = [];
     const first = (query: PageQuery) => {
@@ -127,9 +129,14 @@ export const feedOf = async (
     };
     const feed = kind === "status"
         ? store.feed(name, (query) => Promise.resolve(first(query) ? [status({ id: "1" })] : []))
-        : store.notificationFeed(
+        : store.groupFeed(
             name,
-            (query) => Promise.resolve(first(query) ? [notification({ id: "5" })] : []),
+            (query) =>
+                Promise.resolve(groupResults({
+                    notification_groups: first(query)
+                        ? [notificationGroup({ most_recent_notification_id: "5" })]
+                        : [],
+                })),
         );
     await feed.loadNewest();
     queries.length = 0;

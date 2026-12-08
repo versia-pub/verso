@@ -1,5 +1,7 @@
 import { assertEquals } from "@std/assert";
-import { notification, status } from "../api/testing.ts";
+import type { Notification, StreamEvent } from "../api/mod.ts";
+import { account } from "../../../../client-api/testing.ts";
+import { groupResults, notification, notificationGroup, status } from "../api/testing.ts";
 import { Store } from "../store/store.ts";
 import { Live } from "./live.ts";
 import { emptyFeed, FakeStream, feedOf, settle, setup, update } from "./testing.ts";
@@ -56,24 +58,167 @@ Deno.test("a delete drops the status from the store and the feeds", async () => 
     live.close();
 });
 
-Deno.test("a notification is added to the store and the notifications feed of its stream", async () => {
+const notified = (id: string, fields: Partial<Notification> = {}): StreamEvent => ({
+    event: "notification",
+    stream: ["user"],
+    notification: notification({ id, group_key: `ungrouped-${id}`, ...fields }),
+});
+
+Deno.test("a notification is added to its group and the notifications feed of its stream", async () => {
     const { live, store, streams } = setup();
-    const feed = store.notificationFeed("notifications", () => Promise.resolve([]));
+    const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
     const statuses = emptyFeed(store);
     live.subscribe({ stream: "user" }, { statuses, notifications: feed });
     live.start();
     await settle();
 
-    streams[0]?.push({
-        event: "notification",
-        stream: ["user"],
-        notification: notification({ id: "9" }),
-    });
+    streams[0]?.push(notified("9", { type: "mention", status: status({ id: "11" }) }));
     await settle();
 
-    assertEquals(store.notification("9")?.id, "9");
-    assertEquals(feed.incoming, ["9"]);
+    assertEquals(store.group("ungrouped-9")?.status_id, "11");
+    assertEquals(feed.incoming, ["ungrouped-9"]);
     assertEquals(statuses.incoming, []);
+    live.close();
+});
+
+Deno.test("a favourite joins the group of its key, and a type that isn't grouped has its own", async () => {
+    const { live, store, streams } = setup();
+    const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
+    live.subscribe({ stream: "user" }, { notifications: feed });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("8", { group_key: "fav-10" }));
+    streams[0]?.push(notified("9", { group_key: "fav-10", account: { ...account, id: "2" } }));
+    streams[0]?.push(notified("A", { type: "follow_request", group_key: "request" }));
+    await settle();
+
+    assertEquals(store.group("fav-10")?.notifications_count, 2);
+    assertEquals(store.group("fav-10")?.sample_account_ids, ["2", "1"]);
+    assertEquals(store.group("ungrouped-A")?.type, "follow_request");
+    assertEquals(feed.incoming, ["ungrouped-A", "fav-10"]);
+    live.close();
+});
+
+Deno.test("a notification that arrives twice changes nothing the second time", async () => {
+    const { live, store, streams } = setup();
+    const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
+    live.subscribe({ stream: "user" }, { notifications: feed });
+    live.start();
+    await settle();
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    await settle();
+    feed.showIncoming();
+
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    await settle();
+
+    assertEquals(store.group("fav-10")?.notifications_count, 1);
+    assertEquals(feed.incoming, []);
+    live.close();
+});
+
+const fetching = () => {
+    const calls: string[] = [];
+    const results = new Map<string, ReturnType<typeof groupResults>>();
+    const fetchGroup = (key: string) => {
+        calls.push(key);
+        const found = results.get(key);
+
+        return found === undefined ? Promise.reject(new Error("no group")) : Promise.resolve(found);
+    };
+
+    return { calls, results, fetchGroup };
+};
+
+Deno.test("a live notification for a grouped key the store lacks fetches the group once", async () => {
+    const { calls, results, fetchGroup } = fetching();
+    results.set(
+        "fav-10",
+        groupResults({
+            notification_groups: [
+                notificationGroup({
+                    group_key: "fav-10",
+                    notifications_count: 7,
+                    most_recent_notification_id: "9",
+                }),
+            ],
+        }),
+    );
+    const { live, store, streams } = setup([], () => 1, new Store(), fetchGroup);
+    const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
+    live.subscribe({ stream: "user" }, { notifications: feed });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    await settle();
+    streams[0]?.push(notified("A", { group_key: "fav-10" }));
+    await settle();
+
+    assertEquals(calls, ["fav-10"]);
+    assertEquals(store.group("fav-10")?.notifications_count, 8);
+    assertEquals(feed.incoming, ["fav-10"]);
+    live.close();
+});
+
+Deno.test("an ungrouped key or a known group fetches nothing", async () => {
+    const { calls, fetchGroup } = fetching();
+    const { live, store, streams } = setup([], () => 1, new Store(), fetchGroup);
+    const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
+    store.addGroups(groupResults({
+        notification_groups: [notificationGroup({ group_key: "known", type: "follow" })],
+    }));
+    live.subscribe({ stream: "user" }, { notifications: feed });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("9", { type: "mention" }));
+    streams[0]?.push(notified("A", { type: "follow", group_key: "known" }));
+    await settle();
+
+    assertEquals(calls, []);
+    live.close();
+});
+
+Deno.test("a failed group fetch keeps the live group and is reported", async () => {
+    const { calls, fetchGroup } = fetching();
+    const { live, store, streams } = setup([], () => 1, new Store(), fetchGroup);
+    const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
+    live.subscribe({ stream: "user" }, { notifications: feed });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    await settle();
+
+    assertEquals(calls, ["fav-10"]);
+    assertEquals(store.group("fav-10")?.notifications_count, 1);
+    assertEquals(live.error, "no group");
+    live.close();
+});
+
+Deno.test("a notification that its group has already adds nothing to the feed and is no error", async () => {
+    const { live, store, streams } = setup();
+    const feed = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
+    store.addGroups(groupResults({
+        notification_groups: [
+            notificationGroup({
+                group_key: "fav-10",
+                type: "follow",
+                most_recent_notification_id: "9",
+            }),
+        ],
+    }));
+    live.subscribe({ stream: "user" }, { notifications: feed });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("5", { type: "follow", group_key: "fav-10" }));
+    await settle();
+
+    assertEquals(feed.incoming, []);
+    assertEquals(live.error, undefined);
     live.close();
 });
 
@@ -81,7 +226,7 @@ Deno.test("changed filters mark every feed stale", async () => {
     const { live, store, streams } = setup();
     const home = emptyFeed(store, "home");
     const hashtag = emptyFeed(store, "tag");
-    const notifications = store.notificationFeed("notifications", () => Promise.resolve([]));
+    const notifications = store.groupFeed("notifications", () => Promise.resolve(groupResults()));
     live.subscribe({ stream: "user" }, { statuses: home, notifications });
     live.subscribe({ stream: "hashtag", tag: "cats" }, { statuses: hashtag });
     live.start();

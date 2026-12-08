@@ -3,9 +3,10 @@
  * into the store and onto the feeds that asked for it.
  * @module
  */
-import type { Stream, StreamEvent, Subscription } from "../api/mod.ts";
+import type { GroupedNotificationsResults, Stream, StreamEvent, Subscription } from "../api/mod.ts";
 import { wait } from "../session/context.ts";
 import type { Feed } from "../store/feed.ts";
+import { GROUPED_TYPES } from "../store/groups.ts";
 import type { Store } from "../store/store.ts";
 
 /** The part of a `Stream` that `Live` uses, so tests can pass a fake. */
@@ -27,6 +28,11 @@ export type LiveContext = {
     /** Opens the WebSocket with `subscriptions` subscribed to. */
     readonly connect: (subscriptions: readonly Subscription[]) => Promise<LiveStream>;
     readonly store: Store;
+    /**
+     * Gets the group `key`, with the count a live notification that made it can't know. Without
+     * it, a group that arrives live has only that notification until its page loads.
+     */
+    readonly fetchGroup?: (key: string) => Promise<GroupedNotificationsResults>;
     /** Waits `ms` milliseconds, so tests don't. Defaults to `wait`. */
     readonly sleep?: (ms: number) => Promise<void>;
     /** Gives a number from 0 up to 1 to spread out reconnects. Defaults to `Math.random`. */
@@ -242,8 +248,15 @@ export class Live {
                 store.removeStatus(event.id);
                 break;
             case "notification": {
-                const id = store.addNotification(event.notification);
-                for (const feed of this.#routed(event.stream, "notifications")) feed.push(id);
+                const added = store.addLiveNotification(event.notification, GROUPED_TYPES);
+                if (added === undefined) break;
+
+                for (const feed of this.#routed(event.stream, "notifications")) {
+                    feed.push(added.key);
+                }
+                if (added.created && !added.key.startsWith("ungrouped-")) {
+                    this.#loadGroup(added.key);
+                }
                 break;
             }
             case "filters_changed":
@@ -256,6 +269,16 @@ export class Live {
                 // Conversations, announcements and merged notifications aren't in v1.
                 break;
         }
+    }
+
+    /** Replaces the group `key`, made from one notification, with the server's. */
+    #loadGroup(key: string): void {
+        const { fetchGroup, store } = this.#context;
+        if (fetchGroup === undefined) return;
+
+        fetchGroup(key).then((results) => store.addGroups(results)).catch((error) =>
+            this.#fail(error)
+        );
     }
 
     /** The feeds of one kind that asked for the stream an event came in. */

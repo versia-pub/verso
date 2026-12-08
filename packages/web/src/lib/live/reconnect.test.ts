@@ -103,7 +103,7 @@ Deno.test("a stream that fails while iterated is closed and reconnected", async 
 Deno.test("every feed catches up after a reconnect, but not after the first connect", async () => {
     const { live, store, streams } = setup();
     const home = await feedOf(store, "home", "status");
-    const notifications = await feedOf(store, "notifications", "notification");
+    const notifications = await feedOf(store, "notifications", "group");
     live.subscribe({ stream: "user" }, { statuses: home.feed, notifications: notifications.feed });
     live.start();
     await settle();
