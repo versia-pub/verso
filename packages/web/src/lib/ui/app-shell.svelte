@@ -24,6 +24,8 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     /** The messages shown over the page. */
     toasts: ToastsState;
     children: Snippet;
+    /** How many there are to count on the entries, by their `href`. Zero or none shows no badge. */
+    badges?: Readonly<Record<string, number>>;
     /** The side column, shown on wide screens. */
     aside?: Snippet;
     /** Called when the viewer asks for a new post. */
@@ -39,6 +41,7 @@ let {
     toasts,
     children,
     aside,
+    badges,
     onCompose,
     ...rest
 }: Props = $props();
@@ -57,7 +60,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     class:app-shell--fab={session.signedIn}
     class:app-shell--aside={aside !== undefined}
 >
-    <SideNav {session} {instance} {entries} {pathname} {onCompose} />
+    <SideNav {session} {instance} {entries} {pathname} {badges} {onCompose} />
     <TopBar {session} entries={menu} {title} {pathname} />
 
     <main id="main" class="app-shell__main" tabindex="-1">
@@ -96,7 +99,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     {/if}
 
     {#if tabs.length > 1}
-        <TabBar entries={tabs} {pathname} />
+        <TabBar entries={tabs} {pathname} {badges} />
     {/if}
 
     <ToastList {toasts} />

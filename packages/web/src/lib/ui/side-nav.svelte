@@ -4,6 +4,7 @@ import type { Instance } from "../api/mod.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountMenu from "./account-menu.svelte";
+import { badgeText } from "./badge.ts";
 import { brandIcon } from "./brand.ts";
 import Button from "./button.svelte";
 import NavIcon from "./nav-icon.svelte";
@@ -14,11 +15,13 @@ type Props = HTMLAttributes<HTMLElement> & {
     /** The entries the viewer may see. */
     entries: readonly NavEntry[];
     pathname: string;
+    /** How many there are to count on the entries, by their `href`. Zero or none shows no badge. */
+    badges?: Readonly<Record<string, number>>;
     /** Called when the viewer asks for a new post. */
     onCompose: () => void;
 };
 
-let { session, instance, entries, pathname, onCompose, ...rest }: Props = $props();
+let { session, instance, entries, pathname, badges = {}, onCompose, ...rest }: Props = $props();
 
 const current = $derived(currentEntry(entries, pathname));
 const icon = $derived(instance === undefined ? undefined : brandIcon(instance.icon));
@@ -45,6 +48,7 @@ const title = $derived(instance?.title ?? "Verso");
     <nav class="side-nav__nav" aria-label="Main">
         <ul class="side-nav__list">
             {#each entries as entry (entry.href)}
+                {@const badge = badges[entry.href] ?? 0}
                 <li>
                     <a
                         class="side-nav__link"
@@ -53,6 +57,12 @@ const title = $derived(instance?.title ?? "Verso");
                     >
                         <NavIcon icon={entry.icon} />
                         {entry.label}
+                        {#if badge > 0}
+                            <span class="side-nav__badge" aria-hidden="true">
+                                {badgeText(badge)}
+                            </span>
+                            <span class="visually-hidden">({badge} unread)</span>
+                        {/if}
                     </a>
                 </li>
             {/each}
@@ -170,6 +180,21 @@ const title = $derived(instance?.title ?? "Verso");
             color: var(--current-text);
             font-weight: 600;
         }
+    }
+
+    .side-nav__badge {
+        min-width: 1.25rem;
+        height: 1.25rem;
+        padding: 0 var(--space-1);
+        margin-inline-start: auto;
+        border-radius: var(--radius-pill);
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        line-height: 1.25rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
     }
 
     .side-nav__foot {

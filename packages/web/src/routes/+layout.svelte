@@ -128,6 +128,7 @@ const shell = $derived({
     toasts,
     onCompose: () => composer.open(),
     aside: session.signedIn ? notifications : undefined,
+    badges: { "/notifications": notificationState?.unread.count ?? 0 },
 });
 
 const loadInstance = async (): Promise<void> => {
