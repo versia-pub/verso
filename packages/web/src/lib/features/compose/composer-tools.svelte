@@ -1,8 +1,11 @@
 <script lang="ts">
 import ChartBar from "@lucide/svelte/icons/chart-bar";
 import ImagePlus from "@lucide/svelte/icons/image-plus";
+import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
 import type { ComposerState } from "./composer-state.svelte.ts";
+import EmojiPicker from "./emoji-picker.svelte";
+import type { EmojiSuggestion } from "./suggestions.ts";
 
 type Props = {
     composer: ComposerState;
@@ -12,9 +15,15 @@ type Props = {
     onSpoiler: () => void;
     /** Called to add or remove the poll. */
     onPoll: () => void;
+    /** Called with an emoji picked, to put in the post. */
+    onEmoji: (emoji: EmojiSuggestion) => void;
 };
 
-let { composer, spoilerShown, onSpoiler, onPoll }: Props = $props();
+let { composer, spoilerShown, onSpoiler, onPoll, onEmoji }: Props = $props();
+
+const id = $props.id();
+const pickerId = `${id}-emoji`;
+const anchor = `--emoji-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 
 const { limits } = $derived(composer);
 const draft = $derived(composer.draft);
@@ -24,6 +33,9 @@ const mediaOff = $derived(
 const pollOff = $derived(draft.media.length > 0 || composer.pending.length > 0);
 
 let input = $state<HTMLInputElement>();
+let emojiOpen = $state(false);
+
+const emojiOff = $derived(composer.emoji.catalog === undefined || composer.posting);
 
 /** Opens the file picker, unless media can't be added now. */
 export const pickMedia = (): void => {
@@ -73,6 +85,19 @@ export const pickMedia = (): void => {
     >
         <TriangleAlert size={20} aria-hidden="true" />
     </button>
+    <button
+        type="button"
+        class="composer-tools__button"
+        aria-label="Emoji"
+        aria-haspopup="dialog"
+        aria-expanded={emojiOpen}
+        aria-disabled={emojiOff}
+        popovertarget={emojiOff ? undefined : pickerId}
+        style:anchor-name={anchor}
+    >
+        <SmilePlus size={20} aria-hidden="true" />
+    </button>
+    <EmojiPicker {composer} id={pickerId} {anchor} bind:open={emojiOpen} onPick={onEmoji} />
 </div>
 
 <style>
@@ -104,7 +129,8 @@ export const pickMedia = (): void => {
             scale: var(--scale-press);
         }
 
-        &[aria-pressed="true"] {
+        &[aria-pressed="true"],
+        &[aria-expanded="true"] {
             background: var(--accent-soft);
             color: var(--text);
 
@@ -121,7 +147,7 @@ export const pickMedia = (): void => {
     }
 
     @media (hover: hover) {
-        .composer-tools__button:not([aria-disabled="true"], [aria-pressed="true"]):hover {
+        .composer-tools__button:not([aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"]):hover {
             background: var(--soft);
             color: var(--text);
         }

@@ -9,12 +9,14 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     anchor: string;
     /** Which side of the button it opens on, and so how wide it is. */
     placement: "above" | "below";
+    /** Above only: `end` lines its right edge up with the button's and fits its content. */
+    align?: "start" | "end";
     /** Without anchor positioning, sits at the bottom of the page like a small sheet. */
     sheet?: boolean;
     children: Snippet;
 };
 
-let { id, anchor, placement, sheet = false, children, ...rest }: Props = $props();
+let { id, anchor, placement, align = "start", sheet = false, children, ...rest }: Props = $props();
 
 // Native popovers stay open when a link inside them is followed.
 const closeOnPick = (popover: HTMLElement): () => void => {
@@ -37,6 +39,7 @@ const closeOnPick = (popover: HTMLElement): () => void => {
     {id}
     class="popover-menu popover-menu--{placement}"
     class:popover-menu--sheet={sheet}
+    class:popover-menu--end={align === "end"}
     style:position-anchor={anchor}
     popover="auto"
     {@attach closeOnPick}
@@ -87,6 +90,14 @@ const closeOnPick = (popover: HTMLElement): () => void => {
         width: var(--popover-above-width);
         margin: 0 0 var(--space-2);
         position-try-fallbacks: flip-block;
+
+        @supports (anchor-name: --x) {
+            &.popover-menu--end {
+                left: auto;
+                right: anchor(right);
+                width: max-content;
+            }
+        }
     }
 
     /* A menu below is 18rem wide unless its parent sets `--popover-width`. */

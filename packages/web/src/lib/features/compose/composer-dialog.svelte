@@ -242,6 +242,7 @@ const closeDrafts = async (): Promise<void> => {
                 {spoilerShown}
                 onSpoiler={() => void toggleSpoiler()}
                 onPoll={togglePoll}
+                onEmoji={(emoji) => body?.insertEmoji(emoji)}
             />
             <MoreMenu bind:this={more} {composer} />
             <VisibilityMenu
