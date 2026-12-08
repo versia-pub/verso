@@ -322,6 +322,8 @@ const closeOnEscape = (event: KeyboardEvent): void => {
             0px,
             min(var(--composer-grow), calc(100dvh - 2 * var(--composer-gap) - 2 * var(--composer-body-min)))
         );
+        /* The wide inserter's size, which the gutter makes room for. */
+        --composer-inserter: 28px;
 
         & :global(.ProseMirror) {
             max-height: none;
@@ -399,14 +401,19 @@ const closeOnEscape = (event: KeyboardEvent): void => {
     }
 
     @media (width >= 43.75em) {
+        /* Room for the inserter, with a gap on both sides. */
         .composer-body {
             --composer-grow: var(--composer-editor-extra, 0px);
+
+            padding-inline-start: calc(var(--space-2) + var(--composer-inserter) + var(--space-2));
         }
     }
 
     @media (width < 43.75em) {
+        /* iOS zooms into a field under 16px when it takes focus. */
         .composer-body {
             padding-inline: var(--space-4);
+            font-size: var(--text-base);
         }
     }
 }

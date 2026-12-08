@@ -15,7 +15,7 @@ type Props = {
     composer: ComposerState;
     /** The `popovertarget` of the button that opens it. */
     id: string;
-    /** The `anchor-name` of that button. */
+    /** The `anchor-name` of the visible button that opens it. */
     anchor: string;
     /** Whether it is open. */
     open?: boolean;
@@ -50,6 +50,9 @@ const focusEntry = (): void => {
     if (matchMedia("(any-pointer: fine)").matches) field?.focus();
     else panel?.focus();
 };
+
+/** Opens it, for a control that isn't its `popovertarget`. */
+export const show = (): void => panel?.showPopover();
 
 const onToggle = (event: ToggleEvent): void => {
     open = event.newState === "open";
@@ -172,10 +175,11 @@ const jump = (sectionId: string): void => {
 
         position: fixed;
         inset: auto;
-        /* Above the button or below it, wherever there is more room, and no taller than that. */
+        /* Above the button, up to 22.5rem tall; below it only where less than 14rem fits above. */
         position-area: top span-right;
         width: var(--emoji-picker-width);
-        height: min(24rem, calc(100% - 2 * var(--space-2)));
+        height: min(22.5rem, 60dvh, calc(100% - 2 * var(--space-2)));
+        min-height: 14rem;
         margin: var(--space-2) 0;
         padding: 0;
         overflow: hidden;
@@ -185,7 +189,6 @@ const jump = (sectionId: string): void => {
         color: var(--text);
         box-shadow: var(--shadow-pop);
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-        position-try-order: most-height;
         transition:
             opacity var(--emoji-picker-duration) var(--ease-out),
             translate var(--emoji-picker-duration) var(--ease-out),

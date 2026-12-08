@@ -34,6 +34,8 @@ type Props = {
 let { target, opener, onClose }: Props = $props();
 
 const app = useApp();
+const id = $props.id();
+const emojiAnchor = `--emoji-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 const wide = new MediaQuery("width >= 43.75em");
 
 let dialog = $state<HTMLDialogElement>();
@@ -269,17 +271,17 @@ const closeDrafts = async (): Promise<void> => {
             <ComposerTools
                 bind:this={tools}
                 {composer}
+                anchor={emojiAnchor}
                 {spoilerShown}
                 onSpoiler={() => void toggleSpoiler()}
                 onPoll={togglePoll}
                 onEmoji={(emoji) => body?.insertEmoji(emoji)}
             />
-            <MoreMenu bind:this={more} {composer} />
+            <MoreMenu bind:this={more} {composer} {emojiAnchor} onEmoji={() => tools?.openEmoji()} />
             <VisibilityMenu
                 value={composer.draft.visibility}
                 onChange={(visibility) => composer.change({ visibility })}
             />
-            <span class="composer-dialog__spacer"></span>
             <CountRing remaining={composer.left} max={composer.limits.characters} />
             {#if wide.current}
                 {@render post()}

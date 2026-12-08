@@ -3,7 +3,7 @@ import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 
 type Props = HTMLAttributes<HTMLElement> & {
-    variant?: "accent" | "soft";
+    variant?: "accent" | "soft" | "ghost";
     /** Makes it a link, for something that goes to a page. */
     href?: string;
     children: Snippet;
@@ -62,9 +62,24 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
         color: var(--text);
     }
 
+    .button--ghost {
+        --button-padding: var(--space-3);
+
+        background: transparent;
+        color: var(--text);
+
+        &:not([aria-disabled="true"]):active {
+            background: var(--soft);
+        }
+    }
+
     @media (hover: hover) {
-        .button:not([aria-disabled="true"]):hover {
+        .button:not(.button--ghost, [aria-disabled="true"]):hover {
             filter: brightness(0.96);
+        }
+
+        .button--ghost:not([aria-disabled="true"]):hover {
+            background: var(--soft);
         }
     }
 }

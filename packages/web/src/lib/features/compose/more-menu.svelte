@@ -1,5 +1,6 @@
 <script lang="ts">
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
+import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import { useApp } from "../../ui/app-context.ts";
 import Checkbox from "../../ui/checkbox.svelte";
 import PopoverMenu from "../../ui/popover-menu.svelte";
@@ -10,9 +11,13 @@ import { fromLocalInput, SCHEDULE_LEAD_MS, toLocalInput } from "./schedule.ts";
 
 type Props = {
     composer: ComposerState;
+    /** The `anchor-name` of the emoji picker, which this button carries where the Emoji button is hidden. */
+    emojiAnchor: string;
+    /** Called to open the emoji picker. */
+    onEmoji: () => void;
 };
 
-let { composer }: Props = $props();
+let { composer, emojiAnchor, onEmoji }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
@@ -90,7 +95,8 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
     aria-expanded={open}
     aria-label="More options"
     aria-disabled={composer.posting}
-    style:anchor-name={anchor}
+    style:--more-anchor={anchor}
+    style:--more-emoji-anchor={emojiAnchor}
 >
     <Ellipsis size={20} aria-hidden="true" />
 </button>
@@ -144,6 +150,17 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                 {/if}
             </select>
         </div>
+        <button
+            type="button"
+            class="more-menu__emoji"
+            aria-disabled={composer.posting || composer.emoji.catalog === undefined}
+            onclick={() => {
+                if (!composer.posting && composer.emoji.catalog !== undefined) onEmoji();
+            }}
+        >
+            <SmilePlus size={20} aria-hidden="true" />
+            Emoji
+        </button>
         <Checkbox
             checked={draft.markdownMode}
             disabled={composer.posting}
@@ -193,7 +210,37 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         }
     }
 
+    .more-menu__emoji {
+        display: none;
+        align-items: center;
+        gap: var(--space-2);
+        min-block-size: var(--size-target);
+        padding-inline: var(--space-3);
+        border: 0;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+
+        &[aria-disabled="true"] {
+            opacity: var(--opacity-disabled);
+            cursor: default;
+        }
+
+        @media (width < 22.5em) {
+            display: flex;
+        }
+
+        @media (hover: hover) {
+            &:not([aria-disabled="true"]):hover {
+                background: var(--soft);
+            }
+        }
+    }
+
     .more-menu__button {
+        anchor-name: var(--more-anchor);
         display: inline-flex;
         flex: none;
         align-items: center;
@@ -227,6 +274,11 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         &[aria-disabled="true"] {
             opacity: var(--opacity-disabled);
             cursor: default;
+        }
+
+        /* The footer hides its Emoji button here, so the emoji picker opens beside this one. */
+        @media (width < 22.5em) {
+            anchor-name: var(--more-anchor), var(--more-emoji-anchor);
         }
     }
 

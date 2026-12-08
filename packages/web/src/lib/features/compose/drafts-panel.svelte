@@ -199,8 +199,10 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         align-items: center;
         gap: var(--space-2);
         min-height: var(--size-target);
+        /* Pulls the icon back to the text edge, so the hover fill hangs outside it. */
+        margin-inline-start: calc(-1 * var(--space-3));
         padding-inline: var(--space-3) var(--space-4);
-        border: 1px solid var(--border);
+        border: 0;
         border-radius: var(--radius-md);
         background: transparent;
         color: var(--text);
@@ -243,6 +245,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         gap: var(--space-1);
         min-width: 0;
         min-height: var(--size-target);
+        margin-inline-start: calc(-1 * var(--space-3));
         padding: var(--space-3);
         border: 0;
         border-radius: var(--radius-md);

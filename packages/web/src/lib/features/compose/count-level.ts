@@ -12,6 +12,15 @@ export const fillOf = (remaining: number, max: number): number =>
 export const levelOf = (remaining: number, max: number): Level =>
     remaining < 0 ? "over" : remaining <= Math.max(0, max) * NEAR ? "near" : "none";
 
+/** What fills the count's slot: the ring, or in the last tenth and past the limit the number left. */
+export const slotOf = (remaining: number, max: number): "ring" | "number" =>
+    levelOf(remaining, max) === "none" ? "ring" : "number";
+
+/** The number shown, capped at "-999+" so it fits the narrowest footer. */
+export const countLabel = (
+    remaining: number,
+): string => (remaining < -999 ? "-999+" : String(remaining));
+
 /** What to announce when the level changes from `before`, or nothing when it hasn't changed. */
 export const announcementFor = (before: Level, level: Level, remaining: number): string => {
     if (level === before) return "";

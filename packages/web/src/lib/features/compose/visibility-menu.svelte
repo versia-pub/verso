@@ -1,6 +1,7 @@
 <script lang="ts">
 import AtSign from "@lucide/svelte/icons/at-sign";
 import Check from "@lucide/svelte/icons/check";
+import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Globe from "@lucide/svelte/icons/globe";
 import Lock from "@lucide/svelte/icons/lock";
 import LockOpen from "@lucide/svelte/icons/lock-open";
@@ -72,7 +73,8 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
     style:anchor-name={anchor}
 >
     <current.icon size={18} aria-hidden="true" />
-    {current.label}
+    <span class="visibility-menu__name">{current.label}</span>
+    <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
 </button>
 
 <PopoverMenu
@@ -112,6 +114,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
 <style>
 @layer components {
     .visibility-menu__button {
+        position: relative;
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
@@ -129,6 +132,40 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
 
         &:active {
             scale: var(--scale-press);
+        }
+    }
+
+    .visibility-menu__button :global(.visibility-menu__chevron) {
+        display: none;
+    }
+
+    @media (width < 43.75em) {
+        .visibility-menu__button {
+            padding-inline: var(--space-3);
+        }
+
+        .visibility-menu__button :global(.visibility-menu__chevron) {
+            display: block;
+        }
+
+        .visibility-menu__name {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
+        }
+    }
+
+    /* Leaves the count's number, up to "-2000", its room in a 320px footer. */
+    @media (width < 22.5em) {
+        .visibility-menu__button {
+            gap: var(--space-1);
+            padding-inline: var(--space-2);
         }
     }
 

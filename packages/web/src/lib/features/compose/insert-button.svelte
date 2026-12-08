@@ -94,7 +94,7 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         style:anchor-name={anchor}
         onmousedown={keepFocus}
     >
-        <Plus size={18} aria-hidden="true" />
+        <Plus aria-hidden="true" />
     </button>
     <PopoverMenu
         id={menuId}
@@ -102,7 +102,7 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         placement="below"
         role="menu"
         aria-label="Insert a block"
-        style="--popover-width: 15rem; left: auto; right: anchor(right)"
+        style="--popover-width: 15rem"
         onkeydown={onKeyDown}
         onbeforetoggle={(event) => (open = event.newState === "open")}
         ontoggle={(event) => {
@@ -129,10 +129,13 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
 <style>
 @layer components {
     .insert-button {
-        --insert-size: 34px;
+        --insert-size: var(--composer-inserter);
+        --insert-icon: 16px;
+        --insert-hover: color-mix(in srgb, var(--text) 8%, var(--soft));
 
         position: absolute;
-        inset-inline-end: 0;
+        /* In the body's gutter, a gap from the text. */
+        inset-inline-start: calc(-1 * (var(--insert-size) + var(--space-2)));
         translate: 0 -50%;
         opacity: 0;
         visibility: hidden;
@@ -155,9 +158,9 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         width: var(--insert-size);
         height: var(--insert-size);
         padding: 0;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--surface);
+        border: 0;
+        border-radius: 50%;
+        background: var(--soft);
         color: var(--muted);
         cursor: pointer;
         transition:
@@ -167,6 +170,11 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         &:active {
             scale: var(--scale-press);
         }
+    }
+
+    .insert-button__button :global(svg) {
+        width: var(--insert-icon);
+        height: var(--insert-icon);
     }
 
     .insert-button__item {
@@ -195,9 +203,29 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         color: var(--muted);
     }
 
+    .insert-button__button:focus-visible {
+        background: var(--insert-hover);
+        color: var(--text);
+    }
+
+    /* Phones have no gutter wide enough for a 44px target, so it sits at the line's end. */
+    @media (width < 43.75em) {
+        .insert-button {
+            --insert-size: var(--size-target);
+            --insert-icon: 18px;
+
+            inset-inline: auto 0;
+        }
+
+        .insert-button__button {
+            border-radius: var(--radius-sm);
+            background: transparent;
+        }
+    }
+
     @media (hover: hover) {
         .insert-button__button:hover {
-            background: var(--soft);
+            background: var(--insert-hover);
             color: var(--text);
         }
 

@@ -256,3 +256,35 @@ test.describe("on a phone", () => {
         await expect(homePosts(page).filter({ hasText: text })).toBeVisible();
     });
 });
+
+test.describe("on the narrowest phone", () => {
+    test.use({ viewport: { width: 320, height: 640 } });
+
+    test("inserts an emoji picked from the More menu", async ({ page }) => {
+        await logIn(page, newUsername("narrow"));
+        const composer = await openComposer(page);
+        const editor = composer.getByRole("textbox", { name: "Write a post" });
+        await editor.fill("ab");
+        await page.keyboard.press("ArrowLeft");
+
+        await composer.getByRole("button", { name: "More options" }).click();
+        await page.getByRole("button", { name: "Emoji" }).click();
+        const picker = page.getByRole("dialog", { name: "Emoji" });
+
+        await expect(picker).toBeVisible();
+        // The sheet slides in, so it is measured once it has settled.
+        await expect.poll(async () => {
+            const box = await picker.boundingBox();
+
+            return box !== null && box.x >= 0 && box.y >= 0 && box.x + box.width <= 320 &&
+                box.y + box.height <= 640;
+        }).toBe(true);
+
+        await picker.getByRole("searchbox", { name: "Search emoji" }).fill("thumbs up");
+        const cell = picker.getByRole("gridcell").first();
+        await expect(cell).toHaveAccessibleName(/thumbs up/i);
+        await cell.click();
+
+        await expect(editor).toHaveText("a👍b");
+    });
+});

@@ -9,6 +9,8 @@ import type { EmojiSuggestion } from "./suggestions.ts";
 
 type Props = {
     composer: ComposerState;
+    /** The `anchor-name` the emoji picker opens beside. */
+    anchor: string;
     /** Whether the content warning field shows. */
     spoilerShown: boolean;
     /** Called to show or hide the content warning field. */
@@ -19,11 +21,10 @@ type Props = {
     onEmoji: (emoji: EmojiSuggestion) => void;
 };
 
-let { composer, spoilerShown, onSpoiler, onPoll, onEmoji }: Props = $props();
+let { composer, anchor, spoilerShown, onSpoiler, onPoll, onEmoji }: Props = $props();
 
 const id = $props.id();
 const pickerId = `${id}-emoji`;
-const anchor = `--emoji-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 
 const { limits } = $derived(composer);
 const draft = $derived(composer.draft);
@@ -33,9 +34,15 @@ const mediaOff = $derived(
 const pollOff = $derived(draft.media.length > 0 || composer.pending.length > 0);
 
 let input = $state<HTMLInputElement>();
+let picker = $state<ReturnType<typeof EmojiPicker>>();
 let emojiOpen = $state(false);
 
 const emojiOff = $derived(composer.emoji.catalog === undefined || composer.posting);
+
+/** Opens the emoji picker, unless it can't be used now. */
+export const openEmoji = (): void => {
+    if (!emojiOff) picker?.show();
+};
 
 /** Opens the file picker, unless media can't be added now. */
 export const pickMedia = (): void => {
@@ -87,7 +94,7 @@ export const pickMedia = (): void => {
     </button>
     <button
         type="button"
-        class="composer-tools__button"
+        class="composer-tools__button composer-tools__emoji"
         aria-label="Emoji"
         aria-haspopup="dialog"
         aria-expanded={emojiOpen}
@@ -97,7 +104,8 @@ export const pickMedia = (): void => {
     >
         <SmilePlus size={20} aria-hidden="true" />
     </button>
-    <EmojiPicker {composer} id={pickerId} {anchor} bind:open={emojiOpen} onPick={onEmoji} />
+    <EmojiPicker bind:this={picker} {composer} id={pickerId} {anchor} bind:open={emojiOpen}
+        onPick={onEmoji} />
 </div>
 
 <style>
@@ -143,6 +151,19 @@ export const pickMedia = (): void => {
         &[aria-disabled="true"] {
             opacity: var(--opacity-disabled);
             cursor: default;
+        }
+    }
+
+    @media (width < 43.75em) {
+        .composer-tools {
+            gap: 0;
+        }
+    }
+
+    /* Below this width the More menu has an Emoji item and the footer keeps its room. */
+    @media (width < 22.5em) {
+        .composer-tools__emoji {
+            display: none;
         }
     }
 

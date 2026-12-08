@@ -1,8 +1,8 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import type { Snippet } from "svelte";
-import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
+import { useApp } from "../../ui/app-context.ts";
 import AccountPicker from "./account-picker.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import DraftsPill from "./drafts-pill.svelte";
@@ -70,7 +70,15 @@ export const focusDrafts = (): void => draftsPill?.focus();
             <X size={20} aria-hidden="true" />
         </button>
     {:else}
-        <Button variant="soft" aria-disabled={composer.posting} onclick={onClose}>Cancel</Button>
+        <!-- The negative margin lines the label up with the edge of the content below. -->
+        <Button
+            variant="ghost"
+            style="margin-inline-start: calc(-1 * var(--space-3))"
+            aria-disabled={composer.posting}
+            onclick={onClose}
+        >
+            Cancel
+        </Button>
         <div class="composer-header__picker">{@render picker()}</div>
         {@render drafts()}
         {#if !draftsOpen}
@@ -105,7 +113,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
         height: var(--size-target);
         margin-inline-start: auto;
         padding: 0;
-        border: 1px solid var(--border);
+        border: 0;
         border-radius: var(--radius-md);
         background: transparent;
         color: var(--text);
@@ -124,6 +132,10 @@ export const focusDrafts = (): void => draftsPill?.focus();
         }
     }
 
+    .composer-header__close:focus-visible:not([aria-disabled="true"]) {
+        background: var(--soft);
+    }
+
     .composer-header__picker {
         display: flex;
         flex: 1;
@@ -132,7 +144,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
     }
 
     @media (hover: hover) {
-        .composer-header__close:hover {
+        .composer-header__close:not([aria-disabled="true"]):hover {
             background: var(--soft);
         }
     }
@@ -140,7 +152,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
     @media (width < 43.75em) {
         .composer-header {
             gap: var(--space-2);
-            padding-inline: var(--space-3);
+            padding-inline: var(--space-4);
         }
     }
 }

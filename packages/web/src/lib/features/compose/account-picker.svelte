@@ -99,7 +99,7 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
 
     .account-picker__button {
         padding: 0 var(--space-3) 0 var(--space-2);
-        border: 1px solid var(--border);
+        border: 0;
         border-radius: var(--radius-md);
         background: transparent;
         color: var(--text);
@@ -169,6 +169,29 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
 
         .account-picker__item:not([aria-current="true"]):hover {
             background: var(--soft);
+        }
+    }
+
+    .account-picker__button:not(:disabled):focus-visible {
+        background: var(--soft);
+    }
+
+    /* The handle is in the button's name and in the list. */
+    @media (width < 43.75em) {
+        .account-picker__button {
+            padding-inline: var(--space-2);
+
+            & .account-picker__acct {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                margin: -1px;
+                padding: 0;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+                border: 0;
+            }
         }
     }
 }

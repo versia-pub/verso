@@ -196,6 +196,17 @@ const mount: Attachment<HTMLElement> = (node) => {
         pointer-events: none;
     }
 
+    /* The inserter's button sits at the line's end on phones, so the text stops short of it. */
+    @media (width < 43.75em) {
+        .editor__placeholder {
+            padding-inline-end: var(--size-target);
+        }
+
+        .editor__surface :global(.ProseMirror.ProseMirror-focused .editor__hint)::before {
+            inset-inline-end: var(--size-target);
+        }
+    }
+
     .editor--locked .editor__surface :global(.ProseMirror) {
         color: var(--muted);
     }

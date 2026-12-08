@@ -134,11 +134,9 @@ const removeOption = (index: number): void => {
         display: grid;
         gap: var(--space-2);
         min-inline-size: 0;
-        margin: 0;
-        padding: var(--space-3);
+        margin: var(--space-3) 0 var(--space-2);
+        padding: 0;
         border: 0;
-        border-radius: var(--radius-lg);
-        background: var(--soft);
     }
 
     .poll-editor__row {
@@ -264,10 +262,8 @@ const removeOption = (index: number): void => {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
         gap: var(--space-1) var(--space-4);
-        padding-block-start: var(--space-2);
-        border-block-start: 1px solid var(--border);
+        margin-block-start: var(--space-3);
     }
 
     .poll-editor__duration {
@@ -303,12 +299,12 @@ const removeOption = (index: number): void => {
 
     @media (hover: hover) {
         .poll-editor__remove:hover {
-            background: var(--surface);
+            background: var(--soft);
             color: var(--text);
         }
 
         .poll-editor__add:hover {
-            background: var(--surface);
+            background: var(--soft);
         }
     }
 }
