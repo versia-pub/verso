@@ -41,6 +41,22 @@ const throwawayVerso = (): Plugin => ({
     },
 });
 
+const jsonImport =
+    /(import\(\s*"[^"]+\.json")\s*,\s*\{\s*with:\s*\{\s*type:\s*"json"\s*\}\s*\}\s*\)/g;
+
+/**
+ * Drops `with { type: "json" }` from dynamic JSON imports. The dev server serves JSON as a
+ * JavaScript module, which the browser refuses for a JSON import; Deno needs the attribute.
+ */
+const devJsonImports = (): Plugin => ({
+    name: "verso-dev-json-imports",
+    enforce: "pre",
+    transform: (code, id) =>
+        id.includes("/node_modules/") || !code.includes('type: "json"')
+            ? undefined
+            : { code: code.replaceAll(jsonImport, "$1)"), map: null },
+});
+
 /** A single-page app: one `index.html` that renders every page in the browser. */
 export default defineConfig(({ command }) => ({
     plugins: [
@@ -51,7 +67,7 @@ export default defineConfig(({ command }) => ({
             // Kit's default is the build time, which makes every build differ.
             version: { name: denoConfig.version },
         }),
-        ...(command === "serve" ? [throwawayVerso()] : []),
+        ...(command === "serve" ? [throwawayVerso(), devJsonImports()] : []),
     ],
     // The backend's origin is the dev server's, so the seeded app's redirect URI matches.
     server: {
