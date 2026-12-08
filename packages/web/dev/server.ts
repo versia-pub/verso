@@ -26,6 +26,10 @@ storage = { filesystem = "${directory}/media" }
 port = ${port}
 origin = "${origin}"
 
+# Seeding test data or many e2e runs would pass the default of 300 per window.
+[http.rate_limit]
+limit = 100000
+
 [auth]
 dev_login = true
 
