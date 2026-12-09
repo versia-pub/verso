@@ -10,7 +10,7 @@ import type {
     PartialAccountWithAvatar,
     Status,
 } from "../../api/mod.ts";
-import { replyExcerpt } from "../compose/reply-excerpt.ts";
+import { attachmentLabel, replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
 
 /** How a row is laid out: a status with a line above, a follow request, or a sentence. */
@@ -26,7 +26,11 @@ export type IconKey =
     | "pencil"
     | "flag"
     | "unlink"
-    | "shield-alert";
+    | "shield-alert"
+    | "at-sign"
+    | "reply"
+    | "quote"
+    | "bell";
 
 /** How many avatars the stack shows. */
 const STACK = 4;
@@ -62,8 +66,8 @@ export const rowKind = (type: NotificationType): RowKind => {
     throw new Error(`Unhandled notification type ${unhandled}`);
 };
 
-/** The icon of `type`'s row, or `undefined` for a status row, which has none. */
-export const typeIcon = (type: NotificationType): IconKey | undefined => {
+/** The icon of `type`'s row. A mention shows a reply icon when `replied`. */
+export const typeIcon = (type: NotificationType, replied = false): IconKey => {
     switch (type) {
         case "favourite":
             return "heart";
@@ -87,9 +91,11 @@ export const typeIcon = (type: NotificationType): IconKey | undefined => {
         case "moderation_warning":
             return "shield-alert";
         case "mention":
+            return replied ? "reply" : "at-sign";
         case "quote":
+            return "quote";
         case "status":
-            return undefined;
+            return "bell";
     }
 
     const unhandled: never = type;
@@ -217,6 +223,12 @@ export const excerptLabel = (
 
     return shown === "" ? "View post" : `“${clip(shown, EXCERPT)}”`;
 };
+
+/** What a status row notes under the text: its media, else "Poll", else nothing. */
+export const statusExtra = (
+    status: Pick<Status, "media_attachments" | "poll">,
+): string | undefined =>
+    attachmentLabel(status.media_attachments) ?? (status.poll === null ? undefined : "Poll");
 
 /** The id of the newest notification among the groups at the top of the list, if any has loaded. */
 export const newestShownId = (

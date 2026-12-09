@@ -5,12 +5,13 @@ import type { StatusLookup } from "../../store/lookup.ts";
 import type { StoreState } from "../../store/state.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { fullTime, relativeTime } from "../../ui/status/time.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import NotificationAccounts from "./notification-accounts.svelte";
 import NotificationIcon from "./notification-icon.svelte";
 import NotificationRequest from "./notification-request.svelte";
 import NotificationStack from "./notification-stack.svelte";
+import NotificationStatus from "./notification-status.svelte";
+import NotificationTime from "./notification-time.svelte";
 import type { FollowRequestPage, FollowRequests } from "./requests.ts";
 import {
     accountCount,
@@ -21,7 +22,7 @@ import {
     sentence,
     typeIcon,
 } from "./row.ts";
-import { summary } from "./summary.ts";
+import { repliesToViewer, summary } from "./summary.ts";
 import { isUnread } from "./unread.ts";
 
 type Props = {
@@ -45,6 +46,8 @@ type Props = {
     actions?: StatusActions;
     /** Fetches the parents of replies. They aren't shown without it. */
     lookup?: StatusLookup;
+    /** Shows a post as a line, the start of its text and Reply and Favourite, not in full. */
+    compact?: boolean;
     /** Called with the status a reply answers. The reply buttons are off without it. */
     onreply?: (status: ApiStatus) => void;
     /** Shows a message when something fails. */
@@ -65,6 +68,7 @@ let {
     marker,
     actions,
     lookup,
+    compact = false,
     onreply,
     toast,
     requests,
@@ -103,23 +107,16 @@ const person = (accountId: string): Person =>
     {/each}
 {/snippet}
 
-{#snippet when(at: string)}
-    <span class="notification__time">
-    <span aria-hidden="true">· </span>
-    <time datetime={at} title={fullTime(at)}>{relativeTime(at, now)}</time>
-</span>
-{/snippet}
-
 {#if group !== undefined}
     {@const kind = rowKind(group.type)}
     {@const said = summary(group, status, viewerId ?? "")}
-    {@const icon = typeIcon(group.type)}
+    {@const icon = typeIcon(group.type, repliesToViewer(status, viewerId ?? ""))}
     {@const unread = marker !== undefined && isUnread(group, marker.id)}
     {@const count = accountCount(group)}
     {@const people = group.sample_account_ids.map(person)}
 
     <div class="notification" class:notification--unread={unread}>
-        {#if kind === "status"}
+        {#if kind === "status" && !compact}
             <p class="notification__above">
                 {#if unread}<span class="visually-hidden">Unread: </span>{/if}
                 {@render line(said.actors, said.others, said.action, true)}
@@ -158,12 +155,10 @@ const person = (accountId: string): Person =>
                 <div class="notification__lead" class:notification__lead--tile={lead === undefined}>
                     {#if lead !== undefined}
                         <Avatar name={lead.name} src={lead.avatar} />
-                        {#if icon !== undefined}
-                            <span class="notification__badge">
-                                <NotificationIcon {icon} {emoji} variant="badge" />
-                            </span>
-                        {/if}
-                    {:else if icon !== undefined}
+                        <span class="notification__badge">
+                            <NotificationIcon {icon} {emoji} variant="badge" />
+                        </span>
+                    {:else}
                         <NotificationIcon {icon} {emoji} />
                     {/if}
                 </div>
@@ -181,8 +176,11 @@ const person = (accountId: string): Person =>
                         {#if unread}<span class="visually-hidden">Unread: </span>{/if}
                         {@render line(said.actors, said.others, said.action)}
                         {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
-                        {#if status === undefined && group.latest_page_notification_at !== undefined}
-                            {" "}{@render when(group.latest_page_notification_at)}
+                        {#if kind === "status" && status !== undefined}
+                            {@const shown = status.reblog ?? status}
+                            {" "}<NotificationTime at={shown.created_at} {now} href={shown.url} />
+                        {:else if status === undefined && group.latest_page_notification_at !== undefined}
+                            {" "}<NotificationTime at={group.latest_page_notification_at} {now} />
                         {/if}
                     </p>
                     {#if expanded && count > 1}
@@ -195,13 +193,15 @@ const person = (accountId: string): Person =>
                             {domain}
                         />
                     {/if}
-                    {#if status !== undefined}
+                    {#if kind === "status" && status !== undefined}
+                        <NotificationStatus {status} {actions} {onreply} {toast} />
+                    {:else if status !== undefined}
                         <p class="notification__meta">
                             <a class="notification__excerpt" href={status.url}>
                                 <span class="notification__excerpt-text">{excerptLabel(status)}</span>
                             </a>
                             {#if group.latest_page_notification_at !== undefined}
-                                {@render when(group.latest_page_notification_at)}
+                                <NotificationTime at={group.latest_page_notification_at} {now} />
                             {/if}
                         </p>
                     {/if}
@@ -302,7 +302,10 @@ const person = (accountId: string): Person =>
         overflow-wrap: anywhere;
     }
 
+    /* Above the time's hit area, which reaches into the line over it. */
     .notification__sentence a {
+        position: relative;
+        z-index: 1;
         color: var(--text);
     }
 
@@ -313,13 +316,6 @@ const person = (accountId: string): Person =>
         margin: 0;
         color: var(--muted);
         font-size: var(--text-meta);
-    }
-
-    .notification__time {
-        flex: none;
-        color: var(--muted);
-        font-size: var(--text-meta);
-        white-space: nowrap;
     }
 
     .notification__excerpt {

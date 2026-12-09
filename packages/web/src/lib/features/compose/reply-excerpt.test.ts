@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { replyExcerpt } from "./reply-excerpt.ts";
+import { attachmentLabel, replyExcerpt } from "./reply-excerpt.ts";
 
 const media = (...types: string[]) => types.map((type) => ({ type })) as never;
 
@@ -32,4 +32,14 @@ Deno.test("a post with only media is named by its media", () => {
     assertEquals(replyExcerpt(post("image")), { text: "Image" });
     assertEquals(replyExcerpt(post("image", "video")), { text: "2 attachments" });
     assertEquals(replyExcerpt(post()), { text: "" });
+});
+
+Deno.test("attachments are named by their type, or counted when there are several", () => {
+    assertEquals(attachmentLabel(media()), undefined);
+    assertEquals(attachmentLabel(media("image")), "Image");
+    assertEquals(attachmentLabel(media("gifv")), "GIF");
+    assertEquals(attachmentLabel(media("video")), "Video");
+    assertEquals(attachmentLabel(media("audio")), "Audio");
+    assertEquals(attachmentLabel(media("unknown")), "File");
+    assertEquals(attachmentLabel(media("image", "video", "audio")), "3 attachments");
 });

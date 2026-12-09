@@ -1,10 +1,14 @@
 <script lang="ts" module>
 import type { LucideIcon } from "@lucide/svelte";
+import AtSign from "@lucide/svelte/icons/at-sign";
+import Bell from "@lucide/svelte/icons/bell";
 import ChartBar from "@lucide/svelte/icons/chart-bar";
 import Flag from "@lucide/svelte/icons/flag";
 import Heart from "@lucide/svelte/icons/heart";
 import Pencil from "@lucide/svelte/icons/pencil";
+import Quote from "@lucide/svelte/icons/quote";
 import Repeat from "@lucide/svelte/icons/repeat";
+import Reply from "@lucide/svelte/icons/reply";
 import ShieldAlert from "@lucide/svelte/icons/shield-alert";
 import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import Unlink from "@lucide/svelte/icons/unlink";
@@ -21,6 +25,10 @@ const glyphs: Readonly<Record<IconKey, LucideIcon>> = {
     flag: Flag,
     unlink: Unlink,
     "shield-alert": ShieldAlert,
+    "at-sign": AtSign,
+    reply: Reply,
+    quote: Quote,
+    bell: Bell,
 };
 
 type Tone = "like" | "boost" | "follow" | "warning" | "plain";
@@ -36,6 +44,10 @@ const tones: Readonly<Record<IconKey, Tone>> = {
     "smile-plus": "plain",
     "chart-bar": "plain",
     pencil: "plain",
+    "at-sign": "plain",
+    reply: "plain",
+    quote: "plain",
+    bell: "plain",
 };
 </script>
 

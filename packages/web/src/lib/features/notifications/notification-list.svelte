@@ -28,6 +28,8 @@ type Props = {
     actions?: StatusActions;
     /** Fetches the parents of replies. They aren't shown without it. */
     lookup?: StatusLookup;
+    /** Shows a post as a line, the start of its text and Reply and Favourite, not in full. */
+    compact?: boolean;
     /** Called with the status a reply answers. The reply buttons are off without it. */
     onreply?: (status: ApiStatus) => void;
     /** Shows a message when something fails. */
@@ -65,6 +67,7 @@ let {
     instanceIcon,
     actions,
     lookup,
+    compact = false,
     onreply,
     toast,
     viewerId,
@@ -226,6 +229,7 @@ const showIncoming = async (): Promise<void> => {
                         marker={shownMarker}
                         {actions}
                         {lookup}
+                        {compact}
                         {onreply}
                         {toast}
                         {requests}

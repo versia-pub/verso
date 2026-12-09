@@ -19,6 +19,7 @@ import {
     rowKind,
     sentence,
     stackOf,
+    statusExtra,
     typeIcon,
 } from "./row.ts";
 import { summary } from "./summary.ts";
@@ -56,8 +57,8 @@ Deno.test("every other type is a summary row", () => {
     assertEquals(others.map(rowKind), others.map(() => "summary"));
 });
 
-Deno.test("each summary and request type has an icon and each status type has none", () => {
-    const icons: Record<NotificationType, IconKey | undefined> = {
+Deno.test("each notification type has an icon", () => {
+    const icons: Record<NotificationType, IconKey> = {
         favourite: "heart",
         reblog: "repeat",
         reaction: "smile-plus",
@@ -70,12 +71,29 @@ Deno.test("each summary and request type has an icon and each status type has no
         "admin.report": "flag",
         severed_relationships: "unlink",
         moderation_warning: "shield-alert",
-        mention: undefined,
-        quote: undefined,
-        status: undefined,
+        mention: "at-sign",
+        quote: "quote",
+        status: "bell",
     };
 
     for (const type of types) assertEquals(typeIcon(type), icons[type], type);
+});
+
+Deno.test("a mention that replies to the viewer has a reply icon, other types ignore it", () => {
+    assertEquals(typeIcon("mention", true), "reply");
+    assertEquals(typeIcon("mention", false), "at-sign");
+    assertEquals(typeIcon("quote", true), "quote");
+    assertEquals(typeIcon("favourite", true), "heart");
+});
+
+Deno.test("a status notes its media, else its poll, else nothing", () => {
+    const media = [{ type: "image" }] as never;
+    const poll = {} as never;
+
+    assertEquals(statusExtra({ media_attachments: media, poll: null }), "Image");
+    assertEquals(statusExtra({ media_attachments: [], poll }), "Poll");
+    assertEquals(statusExtra({ media_attachments: media, poll }), "Image");
+    assertEquals(statusExtra({ media_attachments: [], poll: null }), undefined);
 });
 
 Deno.test("the stack shows at most four accounts", () => {

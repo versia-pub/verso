@@ -76,11 +76,11 @@ export const post = async (
     page: Page,
     token: string,
     text: string,
-    options: { visibility?: string } = {},
+    options: { visibility?: string; spoiler_text?: string; content_type?: string } = {},
 ): Promise<{ id: string; account: { id: string; acct: string } }> => {
     const response = await page.request.post("/api/v1/statuses", {
         headers: { Authorization: `Bearer ${token}` },
-        data: { status: text, visibility: options.visibility ?? "public" },
+        data: { status: text, visibility: "public", ...options },
     });
     expect(response.ok()).toBe(true);
 

@@ -24,6 +24,10 @@ const NO_ACTORS = new Set<NotificationType>([
     "moderation_warning",
 ]);
 
+/** Whether `status` replies to the viewer `viewerId`. */
+export const repliesToViewer = (status: Status | undefined, viewerId: string): boolean =>
+    status?.in_reply_to_account_id === viewerId;
+
 const actionOf = (
     type: NotificationType,
     status: Status | undefined,
@@ -41,7 +45,7 @@ const actionOf = (
         case "follow_request":
             return "asked to follow you";
         case "mention":
-            return status?.in_reply_to_account_id === viewerId ? "replied" : "mentioned you";
+            return repliesToViewer(status, viewerId) ? "replied" : "mentioned you";
         case "quote":
             return "quoted your post";
         case "status":

@@ -78,6 +78,7 @@ const select = (tab: string): void => {
                             instanceIcon={app.instance && brandIcon(app.instance.icon)}
                             actions={app.actions}
                             lookup={app.lookup}
+                            compact
                             onreply={(status) => app.composer.open({ replyTo: status })}
                             toast={(message) => app.toasts.show(message, "error")}
                             viewerId={app.session.currentId}
