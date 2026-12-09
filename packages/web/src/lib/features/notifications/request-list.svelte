@@ -15,18 +15,21 @@ type Props = {
     domain: string;
     /** Shows a message when answering fails. */
     toast: (message: string) => void;
+    /** Shows only the first `limit` requests, with no way to load older ones. */
+    limit?: number;
 };
 
 /** How far before the end of the list the next page starts to load, in pixels. */
 const PRELOAD = 600;
 
-let { notifications, store, domain, toast }: Props = $props();
+let { notifications, store, domain, toast, limit }: Props = $props();
 
 let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
 let text = $state<HTMLElement>();
 
 const requests = () => notifications.requests;
+const ids = $derived(requests().ids.slice(0, limit));
 const empty = $derived(requests().ids.length === 0);
 const firstLoad = $derived(empty && !requests().done && requests().error === undefined);
 const more = $derived(
@@ -72,7 +75,7 @@ const answered = async (index: number): Promise<void> => {
         <p class="request-list__message" tabindex="-1" bind:this={text}>No follow requests.</p>
     {:else if !empty}
         <ul class="request-list__list" bind:this={list}>
-            {#each requests().ids as id, index (id)}
+            {#each ids as id, index (id)}
                 <li class="request-list__item">
                     <NotificationRequest
                         who={personOf(id, store.account(id))}
@@ -93,7 +96,7 @@ const answered = async (index: number): Promise<void> => {
             <p class="request-list__message">Couldn't load follow requests.</p>
             <Button variant="soft" onclick={() => requests().loadMore()}>Retry</Button>
         </div>
-    {:else if !empty}
+    {:else if !empty && limit === undefined}
         {#if requests().done}
             <p class="request-list__end" tabindex="-1" bind:this={text}>You're all caught up.</p>
         {:else}

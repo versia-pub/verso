@@ -105,7 +105,9 @@ const answer = async (accept: boolean): Promise<void> => {
 
 <style>
 @layer components {
+    /* The answer buttons sit beside the name only where the row is wide, not the viewport. */
     .notification-request {
+        container-type: inline-size;
         display: flex;
         gap: var(--post-gap);
         padding: 0.875rem var(--post-inset);
@@ -125,7 +127,7 @@ const answer = async (accept: boolean): Promise<void> => {
         justify-items: start;
         gap: var(--space-1);
 
-        @media (width >= 43.75em) {
+        @container (inline-size >= 30rem) {
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -172,7 +174,7 @@ const answer = async (accept: boolean): Promise<void> => {
         gap: var(--space-3);
         margin-block-start: var(--space-2);
 
-        @media (width >= 43.75em) {
+        @container (inline-size >= 30rem) {
             flex: none;
             margin-block-start: 0;
         }
@@ -183,7 +185,7 @@ const answer = async (accept: boolean): Promise<void> => {
         color: var(--muted);
         font-weight: 600;
 
-        @media (width >= 43.75em) {
+        @container (inline-size >= 30rem) {
             flex: none;
             margin: 0;
         }

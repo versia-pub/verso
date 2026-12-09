@@ -6,6 +6,7 @@ import "../lib/ui/base.css";
 import { type Snippet, untrack } from "svelte";
 import { page } from "$app/state";
 import { type Client, createClient, type Instance } from "../lib/api/mod.ts";
+import NotificationsPanel from "../lib/features/notifications/notifications-panel.svelte";
 import { NotificationsState } from "../lib/features/notifications/notifications.svelte.ts";
 import { startAccount } from "../lib/live/account.ts";
 import { startGuest } from "../lib/live/guest.ts";
@@ -19,7 +20,6 @@ import type { StoreState } from "../lib/store/state.svelte.ts";
 import ComposerDialog from "../lib/features/compose/composer-dialog.svelte";
 import { type AppError, type ComposerTarget, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
-import NotificationsPanel from "../lib/ui/notifications-panel.svelte";
 import { ToastsState } from "../lib/ui/toasts.svelte.ts";
 
 let { children }: { children: Snippet } = $props();
@@ -126,6 +126,10 @@ const errors = $derived.by((): AppError[] => {
     return shown;
 });
 
+const onNotifications = $derived(
+    page.url.pathname === "/notifications" || page.url.pathname.startsWith("/notifications/"),
+);
+
 const shell = $derived({
     session,
     instance,
@@ -134,7 +138,7 @@ const shell = $derived({
     errors,
     toasts,
     onCompose: () => composer.open(),
-    aside: session.signedIn ? notifications : undefined,
+    aside: session.signedIn && !onNotifications ? notifications : undefined,
     badges: { "/notifications": notificationState?.unread.count ?? 0 },
 });
 

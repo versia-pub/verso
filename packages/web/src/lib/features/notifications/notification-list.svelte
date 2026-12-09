@@ -42,6 +42,10 @@ type Props = {
     marker: string | undefined;
     /** Called with the newest notification shown while the top of the list is seen. */
     onseen?: (newestId: string) => void;
+    /** Shows only the first `limit` notifications, with no way to load older ones. */
+    limit?: number;
+    /** The element that scrolls the list, when it isn't the page. */
+    scroller?: HTMLElement;
 };
 
 /** How far before the end of the list the next page starts to load, in pixels. */
@@ -67,6 +71,8 @@ let {
     markerLoaded,
     marker,
     onseen,
+    limit,
+    scroller,
 }: Props = $props();
 
 let asked = $state(false);
@@ -78,18 +84,21 @@ let visible = $state(document.visibilityState === "visible");
 let focused = $state(document.hasFocus());
 let now = $state(new Date());
 let scrollY = $state(0);
+let scrollTop = $state(0);
 // What was read when the list was first shown, so what is new stays highlighted while it is open.
 let shownMarker = $state.raw<{ id: string | undefined }>();
 
 // A group the store doesn't have yet, which is live and being fetched, has no row.
-const keys = $derived(feed.ids.filter((key) => store.group(key) !== undefined));
+const keys = $derived(
+    feed.ids.filter((key) => store.group(key) !== undefined).slice(0, limit),
+);
 const newest = $derived(newestShownId(keys, (key) => store.group(key)));
 const empty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(empty && (feed.loading || !asked));
 const retry = $derived(empty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
 const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
 // Nothing moves under the viewer when the list is empty or they're at the top, so they go straight in.
-const straightIn = $derived(empty || scrollY <= TOP);
+const straightIn = $derived(empty || (scroller ? scrollTop : scrollY) <= TOP);
 
 $effect(() => {
     if (markerLoaded && shownMarker === undefined) shownMarker = { id: marker };
@@ -101,6 +110,17 @@ $effect(() => {
         if (feed.ids.length === 0 && !feed.loading) void feed.loadNewest();
         asked = true;
     });
+});
+
+$effect(() => {
+    if (scroller === undefined) return;
+
+    const element = scroller;
+    const update = () => (scrollTop = element.scrollTop);
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+
+    return () => element.removeEventListener("scroll", update);
 });
 
 $effect(() => {
@@ -147,7 +167,8 @@ $effect(() => {
 
 const showIncoming = async (): Promise<void> => {
     feed.showIncoming();
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
+    const behavior = prefersReducedMotion.current ? "auto" : "smooth";
+    (scroller ?? window).scrollTo({ top: 0, behavior });
 
     // The pill is gone by then, so focus would fall to the page.
     await tick();
@@ -218,7 +239,7 @@ const showIncoming = async (): Promise<void> => {
             <p class="notification-list__message">Couldn't load notifications.</p>
             <Button variant="soft" onclick={retry}>Retry</Button>
         </div>
-    {:else if !empty}
+    {:else if !empty && limit === undefined}
         {#if feed.done}
             <p class="notification-list__end">You're all caught up.</p>
         {:else}
