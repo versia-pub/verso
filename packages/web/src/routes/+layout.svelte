@@ -14,6 +14,7 @@ import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { browserContext } from "../lib/session/browser.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
 import type { StatusActions } from "../lib/store/actions.ts";
+import type { StatusLookup } from "../lib/store/lookup.ts";
 import type { StoreState } from "../lib/store/state.svelte.ts";
 import ComposerDialog from "../lib/features/compose/composer-dialog.svelte";
 import { type AppError, type ComposerTarget, provideApp } from "../lib/ui/app-context.ts";
@@ -31,8 +32,11 @@ let client = $state.raw<Client>();
 let store = $state.raw<StoreState>();
 let live = $state.raw<LiveState>();
 let actions = $state.raw<StatusActions>();
+let lookup = $state.raw<StatusLookup>();
 let notificationState = $state.raw<NotificationsState>();
 const toasts = new ToastsState();
+// Replies then show without their parent, so the viewer should know.
+const lookupFailed = (): void => toasts.show("Couldn't load some posts.", "error");
 
 // Each opening is its own dialog, and one that replaces another saves its draft as it goes.
 let composing = $state.raw<{ id: number; target: ComposerTarget; opener: Element | null }>();
@@ -78,6 +82,9 @@ provideApp({
     },
     get actions() {
         return actions;
+    },
+    get lookup() {
+        return lookup;
     },
     get errors() {
         return errors;
@@ -161,7 +168,13 @@ $effect(() => {
     const url = untrack(() => instance?.configuration.urls.streaming);
     const requestCount = untrack(() => session.account?.source?.follow_requests_count ?? 0);
     let state: NotificationsState | undefined;
-    const account = startAccount(location.origin, token, url, (n) => state?.notified(n));
+    const account = startAccount(
+        location.origin,
+        token,
+        url,
+        (n) => state?.notified(n),
+        lookupFailed,
+    );
     state = new NotificationsState(
         account.client,
         account.store,
@@ -173,6 +186,7 @@ $effect(() => {
     store = account.store;
     live = account.live;
     actions = account.actions;
+    lookup = account.lookup;
     notificationState = state;
 
     return () => {
@@ -181,6 +195,7 @@ $effect(() => {
         store = undefined;
         live = undefined;
         actions = undefined;
+        lookup = undefined;
         notificationState = undefined;
         state = undefined;
     };
@@ -190,14 +205,16 @@ $effect(() => {
 $effect(() => {
     if (session.loading || session.signedIn) return;
 
-    const guest = startGuest(location.origin);
+    const guest = startGuest(location.origin, lookupFailed);
     client = guest.client;
     store = guest.store;
+    lookup = guest.lookup;
 
     // The account's effect may already have replaced them.
     return () => {
         if (client === guest.client) client = undefined;
         if (store === guest.store) store = undefined;
+        if (lookup === guest.lookup) lookup = undefined;
     };
 });
 

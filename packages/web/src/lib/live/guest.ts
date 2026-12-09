@@ -3,6 +3,7 @@
  * @module
  */
 import { type Client, createClient } from "../api/mod.ts";
+import { StatusLookup } from "../store/lookup.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import { Store } from "../store/store.ts";
 
@@ -10,10 +11,18 @@ import { Store } from "../store/store.ts";
 export type Guest = {
     readonly client: Client;
     readonly store: StoreState;
+    /** Fetches the statuses the store lacks. */
+    readonly lookup: StatusLookup;
 };
 
-/** Makes a guest for the instance at `origin`. */
-export const startGuest = (origin: string): Guest => ({
-    client: createClient(origin),
-    store: new StoreState(new Store()),
-});
+/** Makes a guest for the instance at `origin`, calling `onLookupError` when fetching statuses fails. */
+export const startGuest = (origin: string, onLookupError: (error: unknown) => void): Guest => {
+    const client = createClient(origin);
+    const store = new StoreState(new Store());
+
+    return {
+        client,
+        store,
+        lookup: new StatusLookup(store.store, (ids) => client.statuses.getMany(ids), onLookupError),
+    };
+};

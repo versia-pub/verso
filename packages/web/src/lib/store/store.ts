@@ -37,6 +37,8 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
  */
 export class Store {
     readonly #statuses = new Map<string, StoredStatus>();
+    /** The ids of statuses that are gone: removed, or not sent when asked for. */
+    readonly #missing = new Set<string>();
     readonly #accounts = new Map<string, Account>();
     /** The accounts that only a group's avatars are known of. */
     readonly #partialAccounts = new Map<string, PartialAccountWithAvatar>();
@@ -101,6 +103,8 @@ export class Store {
             ...(storedQuote === undefined ? {} : { quote: storedQuote }),
         };
         const before = this.#statuses.get(status.id);
+
+        this.#missing.delete(status.id);
 
         if (before === undefined || !same(before, stored)) {
             this.#statuses.set(status.id, stored);
@@ -232,6 +236,23 @@ export class Store {
         return this.#groups.get(key);
     }
 
+    /** Whether the status is known to be gone. */
+    missing(id: string): boolean {
+        return this.#missing.has(id);
+    }
+
+    /** Records that the statuses are gone, and tells their listeners. */
+    markMissing(ids: readonly string[]): void {
+        this.#batch(() => {
+            for (const id of ids) {
+                if (this.#statuses.has(id)) continue;
+
+                this.#missing.add(id);
+                this.#pending.add(`status:${id}`);
+            }
+        });
+    }
+
     /** Drops the status and the statuses that boost it, from the store and from the feeds. */
     removeStatus(id: string): void {
         const key = `status:${id}`;
@@ -241,7 +262,10 @@ export class Store {
             .filter((boost) => this.#statuses.get(boost)?.reblog === id);
         const ids = [id, ...boosts];
 
-        for (const removed of ids) this.#statuses.delete(removed);
+        for (const removed of ids) {
+            this.#statuses.delete(removed);
+            this.#missing.add(removed);
+        }
         for (const feed of this.#feeds.values()) {
             if (feed.kind === "status") feed.remove(ids);
         }

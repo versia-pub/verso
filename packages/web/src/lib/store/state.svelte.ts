@@ -106,6 +106,12 @@ export class StoreState {
         return this.store.status(id);
     }
 
+    /** Whether the status is known to be gone, updating the reader when that changes. */
+    missing(id: string): boolean {
+        this.#track(`status:${id}`)();
+        return this.store.missing(id);
+    }
+
     /** The account, updating the reader when it changes. */
     account(id: string): Account | undefined {
         this.#track(`account:${id}`)();

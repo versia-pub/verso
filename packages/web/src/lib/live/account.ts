@@ -6,6 +6,7 @@ import { type Client, createClient, type Notification } from "../api/mod.ts";
 import { StatusActions } from "../store/actions.ts";
 import type { Feed } from "../store/feed.ts";
 import { GROUPED_TYPES } from "../store/groups.ts";
+import { StatusLookup } from "../store/lookup.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import { Store } from "../store/store.ts";
 import { LiveState } from "./state.svelte.ts";
@@ -20,19 +21,23 @@ export type LiveAccount = {
     readonly notifications: Feed;
     /** Favourites, boosts and bookmarks statuses as the account. */
     readonly actions: StatusActions;
+    /** Fetches the statuses the store lacks. */
+    readonly lookup: StatusLookup;
     /** Closes the connection. */
     readonly stop: () => void;
 };
 
 /**
  * Starts the connection of the account with `token`, to the streaming `url` if there is one.
- * Calls `onNotification` with each live notification that is new to the store.
+ * Calls `onNotification` with each live notification that is new to the store, and
+ * `onLookupError` when fetching the statuses it lacks fails.
  */
 export const startAccount = (
     origin: string,
     token: string,
     url: string | undefined,
-    onNotification?: (notification: Notification) => void,
+    onNotification: (notification: Notification) => void,
+    onLookupError: (error: unknown) => void,
 ): LiveAccount => {
     const client = createClient(origin, { token });
     const store = new StoreState(new Store());
@@ -63,5 +68,11 @@ export const startAccount = (
 
     const actions = new StatusActions(store.store, client.statuses);
 
-    return { client, store, live, notifications, actions, stop: () => live.live.close() };
+    const lookup = new StatusLookup(
+        store.store,
+        (ids) => client.statuses.getMany(ids),
+        onLookupError,
+    );
+
+    return { client, store, live, notifications, actions, lookup, stop: () => live.live.close() };
 };

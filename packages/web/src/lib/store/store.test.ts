@@ -603,3 +603,57 @@ Deno.test("a live notification stores its status", () => {
 
     assertEquals(store.status("11")?.id, "11");
 });
+
+Deno.test("marking statuses missing tells their listeners and reads as missing", () => {
+    const store = new Store();
+    const nine = counted(store, "status:9");
+    const ten = counted(store, "status:10");
+
+    store.markMissing(["9", "10"]);
+
+    assertEquals([store.missing("9"), store.missing("10"), store.missing("11")], [
+        true,
+        true,
+        false,
+    ]);
+    assertEquals([nine.count, ten.count], [1, 1]);
+});
+
+Deno.test("a removed status is missing", () => {
+    const store = new Store();
+    store.addStatus(status({ id: "10" }));
+
+    store.removeStatus("10");
+
+    assertEquals(store.missing("10"), true);
+});
+
+Deno.test("adding a missing status again clears it and tells its listeners", () => {
+    const store = new Store();
+    store.markMissing(["10"]);
+    const seen = counted(store, "status:10");
+
+    store.addStatus(status({ id: "10" }));
+
+    assertEquals(store.missing("10"), false);
+    assertEquals(seen.count, 1);
+});
+
+Deno.test("marking a stored status missing leaves it stored and not missing", () => {
+    const store = new Store();
+    store.addStatus(status({ id: "10" }));
+
+    store.markMissing(["10"]);
+
+    assertEquals(store.missing("10"), false);
+    assertEquals(store.status("10")?.id, "10");
+});
+
+Deno.test("removing a status with a boost marks the boost missing too", () => {
+    const store = new Store();
+    store.addStatus(status({ id: "12", reblog: status({ id: "11" }) }));
+
+    store.removeStatus("11");
+
+    assertEquals([store.missing("11"), store.missing("12")], [true, true]);
+});
