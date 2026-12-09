@@ -126,7 +126,7 @@ export class StoreState {
 
     /** The feed of statuses called `name`, made with `load` if there is none. */
     feed(name: string, load: (query: PageQuery) => Promise<readonly Status[]>): FeedState {
-        return this.#view(name, this.store.feed(name, load));
+        return this.view(name, this.store.feed(name, load));
     }
 
     /** The feed of notification groups called `name`, made with `load` if there is none. */
@@ -134,10 +134,11 @@ export class StoreState {
         name: string,
         load: (query: PageQuery) => Promise<GroupedNotificationsResults>,
     ): FeedState {
-        return this.#view(name, this.store.groupFeed(name, load));
+        return this.view(name, this.store.groupFeed(name, load));
     }
 
-    #view(name: string, feed: Feed): FeedState {
+    /** The reactive view of `feed`, which is the same `FeedState` each time for a `name`. */
+    view(name: string, feed: Feed): FeedState {
         let state = this.#feeds.get(name);
 
         if (state === undefined) {

@@ -1,0 +1,180 @@
+<script lang="ts">
+import { tick } from "svelte";
+import Avatar from "../../ui/avatar.svelte";
+import Button from "../../ui/button.svelte";
+import EmojiText from "../../ui/status/emoji-text.svelte";
+import { handleOf } from "../../ui/status/handle.ts";
+import NotificationIcon from "./notification-icon.svelte";
+import type { FollowRequests } from "./requests.ts";
+import type { IconKey, Person } from "./row.ts";
+
+type Props = {
+    /** The account asking to follow. */
+    who: Person;
+    /** What they did, like "asked to follow you". */
+    action: string;
+    icon?: IconKey;
+    /** Whether the row is unread, which a screen reader is told. */
+    unread: boolean;
+    /** The instance's domain, for the handle of a local account. */
+    domain: string;
+    requests: FollowRequests;
+    /** Shows a message when answering fails. */
+    toast: (message: string) => void;
+};
+
+let { who, action, icon, unread, domain, requests, toast }: Props = $props();
+
+let outcomeText = $state<HTMLElement>();
+
+const outcome = $derived(requests.outcome(who.id));
+
+const answer = async (accept: boolean): Promise<void> => {
+    if (requests.pending(who.id)) return;
+
+    await (accept ? requests.accept(who.id) : requests.decline(who.id));
+
+    if (requests.outcome(who.id) === undefined) {
+        toast(accept ? "Couldn't accept the request." : "Couldn't decline the request.");
+        return;
+    }
+
+    // The buttons are gone by then, so focus would fall to the page.
+    await tick();
+    outcomeText?.focus();
+};
+</script>
+
+<div class="notification-request">
+    <div class="notification-request__icon">
+        {#if icon !== undefined}<NotificationIcon {icon} />{/if}
+    </div>
+    <div class="notification-request__body">
+        <div class="notification-request__who">
+            <Avatar name={who.name} src={who.avatar} size={42} />
+            <div class="notification-request__text">
+                <p class="notification-request__sentence">
+                    {#if unread}<span class="visually-hidden">Unread: </span>{/if}
+                    {#if who.url === undefined}
+                        <b><EmojiText text={who.name} emojis={who.emojis} /></b>
+                    {:else}
+                        <a href={who.url}><EmojiText text={who.name} emojis={who.emojis} /></a>
+                    {/if}
+                    {action}
+                </p>
+                {#if who.acct !== ""}
+                    <p class="notification-request__handle">{handleOf(who.acct, domain)}</p>
+                {/if}
+            </div>
+        </div>
+        {#if outcome === undefined}
+            <div class="notification-request__actions">
+                <Button
+                    variant="soft"
+                    aria-label="Accept follow request from {who.name}"
+                    aria-disabled={requests.pending(who.id)}
+                    onclick={() => void answer(true)}
+                >Accept</Button>
+                <Button
+                    variant="ghost"
+                    aria-label="Decline follow request from {who.name}"
+                    aria-disabled={requests.pending(who.id)}
+                    onclick={() => void answer(false)}
+                >Decline</Button>
+            </div>
+        {:else}
+            <p class="notification-request__outcome" role="status" tabindex="-1"
+                bind:this={outcomeText}>
+                {outcome === "accepted" ? "Accepted" : "Declined"}
+            </p>
+        {/if}
+    </div>
+</div>
+
+<style>
+@layer components {
+    .notification-request {
+        display: flex;
+        gap: var(--post-gap);
+        padding: 0.875rem var(--notification-inset, var(--post-inset));
+    }
+
+    .notification-request__icon {
+        display: flex;
+        flex: none;
+        justify-content: flex-end;
+        width: var(--notification-avatar, var(--post-avatar));
+    }
+
+    .notification-request__body {
+        display: grid;
+        flex: 1;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+        gap: var(--space-1);
+
+        @media (width >= 43.75em) {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-3);
+        }
+    }
+
+    .notification-request__who {
+        display: flex;
+        gap: var(--space-3);
+        flex: 1;
+        min-width: 0;
+    }
+
+    .notification-request__text {
+        display: grid;
+        min-width: 0;
+    }
+
+    .notification-request__sentence,
+    .notification-request__handle {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .notification-request__sentence a {
+        color: var(--text);
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
+    }
+
+    .notification-request__handle {
+        color: var(--muted);
+        font-size: var(--text-meta);
+    }
+
+    .notification-request__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        margin-block-start: var(--space-2);
+
+        @media (width >= 43.75em) {
+            flex: none;
+            margin-block-start: 0;
+        }
+    }
+
+    .notification-request__outcome {
+        margin: var(--space-2) 0 0;
+        color: var(--muted);
+        font-weight: 600;
+
+        @media (width >= 43.75em) {
+            flex: none;
+            margin: 0;
+        }
+    }
+}
+</style>

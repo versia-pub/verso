@@ -24,6 +24,8 @@ const MENTIONS = "notifications:mentions";
  * `unread` and `requests` each time, so the reader tracks their changes.
  */
 export class NotificationsState {
+    /** Every notification group, newest first. */
+    readonly all: FeedState;
     /** The groups of mentions and quotes. */
     readonly mentions: FeedState;
 
@@ -48,6 +50,7 @@ export class NotificationsState {
             })).body;
         const mentions = store.store.groupFeed(MENTIONS, load);
 
+        this.all = store.view("notifications", feed);
         this.mentions = store.groupFeed(MENTIONS, load);
         this.#notifications = new Notifications({
             markers: client.markers,

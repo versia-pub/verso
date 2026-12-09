@@ -22,6 +22,9 @@
         --link: color-mix(in srgb, var(--accent) 45%, #22162b);
         --current-text: var(--text);
         --danger: #b02a43;
+        /* The colours of a like and a boost, as in the notification icons. */
+        --like: #c2334d;
+        --boost: #2f7fc0;
         --image-outline: oklch(0 0 0 / 0.1);
         --shadow-pop: 0 8px 24px rgb(18 10 23 / 0.18);
         --shadow-fab: 0 8px 22px rgb(34 22 43 / 0.28);
@@ -95,6 +98,8 @@
             --link: var(--text);
             --current-text: var(--accent);
             --danger: #ff8fa3;
+            --like: #ff8fa3;
+            --boost: #8cc8f5;
             --image-outline: oklch(1 0 0 / 0.1);
             --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
             --scrim: rgb(0 0 0 / 0.6);
@@ -113,6 +118,8 @@
         --link: var(--text);
         --current-text: var(--accent);
         --danger: #ff8fa3;
+        --like: #ff8fa3;
+        --boost: #8cc8f5;
         --image-outline: oklch(1 0 0 / 0.1);
         --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
         --scrim: rgb(0 0 0 / 0.6);
