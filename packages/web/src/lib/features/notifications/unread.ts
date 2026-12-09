@@ -38,6 +38,7 @@ export class Unread {
     #marker: string | undefined;
     #count = 0;
     #error: string | undefined;
+    #loaded = false;
     #refreshing: Promise<void> | undefined;
     #again = false;
     /** Counts the marks finished, so a count asked for before one isn't used after it. */
@@ -51,6 +52,11 @@ export class Unread {
 
     constructor(context: UnreadContext) {
         this.#context = context;
+    }
+
+    /** Whether `load` has finished, with the marker or with an error. */
+    get loaded(): boolean {
+        return this.#loaded;
     }
 
     /** The id of the newest notification read, or `undefined` if none is. */
@@ -96,6 +102,7 @@ export class Unread {
             break;
         }
 
+        this.#loaded = true;
         this.#context.onChange();
     }
 

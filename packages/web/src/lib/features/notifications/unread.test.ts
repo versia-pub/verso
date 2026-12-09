@@ -50,6 +50,24 @@ Deno.test("load gets the marker and the count, and an absent marker means nothin
     assertEquals(withMarker.calls.changes, 1);
 });
 
+Deno.test("loaded is false before load and true after it succeeds", async () => {
+    const { unread } = setup("5");
+
+    assertEquals(unread.loaded, false);
+    await unread.load();
+
+    assertEquals(unread.loaded, true);
+});
+
+Deno.test("loaded is true after a load that failed", async () => {
+    const { unread, answers } = setup();
+    answers.get = () => Promise.reject(new Error("offline"));
+
+    await unread.load();
+
+    assertEquals([unread.loaded, unread.error], [true, "offline"]);
+});
+
 Deno.test("load asks for the marker and the count together", async () => {
     const { unread, answers } = setup();
     const marker = Promise.withResolvers<Marker>();
