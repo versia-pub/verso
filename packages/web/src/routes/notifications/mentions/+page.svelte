@@ -1,6 +1,7 @@
 <script lang="ts">
 import { brandIcon } from "../../../lib/ui/brand.ts";
 import { useApp } from "../../../lib/ui/app-context.ts";
+import { EMPTY_MENTIONS } from "../../../lib/features/notifications/empty.ts";
 import NotificationList from "../../../lib/features/notifications/notification-list.svelte";
 
 const app = useApp();
@@ -13,7 +14,7 @@ const notifications = $derived(app.notifications);
     {#key notifications}
         <NotificationList
     feed={notifications.mentions}
-    emptyText="No mentions yet."
+    empty={EMPTY_MENTIONS}
     store={app.store}
     domain={app.instance?.domain ?? location.host}
     instanceIcon={app.instance && brandIcon(app.instance.icon)}

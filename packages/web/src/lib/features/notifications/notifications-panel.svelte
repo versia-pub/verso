@@ -3,6 +3,7 @@ import type { HTMLAttributes } from "svelte/elements";
 import { brandIcon } from "../../ui/brand.ts";
 import { useApp } from "../../ui/app-context.ts";
 import ButtonTabs from "../../ui/button-tabs.svelte";
+import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
 import NotificationList from "./notification-list.svelte";
 import RequestList from "./request-list.svelte";
 
@@ -71,7 +72,7 @@ const select = (tab: string): void => {
                     {#key selected}
                         <NotificationList
                             feed={all ? notifications.all : notifications.mentions}
-                            emptyText={all ? undefined : "No mentions yet."}
+                            empty={all ? EMPTY_ALL : EMPTY_MENTIONS}
                             {store}
                             {domain}
                             instanceIcon={app.instance && brandIcon(app.instance.icon)}

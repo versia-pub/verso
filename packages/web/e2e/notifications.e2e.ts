@@ -142,8 +142,7 @@ test("declining the last follow request leaves focus on the empty text", async (
     await page.goto("/notifications/requests");
     await page.getByRole("button", { name: `Decline follow request from ${name}` }).click();
 
-    const empty = page.getByText("No follow requests.");
-    await expect(empty).toBeFocused();
+    await expect(page.locator(":focus")).toContainText("No follow requests");
     expect(await focusedTag(page)).not.toBe("BODY");
     await expect(
         page.getByRole("navigation", { name: "Notifications" }).getByRole("link", {

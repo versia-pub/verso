@@ -7,7 +7,9 @@ import type { StatusActions } from "../../store/actions.ts";
 import type { StatusLookup } from "../../store/lookup.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
+import EmptyState from "../../ui/empty-state.svelte";
 import { EXIT, motionMs } from "../../ui/motion.ts";
+import { type Empty, EMPTY_ALL } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
 import type { FollowRequestPage, FollowRequests } from "./requests.ts";
 import { newestShownId, newNotificationsLabel } from "./row.ts";
@@ -15,7 +17,7 @@ import { newestShownId, newNotificationsLabel } from "./row.ts";
 type Props = {
     feed: FeedState;
     /** What an empty list says. */
-    emptyText?: string;
+    empty?: Empty;
     /** Where the feed's keys are looked up. */
     store: StoreState;
     /** The instance's domain, for the handle of a local account. */
@@ -57,7 +59,7 @@ const TOP = 8;
 
 let {
     feed,
-    emptyText = "No notifications yet.",
+    empty: emptyState = EMPTY_ALL,
     store,
     domain,
     instanceIcon,
@@ -209,7 +211,7 @@ const showIncoming = async (): Promise<void> => {
     {#if firstLoad}
         <p class="notification-list__message">Loading notifications…</p>
     {:else if empty && feed.error === undefined}
-        <p class="notification-list__message">{emptyText}</p>
+        <EmptyState {...emptyState} />
     {:else if !empty}
         <ol class="notification-list__list" tabindex="-1" bind:this={list}>
             {#each keys as key (key)}

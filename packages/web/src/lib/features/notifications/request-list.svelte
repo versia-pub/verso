@@ -2,6 +2,8 @@
 import { tick } from "svelte";
 import type { StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
+import EmptyState from "../../ui/empty-state.svelte";
+import { EMPTY_REQUESTS } from "./empty.ts";
 import NotificationRequest from "./notification-request.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
 import { personOf } from "./row.ts";
@@ -72,7 +74,7 @@ const answered = async (index: number): Promise<void> => {
     {#if firstLoad}
         <p class="request-list__message" tabindex="-1" bind:this={text}>Loading follow requests…</p>
     {:else if empty && requests().done}
-        <p class="request-list__message" tabindex="-1" bind:this={text}>No follow requests.</p>
+        <div class="request-list__empty" tabindex="-1" bind:this={text}><EmptyState {...EMPTY_REQUESTS} /></div>
     {:else if !empty}
         <ul class="request-list__list" bind:this={list}>
             {#each ids as id, index (id)}
@@ -138,6 +140,11 @@ const answered = async (index: number): Promise<void> => {
         padding: var(--space-3) var(--space-4);
         border-radius: var(--radius-md);
         background: var(--soft);
+    }
+
+    /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
+    .request-list__empty:focus-visible {
+        outline-offset: -3px;
     }
 
     .request-list__message {
