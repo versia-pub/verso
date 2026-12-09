@@ -152,16 +152,25 @@ const person = (accountId: string): Person =>
                 />
             {/if}
         {:else}
+            {@const emoji = group.type === "reaction" ? group.emojis?.[0] : undefined}
+            {@const lead = people.at(0)}
             <div class="notification__row">
-                <div class="notification__icon">
-                    {#if icon !== undefined}
-                        <NotificationIcon {icon} emoji={group.type === "reaction" ? group.emojis?.[0] : undefined} />
+                <div class="notification__lead" class:notification__lead--tile={lead === undefined}>
+                    {#if lead !== undefined}
+                        <Avatar name={lead.name} src={lead.avatar} />
+                        {#if icon !== undefined}
+                            <span class="notification__badge">
+                                <NotificationIcon {icon} {emoji} variant="badge" />
+                            </span>
+                        {/if}
+                    {:else if icon !== undefined}
+                        <NotificationIcon {icon} {emoji} />
                     {/if}
                 </div>
                 <div class="notification__body">
-                    {#if said.actors.length > 0}
+                    {#if count > 1}
                         <NotificationStack
-                            {people}
+                            people={people.slice(1)}
                             {count}
                             {expanded}
                             controls={listId}
@@ -171,6 +180,7 @@ const person = (accountId: string): Person =>
                     <p class="notification__sentence">
                         {#if unread}<span class="visually-hidden">Unread: </span>{/if}
                         {@render line(said.actors, said.others, said.action)}
+                        {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
                         {#if status === undefined && group.latest_page_notification_at !== undefined}
                             {" "}{@render when(group.latest_page_notification_at)}
                         {/if}
@@ -235,11 +245,26 @@ const person = (accountId: string): Person =>
         padding: 0.875rem var(--post-inset);
     }
 
-    .notification__icon {
+    /* Only as tall as the avatar, so the badge sits on its corner and not the row's. */
+    .notification__lead {
+        --size-avatar: var(--post-avatar);
+
+        position: relative;
         display: flex;
         flex: none;
-        justify-content: flex-end;
+        align-self: flex-start;
         width: var(--post-avatar);
+
+        &.notification__lead--tile {
+            justify-content: flex-end;
+        }
+    }
+
+    .notification__badge {
+        position: absolute;
+        inset-block-end: -4px;
+        inset-inline-end: -4px;
+        display: flex;
     }
 
     .notification__body {

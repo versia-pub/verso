@@ -14,7 +14,7 @@ type Props = {
     /** What they did, like "asked to follow you". Not shown in the compact form. */
     action?: string;
     icon?: IconKey;
-    /** Shows only the account and the buttons, without the icon column or the sentence. */
+    /** Shows only the account and the buttons, without the badge or the sentence. */
     compact?: boolean;
     /** Whether the row is unread, which a screen reader is told. */
     unread: boolean;
@@ -56,14 +56,16 @@ const answer = async (accept: boolean): Promise<void> => {
 </script>
 
 <div class="notification-request">
-    {#if !compact}
-        <div class="notification-request__icon">
-            {#if icon !== undefined}<NotificationIcon {icon} />{/if}
-        </div>
-    {/if}
     <div class="notification-request__body">
         <div class="notification-request__who">
-            <Avatar name={who.name} src={who.avatar} size={42} />
+            <span class="notification-request__avatar">
+                <Avatar name={who.name} src={who.avatar} />
+                {#if !compact && icon !== undefined}
+                    <span class="notification-request__badge">
+                        <NotificationIcon {icon} variant="badge" />
+                    </span>
+                {/if}
+            </span>
             <div class="notification-request__text">
                 <p class="notification-request__sentence">
                     {#if unread}<span class="visually-hidden">Unread: </span>{/if}
@@ -113,11 +115,20 @@ const answer = async (accept: boolean): Promise<void> => {
         padding: 0.875rem var(--post-inset);
     }
 
-    .notification-request__icon {
+    .notification-request__avatar {
+        --size-avatar: var(--post-avatar);
+
+        position: relative;
         display: flex;
         flex: none;
-        justify-content: flex-end;
-        width: var(--post-avatar);
+        height: fit-content;
+    }
+
+    .notification-request__badge {
+        position: absolute;
+        inset-block-end: -4px;
+        inset-inline-end: -4px;
+        display: flex;
     }
 
     .notification-request__body {
@@ -137,7 +148,7 @@ const answer = async (accept: boolean): Promise<void> => {
 
     .notification-request__who {
         display: flex;
-        gap: var(--space-3);
+        gap: var(--post-gap);
         flex: 1;
         min-width: 0;
     }

@@ -1,11 +1,11 @@
 <script lang="ts">
 import Avatar from "../../ui/avatar.svelte";
-import { expandLabel, type Person, stackOf } from "./row.ts";
+import { expandLabel, hiddenCount, type Person, stackOf } from "./row.ts";
 
 type Props = {
-    /** The accounts of the group that are known, newest first. */
+    /** The known accounts of the group other than the newest, which has the avatar beside the row. */
     people: readonly Person[];
-    /** How many accounts caused the group. */
+    /** How many accounts caused the group, the newest included. */
     count: number;
     expanded: boolean;
     /** The id of the list the stack opens, when there is one. */
@@ -18,37 +18,37 @@ let { people, count, expanded, controls, ontoggle }: Props = $props();
 
 const avatarSize = 30;
 const shown = $derived(stackOf(people));
+const hidden = $derived(hiddenCount(count - 1, shown.length));
 </script>
 
-{#snippet avatars()}
-    {#each shown as person (person.id)}
-        <span class="notification-stack__item">
-    <Avatar name={person.name} src={person.avatar} size={avatarSize} />
-</span>
-    {/each}
-{/snippet}
-
-{#if count > 1}
-    <button
+<button
     type="button"
     class="notification-stack"
     style:--stack-avatar="{avatarSize}px"
     aria-expanded={expanded}
     aria-controls={controls}
-    aria-label={expandLabel(count)}
     onclick={ontoggle}
 >
-        {@render avatars()}
-    </button>
-{:else}
-    <span class="notification-stack"
-    style:--stack-avatar="{avatarSize}px">{@render avatars()}</span>
-{/if}
+    {#each shown as person (person.id)}
+        <span class="notification-stack__item">
+            <Avatar name={person.name} src={person.avatar} size={avatarSize} />
+        </span>
+    {/each}
+    {#if hidden > 0}
+        <span class="notification-stack__item">
+            <span class="notification-stack__more">+{hidden}</span>
+        </span>
+    {/if}
+    <span class="visually-hidden">{expandLabel(count)}</span>
+</button>
 
 <style>
 @layer components {
     .notification-stack {
         --stack-border: 2px;
+        --stack-ring: var(--surface);
+        --stack-more-bg: var(--soft);
+        --stack-tint: color-mix(in srgb, var(--accent) 24%, var(--surface));
 
         position: relative;
         display: flex;
@@ -62,21 +62,47 @@ const shown = $derived(stackOf(people));
         border: 0;
         background: none;
         color: inherit;
-    }
-
-    button.notification-stack {
         cursor: pointer;
+
+        /* Tinted while the list is open, so the stack shows it will close it. */
+        &[aria-expanded="true"] {
+            --stack-ring: var(--stack-tint);
+            --stack-more-bg: var(--stack-tint);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                --stack-ring: var(--stack-tint);
+                --stack-more-bg: var(--stack-tint);
+            }
+        }
     }
 
     .notification-stack__item {
         display: inline-flex;
-        border: var(--stack-border) solid var(--surface);
+        border: var(--stack-border) solid var(--stack-ring);
         border-radius: calc(var(--radius-md) + var(--stack-border));
-        background: var(--surface);
+        background: var(--stack-ring);
+        transition: border-color var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out);
 
         &:not(:first-child) {
             margin-inline-start: -0.5rem;
         }
+    }
+
+    .notification-stack__more {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: var(--stack-avatar);
+        height: var(--stack-avatar);
+        padding-inline: var(--space-2);
+        border-radius: var(--radius-md);
+        background: var(--stack-more-bg);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        transition: background-color var(--duration-fast) var(--ease-out);
     }
 }
 </style>

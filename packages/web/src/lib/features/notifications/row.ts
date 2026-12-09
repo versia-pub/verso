@@ -150,6 +150,9 @@ export const mergePeople = (
 /** The accounts whose avatars the stack shows. */
 export const stackOf = <T>(accounts: readonly T[]): readonly T[] => accounts.slice(0, STACK);
 
+/** How many of `others` accounts the stack of `shown` faces leaves out. */
+export const hiddenCount = (others: number, shown: number): number => Math.max(0, others - shown);
+
 /** How many accounts caused `group`, which is more than its sample when the sample is cut. */
 export const accountCount = (
     group: Pick<NotificationGroup, "notifications_count" | "sample_account_ids">,

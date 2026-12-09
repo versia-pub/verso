@@ -44,20 +44,26 @@ type Props = {
     icon: IconKey;
     /** A reaction's emoji, shown in place of the icon: a custom one's picture, or Unicode text. */
     emoji?: { readonly emoji: string; readonly emoji_url: string | null };
+    /** A "tile" stands alone; a "badge" is a small round mark over an avatar and is decorative. */
+    variant?: "tile" | "badge";
 };
 
-let { icon, emoji }: Props = $props();
+let { icon, emoji, variant = "tile" }: Props = $props();
 
 const Glyph = $derived(glyphs[icon]);
 </script>
 
-<span class="notification-icon notification-icon--{emoji ? 'plain' : tones[icon]}">
+<span
+    class="notification-icon notification-icon--{emoji ? 'plain' : tones[icon]}"
+    class:notification-icon--badge={variant === "badge"}
+    aria-hidden={variant === "badge" ? "true" : undefined}
+>
     {#if emoji?.emoji_url}
         <img class="notification-icon__emoji" src={emoji.emoji_url} alt={emoji.emoji} />
     {:else if emoji}
         <span class="notification-icon__text">{emoji.emoji}</span>
     {:else}
-        <Glyph size={17} aria-hidden="true" />
+        <Glyph size={variant === "badge" ? 12 : 17} aria-hidden="true" />
     {/if}
 </span>
 
@@ -94,6 +100,38 @@ const Glyph = $derived(glyphs[icon]);
         &.notification-icon--warning {
             --notification-icon-color: var(--danger);
             --notification-icon-bg: color-mix(in srgb, var(--danger) 16%, transparent);
+        }
+    }
+
+    .notification-icon.notification-icon--badge {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px var(--surface);
+
+        &.notification-icon--like {
+            --notification-icon-bg: color-mix(in srgb, var(--like) 18%, var(--surface));
+        }
+
+        &.notification-icon--boost {
+            --notification-icon-bg: color-mix(in srgb, var(--boost) 20%, var(--surface));
+        }
+
+        &.notification-icon--follow {
+            --notification-icon-bg: color-mix(in srgb, var(--accent) 32%, var(--surface));
+        }
+
+        &.notification-icon--warning {
+            --notification-icon-bg: color-mix(in srgb, var(--danger) 16%, var(--surface));
+        }
+
+        .notification-icon__emoji {
+            width: 14px;
+            height: 14px;
+        }
+
+        .notification-icon__text {
+            font-size: 12px;
         }
     }
 

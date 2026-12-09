@@ -8,6 +8,7 @@ import {
     excerptLabel,
     expandLabel,
     hasMore,
+    hiddenCount,
     type IconKey,
     mergePeople,
     newestShownId,
@@ -82,6 +83,14 @@ Deno.test("the stack shows at most four accounts", () => {
     assertEquals(stackOf(["a"]), ["a"]);
     assertEquals(stackOf(["a", "b", "c"]), ["a", "b", "c"]);
     assertEquals(stackOf(["a", "b", "c", "d", "e", "f"]), ["a", "b", "c", "d"]);
+});
+
+Deno.test("the hidden count is what the shown faces leave out, never negative", () => {
+    assertEquals(hiddenCount(0, 0), 0);
+    assertEquals(hiddenCount(4, 4), 0);
+    assertEquals(hiddenCount(49, 4), 45);
+    assertEquals(hiddenCount(1, 3), 0);
+    assertEquals(hiddenCount(5, 0), 5);
 });
 
 Deno.test("the account count is the notifications, or the sample if that is larger", () => {
