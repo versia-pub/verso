@@ -2,10 +2,9 @@
 import type { Status } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
 import EmojiText from "./emoji-text.svelte";
-import { emojifyHtml } from "./emoji.ts";
-import "./status-html.css";
 import { splitAcct } from "./handle.ts";
 import { quoteMedia } from "./quote.ts";
+import StatusClip from "./status-clip.svelte";
 import { fullTime, relativeTime } from "./time.ts";
 
 type Props = {
@@ -20,14 +19,7 @@ let { status, domain, now }: Props = $props();
 
 const name = $derived(status.account.display_name || status.account.username);
 const handle = $derived(splitAcct(status.account.acct, domain));
-const warned = $derived(status.spoiler_text !== "");
-const html = $derived(emojifyHtml(status.content, status.emojis));
 const media = $derived(quoteMedia(status));
-
-// Links in clipped text stay out of the tab order; the card link is the keyboard path.
-const unfocusLinks = (text: HTMLElement): void => {
-    for (const link of text.querySelectorAll("a")) link.tabIndex = -1;
-};
 </script>
 
 <div class="status-quote">
@@ -45,15 +37,7 @@ const unfocusLinks = (text: HTMLElement): void => {
         </a>
     </div>
 
-    {#if warned}
-        <p class="status-quote__spoiler">
-            <EmojiText text={status.spoiler_text} emojis={status.emojis} />
-        </p>
-    {:else if status.content !== ""}
-        <div class="status-quote__text status-html" {@attach unfocusLinks} lang={status.language ?? undefined} dir="auto">
-            {@html html}
-        </div>
-    {/if}
+    <StatusClip {status} lines={6} />
 
     {#if media.kind === "hidden"}
         <p class="status-quote__sensitive">Sensitive media</p>
@@ -141,29 +125,6 @@ const unfocusLinks = (text: HTMLElement): void => {
         &:focus-visible::after {
             outline: 2px solid var(--focus-ring);
             outline-offset: 2px;
-        }
-    }
-
-    .status-quote__spoiler {
-        margin: 0;
-        font-weight: 600;
-        overflow-wrap: anywhere;
-    }
-
-    .status-quote__text {
-        display: -webkit-box;
-        overflow: hidden;
-        overflow-wrap: anywhere;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 6;
-        line-clamp: 6;
-
-        & :global(a) {
-            position: relative;
-        }
-
-        & :global(pre) {
-            overflow: hidden;
         }
     }
 
