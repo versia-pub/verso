@@ -11,9 +11,11 @@ import type { IconKey, Person } from "./row.ts";
 type Props = {
     /** The account asking to follow. */
     who: Person;
-    /** What they did, like "asked to follow you". */
-    action: string;
+    /** What they did, like "asked to follow you". Not shown in the compact form. */
+    action?: string;
     icon?: IconKey;
+    /** Shows only the account and the buttons, without the icon column or the sentence. */
+    compact?: boolean;
     /** Whether the row is unread, which a screen reader is told. */
     unread: boolean;
     /** The instance's domain, for the handle of a local account. */
@@ -21,9 +23,12 @@ type Props = {
     requests: FollowRequests;
     /** Shows a message when answering fails. */
     toast: (message: string) => void;
+    /** Called after a successful answer, in place of focusing the outcome, which is not shown. */
+    onanswered?: () => void;
 };
 
-let { who, action, icon, unread, domain, requests, toast }: Props = $props();
+let { who, action, icon, compact = false, unread, domain, requests, toast, onanswered }: Props =
+    $props();
 
 let outcomeText = $state<HTMLElement>();
 
@@ -39,6 +44,11 @@ const answer = async (accept: boolean): Promise<void> => {
         return;
     }
 
+    if (onanswered !== undefined) {
+        onanswered();
+        return;
+    }
+
     // The buttons are gone by then, so focus would fall to the page.
     await tick();
     outcomeText?.focus();
@@ -46,9 +56,11 @@ const answer = async (accept: boolean): Promise<void> => {
 </script>
 
 <div class="notification-request">
-    <div class="notification-request__icon">
-        {#if icon !== undefined}<NotificationIcon {icon} />{/if}
-    </div>
+    {#if !compact}
+        <div class="notification-request__icon">
+            {#if icon !== undefined}<NotificationIcon {icon} />{/if}
+        </div>
+    {/if}
     <div class="notification-request__body">
         <div class="notification-request__who">
             <Avatar name={who.name} src={who.avatar} size={42} />
@@ -60,7 +72,7 @@ const answer = async (accept: boolean): Promise<void> => {
                     {:else}
                         <a href={who.url}><EmojiText text={who.name} emojis={who.emojis} /></a>
                     {/if}
-                    {action}
+                    {#if !compact}{action}{/if}
                 </p>
                 {#if who.acct !== ""}
                     <p class="notification-request__handle">{handleOf(who.acct, domain)}</p>

@@ -13,6 +13,8 @@ import { newNotificationsLabel } from "./row.ts";
 
 type Props = {
     feed: FeedState;
+    /** What an empty list says. */
+    emptyText?: string;
     /** Where the feed's keys are looked up. */
     store: StoreState;
     /** The instance's domain, for the handle of a local account. */
@@ -46,6 +48,7 @@ const TOP = 8;
 
 let {
     feed,
+    emptyText = "No notifications yet.",
     store,
     domain,
     instanceIcon,
@@ -146,7 +149,7 @@ const showIncoming = async (): Promise<void> => {
     {#if firstLoad}
         <p class="notification-list__message">Loading notifications…</p>
     {:else if empty && feed.error === undefined}
-        <p class="notification-list__message">No notifications yet.</p>
+        <p class="notification-list__message">{emptyText}</p>
     {:else if !empty}
         <ol class="notification-list__list" tabindex="-1" bind:this={list}>
             {#each keys as key (key)}
