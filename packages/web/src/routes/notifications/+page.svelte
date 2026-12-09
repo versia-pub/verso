@@ -24,6 +24,7 @@ const notifications = $derived(app.notifications);
     loadAccounts={(key) => client.groupedNotifications.accounts(key)}
     markerLoaded={notifications.unread.loaded}
     marker={notifications.unread.marker}
+    onseen={(id) => void notifications.unread.markRead(id)}
 />
     {/key}
 {/if}

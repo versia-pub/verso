@@ -152,3 +152,102 @@ test("declining the last follow request leaves focus on the empty text", async (
         }),
     ).toBeVisible();
 });
+
+/** Has a new account like each of `ids`, one notification each. */
+const likeAll = async (browser: Browser, ids: readonly string[]): Promise<void> => {
+    const other = await browser.newPage();
+    await logIn(other, newUsername("liker"));
+    const headers = { Authorization: `Bearer ${await tokenOf(other)}` };
+
+    for (const id of ids) {
+        expect((await other.request.post(`/api/v1/statuses/${id}/favourite`, { headers })).ok())
+            .toBe(true);
+    }
+
+    await other.close();
+};
+
+/** The id the server holds as the notifications marker, or undefined. */
+const markerOf = async (page: Page): Promise<string | undefined> => {
+    const response = await page.request.get("/api/v1/markers?timeline[]=notifications", {
+        headers: { Authorization: `Bearer ${await tokenOf(page)}` },
+    });
+    const body = await response.json();
+
+    return body.notifications?.last_read_id;
+};
+
+/** Brings the page to the front and waits until the document reports focus, which seeing needs. */
+const focus = async (page: Page): Promise<void> => {
+    await page.bringToFront();
+    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
+};
+
+test("opening All marks the notifications read", async ({ page, browser }) => {
+    await logIn(page, newUsername("reader"));
+    const mine = await post(page, await tokenOf(page), "Read me");
+    await likeAll(browser, [mine.id]);
+
+    await page.goto("/");
+    const nav = page.getByRole("navigation").getByRole("link", {
+        name: "Notifications (1 unread)",
+    });
+    await expect(nav).toBeVisible();
+    expect(await markerOf(page)).toBeUndefined();
+
+    await focus(page);
+    await nav.click();
+
+    await expect(
+        page.getByRole("navigation").getByRole("link", { name: /^Notifications \(\d+ unread\)/ }),
+    ).toHaveCount(0);
+    await expect.poll(() => markerOf(page)).toBeDefined();
+});
+
+test("opening Mentions does not move the marker", async ({ page, browser }) => {
+    const name = newUsername("quiet");
+    await logIn(page, name);
+    const token = await tokenOf(page);
+    const mine = await post(page, token, "Liked quietly");
+    await likeAll(browser, [mine.id]);
+    const other = await browser.newPage();
+    await logIn(other, newUsername("mira"));
+    await post(other, await tokenOf(other), `@${name} hello`);
+    await other.close();
+
+    await page.goto("/notifications/mentions");
+    await focus(page);
+
+    await expect(page.getByText("hello")).toBeVisible();
+    // Gives a wrongly sent mark time to arrive.
+    await page.waitForTimeout(1000);
+    expect(await markerOf(page)).toBeUndefined();
+});
+
+test("a live notification does not move the marker until the viewer is back at the top", async ({ page, browser }) => {
+    await logIn(page, newUsername("scroller"));
+    const token = await tokenOf(page);
+    const posts = [];
+    for (let i = 0; i < 8; i++) posts.push(await post(page, token, `Post ${i}`));
+    const fresh = await post(page, token, "Liked live");
+    await likeAll(browser, posts.map(({ id }) => id));
+
+    await page.setViewportSize({ width: 500, height: 300 });
+    await page.goto("/notifications");
+    await focus(page);
+    await expect.poll(() => markerOf(page)).toBeDefined();
+    const before = await markerOf(page);
+
+    await page.evaluate(() => globalThis.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => globalThis.scrollY)).toBeGreaterThan(100);
+    await likeAll(browser, [fresh.id]);
+
+    await expect(page.getByRole("button", { name: /new notification/i })).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(await markerOf(page)).toBe(before);
+
+    await focus(page);
+    await page.evaluate(() => globalThis.scrollTo(0, 0));
+
+    await expect.poll(() => markerOf(page)).not.toBe(before);
+});

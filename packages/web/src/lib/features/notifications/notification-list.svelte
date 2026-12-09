@@ -9,7 +9,7 @@ import Button from "../../ui/button.svelte";
 import { EXIT, motionMs } from "../../ui/motion.ts";
 import NotificationGroup from "./notification-group.svelte";
 import type { FollowRequestPage, FollowRequests } from "./requests.ts";
-import { newNotificationsLabel } from "./row.ts";
+import { newestShownId, newNotificationsLabel } from "./row.ts";
 
 type Props = {
     feed: FeedState;
@@ -37,6 +37,8 @@ type Props = {
     markerLoaded: boolean;
     /** The id of the newest notification read, as it is now. The list keeps the first one loaded. */
     marker: string | undefined;
+    /** Called with the newest notification shown while the top of the list is seen. */
+    onseen?: (newestId: string) => void;
 };
 
 /** How far before the end of the list the next page starts to load, in pixels. */
@@ -60,11 +62,16 @@ let {
     loadAccounts,
     markerLoaded,
     marker,
+    onseen,
 }: Props = $props();
 
 let asked = $state(false);
 let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
+let top = $state<HTMLElement>();
+let atTop = $state(false);
+let visible = $state(document.visibilityState === "visible");
+let focused = $state(document.hasFocus());
 let now = $state(new Date());
 let scrollY = $state(0);
 // What was read when the list was first shown, so what is new stays highlighted while it is open.
@@ -72,6 +79,7 @@ let shownMarker = $state.raw<{ id: string | undefined }>();
 
 // A group the store doesn't have yet, which is live and being fetched, has no row.
 const keys = $derived(feed.ids.filter((key) => store.group(key) !== undefined));
+const newest = $derived(newestShownId(keys, (key) => store.group(key)));
 const empty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(empty && (feed.loading || !asked));
 const retry = $derived(empty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
@@ -93,6 +101,26 @@ $effect(() => {
 
 $effect(() => {
     if (feed.incoming.length > 0 && straightIn) feed.showIncoming();
+});
+
+// Reads are marked from the top of the list only, and only while the viewer can see it.
+$effect(() => {
+    if (top === undefined) return;
+
+    const observer = new IntersectionObserver((entries) => {
+        atTop = entries[entries.length - 1].isIntersecting;
+    });
+    observer.observe(top);
+
+    return () => observer.disconnect();
+});
+
+// A mark before the marker loads would be overwritten by it.
+$effect(() => {
+    if (!markerLoaded || !atTop || !visible || !focused || newest === undefined) return;
+
+    const id = newest;
+    untrack(() => onseen?.(id));
 });
 
 $effect(() => {
@@ -123,7 +151,12 @@ const showIncoming = async (): Promise<void> => {
 };
 </script>
 
-<svelte:window bind:scrollY />
+<svelte:window
+    bind:scrollY
+    onfocus={() => (focused = true)}
+    onblur={() => (focused = false)}
+/>
+<svelte:document onvisibilitychange={() => (visible = document.visibilityState === "visible")} />
 
 <div class="notification-list" aria-busy={feed.loading}>
     <div class="notification-list__incoming" aria-live="polite">
@@ -145,6 +178,8 @@ const showIncoming = async (): Promise<void> => {
             <Button variant="soft" onclick={() => feed.loadNewest()}>Reload</Button>
         </div>
     {/if}
+
+    <div class="notification-list__top" bind:this={top}></div>
 
     {#if firstLoad}
         <p class="notification-list__message">Loading notifications…</p>
@@ -220,6 +255,10 @@ const showIncoming = async (): Promise<void> => {
         color: var(--on-accent);
         font-weight: 700;
         cursor: pointer;
+    }
+
+    .notification-list__top {
+        height: 0;
     }
 
     .notification-list__list {

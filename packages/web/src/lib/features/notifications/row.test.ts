@@ -10,6 +10,7 @@ import {
     hasMore,
     type IconKey,
     mergePeople,
+    newestShownId,
     newNotificationsLabel,
     othersLabel,
     personOf,
@@ -292,3 +293,22 @@ for (const { sample, count, stack, total, said } of crowds) {
         assertEquals(text.trim(), said);
     });
 }
+
+Deno.test("the newest shown id is the most recent id of the first group", () => {
+    const groups = new Map([["a", { most_recent_notification_id: "9" }]]);
+
+    assertEquals(newestShownId(["a", "b"], (key) => groups.get(key)), "9");
+    assertEquals(newestShownId(["a"], (key) => groups.get(key)), "9");
+});
+
+Deno.test("there is no newest shown id for an empty list or a group the store lacks", () => {
+    assertEquals(newestShownId([], () => ({ most_recent_notification_id: "9" })), undefined);
+    assertEquals(newestShownId(["a"], () => undefined), undefined);
+    assertEquals(
+        newestShownId(
+            ["a", "b"],
+            (key) => key === "b" ? { most_recent_notification_id: "9" } : undefined,
+        ),
+        undefined,
+    );
+});

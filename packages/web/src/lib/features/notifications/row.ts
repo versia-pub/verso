@@ -214,3 +214,10 @@ export const excerptLabel = (
 
     return shown === "" ? "View post" : `“${clip(shown, EXCERPT)}”`;
 };
+
+/** The id of the newest notification among the groups at the top of the list, if any has loaded. */
+export const newestShownId = (
+    keys: readonly string[],
+    group: (key: string) => Pick<NotificationGroup, "most_recent_notification_id"> | undefined,
+): string | undefined =>
+    keys.length === 0 ? undefined : group(keys[0])?.most_recent_notification_id;
