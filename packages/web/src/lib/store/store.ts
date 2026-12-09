@@ -168,11 +168,19 @@ export class Store {
         const key = `group:${group.group_key}`;
         const before = this.#groups.get(group.group_key);
 
-        // A page that was in flight while a live notification joined the group is older.
+        // An older page, or one in flight while a live notification joined the group, only
+        // extends how far back the group's page goes.
         if (
             before !== undefined &&
             before.most_recent_notification_id > group.most_recent_notification_id
         ) {
+            const pageMinId = [before.page_min_id, group.page_min_id]
+                .filter((id) => id !== undefined)
+                .sort()[0];
+            if (pageMinId !== before.page_min_id) {
+                this.#groups.set(group.group_key, { ...before, page_min_id: pageMinId });
+            }
+
             return group.group_key;
         }
 

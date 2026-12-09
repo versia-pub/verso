@@ -43,6 +43,8 @@ export class Feed {
     /** The groups pushed since the newest page was asked for, which it doesn't replace. */
     #pushed: Set<string> | undefined;
     #older: Promise<void> | undefined;
+    /** The last id of the last page, which the next older page is asked from while it is shown. */
+    #tail: string | undefined;
 
     constructor(
         readonly kind: FeedKind,
@@ -102,6 +104,7 @@ export class Feed {
             if (epoch !== this.#epoch) return;
 
             this.#ids = ids;
+            this.#tail = ids.at(-1);
             this.#incoming = this.#incoming.filter((id) => this.#pushed?.has(id));
             this.#pushed = undefined;
             this.#done = false;
@@ -252,13 +255,17 @@ export class Feed {
         this.#begin();
 
         try {
-            const last = this.#ids.at(-1);
+            // A page of groups can hold only groups already shown, so the last shown isn't enough.
+            const last = this.#tail !== undefined && this.#ids.includes(this.#tail)
+                ? this.#tail
+                : this.#ids.at(-1);
             const page = await this.load(
                 last === undefined ? {} : { max_id: this.cursors.older(last) },
             );
             if (epoch !== this.#epoch) return;
 
             this.#ids = unique([...this.#ids, ...page]);
+            this.#tail = page.at(-1) ?? this.#tail;
             this.#done = page.length === 0;
         } catch (error) {
             if (epoch !== this.#epoch) return;

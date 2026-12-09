@@ -378,6 +378,45 @@ Deno.test("a group feed pages by the cursors of its groups", async () => {
     assertEquals(queries, [{}, { max_id: "15" }, { min_id: "18" }]);
 });
 
+Deno.test("an older page of groups already shown pages on from the page's own groups", async () => {
+    const store = new Store();
+    const queries: PageQuery[] = [];
+    const pages = [
+        [
+            notificationGroup({
+                group_key: "b",
+                most_recent_notification_id: "20",
+                page_min_id: "15",
+            }),
+            notificationGroup({
+                group_key: "a",
+                most_recent_notification_id: "12",
+                page_min_id: "10",
+            }),
+        ],
+        [notificationGroup({
+            group_key: "b",
+            most_recent_notification_id: "08",
+            page_min_id: "05",
+        })],
+        [],
+    ];
+    const feed = store.groupFeed("notifications", (query) => {
+        queries.push(query);
+        return Promise.resolve(groupResults({ notification_groups: pages.shift() ?? [] }));
+    });
+
+    await feed.loadNewest();
+    await feed.loadOlder();
+    await feed.loadOlder();
+
+    assertEquals(feed.ids, ["b", "a"]);
+    assertEquals(feed.done, true);
+    assertEquals(queries, [{}, { max_id: "10" }, { max_id: "05" }]);
+    assertEquals(store.group("b")?.most_recent_notification_id, "20");
+    assertEquals(store.group("b")?.page_min_id, "05");
+});
+
 Deno.test("a live group is queued in a group feed, and a duplicate is not", async () => {
     const store = new Store();
     const feed = store.groupFeed(
@@ -531,7 +570,7 @@ Deno.test("loading an older page after the last group moved live asks from the s
 
     await feed.loadOlder();
 
-    assertEquals(queries.at(-1), { max_id: "15" });
+    assertEquals(queries.at(-1), { max_id: "5" });
     assertEquals(feed.ids, ["a", "b", "z"]);
 });
 
