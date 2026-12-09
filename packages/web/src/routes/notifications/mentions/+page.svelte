@@ -18,6 +18,7 @@ const notifications = $derived(app.notifications);
     domain={app.instance?.domain ?? location.host}
     instanceIcon={app.instance && brandIcon(app.instance.icon)}
     actions={app.actions}
+    lookup={app.lookup}
     onreply={(status) => app.composer.open({ replyTo: status })}
     toast={(message) => app.toasts.show(message, "error")}
     viewerId={app.session.currentId}

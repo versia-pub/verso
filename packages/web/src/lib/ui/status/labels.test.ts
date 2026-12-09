@@ -33,6 +33,14 @@ Deno.test("the reply line names the mentioned account, with a domain, or falls b
     assertEquals(replyLine(mentions, "3", "a.example"), "Replying to a post");
 });
 
+Deno.test("a reply whose parent is gone says so, whoever it answered", () => {
+    const mentions = [{ id: "1", acct: "bob" }];
+    const gone = "Replying to a post that's no longer available";
+
+    assertEquals(replyLine(mentions, "1", "a.example", true), gone);
+    assertEquals(replyLine(mentions, null, "a.example", true), gone);
+});
+
 Deno.test("the pill counts the new posts", () => {
     assertEquals(newPostsLabel(1), "1 new post");
     assertEquals(newPostsLabel(3), "3 new posts");

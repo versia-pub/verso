@@ -1,13 +1,12 @@
 <script lang="ts">
-import Repeat from "@lucide/svelte/icons/repeat";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Status, StatusReaction } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
-import EmojiText from "./emoji-text.svelte";
 import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
 import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
+import StatusBoost from "./status-boost.svelte";
 import StatusCard from "./status-card.svelte";
 import StatusContent from "./status-content.svelte";
 import StatusHeader from "./status-header.svelte";
@@ -37,6 +36,14 @@ type Props = HTMLAttributes<HTMLElement> & {
     onreact?: (reaction: StatusReaction) => void;
     /** The signed-in account's id, so the viewer's own boost reads "You boosted". */
     viewerId?: string;
+    /** Whether the boost line is shown, for a boost. Off when the caller shows it above. */
+    boostLine?: boolean;
+    /** Whether a line runs up from the avatar to the status above. */
+    joinAbove?: boolean;
+    /** Whether a line runs down from the avatar to the status below. */
+    joinBelow?: boolean;
+    /** Whether the status it replies to can't be shown, which its reply line says. */
+    parentGone?: boolean;
 };
 
 let {
@@ -50,6 +57,10 @@ let {
     onbookmark,
     onreact,
     viewerId,
+    boostLine = true,
+    joinAbove = false,
+    joinBelow = false,
+    parentGone = false,
     ...rest
 }: Props = $props();
 
@@ -58,27 +69,20 @@ const nameId = `${id}-name`;
 const shown = $derived(status.reblog ?? status);
 const quoted = $derived(quotedStatus(shown.quote));
 const notice = $derived(quoteNotice(shown.quote));
-const booster = $derived(status.reblog === null ? undefined : status.account);
+const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : status.account);
 </script>
 
 <article {...rest} class="status" aria-labelledby={nameId}>
-    {#if booster !== undefined}
-        <p class="status__boost">
-            <Repeat size={16} aria-hidden="true" />
-            <span>
-                {#if booster.id === viewerId}
-                    You boosted
-                {:else}
-                    <EmojiText
-                        text={booster.display_name || booster.username}
-                        emojis={booster.emojis}
-                    /> boosted
-                {/if}
-            </span>
-        </p>
+    {#if boostedBy !== undefined}
+        <StatusBoost booster={boostedBy} {viewerId} />
     {/if}
 
-    <div class="status__layout" class:status__layout--boost={booster !== undefined}>
+    <div
+        class="status__layout"
+        class:status__layout--boost={boostedBy !== undefined}
+        class:status__layout--join-above={joinAbove}
+        class:status__layout--join-below={joinBelow}
+    >
         <Avatar
             name={shown.account.display_name || shown.account.username}
             src={shown.account.avatar_static}
@@ -93,9 +97,9 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
                 {now}
                 {nameId}
             />
-            {#if shown.in_reply_to_account_id !== null}
+            {#if shown.in_reply_to_account_id !== null || parentGone}
                 <p class="status__reply">
-                    {replyLine(shown.mentions, shown.in_reply_to_account_id, domain)}
+                    {replyLine(shown.mentions, shown.in_reply_to_account_id, domain, parentGone)}
                 </p>
             {/if}
             <StatusContent status={shown}>
@@ -125,37 +129,41 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
 <style>
 @layer components {
     .status {
-        --status-inset: var(--post-inset);
-        --status-gap: var(--post-gap);
-        --status-avatar: var(--post-avatar);
-        --size-avatar: var(--status-avatar);
-
-        @media (width < 43.75em) {
-            --status-inset: 1rem;
-            --status-avatar: 40px;
-        }
-    }
-
-    .status__boost {
-        display: flex;
-        align-items: first baseline;
-        gap: var(--space-2);
-        margin: 0;
-        padding: var(--space-3) var(--status-inset) 0
-            calc(var(--status-inset) + var(--status-avatar) + var(--status-gap));
-        color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 600;
-        overflow-wrap: anywhere;
+        --size-avatar: var(--post-avatar);
     }
 
     .status__layout {
+        --status-pad-top: var(--space-4);
+        /* Keeps the line off the avatar it joins. */
+        --status-line-gap: var(--space-1);
+
+        position: relative;
         display: flex;
-        gap: var(--status-gap);
-        padding: var(--space-4) var(--status-inset) var(--space-2);
+        gap: var(--post-gap);
+        padding: var(--status-pad-top) var(--post-inset) var(--space-2);
 
         &.status__layout--boost {
-            padding-block-start: var(--space-2);
+            --status-pad-top: var(--space-2);
+        }
+
+        /* A 2px line centred under the avatar, which continues in the layout it joins. */
+        &.status__layout--join-above::before,
+        &.status__layout--join-below::after {
+            content: "";
+            position: absolute;
+            inset-inline-start: calc(var(--post-inset) + var(--post-avatar) / 2 - 1px);
+            width: 2px;
+            background: var(--border);
+        }
+
+        &.status__layout--join-above::before {
+            inset-block: 0 auto;
+            height: calc(var(--status-pad-top) - var(--status-line-gap));
+        }
+
+        &.status__layout--join-below::after {
+            inset-block: calc(var(--status-pad-top) + var(--post-avatar) + var(--status-line-gap))
+                0;
         }
     }
 

@@ -1,5 +1,5 @@
 /**
- * Which timeline rows join the row above, and what to say about a quote that can't be shown.
+ * Which rows join the row above, which parent a row shows, and what a hidden quote says.
  * @module
  */
 import type { Quote, ShallowQuote, Status } from "../../api/mod.ts";
@@ -25,6 +25,10 @@ export const joinsAbove = (statuses: readonly Status[]): boolean[] =>
 
         return status.in_reply_to_id === (above.reblog ?? above).id;
     });
+
+/** The id of the parent to show above `status`, or null when it has none or the row above is it. */
+export const parentToShow = (status: Status, joinsRowAbove: boolean): string | null =>
+    joinsRowAbove ? null : (status.reblog ?? status).in_reply_to_id;
 
 /** What to say instead of the quote, or null when there is no quote or it can be shown. */
 export const quoteNotice = (quote: Quote | ShallowQuote | null | undefined): string | null => {

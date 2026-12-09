@@ -4,6 +4,7 @@ import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { Status as ApiStatus } from "../../api/mod.ts";
 import type { StatusActions } from "../../store/actions.ts";
+import type { StatusLookup } from "../../store/lookup.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
 import { EXIT, motionMs } from "../../ui/motion.ts";
@@ -23,6 +24,8 @@ type Props = {
     instanceIcon?: string;
     /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
     actions?: StatusActions;
+    /** Fetches the parents of replies. They aren't shown without it. */
+    lookup?: StatusLookup;
     /** Called with the status a reply answers. The reply buttons are off without it. */
     onreply?: (status: ApiStatus) => void;
     /** Shows a message when something fails. */
@@ -55,6 +58,7 @@ let {
     domain,
     instanceIcon,
     actions,
+    lookup,
     onreply,
     toast,
     viewerId,
@@ -198,6 +202,7 @@ const showIncoming = async (): Promise<void> => {
                         {viewerId}
                         marker={shownMarker}
                         {actions}
+                        {lookup}
                         {onreply}
                         {toast}
                         {requests}

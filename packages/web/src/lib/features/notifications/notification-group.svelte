@@ -1,12 +1,12 @@
 <script lang="ts">
 import type { Status as ApiStatus } from "../../api/mod.ts";
-import { actionTarget, type StatusAction, type StatusActions } from "../../store/actions.ts";
+import type { StatusActions } from "../../store/actions.ts";
+import type { StatusLookup } from "../../store/lookup.ts";
 import type { StoreState } from "../../store/state.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { actionError } from "../../ui/status/labels.ts";
-import Status from "../../ui/status/status.svelte";
 import { fullTime, relativeTime } from "../../ui/status/time.ts";
+import ThreadStatus from "../status/thread-status.svelte";
 import NotificationAccounts from "./notification-accounts.svelte";
 import NotificationIcon from "./notification-icon.svelte";
 import NotificationRequest from "./notification-request.svelte";
@@ -43,6 +43,8 @@ type Props = {
     marker: { readonly id: string | undefined } | undefined;
     /** Makes the favourite, boost and bookmark buttons of a status row work. */
     actions?: StatusActions;
+    /** Fetches the parents of replies. They aren't shown without it. */
+    lookup?: StatusLookup;
     /** Called with the status a reply answers. The reply buttons are off without it. */
     onreply?: (status: ApiStatus) => void;
     /** Shows a message when something fails. */
@@ -62,6 +64,7 @@ let {
     viewerId,
     marker,
     actions,
+    lookup,
     onreply,
     toast,
     requests,
@@ -77,13 +80,6 @@ const group = $derived(store.group(groupKey));
 const status = $derived(group?.status_id === undefined ? undefined : store.status(group.status_id));
 const person = (accountId: string): Person =>
     personOf(accountId, store.account(accountId), store.avatarAccount(accountId));
-
-// Acts on the status a boost shows, and tells the viewer if the server refused.
-const toggle = (target: ApiStatus, action: StatusAction): void => {
-    const { id: statusId, wasOn } = actionTarget(target, action);
-
-    actions?.toggle(statusId, action).catch(() => toast(actionError(action, wasOn)));
-};
 </script>
 
 {#snippet line(actors: readonly string[], others: number, action: string, faces = false)}
@@ -129,16 +125,17 @@ const toggle = (target: ApiStatus, action: StatusAction): void => {
                 {@render line(said.actors, said.others, said.action, true)}
             </p>
             {#if status !== undefined}
-                <Status
+                <ThreadStatus
                     {status}
+                    {store}
+                    {lookup}
                     {domain}
                     {instanceIcon}
                     {now}
                     {viewerId}
-                    onreply={onreply && (() => onreply(status.reblog ?? status))}
-                    onfavourite={actions && (() => toggle(status, "favourite"))}
-                    onboost={actions && (() => toggle(status, "boost"))}
-                    onbookmark={actions && (() => toggle(status, "bookmark"))}
+                    {actions}
+                    {onreply}
+                    {toast}
                 />
             {/if}
         {:else if kind === "request"}
@@ -207,9 +204,6 @@ const toggle = (target: ApiStatus, action: StatusAction): void => {
 <style>
 @layer components {
     .notification {
-        --notification-inset: var(--post-inset);
-        --notification-avatar: var(--post-avatar);
-
         position: relative;
 
         /* Names and excerpts read as text; the underline shows they are links on hover. */
@@ -233,24 +227,19 @@ const toggle = (target: ApiStatus, action: StatusAction): void => {
                 background: var(--accent);
             }
         }
-
-        @media (width < 43.75em) {
-            --notification-inset: 1rem;
-            --notification-avatar: 40px;
-        }
     }
 
     .notification__row {
         display: flex;
         gap: var(--post-gap);
-        padding: 0.875rem var(--notification-inset);
+        padding: 0.875rem var(--post-inset);
     }
 
     .notification__icon {
         display: flex;
         flex: none;
         justify-content: flex-end;
-        width: var(--notification-avatar);
+        width: var(--post-avatar);
     }
 
     .notification__body {
@@ -264,8 +253,8 @@ const toggle = (target: ApiStatus, action: StatusAction): void => {
     /* Lines up with the status's text, like its boost line. */
     .notification__above {
         margin: 0;
-        padding: var(--space-3) var(--notification-inset) 0;
-        padding-inline-start: calc(var(--notification-inset) + var(--notification-avatar) +
+        padding: var(--space-3) var(--post-inset) 0;
+        padding-inline-start: calc(var(--post-inset) + var(--post-avatar) +
             var(--post-gap));
         color: var(--muted);
         font-size: var(--text-sm);

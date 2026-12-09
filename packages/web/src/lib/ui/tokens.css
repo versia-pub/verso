@@ -65,7 +65,7 @@
 
         --size-target: 44px;
         --size-avatar: 40px;
-        /* The padding, gap and avatar of a post, which the composer shares so they line up. */
+        /* The padding, gap and avatar of a post, which notification rows share so they line up. */
         --post-inset: 1.25rem;
         --post-gap: 0.875rem;
         --post-avatar: 44px;
@@ -85,6 +85,13 @@
             1.039, 1.04, 1.037, 1.032, 1.027, 1.021, 1.016, 1.012, 1.008, 1.005, 1
         );
         --scale-press: 0.96;
+    }
+
+    @media (width < 43.75em) {
+        :root {
+            --post-inset: 1rem;
+            --post-avatar: 40px;
+        }
     }
 
     @media (prefers-color-scheme: dark) {

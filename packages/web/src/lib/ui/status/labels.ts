@@ -30,12 +30,15 @@ export const actionLabel = (
 ): string =>
     value === 0 ? action : `${action}, ${compactCount(value, locale)} ${value === 1 ? one : other}`;
 
-/** Who a status replies to, taken from the accounts it mentions. */
+/** Who a status replies to, taken from the accounts it mentions, or that its parent is gone. */
 export const replyLine = (
     mentions: readonly Pick<StatusMention, "id" | "acct">[],
-    accountId: string,
+    accountId: string | null,
     domain: string,
+    parentGone = false,
 ): string => {
+    if (parentGone) return "Replying to a post that's no longer available";
+
     const acct = mentions.find(({ id }) => id === accountId)?.acct;
 
     return acct === undefined ? "Replying to a post" : `Replying to ${handleOf(acct, domain)}`;

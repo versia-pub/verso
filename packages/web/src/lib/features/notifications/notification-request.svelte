@@ -108,14 +108,14 @@ const answer = async (accept: boolean): Promise<void> => {
     .notification-request {
         display: flex;
         gap: var(--post-gap);
-        padding: 0.875rem var(--notification-inset, var(--post-inset));
+        padding: 0.875rem var(--post-inset);
     }
 
     .notification-request__icon {
         display: flex;
         flex: none;
         justify-content: flex-end;
-        width: var(--notification-avatar, var(--post-avatar));
+        width: var(--post-avatar);
     }
 
     .notification-request__body {

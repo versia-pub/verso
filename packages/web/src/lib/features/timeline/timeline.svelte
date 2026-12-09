@@ -4,12 +4,14 @@ import { SvelteSet } from "svelte/reactivity";
 import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { Status as ApiStatus } from "../../api/mod.ts";
-import { actionTarget, type StatusAction, type StatusActions } from "../../store/actions.ts";
+import type { StatusActions } from "../../store/actions.ts";
+import type { StatusLookup } from "../../store/lookup.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
 import { EXIT, motionMs } from "../../ui/motion.ts";
-import { actionError, newPostsLabel } from "../../ui/status/labels.ts";
-import Status from "../../ui/status/status.svelte";
+import { newPostsLabel } from "../../ui/status/labels.ts";
+import { joinsAbove } from "../../ui/status/thread.ts";
+import ThreadStatus from "../status/thread-status.svelte";
 
 type Props = {
     feed: FeedState;
@@ -21,6 +23,8 @@ type Props = {
     instanceIcon?: string;
     /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
     actions?: StatusActions;
+    /** Fetches the parents of replies. They aren't shown without it. */
+    lookup?: StatusLookup;
     /** Called with the status a reply answers. The reply buttons are off without it. */
     onreply?: (status: ApiStatus) => void;
     /** Shows a message when one of those fails. */
@@ -44,6 +48,7 @@ let {
     domain,
     instanceIcon,
     actions,
+    lookup,
     onreply,
     toast,
     viewerId,
@@ -59,6 +64,7 @@ let scrollY = $state(0);
 const revealed = new SvelteSet<string>();
 
 const statuses = $derived(feed.ids.flatMap((id) => store.status(id) ?? []));
+const joins = $derived(joinsAbove(statuses));
 const empty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(empty && (feed.loading || !asked));
 const retry = $derived(empty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
@@ -105,13 +111,6 @@ $effect(() => {
     return () => observer.disconnect();
 });
 
-// Acts on the status a boost shows, and tells the viewer if the server refused.
-const toggle = (status: ApiStatus, action: StatusAction): void => {
-    const { id, wasOn } = actionTarget(status, action);
-
-    actions?.toggle(id, action).catch(() => toast(actionError(action, wasOn)));
-};
-
 const showIncoming = async (): Promise<void> => {
     reveal();
     window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
@@ -151,27 +150,31 @@ const showIncoming = async (): Promise<void> => {
         <p class="timeline__message">{emptyText}</p>
     {:else if !empty}
         <ol class="timeline__list" tabindex="-1" bind:this={list}>
-            {#each statuses as status (status.id)}
+            {#each statuses as status, i (status.id)}
                 <!-- Dropping the class once grown frees the post from the clip. -->
                 <li
                     class="timeline__item"
                     class:timeline__item--new={revealed.has(status.id)}
+                    class:timeline__item--joined={joins[i]}
                     ontransitionend={(event) => {
                         if (event.target === event.currentTarget && event.propertyName === grown) {
                             revealed.delete(status.id);
                         }
                     }}
                 >
-                    <Status
+                    <ThreadStatus
                         {status}
+                        {store}
+                        {lookup}
+                        joinAbove={joins[i]}
+                        joinBelow={joins[i + 1] ?? false}
                         {domain}
                         {instanceIcon}
                         {now}
                         {viewerId}
-                        onreply={onreply && (() => onreply(status.reblog ?? status))}
-                        onfavourite={actions && (() => toggle(status, "favourite"))}
-                        onboost={actions && (() => toggle(status, "boost"))}
-                        onbookmark={actions && (() => toggle(status, "bookmark"))}
+                        {actions}
+                        {onreply}
+                        {toast}
                     />
                 </li>
             {/each}
@@ -255,6 +258,11 @@ const showIncoming = async (): Promise<void> => {
 
     .timeline__item {
         border-top: 1px solid var(--border);
+
+        /* The line between the two avatars takes the place of the divider. */
+        &.timeline__item--joined {
+            border-top: 0;
+        }
 
         &.timeline__item--new {
             interpolate-size: allow-keywords;

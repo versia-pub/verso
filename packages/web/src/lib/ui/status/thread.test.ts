@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { status } from "../../api/testing.ts";
-import { joinsAbove, quoteNotice } from "./thread.ts";
+import { joinsAbove, parentToShow, quoteNotice } from "./thread.ts";
 
 const root = status({ id: "9" });
 const reply = status({ id: "10", in_reply_to_id: "9" });
@@ -38,6 +38,29 @@ Deno.test("a reply to a status two rows up, or to none, does not join", () => {
 
     assertEquals(joinsAbove([root, other, reply]), [false, false, false]);
     assertEquals(joinsAbove([root, status({ id: "12" })]), [false, false]);
+});
+
+Deno.test("a reply shows its parent, and a status that isn't a reply shows none", () => {
+    assertEquals(parentToShow(reply, false), "9");
+    assertEquals(parentToShow(root, false), null);
+});
+
+Deno.test("a reply that joins the row above shows no parent of its own", () => {
+    assertEquals(parentToShow(reply, true), null);
+});
+
+Deno.test("a boost of a reply shows the parent of the reply", () => {
+    const boost = status({ id: "20", reblog: reply });
+
+    assertEquals(parentToShow(boost, false), "9");
+    assertEquals(parentToShow(status({ id: "21", reblog: root }), false), null);
+});
+
+Deno.test("a row that joins the row above never shows a parent, boost or not", () => {
+    const boost = status({ id: "20", reblog: reply });
+
+    assertEquals(parentToShow(boost, true), null);
+    assertEquals(parentToShow(reply, true), null);
 });
 
 Deno.test("each state that can't show the quote has its notice", () => {
