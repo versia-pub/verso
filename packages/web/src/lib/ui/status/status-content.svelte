@@ -4,6 +4,7 @@ import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
 import { emojifyHtml } from "./emoji.ts";
+import "./status-html.css";
 
 type Props = {
     status: Status;
@@ -46,7 +47,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
         hidden={warned && !open}
     >
         {#if status.content !== ""}
-            <div class="status-content__text" lang={status.language ?? undefined} dir="auto">
+            <div class="status-content__text status-html" lang={status.language ?? undefined} dir="auto">
                 {@html html}
             </div>
         {/if}
@@ -137,44 +138,6 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
 
     .status-content__text {
         overflow-wrap: anywhere;
-
-        & :global(p) {
-            margin: 0 0 var(--space-3);
-        }
-
-        & :global(p:last-child) {
-            margin-bottom: 0;
-        }
-
-        & :global(a) {
-            color: var(--link);
-        }
-
-        & :global(.emoji) {
-            height: 1.2em;
-            vertical-align: -0.25em;
-        }
-
-        & :global(.invisible) {
-            display: none;
-        }
-
-        & :global(.ellipsis)::after {
-            content: "…";
-        }
-
-        & :global(code),
-        & :global(pre) {
-            font-family: var(--font-mono);
-            font-size: 0.9em;
-        }
-
-        & :global(pre) {
-            overflow-x: auto;
-            padding: var(--space-3);
-            border-radius: var(--radius-sm);
-            background: var(--soft);
-        }
     }
 }
 </style>

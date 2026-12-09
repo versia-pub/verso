@@ -6,13 +6,16 @@ import Avatar from "../avatar.svelte";
 import EmojiText from "./emoji-text.svelte";
 import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
+import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
 import StatusCard from "./status-card.svelte";
 import StatusContent from "./status-content.svelte";
 import StatusHeader from "./status-header.svelte";
 import StatusMedia from "./status-media.svelte";
 import StatusPoll from "./status-poll.svelte";
+import StatusQuote from "./status-quote.svelte";
 import StatusReactions from "./status-reactions.svelte";
+import { quoteNotice } from "./thread.ts";
 
 type Props = HTMLAttributes<HTMLElement> & {
     status: Status;
@@ -53,6 +56,8 @@ let {
 const id = $props.id();
 const nameId = `${id}-name`;
 const shown = $derived(status.reblog ?? status);
+const quoted = $derived(quotedStatus(shown.quote));
+const notice = $derived(quoteNotice(shown.quote));
 const booster = $derived(status.reblog === null ? undefined : status.account);
 </script>
 
@@ -102,7 +107,12 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
                 {#if shown.poll !== null}
                     <StatusPoll poll={shown.poll} {now} />
                 {/if}
-                {#if shown.card !== null && shown.media_attachments.length === 0}
+                {#if notice !== null}
+                    <p class="status__quote-notice">{notice}</p>
+                {:else if quoted !== null}
+                    <StatusQuote status={quoted} {domain} {now} />
+                {/if}
+                {#if shown.card !== null && shown.media_attachments.length === 0 && quoted === null && notice === null}
                     <StatusCard card={shown.card} />
                 {/if}
             </StatusContent>
@@ -155,6 +165,15 @@ const booster = $derived(status.reblog === null ? undefined : status.account);
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-1);
         min-width: 0;
+    }
+
+    .status__quote-notice {
+        margin: 0;
+        padding: var(--space-3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--muted);
+        font-size: var(--text-meta);
     }
 
     .status__reply {
