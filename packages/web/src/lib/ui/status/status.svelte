@@ -8,6 +8,7 @@ import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
 import StatusBoost from "./status-boost.svelte";
 import StatusCard from "./status-card.svelte";
+import StatusFocalMeta from "./status-focal-meta.svelte";
 import StatusContent from "./status-content.svelte";
 import StatusHeader from "./status-header.svelte";
 import StatusMedia from "./status-media.svelte";
@@ -44,6 +45,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     joinBelow?: boolean;
     /** Whether the status it replies to can't be shown, which its reply line says. */
     parentGone?: boolean;
+    /** Whether it is the post its page is about, shown larger with its time, audience and counts. */
+    focal?: boolean;
 };
 
 let {
@@ -61,6 +64,7 @@ let {
     joinAbove = false,
     joinBelow = false,
     parentGone = false,
+    focal = false,
     ...rest
 }: Props = $props();
 
@@ -72,7 +76,7 @@ const notice = $derived(quoteNotice(shown.quote));
 const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : status.account);
 </script>
 
-<article {...rest} class="status" aria-labelledby={nameId}>
+<article {...rest} class="status" class:status--focal={focal} aria-labelledby={nameId}>
     {#if boostedBy !== undefined}
         <StatusBoost booster={boostedBy} {viewerId} />
     {/if}
@@ -80,6 +84,7 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
     <div
         class="status__layout"
         class:status__layout--boost={boostedBy !== undefined}
+        class:status__layout--focal={focal}
         class:status__layout--join-above={joinAbove}
         class:status__layout--join-below={joinBelow}
     >
@@ -96,6 +101,7 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                 createdAt={shown.created_at}
                 {now}
                 {nameId}
+                stacked={focal}
             />
             {#if shown.in_reply_to_account_id !== null || parentGone}
                 <p class="status__reply">
@@ -120,8 +126,19 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                     <StatusCard card={shown.card} />
                 {/if}
             </StatusContent>
+            {#if focal}
+                <StatusFocalMeta status={shown} />
+            {/if}
             <StatusReactions reactions={shown.reactions ?? []} {onreact} />
-            <StatusActions status={shown} {onreply} {onfavourite} {onboost} {onbookmark} />
+            <StatusActions
+                status={shown}
+                {onreply}
+                {onfavourite}
+                {onboost}
+                {onbookmark}
+                counts={!focal}
+                flush={focal}
+            />
         </div>
     </div>
 </article>
@@ -165,6 +182,27 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
             inset-block: calc(var(--status-pad-top) + var(--post-avatar) + var(--status-line-gap))
                 0;
         }
+    }
+
+    /* The header sits beside the avatar and everything else spans the full width under them. */
+    .status__layout--focal {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: var(--post-gap);
+        row-gap: var(--space-1);
+        font-size: var(--text-lg);
+    }
+
+    .status__layout--focal > .status__main {
+        display: contents;
+    }
+
+    .status__layout--focal > .status__main > :global(:not(.status-header)) {
+        grid-column: 1 / -1;
+    }
+
+    .status__layout--focal > .status__main > :global(.status-header) {
+        align-self: center;
     }
 
     .status__main {

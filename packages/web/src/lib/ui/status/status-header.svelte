@@ -17,17 +17,21 @@ type Props = {
     now: Date;
     /** The id of the author's name, for what is named by the author. */
     nameId: string;
+    /** Puts the name over the handle and leaves the time to the line under the post. */
+    stacked?: boolean;
 };
 
-let { account, domain, instanceIcon, url, createdAt, now, nameId }: Props = $props();
+let { account, domain, instanceIcon, url, createdAt, now, nameId, stacked = false }: Props =
+    $props();
 
 const name = $derived(account.display_name || account.username);
 const handle = $derived(splitAcct(account.acct, domain));
 </script>
 
-<header class="status-header">
+<header class="status-header" class:status-header--stacked={stacked}>
     <span id={nameId}
         class="status-header__name"
+        class:status-header__name--stacked={stacked}
         title={name}><EmojiText text={name} emojis={account.emojis} /></span>
     <span class="status-header__handle" title="@{handle.user}@{handle.domain}">@{handle.user}</span>
     <span class="status-header__domain" title="@{handle.user}@{handle.domain}">
@@ -36,9 +40,11 @@ const handle = $derived(splitAcct(account.acct, domain));
         {/if}
         <span class="status-header__domain-text">{handle.domain}</span>
     </span>
-    <a class="status-header__link" href={url} aria-label={postedLabel(createdAt, now)}>
-        <time datetime={createdAt} title={fullTime(createdAt)}>{relativeTime(createdAt, now)}</time>
-    </a>
+    {#if !stacked}
+        <a class="status-header__link" href={url} aria-label={postedLabel(createdAt, now)}>
+            <time datetime={createdAt} title={fullTime(createdAt)}>{relativeTime(createdAt, now)}</time>
+        </a>
+    {/if}
 </header>
 
 <style>
@@ -49,6 +55,12 @@ const handle = $derived(splitAcct(account.acct, domain));
         gap: 0.375rem;
         color: var(--muted);
         font-size: var(--text-meta);
+
+        /* The name takes a line of its own, with the handle and domain under it. */
+        &.status-header--stacked {
+            flex-wrap: wrap;
+            row-gap: var(--space-1);
+        }
     }
 
     .status-header__name {
@@ -61,6 +73,10 @@ const handle = $derived(splitAcct(account.acct, domain));
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        &.status-header__name--stacked {
+            flex-basis: 100%;
+        }
     }
 
     .status-header__handle,

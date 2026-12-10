@@ -18,9 +18,12 @@ type Props = {
     now?: Date;
     /** Whether the parent of a status that isn't joined to it is shown above. Off where it is on the page. */
     showParent?: boolean;
+    /** Whether it is the post the page is about. */
+    focal?: boolean;
 };
 
-let { status, joinAbove = false, joinBelow = false, now, showParent = true }: Props = $props();
+let { status, joinAbove = false, joinBelow = false, now, showParent = true, focal = false }: Props =
+    $props();
 
 const app = useApp();
 const boostId = $props.id();
@@ -77,6 +80,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     {now}
     {viewerId}
     {parentGone}
+    {focal}
     boostLine={parent === undefined}
     aria-describedby={parent !== undefined && booster !== undefined ? boostId : undefined}
     joinAbove={joinAbove || parent !== undefined}

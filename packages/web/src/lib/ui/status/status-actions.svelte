@@ -16,9 +16,14 @@ type Props = {
     onboost?: () => void;
     /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
     onbookmark?: () => void;
+    /** Whether the counts show beside the icons. Off where the post lists them itself. */
+    counts?: boolean;
+    /** Starts the first box at the left edge, not pulled out to line its icon up with the text. */
+    flush?: boolean;
 };
 
-let { status, onreply, onfavourite, onboost, onbookmark }: Props = $props();
+let { status, onreply, onfavourite, onboost, onbookmark, counts = true, flush = false }: Props =
+    $props();
 
 const author = $derived(status.account.display_name || status.account.username);
 
@@ -36,12 +41,12 @@ const turnsOn =
 </script>
 
 {#snippet count(value: number)}
-    {#if value > 0}
+    {#if counts && value > 0}
         <span class="status-actions__count">{compactCount(value)}</span>
     {/if}
 {/snippet}
 
-<div class="status-actions">
+<div class="status-actions" class:status-actions--flush={flush}>
     <button
         type="button"
         class="status-actions__action"
@@ -126,6 +131,10 @@ const turnsOn =
         gap: 0.125rem;
         /* Lines the first (18px, countless) icon up with the text above it. */
         margin-inline-start: calc((18px - var(--status-actions-width)) / 2);
+
+        &.status-actions--flush {
+            margin-inline-start: 0;
+        }
     }
 
     .status-actions__action {

@@ -34,7 +34,10 @@ const statuses = $derived(
         app.store?.status(each) ?? []
     ),
 );
-const joins = $derived(joinsAbove(statuses));
+// The post the page is about has no line down to its first reply, which sits under its larger body.
+const joins = $derived(
+    joinsAbove(statuses).map((joined, i) => joined && statuses[i - 1]?.id !== id),
+);
 const focal = $derived(statuses.find((status) => status.id === id));
 const title = $derived(
     focal === undefined
@@ -118,6 +121,7 @@ $effect(() => {
                         joinAbove={joins[i]}
                         joinBelow={joins[i + 1] ?? false}
                         showParent={false}
+                        focal={status.id === id}
                         {now}
                     />
                 </li>

@@ -51,3 +51,20 @@ test.describe("a missing post", () => {
         await expect(page.getByText("This post doesn't exist, or you can't see it.")).toBeVisible();
     });
 });
+
+test("the opened post shows its audience and counts under its text, and its replies are rows", async ({ page }) => {
+    const { acct, ids, texts } = await chain(page);
+
+    await page.goto(`/@${acct}/${ids[1]}`);
+
+    const focal = page.getByRole("article").filter({ hasText: texts[1] });
+    await expect(focal.getByText("Public", { exact: true })).toBeVisible();
+    await expect(focal.locator("time")).toHaveCount(1);
+    await expect(focal.getByRole("link", { name: /posted/ })).toHaveCount(0);
+
+    await focal.getByRole("button", { name: /^Favourite post/ }).click();
+
+    await expect(focal.getByText("1 like")).toBeVisible();
+    await expect(page.getByRole("article").filter({ hasText: texts[2] }).getByText("Public"))
+        .toHaveCount(0);
+});
