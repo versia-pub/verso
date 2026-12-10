@@ -8,6 +8,7 @@
         "build": "vite build",
         "dev": "vite dev",
         "check": "svelte-kit sync && svelte-check --fail-on-warnings",
+        "test": "deno test --allow-read=. --allow-write=.runes --allow-env=NODE_ENV,NODE_INSPECTOR_IPC,TSC_*,VSCODE_INSPECTOR_OPTIONS .",
         "e2e": "playwright test --config e2e/playwright.config.ts"
     },
     "imports": {

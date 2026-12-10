@@ -16,6 +16,7 @@ node_modules/
 # Services from `nix run .#dev-services`
 /.dev/
 
-# The web frontend's build and SvelteKit's generated files
+# The web frontend's build and SvelteKit's generated files, and the rune modules its tests compile
 /packages/web/build/
 /packages/web/.svelte-kit/
+/packages/web/.runes/

@@ -4,5 +4,5 @@
         "paths": { "@versia/client-api": ["../client-api/mod.ts"] }
     },
     "include": ["src"],
-    "exclude": ["src/**/*.test.ts", "src/**/testing.ts"]
+    "exclude": ["src/**/*.test.ts", "src/**/testing.ts", "src/lib/testing"]
 }

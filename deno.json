@@ -8,6 +8,7 @@
         "./packages/web"
     ],
     "exclude": [
+        "packages/web/.runes",
         "packages/web/.svelte-kit",
         "packages/web/build"
     ],

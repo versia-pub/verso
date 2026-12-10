@@ -101,7 +101,7 @@ in
       chmod -R u+w packages/web
       timeout --kill-after=10 600 deno task build-web
       timeout --kill-after=10 600 deno task --cwd packages/web check
-      timeout --kill-after=10 600 deno test packages/web
+      timeout --kill-after=10 600 deno task --cwd packages/web test
     '';
   };
   # Chromium drives the built web app, served by a Verso that keeps its files in $TMPDIR.

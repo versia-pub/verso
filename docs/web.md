@@ -8,7 +8,8 @@ Verso serves two things to browsers: a web app, and pages it renders itself for 
 The web app is a SvelteKit app in [`packages/web`](../packages/web), built as static files with no
 server rendering. It logs in with PKCE as `verso-web`, keeps several accounts in the browser's
 `localStorage`, and shows who is signed in. Its tests run in the `web` flake check, or with
-`deno test packages/web`. Playwright's end-to-end tests in [`packages/web/e2e`](../packages/web/e2e)
+`deno task --cwd packages/web test`, which compiles the runes of `.svelte.ts` files for them into
+`packages/web/.runes`. Playwright's end-to-end tests in [`packages/web/e2e`](../packages/web/e2e)
 drive Chromium against a throwaway Verso, in the `web-e2e` flake check, or with `deno task e2e`.
 
 `deno task dev-web` runs the app under Vite's dev server with hot reload at `http://localhost:5173`,
