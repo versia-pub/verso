@@ -7,7 +7,6 @@ import type { FollowRequestPage } from "./requests.ts";
 import { hasMore, mergePeople, type Person, personOf } from "./row.ts";
 
 type Props = {
-    id: string;
     /** The accounts of the group that are known, which the list starts with. */
     people: readonly Person[];
     /** How many accounts caused the group. */
@@ -19,7 +18,7 @@ type Props = {
     domain: string;
 };
 
-let { id, people, count, groupKey, loadAccounts, domain }: Props = $props();
+let { people, count, groupKey, loadAccounts, domain }: Props = $props();
 
 let loaded = $state.raw<readonly Person[]>([]);
 let page = $state.raw<FollowRequestPage>();
@@ -54,44 +53,54 @@ const showMore = async (): Promise<void> => {
 };
 </script>
 
-<ul {id} class="notification-accounts">
-    {#each listed as person (person.id)}
-        <li class="notification-accounts__item">
-            <Avatar name={person.name} src={person.avatar} size={30} />
-            <span class="notification-accounts__who">
-                {#if person.url === undefined}
-                    <span class="notification-accounts__name">
-                        <EmojiText text={person.name} emojis={person.emojis} />
-                    </span>
-                {:else}
-                    <a class="notification-accounts__name notification-accounts__link"
-                        href={person.url}><EmojiText text={person.name} emojis={person.emojis} /></a>
-                {/if}
-                {#if person.acct !== ""}
-                    <span class="notification-accounts__handle">{handleOf(person.acct, domain)}</span>
-                {/if}
-            </span>
-        </li>
-    {/each}
-</ul>
+<div class="notification-accounts">
+    <ul class="notification-accounts__list">
+        {#each listed as person (person.id)}
+            <li class="notification-accounts__item">
+                <Avatar name={person.name} src={person.avatar} size={30} />
+                <span class="notification-accounts__who">
+                    {#if person.url === undefined}
+                        <span class="notification-accounts__name">
+                            <EmojiText text={person.name} emojis={person.emojis} />
+                        </span>
+                    {:else}
+                        <a class="notification-accounts__name notification-accounts__link"
+                            href={person.url}><EmojiText text={person.name} emojis={person.emojis} /></a>
+                    {/if}
+                    {#if person.acct !== ""}
+                        <span class="notification-accounts__handle">{handleOf(person.acct, domain)}</span>
+                    {/if}
+                </span>
+            </li>
+        {/each}
+    </ul>
 
-{#if failed}
-    <div class="notification-accounts__error" role="alert">
-    <p class="notification-accounts__message">Couldn't load the accounts.</p>
-    <Button variant="soft" onclick={() => void showMore()}>Retry</Button>
+    {#if failed}
+        <div class="notification-accounts__error" role="alert">
+            <p class="notification-accounts__message">Couldn't load the accounts.</p>
+            <Button variant="soft" onclick={() => void showMore()}>Retry</Button>
+        </div>
+    {:else if more}
+        <Button variant="soft" aria-disabled={loading} onclick={() => {
+            if (!loading) void showMore();
+        }}>
+            {loading ? "Loading…" : "Show more"}
+        </Button>
+    {/if}
 </div>
-{:else if more}
-    <Button variant="soft" aria-disabled={loading} onclick={() => {
-        if (!loading) void showMore();
-    }}>
-        {loading ? "Loading…" : "Show more"}
-    </Button>
-{/if}
 
 <style>
 @layer components {
     .notification-accounts {
         display: grid;
+        justify-items: start;
+        gap: var(--space-1);
+        padding-block-start: var(--space-1);
+    }
+
+    .notification-accounts__list {
+        display: grid;
+        justify-self: stretch;
         margin: 0 0 var(--space-2);
         padding: 0;
         list-style: none;

@@ -1,8 +1,11 @@
 <script lang="ts">
 import { tick } from "svelte";
+import type { TransitionConfig } from "svelte/transition";
 import type { StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
+import { collapse } from "../../ui/motion.ts";
+import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
 import NotificationRequest from "./notification-request.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
@@ -58,15 +61,29 @@ $effect(() => {
     return () => observer.disconnect();
 });
 
-// The answered row is gone, so focus goes to the one that took its place, the one before it or the text.
-const answered = async (index: number): Promise<void> => {
-    await tick();
+// The requests that were answered and then left the list, which collapse as they go.
+const collapsing = new Set<string>();
+let listed: readonly string[] = [];
 
-    const buttons = list?.querySelectorAll<HTMLElement>(
-        ".notification-request__actions button:first-child",
-    );
-    const next = buttons?.[Math.min(index, (buttons?.length ?? 0) - 1)];
-    (next ?? text)?.focus();
+// Runs before the rows are removed. A transition can't read this safely, since its component may be going.
+$effect.pre(() => {
+    const { ids } = requests();
+    for (const id of listed) {
+        if (!ids.includes(id) && requests().outcome(id) !== undefined) collapsing.add(id);
+    }
+
+    listed = ids;
+});
+
+// Focus in a collapsing row goes to the text, or to the list.
+const leave = (node: HTMLElement, id: string): TransitionConfig => {
+    if (!collapsing.delete(id)) return { duration: 0 };
+
+    if (node.contains(document.activeElement)) {
+        void tick().then(() => (empty ? text : list)?.focus({ preventScroll: !empty }));
+    }
+
+    return collapse(node);
 };
 </script>
 
@@ -76,17 +93,18 @@ const answered = async (index: number): Promise<void> => {
     {:else if empty && requests().done}
         <div class="request-list__empty" tabindex="-1" bind:this={text}><EmptyState {...EMPTY_REQUESTS} /></div>
     {:else if !empty}
-        <ul class="request-list__list" bind:this={list}>
-            {#each ids as id, index (id)}
-                <li class="request-list__item">
+        <ul class="request-list__list" tabindex="-1" bind:this={list}>
+            {#each ids as id (id)}
+                <li class="request-list__item" data-id={id} out:leave|global={id}>
+                    <!-- Read through `notifications`: `requests()` is memoised and hides the outcome. -->
                     <NotificationRequest
                         who={personOf(id, store.account(id))}
                         compact
                         unread={false}
                         {domain}
-                        requests={requests()}
+                        requests={notifications.requests}
                         {toast}
-                        onanswered={() => void answered(index)}
+                        onanswered={() => void focusAfterAnswer(list, id)}
                     />
                 </li>
             {/each}
@@ -126,6 +144,10 @@ const answered = async (index: number): Promise<void> => {
         list-style: none;
     }
 
+    .request-list__list:focus-visible {
+        outline-offset: -3px;
+    }
+
     .request-list__item {
         border-top: 1px solid var(--request-list-divider);
     }
@@ -140,6 +162,17 @@ const answered = async (index: number): Promise<void> => {
         padding: var(--space-3) var(--space-4);
         border-radius: var(--radius-md);
         background: var(--soft);
+    }
+
+    /* Reads as a button on the box, and still shows its hover. */
+    .request-list__notice :global(.button.button--soft) {
+        background: var(--surface);
+
+        &:hover {
+            border-color: var(--muted);
+            background: color-mix(in srgb, var(--text) 6%, var(--surface));
+            filter: none;
+        }
     }
 
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */

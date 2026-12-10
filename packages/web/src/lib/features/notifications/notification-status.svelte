@@ -8,11 +8,11 @@ import { statusExtra } from "./row.ts";
 
 type Props = {
     status: ApiStatus;
-    /** Makes the favourite button work. It is off without it. */
+    /** Makes the boost, favourite and bookmark buttons work. They are off without it. */
     actions?: StatusActions;
     /** Called with the status a reply answers. The reply button is off without it. */
     onreply?: (status: ApiStatus) => void;
-    /** Shows a message when favouriting fails. */
+    /** Shows a message when an action fails. */
     toast: (message: string) => void;
 };
 
@@ -34,12 +34,15 @@ const toggle = (action: StatusAction): void => {
     {#if extra !== undefined}
         <p class="notification-status__extra">{extra}</p>
     {/if}
-    <StatusActionsBar
-        status={shown}
-        compact
-        onreply={onreply && (() => onreply(shown))}
-        onfavourite={actions && (() => toggle("favourite"))}
-    />
+    <div class="notification-status__actions">
+        <StatusActionsBar
+            status={shown}
+            onreply={onreply && (() => onreply(shown))}
+            onboost={actions && (() => toggle("boost"))}
+            onfavourite={actions && (() => toggle("favourite"))}
+            onbookmark={actions && (() => toggle("bookmark"))}
+        />
+    </div>
 </div>
 
 <style>
@@ -57,6 +60,11 @@ const toggle = (action: StatusAction): void => {
         margin: 0;
         color: var(--muted);
         font-size: var(--text-meta);
+    }
+
+    /* The 44px target reaches 6px above the 32px buttons, 2px past the gap, so it stays off the text. */
+    .notification-status__actions {
+        margin-block-start: 0.125rem;
     }
 }
 </style>

@@ -14,7 +14,7 @@ let { at, now, href }: Props = $props();
 </script>
 
 <span class="notification-time">
-    <span aria-hidden="true">· </span>
+    <span aria-hidden="true">·</span>
     {#if href === undefined}
         <time datetime={at} title={fullTime(at)}>{relativeTime(at, now)}</time>
     {:else}
@@ -46,9 +46,14 @@ let { at, now, href }: Props = $props();
             inset: calc((100% - var(--size-target)) / 2);
         }
 
-        &:hover,
+        &:hover {
+            text-decoration: underline;
+        }
+
+        /* No offset, or the ring covers the "·" before it. */
         &:focus-visible {
             text-decoration: underline;
+            outline-offset: 0;
         }
     }
 }

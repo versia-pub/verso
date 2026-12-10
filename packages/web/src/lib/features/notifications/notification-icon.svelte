@@ -115,11 +115,12 @@ const Glyph = $derived(glyphs[icon]);
         }
     }
 
+    /* A border, not a box-shadow ring, which lets the avatar show through where they meet. */
     .notification-icon.notification-icon--badge {
-        width: 20px;
-        height: 20px;
+        width: 24px;
+        height: 24px;
+        border: 2px solid var(--surface);
         border-radius: 50%;
-        box-shadow: 0 0 0 2px var(--surface);
 
         &.notification-icon--like {
             --notification-icon-bg: color-mix(in srgb, var(--like) 18%, var(--surface));

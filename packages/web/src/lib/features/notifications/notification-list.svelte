@@ -1,6 +1,6 @@
 <script lang="ts">
 import { tick, untrack } from "svelte";
-import { fade } from "svelte/transition";
+import { fade, type TransitionConfig } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { Status as ApiStatus } from "../../api/mod.ts";
 import type { StatusActions } from "../../store/actions.ts";
@@ -8,7 +8,8 @@ import type { StatusLookup } from "../../store/lookup.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
 import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
-import { EXIT, motionMs } from "../../ui/motion.ts";
+import { collapse, EXIT, grow, motionMs } from "../../ui/motion.ts";
+import { focusAfterAnswer } from "./answered.ts";
 import { type Empty, EMPTY_ALL } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
 import type { FollowRequestPage, FollowRequests } from "./requests.ts";
@@ -28,7 +29,7 @@ type Props = {
     actions?: StatusActions;
     /** Fetches the parents of replies. They aren't shown without it. */
     lookup?: StatusLookup;
-    /** Shows a post as a line, the start of its text and Reply and Favourite, not in full. */
+    /** Shows a post as a line, the start of its text and its actions, not in full. */
     compact?: boolean;
     /** Called with the status a reply answers. The reply buttons are off without it. */
     onreply?: (status: ApiStatus) => void;
@@ -42,7 +43,10 @@ type Props = {
     loadAccounts: (groupKey: string) => Promise<FollowRequestPage>;
     /** Whether `marker` has been loaded. */
     markerLoaded: boolean;
-    /** The id of the newest notification read, as it is now. The list keeps the first one loaded. */
+    /**
+     * The id of the newest notification read, as it is now. The list measures what is unread by a
+     * snapshot of it, taken when it is first loaded and when the viewer returns.
+     */
     marker: string | undefined;
     /** Called with the newest notification shown while the top of the list is seen. */
     onseen?: (newestId: string) => void;
@@ -83,6 +87,7 @@ let {
 let asked = $state(false);
 let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
+let emptyText = $state<HTMLElement>();
 let top = $state<HTMLElement>();
 let atTop = $state(false);
 let visible = $state(document.visibilityState === "visible");
@@ -90,8 +95,12 @@ let focused = $state(document.hasFocus());
 let now = $state(new Date());
 let scrollY = $state(0);
 let scrollTop = $state(0);
-// What was read when the list was first shown, so what is new stays highlighted while it is open.
+// What was read when the list was first shown or the viewer last came back, so what is unread
+// stays highlighted while they look.
 let shownMarker = $state.raw<{ id: string | undefined }>();
+// The groups a live update brought whose rows haven't grown in yet.
+const arriving = new Set<string>();
+let shownKeys: readonly string[] = [];
 
 // A group the store doesn't have yet, which is live and being fetched, has no row.
 const keys = $derived(
@@ -108,6 +117,11 @@ const straightIn = $derived(empty || (scroller ? scrollTop : scrollY) <= TOP);
 $effect(() => {
     if (markerLoaded && shownMarker === undefined) shownMarker = { id: marker };
 });
+
+// A bar clears when the viewer returns, before the mark that the return allows has moved the marker.
+const snapshotMarker = (): void => {
+    if (shownMarker !== undefined && shownMarker.id !== marker) shownMarker = { id: marker };
+};
 
 // Loads the newest page once, if nothing has been loaded yet.
 $effect(() => {
@@ -128,8 +142,36 @@ $effect(() => {
     return () => element.removeEventListener("scroll", update);
 });
 
+const reveal = (): void => {
+    for (const key of feed.incoming) arriving.add(key);
+    feed.showIncoming();
+};
+
 $effect(() => {
-    if (feed.incoming.length > 0 && straightIn) feed.showIncoming();
+    if (feed.incoming.length > 0 && straightIn) reveal();
+});
+
+// Runs once the rows are in their new order, before they are painted.
+$effect(() => {
+    if (!list) {
+        shownKeys = [];
+        return;
+    }
+
+    // A row that is collapsing is inert, and still in the list.
+    const rows = [...list.querySelectorAll<HTMLElement>(":scope > li:not([inert])")];
+
+    for (const [index, key] of keys.entries()) {
+        if (!arriving.delete(key)) continue;
+
+        // A row that stayed or was only pushed down doesn't arrive.
+        const before = shownKeys.indexOf(key);
+        if (before !== -1 && before <= index) continue;
+
+        if (rows[index]) grow(rows[index]);
+    }
+
+    shownKeys = keys;
 });
 
 // Reads are marked from the top of the list only, and only while the viewer can see it.
@@ -170,8 +212,33 @@ $effect(() => {
     return () => observer.disconnect();
 });
 
+// The groups of answered requests that left the list, which collapse as they go.
+const collapsing = new Set<string>();
+
+// Runs before the rows are removed. A transition can't read this safely, since its component may be going.
+$effect.pre(() => {
+    const ids = new Set(feed.ids);
+    for (const key of shownKeys) {
+        const group = ids.has(key) ? undefined : store.group(key);
+        if (group?.type === "follow_request" && requests.outcome(group.sample_account_ids[0])) {
+            collapsing.add(key);
+        }
+    }
+});
+
+// Focus in a collapsing row goes to the list, or to the empty text.
+const leave = (node: HTMLElement, key: string): TransitionConfig => {
+    if (!collapsing.delete(key)) return { duration: 0 };
+
+    if (node.contains(document.activeElement)) {
+        void tick().then(() => (empty ? emptyText : list)?.focus({ preventScroll: true }));
+    }
+
+    return collapse(node);
+};
+
 const showIncoming = async (): Promise<void> => {
-    feed.showIncoming();
+    reveal();
     const behavior = prefersReducedMotion.current ? "auto" : "smooth";
     (scroller ?? window).scrollTo({ top: 0, behavior });
 
@@ -183,10 +250,19 @@ const showIncoming = async (): Promise<void> => {
 
 <svelte:window
     bind:scrollY
-    onfocus={() => (focused = true)}
+    onfocus={() => {
+        if (!focused) snapshotMarker();
+        focused = true;
+    }}
     onblur={() => (focused = false)}
 />
-<svelte:document onvisibilitychange={() => (visible = document.visibilityState === "visible")} />
+<svelte:document
+    onvisibilitychange={() => {
+        const shown = document.visibilityState === "visible";
+        if (shown && !visible) snapshotMarker();
+        visible = shown;
+    }}
+/>
 
 <div class="notification-list" aria-busy={feed.loading}>
     <div class="notification-list__incoming" aria-live="polite">
@@ -214,11 +290,13 @@ const showIncoming = async (): Promise<void> => {
     {#if firstLoad}
         <p class="notification-list__message">Loading notifications…</p>
     {:else if empty && feed.error === undefined}
-        <EmptyState {...emptyState} />
+        <div class="notification-list__empty" tabindex="-1" bind:this={emptyText}>
+            <EmptyState {...emptyState} />
+        </div>
     {:else if !empty}
         <ol class="notification-list__list" tabindex="-1" bind:this={list}>
             {#each keys as key (key)}
-                <li class="notification-list__item">
+                <li class="notification-list__item" data-id={key} out:leave|global={key}>
                     <NotificationGroup
                         groupKey={key}
                         {store}
@@ -234,6 +312,7 @@ const showIncoming = async (): Promise<void> => {
                         {toast}
                         {requests}
                         {loadAccounts}
+                        onanswered={() => void focusAfterAnswer(list, key)}
                     />
                 </li>
             {/each}
@@ -287,6 +366,27 @@ const showIncoming = async (): Promise<void> => {
         color: var(--on-accent);
         font-weight: 700;
         cursor: pointer;
+        transition:
+            opacity var(--duration-base) var(--ease-out),
+            translate var(--duration-spring) var(--ease-spring),
+            scale var(--duration-spring) var(--ease-spring);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+            transition-duration: var(--duration-press);
+            transition-timing-function: var(--ease-out);
+        }
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 0.5rem;
+            scale: 0.9;
+        }
+    }
+
+    /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
+    .notification-list__empty:focus-visible {
+        outline-offset: -3px;
     }
 
     .notification-list__top {
@@ -297,11 +397,17 @@ const showIncoming = async (): Promise<void> => {
         margin: 0 var(--notification-list-bleed);
         padding: 0;
         list-style: none;
+        transition: opacity var(--duration-base) var(--ease-out);
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     /* Stronger than `--border`, which is close to the unread tint in dark mode. */
     .notification-list__item {
         border-top: 1px solid var(--notification-list-divider);
+        interpolate-size: allow-keywords;
     }
 
     .notification-list__notice {
@@ -314,6 +420,17 @@ const showIncoming = async (): Promise<void> => {
         padding: var(--space-3) var(--space-4);
         border-radius: var(--radius-md);
         background: var(--soft);
+    }
+
+    /* Reads as a button on the box, and still shows its hover. */
+    .notification-list__notice :global(.button.button--soft) {
+        background: var(--surface);
+
+        &:hover {
+            border-color: var(--muted);
+            background: color-mix(in srgb, var(--text) 6%, var(--surface));
+            filter: none;
+        }
     }
 
     .notification-list__message {

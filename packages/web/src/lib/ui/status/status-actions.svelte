@@ -8,8 +8,6 @@ import { actionLabel, compactCount } from "./labels.ts";
 
 type Props = {
     status: Status;
-    /** Shows only Reply and Favourite. */
-    compact?: boolean;
     /** Called when the viewer replies to it. The button is off without it. */
     onreply?: () => void;
     /** Called when the viewer favourites or unfavourites it. The button is off without it. */
@@ -20,7 +18,7 @@ type Props = {
     onbookmark?: () => void;
 };
 
-let { status, compact = false, onreply, onfavourite, onboost, onbookmark }: Props = $props();
+let { status, onreply, onfavourite, onboost, onbookmark }: Props = $props();
 
 const author = $derived(status.account.display_name || status.account.username);
 
@@ -43,7 +41,7 @@ const turnsOn =
     {/if}
 {/snippet}
 
-<div class="status-actions" class:status-actions--compact={compact}>
+<div class="status-actions">
     <button
         type="button"
         class="status-actions__action"
@@ -54,15 +52,14 @@ const turnsOn =
         <MessageCircle size={18} aria-hidden="true" />
         {@render count(status.replies_count)}
     </button>
-    {#if !compact}
-        <button
-            type="button"
-            class="status-actions__action"
-            aria-label={actionLabel("Boost", status.reblogs_count, "boost", "boosts")}
-            aria-pressed={status.reblogged ?? false}
-            disabled={onboost === undefined}
-            onclick={turnsOn(status.reblogged, () => boosted++, onboost)}
-        >
+    <button
+        type="button"
+        class="status-actions__action"
+        aria-label={actionLabel(`Boost post by ${author}`, status.reblogs_count, "boost", "boosts")}
+        aria-pressed={status.reblogged ?? false}
+        disabled={onboost === undefined}
+        onclick={turnsOn(status.reblogged, () => boosted++, onboost)}
+    >
             {#key boosted}
                 <span class="status-actions__icon" class:status-actions__icon--boost={boosted > 0}>
                     <Repeat size={18} aria-hidden="true" />
@@ -70,11 +67,10 @@ const turnsOn =
             {/key}
             {@render count(status.reblogs_count)}
         </button>
-    {/if}
     <button
         type="button"
         class="status-actions__action status-actions__action--fill"
-        aria-label={actionLabel("Favourite", status.favourites_count, "favourite", "favourites")}
+        aria-label={actionLabel(`Favourite post by ${author}`, status.favourites_count, "favourite", "favourites")}
         aria-pressed={status.favourited ?? false}
         disabled={onfavourite === undefined}
         onclick={turnsOn(status.favourited, () => favourited++, onfavourite)}
@@ -99,15 +95,14 @@ const turnsOn =
         {/key}
         {@render count(status.favourites_count)}
     </button>
-    {#if !compact}
-        <button
-            type="button"
-            class="status-actions__action status-actions__action--fill"
-            aria-label="Bookmark"
-            aria-pressed={status.bookmarked ?? false}
-            disabled={onbookmark === undefined}
-            onclick={turnsOn(status.bookmarked, () => bookmarked++, onbookmark)}
-        >
+    <button
+        type="button"
+        class="status-actions__action status-actions__action--fill"
+        aria-label="Bookmark post by {author}"
+        aria-pressed={status.bookmarked ?? false}
+        disabled={onbookmark === undefined}
+        onclick={turnsOn(status.bookmarked, () => bookmarked++, onbookmark)}
+    >
             {#key bookmarked}
                 <span
                     class="status-actions__icon"
@@ -117,7 +112,6 @@ const turnsOn =
                 </span>
             {/key}
         </button>
-    {/if}
 </div>
 
 <style>
@@ -132,14 +126,6 @@ const turnsOn =
         gap: 0.125rem;
         /* Lines the first (18px, countless) icon up with the text above it. */
         margin-inline-start: calc((18px - var(--status-actions-width)) / 2);
-
-        /* Icons start at the same place whatever their count, with room for "1.2k". */
-        &.status-actions--compact {
-            --status-actions-width: 4.25rem;
-            --status-actions-lead: 19px;
-
-            margin-inline-start: calc(-1 * var(--status-actions-lead));
-        }
     }
 
     .status-actions__action {
@@ -167,11 +153,6 @@ const turnsOn =
             content: "";
             position: absolute;
             inset: calc((var(--size-target) - 100%) / -2) 0;
-        }
-
-        .status-actions--compact & {
-            justify-content: start;
-            padding-inline: var(--status-actions-lead) 0;
         }
 
         /* Above the next button's hover fill. */

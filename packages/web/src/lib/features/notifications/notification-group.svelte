@@ -4,6 +4,7 @@ import type { StatusActions } from "../../store/actions.ts";
 import type { StatusLookup } from "../../store/lookup.ts";
 import type { StoreState } from "../../store/state.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
+import { collapse } from "../../ui/motion.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import ThreadStatus from "../status/thread-status.svelte";
 import NotificationAccounts from "./notification-accounts.svelte";
@@ -38,15 +39,15 @@ type Props = {
     /** The signed-in account's id. */
     viewerId?: string;
     /**
-     * The marker as it was when the list was first shown, which the unread highlight is measured
-     * by. Nothing is unread until it is known.
+     * The marker the list last took a snapshot of, which the unread highlight is measured by.
+     * Nothing is unread until it is known.
      */
     marker: { readonly id: string | undefined } | undefined;
     /** Makes the favourite, boost and bookmark buttons of a status row work. */
     actions?: StatusActions;
     /** Fetches the parents of replies. They aren't shown without it. */
     lookup?: StatusLookup;
-    /** Shows a post as a line, the start of its text and Reply and Favourite, not in full. */
+    /** Shows a post as a line, the start of its text and its actions, not in full. */
     compact?: boolean;
     /** Called with the status a reply answers. The reply buttons are off without it. */
     onreply?: (status: ApiStatus) => void;
@@ -56,6 +57,8 @@ type Props = {
     requests: FollowRequests;
     /** Gets the first page of the accounts of a group. */
     loadAccounts: (groupKey: string) => Promise<FollowRequestPage>;
+    /** Called after a follow request in the row is answered, in place of focusing its outcome. */
+    onanswered?: () => void;
 };
 
 let {
@@ -73,6 +76,7 @@ let {
     toast,
     requests,
     loadAccounts,
+    onanswered,
 }: Props = $props();
 
 const id = $props.id();
@@ -146,6 +150,9 @@ const person = (accountId: string): Person =>
                     {domain}
                     {requests}
                     {toast}
+                    {onanswered}
+                    at={group.latest_page_notification_at}
+                    {now}
                 />
             {/if}
         {:else}
@@ -172,27 +179,25 @@ const person = (accountId: string): Person =>
                             ontoggle={() => (expanded = !expanded)}
                         />
                     {/if}
-                    <p class="notification__sentence">
-                        {#if unread}<span class="visually-hidden">Unread: </span>{/if}
-                        {@render line(said.actors, said.others, said.action)}
-                        {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
-                        {#if kind === "status" && status !== undefined}
-                            {@const shown = status.reblog ?? status}
-                            {" "}<NotificationTime at={shown.created_at} {now} href={shown.url} />
-                        {:else if status === undefined && group.latest_page_notification_at !== undefined}
-                            {" "}<NotificationTime at={group.latest_page_notification_at} {now} />
+                    <!-- One grid item, so the grid's gap doesn't open or close in a jump. -->
+                    <div class="notification__said">
+                        <p class="notification__sentence">
+                            {#if unread}<span class="visually-hidden">Unread: </span>{/if}
+                            {@render line(said.actors, said.others, said.action)}
+                            {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
+                            {#if kind === "status" && status !== undefined}
+                                {@const shown = status.reblog ?? status}
+                                {" "}<NotificationTime at={shown.created_at} {now} href={shown.url} />
+                            {:else if status === undefined && group.latest_page_notification_at !== undefined}
+                                {" "}<NotificationTime at={group.latest_page_notification_at} {now} />
+                            {/if}
+                        </p>
+                        {#if expanded && count > 1}
+                            <div id={listId} transition:collapse>
+                                <NotificationAccounts {people} {count} {groupKey} {loadAccounts} {domain} />
+                            </div>
                         {/if}
-                    </p>
-                    {#if expanded && count > 1}
-                        <NotificationAccounts
-                            id={listId}
-                            {people}
-                            {count}
-                            {groupKey}
-                            {loadAccounts}
-                            {domain}
-                        />
-                    {/if}
+                    </div>
                     {#if kind === "status" && status !== undefined}
                         <NotificationStatus {status} {actions} {onreply} {toast} />
                     {:else if status !== undefined}
@@ -201,7 +206,7 @@ const person = (accountId: string): Person =>
                                 <span class="notification__excerpt-text">{excerptLabel(status)}</span>
                             </a>
                             {#if group.latest_page_notification_at !== undefined}
-                                <NotificationTime at={group.latest_page_notification_at} {now} />
+                                {" "}<NotificationTime at={group.latest_page_notification_at} {now} />
                             {/if}
                         </p>
                     {/if}
@@ -227,15 +232,23 @@ const person = (accountId: string): Person =>
         }
 
         /* The unread marker. No tint: in dark mode it matches `--soft` and hides the buttons. */
-        &.notification--unread {
-            &::before {
-                content: "";
-                position: absolute;
-                inset-block: 0;
-                inset-inline-start: 0;
-                width: 3px;
-                background: var(--accent);
-            }
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: 0;
+            width: 3px;
+            /* In light, `--accent` is too faint on `--surface` to see. */
+            background: light-dark(var(--focus-ring), var(--accent));
+            opacity: 0;
+            pointer-events: none;
+            /* Only a bar that goes fades, so one on a new row is there from the start. */
+            transition: opacity var(--duration-exit) var(--ease-out);
+        }
+
+        &.notification--unread::before {
+            opacity: 1;
+            transition: none;
         }
     }
 
@@ -262,8 +275,8 @@ const person = (accountId: string): Person =>
 
     .notification__badge {
         position: absolute;
-        inset-block-end: -4px;
-        inset-inline-end: -4px;
+        inset-block-end: -6px;
+        inset-inline-end: -6px;
         display: flex;
     }
 
@@ -273,6 +286,11 @@ const person = (accountId: string): Person =>
         grid-template-columns: minmax(0, 1fr);
         justify-items: start;
         gap: var(--space-1);
+    }
+
+    .notification__said {
+        justify-self: stretch;
+        min-width: 0;
     }
 
     /* Lines up with the status's text, like its boost line. */

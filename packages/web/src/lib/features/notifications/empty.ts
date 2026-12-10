@@ -8,7 +8,7 @@ export type Empty = { icon: LucideIcon; title: string; hint?: string };
 export const EMPTY_ALL: Empty = {
     icon: Bell,
     title: "No notifications yet",
-    hint: "When people follow you or reply to, boost or like your posts, it shows up here.",
+    hint: "When people follow you or interact with your posts, it shows up here.",
 };
 
 export const EMPTY_MENTIONS: Empty = {

@@ -125,6 +125,7 @@ const select = (tab: string): void => {
     .notifications-panel__tabs {
         flex: none;
         padding: 0 var(--notifications-panel-inset) var(--space-2);
+        border-bottom: 1px solid var(--border);
     }
 
     .notifications-panel__scroll {
@@ -136,6 +137,11 @@ const select = (tab: string): void => {
         padding-inline: var(--sheet-inset);
         overflow-y: auto;
         overscroll-behavior: contain;
+    }
+
+    /* The tabs' line is the first row's divider. */
+    .notifications-panel__scroll :global(:is(.notification-list__item, .request-list__item):first-child) {
+        border-top-color: transparent;
     }
 
     .notifications-panel__text {

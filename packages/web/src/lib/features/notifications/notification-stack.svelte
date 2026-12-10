@@ -60,9 +60,15 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
             2);
         padding: 0;
         border: 0;
+        border-radius: var(--radius-md);
         background: none;
         color: inherit;
         cursor: pointer;
+
+        /* Inside the box, so the ring stays off the names below. */
+        &:focus-visible {
+            outline-offset: -3px;
+        }
 
         /* Tinted while the list is open, so the stack shows it will close it. */
         &[aria-expanded="true"] {

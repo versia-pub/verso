@@ -156,27 +156,29 @@ test.describe("on a phone", () => {
 
 test.describe("actions", () => {
     const actions = [
-        { name: "Favourite", on: /^Favourite, 1 favourite$/, off: /^Favourite/ },
-        { name: "Boost", on: /^Boost, 1 boost$/, off: /^Boost/ },
-        { name: "Bookmark", on: /^Bookmark$/, off: /^Bookmark$/ },
+        { name: "Favourite", on: ", 1 favourite" },
+        { name: "Boost", on: ", 1 boost" },
+        { name: "Bookmark", on: "" },
     ];
 
     for (const action of actions) {
         test(`turns ${action.name.toLowerCase()} on and off`, async ({ page }) => {
-            await logIn(page, newUsername("act"));
+            const username = newUsername("act");
+            await logIn(page, username);
             const text = newText(action.name);
+            const label = `${action.name} post by ${username}`;
             await post(page, await tokenOf(page), text);
             await page.goto("/");
             const article = page.getByRole("article").filter({ hasText: text });
             // A boost shows twice once reloaded, as the boost and as the post.
-            const button = article.getByRole("button", { name: new RegExp(`^${action.name}`) })
-                .first();
+            const button = article.getByRole("button", { name: new RegExp(`^${label}`) }).first();
             await expect(button).toHaveAttribute("aria-pressed", "false");
+            await expect(button).toHaveAccessibleName(label);
 
             await button.click();
 
             await expect(button).toHaveAttribute("aria-pressed", "true");
-            if (action.name !== "Bookmark") await expect(button).toHaveAccessibleName(action.on);
+            await expect(button).toHaveAccessibleName(label + action.on);
             await page.reload();
             await expect(button).toHaveAttribute("aria-pressed", "true");
 

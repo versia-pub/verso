@@ -5,6 +5,7 @@ import Button from "../../ui/button.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
 import NotificationIcon from "./notification-icon.svelte";
+import NotificationTime from "./notification-time.svelte";
 import type { FollowRequests } from "./requests.ts";
 import type { IconKey, Person } from "./row.ts";
 
@@ -23,23 +24,43 @@ type Props = {
     requests: FollowRequests;
     /** Shows a message when answering fails. */
     toast: (message: string) => void;
-    /** Called after a successful answer, in place of focusing the outcome, which is not shown. */
+    /** Called after a successful answer, in place of focusing the outcome. */
     onanswered?: () => void;
+    /** When it arrived, as an ISO time. No time is shown without it. */
+    at?: string;
+    /** What the age of `at` is measured against. */
+    now?: Date;
 };
 
-let { who, action, icon, compact = false, unread, domain, requests, toast, onanswered }: Props =
-    $props();
+let {
+    who,
+    action,
+    icon,
+    compact = false,
+    unread,
+    domain,
+    requests,
+    toast,
+    onanswered,
+    at,
+    now,
+}: Props = $props();
 
 let outcomeText = $state<HTMLElement>();
 
 const outcome = $derived(requests.outcome(who.id));
+const announcement = $derived(
+    outcome === undefined
+        ? ""
+        : `${outcome === "accepted" ? "Accepted" : "Declined"} the request from ${who.name}`,
+);
 
 const answer = async (accept: boolean): Promise<void> => {
     if (requests.pending(who.id)) return;
 
-    await (accept ? requests.accept(who.id) : requests.decline(who.id));
-
-    if (requests.outcome(who.id) === undefined) {
+    try {
+        await (accept ? requests.accept(who.id) : requests.decline(who.id));
+    } catch {
         toast(accept ? "Couldn't accept the request." : "Couldn't decline the request.");
         return;
     }
@@ -49,7 +70,7 @@ const answer = async (accept: boolean): Promise<void> => {
         return;
     }
 
-    // The buttons are gone by then, so focus would fall to the page.
+    // The buttons are replaced by the outcome, so focus would fall to the page.
     await tick();
     outcomeText?.focus();
 };
@@ -75,6 +96,7 @@ const answer = async (accept: boolean): Promise<void> => {
                         <a href={who.url}><EmojiText text={who.name} emojis={who.emojis} /></a>
                     {/if}
                     {#if !compact}{action}{/if}
+                    {#if at !== undefined && now !== undefined}{" "}<NotificationTime {at} {now} />{/if}
                 </p>
                 {#if who.acct !== ""}
                     <p class="notification-request__handle">{handleOf(who.acct, domain)}</p>
@@ -97,18 +119,21 @@ const answer = async (accept: boolean): Promise<void> => {
                 >Decline</Button>
             </div>
         {:else}
-            <p class="notification-request__outcome" role="status" tabindex="-1"
-                bind:this={outcomeText}>
+            <p class="notification-request__outcome" tabindex="-1" bind:this={outcomeText}>
                 {outcome === "accepted" ? "Accepted" : "Declined"}
             </p>
         {/if}
     </div>
+    <span class="visually-hidden" role="status">{announcement}</span>
 </div>
 
 <style>
 @layer components {
     /* The answer buttons sit beside the name only where the row is wide, not the viewport. */
     .notification-request {
+        /* Where the text starts, which the buttons wrap under. */
+        --notification-request-text: calc(var(--post-avatar) + var(--post-gap));
+
         container-type: inline-size;
         display: flex;
         gap: var(--post-gap);
@@ -126,8 +151,8 @@ const answer = async (accept: boolean): Promise<void> => {
 
     .notification-request__badge {
         position: absolute;
-        inset-block-end: -4px;
-        inset-inline-end: -4px;
+        inset-block-end: -6px;
+        inset-inline-end: -6px;
         display: flex;
     }
 
@@ -184,15 +209,22 @@ const answer = async (accept: boolean): Promise<void> => {
         flex-wrap: wrap;
         gap: var(--space-3);
         margin-block-start: var(--space-2);
+        margin-inline-start: var(--notification-request-text);
 
         @container (inline-size >= 30rem) {
             flex: none;
             margin-block-start: 0;
+            margin-inline-start: 0;
         }
     }
 
+    /* As tall as the buttons it replaces. */
     .notification-request__outcome {
-        margin: var(--space-2) 0 0;
+        display: flex;
+        align-items: center;
+        min-height: var(--size-target);
+        margin: var(--space-2) 0 0 var(--notification-request-text);
+        border-radius: var(--radius-md);
         color: var(--muted);
         font-weight: 600;
 
