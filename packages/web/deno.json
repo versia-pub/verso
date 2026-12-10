@@ -20,6 +20,7 @@
         "@sveltejs/kit": "npm:@sveltejs/kit@3.1.1",
         "@sveltejs/vite-plugin-svelte": "npm:@sveltejs/vite-plugin-svelte@7.3.1",
         "emojibase-data": "npm:emojibase-data@18.0.0",
+        "fast-png": "npm:fast-png@8.0.0",
         "linkify-it": "npm:linkify-it@6.1.0",
         "markdown-it": "npm:markdown-it@15.0.2",
         "prosemirror-commands": "npm:prosemirror-commands@1.7.2",

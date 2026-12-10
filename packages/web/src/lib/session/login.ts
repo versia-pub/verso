@@ -14,7 +14,8 @@ export class LoginError extends Error {
     override readonly name = "LoginError";
 }
 
-const scopes = ["read", "write", "follow", "push", "profile", "admin:read", "admin:write"];
+/** What the web app asks to do as the user. */
+export const scopes = ["read", "write", "follow", "push", "profile", "admin:read", "admin:write"];
 const key = "verso.pendingLogin";
 
 const Pending = z.object({ state: z.string(), verifier: z.string(), returnTo: z.string() });
@@ -23,10 +24,11 @@ const pendingLogin = (context: SessionContext): Stored<z.infer<typeof Pending> |
     stored(context.pending, key, Pending.optional(), undefined);
 
 /** Where the instance sends the user back to. */
-const redirectUri = (context: SessionContext): string => `${context.origin}/oauth/web-callback`;
+export const redirectUri = (context: Pick<SessionContext, "origin">): string =>
+    `${context.origin}/oauth/web-callback`;
 
 /** A random string for `state`, in base64url. */
-const randomState = (): string =>
+export const randomState = (): string =>
     btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
         .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 
