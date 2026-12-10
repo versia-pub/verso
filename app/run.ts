@@ -33,7 +33,12 @@ import { type Context, createContext, type PubSub } from "./kernel/context.ts";
 import { filesFor } from "./kernel/file_stores.ts";
 import { idGenerator } from "./kernel/ids.ts";
 import { memoryPubSub } from "./kernel/pubsub.ts";
-import { federationTransport, fetchTransport, timedTransport } from "./kernel/transport.ts";
+import {
+    federationTransport,
+    fetchTransport,
+    timedTransport,
+    type Transport,
+} from "./kernel/transport.ts";
 import { urlBuilder } from "./kernel/urls.ts";
 import { ensureWebApp } from "./auth/web_app.ts";
 import { vipsImages } from "./kernel/vips_images.ts";
@@ -104,11 +109,16 @@ export const pubSubFor = (
         [Symbol.asyncDispose]: () => Promise.resolve(),
     };
 
-/** The context every command runs with, and the development login's routes if it is on. */
+/**
+ * The context every command runs with, and the development login's routes if it is on.
+ * `transport` replaces how Verso reaches other instances, for a development setup that runs
+ * several in one process.
+ */
 export const contextFor = (
     config: Config,
     db: Kysely<Database>,
     pubsub: PubSub,
+    transport?: Transport,
 ): { readonly ctx: Context; readonly devRoutes: readonly Route[] } => {
     const urls = urlBuilder(config.domain, config.http.origin);
     const dev = devLogin(config.auth.dev_login, urls);
@@ -124,7 +134,7 @@ export const contextFor = (
         clock: systemClock,
         ids: idGenerator(systemClock),
         urls,
-        transport: federationTransport({
+        transport: transport ?? federationTransport({
             allowInternal: config.federation.allow_internal_addresses,
             ports: [443],
         }),
@@ -156,12 +166,17 @@ export type Role = "serve" | "work" | "all";
 /**
  * Runs as a web node (`serve`), a job worker (`work`) or both (`all`) until SIGINT or SIGTERM, then
  * finishes the requests and jobs in progress. Returns the exit code. A web node also serves the web
- * app built into `webRoot`, if it is built.
+ * app built into `webRoot`, if it is built. `transport` is as in `contextFor`.
  */
-export const run = async (role: Role, config: Config, webRoot: URL): Promise<number> => {
+export const run = async (
+    role: Role,
+    config: Config,
+    webRoot: URL,
+    transport?: Transport,
+): Promise<number> => {
     await using db = openDatabase(config.database);
     await using pubsub = pubSubFor(config, db);
-    const { ctx, devRoutes } = contextFor(config, db, pubsub);
+    const { ctx, devRoutes } = contextFor(config, db, pubsub, transport);
 
     const logger = getLogger(["verso"]);
 
