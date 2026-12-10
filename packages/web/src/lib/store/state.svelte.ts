@@ -12,6 +12,7 @@ import type {
     Status,
 } from "../api/mod.ts";
 import type { Feed } from "./feed.ts";
+import { accountKey, feedKey, groupKey, statusKey } from "./keys.ts";
 import type { Store } from "./store.ts";
 
 /** A feed that updates what reads it. */
@@ -102,31 +103,31 @@ export class StoreState {
 
     /** The status, updating the reader when it or anything in it changes. */
     status(id: string): Status | undefined {
-        this.#track(`status:${id}`)();
+        this.#track(statusKey(id))();
         return this.store.status(id);
     }
 
     /** Whether the status is known to be gone, updating the reader when that changes. */
     missing(id: string): boolean {
-        this.#track(`status:${id}`)();
+        this.#track(statusKey(id))();
         return this.store.missing(id);
     }
 
     /** The account, updating the reader when it changes. */
     account(id: string): Account | undefined {
-        this.#track(`account:${id}`)();
+        this.#track(accountKey(id))();
         return this.store.account(id);
     }
 
     /** The account as far as it is known, updating the reader when it changes. */
     avatarAccount(id: string): PartialAccountWithAvatar | undefined {
-        this.#track(`account:${id}`)();
+        this.#track(accountKey(id))();
         return this.store.avatarAccount(id);
     }
 
     /** The notification group, updating the reader when it or anything it holds changes. */
     group(key: string): NotificationGroup | undefined {
-        this.#track(`group:${key}`)();
+        this.#track(groupKey(key))();
         return this.store.group(key);
     }
 
@@ -148,7 +149,7 @@ export class StoreState {
         let state = this.#feeds.get(name);
 
         if (state === undefined) {
-            state = new FeedState(feed, this.#track(`feed:${name}`));
+            state = new FeedState(feed, this.#track(feedKey(name)));
             this.#feeds.set(name, state);
         }
 

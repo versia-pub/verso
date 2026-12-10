@@ -17,6 +17,7 @@ import type {
 } from "../api/mod.ts";
 import { type Cursors, Feed } from "./feed.ts";
 import { groupCursors, groupKeyOf, joinGroup } from "./groups.ts";
+import { accountKey, feedKey, groupKey, statusIdOf, statusKey } from "./keys.ts";
 
 /** A full quote with its status given by id. */
 type StoredQuote = { readonly state: Quote["state"]; readonly quoted_status: string | null };
@@ -65,7 +66,7 @@ export class Store {
 
         if (stored === undefined || !same(stored, account)) {
             this.#accounts.set(account.id, account);
-            this.#pending.add(`account:${account.id}`);
+            this.#pending.add(accountKey(account.id));
         }
 
         return account.id;
@@ -78,19 +79,19 @@ export class Store {
 
     #addStatus(status: Status): string {
         const { account, reblog, quote, ...rest } = status;
-        const key = `status:${status.id}`;
+        const key = statusKey(status.id);
         this.#addAccount(account);
-        this.#holds(`account:${account.id}`, key);
+        this.#holds(accountKey(account.id), key);
 
         const reblogId = reblog === null ? null : this.#addStatus(reblog);
-        if (reblogId !== null) this.#holds(`status:${reblogId}`, key);
+        if (reblogId !== null) this.#holds(statusKey(reblogId), key);
 
         let storedQuote: StoredStatus["quote"];
         if (quote !== undefined && quote !== null && "quoted_status" in quote) {
             const quoted = quote.quoted_status === null
                 ? null
                 : this.#addStatus(quote.quoted_status);
-            if (quoted !== null) this.#holds(`status:${quoted}`, key);
+            if (quoted !== null) this.#holds(statusKey(quoted), key);
             storedQuote = { state: quote.state, quoted_status: quoted };
         } else {
             storedQuote = quote;
@@ -164,12 +165,12 @@ export class Store {
 
         if (stored === undefined || !same(stored, account)) {
             this.#partialAccounts.set(account.id, account);
-            this.#pending.add(`account:${account.id}`);
+            this.#pending.add(accountKey(account.id));
         }
     }
 
     #addGroup(group: NotificationGroup): string {
-        const key = `group:${group.group_key}`;
+        const key = groupKey(group.group_key);
         const before = this.#groups.get(group.group_key);
 
         // An older page, or one in flight while a live notification joined the group, only
@@ -189,8 +190,8 @@ export class Store {
         }
 
         this.#release(key);
-        for (const id of group.sample_account_ids) this.#holds(`account:${id}`, key);
-        if (group.status_id !== undefined) this.#holds(`status:${group.status_id}`, key);
+        for (const id of group.sample_account_ids) this.#holds(accountKey(id), key);
+        if (group.status_id !== undefined) this.#holds(statusKey(group.status_id), key);
 
         if (before === undefined || !same(before, group)) {
             this.#groups.set(group.group_key, group);
@@ -212,7 +213,7 @@ export class Store {
 
     /** The status with its account, boosted status and quoted status in it, as the server sent it. */
     status(id: string): Status | undefined {
-        const key = `status:${id}`;
+        const key = statusKey(id);
         const built = this.#statusObjects.get(key);
         if (built !== undefined) return built;
 
@@ -248,17 +249,17 @@ export class Store {
                 if (this.#statuses.has(id)) continue;
 
                 this.#missing.add(id);
-                this.#pending.add(`status:${id}`);
+                this.#pending.add(statusKey(id));
             }
         });
     }
 
     /** Drops the status and the statuses that boost it, from the store and from the feeds. */
     removeStatus(id: string): void {
-        const key = `status:${id}`;
+        const key = statusKey(id);
         const boosts = [...(this.#dependents.get(key) ?? [])]
-            .filter((dependent) => dependent.startsWith("status:"))
-            .map((dependent) => dependent.slice("status:".length))
+            .map(statusIdOf)
+            .filter((boost) => boost !== undefined)
             .filter((boost) => this.#statuses.get(boost)?.reblog === id);
         const ids = [id, ...boosts];
 
@@ -270,7 +271,7 @@ export class Store {
             if (feed.kind === "status") feed.remove(ids);
         }
 
-        const keys = ids.map((removed) => `status:${removed}`);
+        const keys = ids.map(statusKey);
         this.#changed(keys);
 
         for (const removed of keys) {
@@ -323,7 +324,7 @@ export class Store {
         }
 
         if (feed === undefined) {
-            feed = new Feed(kind, load, () => this.#emit(`feed:${name}`), cursors);
+            feed = new Feed(kind, load, () => this.#emit(feedKey(name)), cursors);
             this.#feeds.set(name, feed);
         }
 
