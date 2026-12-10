@@ -7,6 +7,7 @@ import { deleteDraft, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { otherDrafts } from "./draft-list.ts";
 import { checkFile, draftMedia, emptyPoll, moved, rehost, undescribed } from "./attachments.ts";
+import type { KeyValueStore } from "../../session/context.ts";
 import type { Focus } from "./focus.ts";
 import { Uploads } from "./media.ts";
 import type { App, ComposerTarget } from "../../ui/app-context.ts";
@@ -34,6 +35,8 @@ export type ComposerOptions = {
     readonly onScheduled?: () => void;
     /** Whether the composer shows the ask for descriptions that `post` waits on. Defaults to false. */
     readonly askAlt?: boolean;
+    /** Where drafts and emoji choices are kept. Defaults to the device's storage. */
+    readonly store?: KeyValueStore;
 };
 
 /** A file being uploaded. */
@@ -58,7 +61,7 @@ const fetchFile = async (url: string): Promise<Blob> => {
 export class ComposerState {
     readonly #app: ComposerApp;
     readonly #options: ComposerOptions;
-    readonly #store = deviceStore();
+    readonly #store: KeyValueStore;
     #autosave: Autosave;
     #warned = false;
     #askedAlt = false;
@@ -110,13 +113,7 @@ export class ComposerState {
     /** Whether the draft is set to post later. */
     readonly scheduled = $derived(this.draft.scheduledAt !== null);
     /** The skin tone, recent emoji and catalog of the emoji picker. */
-    readonly emoji = new EmojiState({
-        store: this.#store,
-        accountId: () => this.accountId,
-        client: () => this.client,
-        onError: () =>
-            this.#app.toasts.show("Couldn't keep your emoji choices on this device.", "error"),
-    });
+    readonly emoji: EmojiState;
     readonly suggestions = $derived(
         this.client &&
             new Suggestions(this.client, this.accountId, { recent: () => this.emoji.recent }),
@@ -125,6 +122,14 @@ export class ComposerState {
     constructor(options: ComposerOptions) {
         this.#app = options.app;
         this.#options = options;
+        this.#store = options.store ?? deviceStore();
+        this.emoji = new EmojiState({
+            store: this.#store,
+            accountId: () => this.accountId,
+            client: () => this.client,
+            onError: () =>
+                this.#app.toasts.show("Couldn't keep your emoji choices on this device.", "error"),
+        });
 
         const { session } = options.app;
         const wanted = options.target?.().accountId;

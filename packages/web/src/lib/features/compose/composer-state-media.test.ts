@@ -1,0 +1,112 @@
+import { assertEquals } from "@std/assert";
+import { mediaAttachment } from "../../api/testing.ts";
+import type { Reply } from "../../session/testing.ts";
+import { composer, gate, png } from "./testing.ts";
+
+const upload = "POST /api/v2/media";
+
+Deno.test("files can't be added to a poll", async () => {
+    using c = await composer({ routes: { [upload]: { body: mediaAttachment() } } });
+    c.state.startPoll();
+
+    await c.state.addFiles([png()]);
+
+    assertEquals(c.messages(), ["Remove the poll to add media."]);
+    assertEquals(c.seen, []);
+    assertEquals(c.state.draft.media, []);
+});
+
+Deno.test("a file the instance doesn't take is said so and left out", async () => {
+    using c = await composer({ routes: { [upload]: { body: mediaAttachment({ id: "m2" }) } } });
+
+    await c.state.addFiles([png("big.png", 20 * 1_048_576), png("small.png")]);
+
+    assertEquals(c.messages(), ["Can't add big.png: it is 20 MB and the limit is 16 MB."]);
+    assertEquals(c.state.draft.media.map(({ id }) => id), ["m2"]);
+    assertEquals(c.seen.length, 1);
+});
+
+Deno.test("files beyond the limit on media are said so and left out", async () => {
+    using c = await composer({ routes: { [upload]: { body: mediaAttachment() } } });
+    const files = Array.from({ length: 5 }, (_, i) => png(`${i}.png`));
+
+    await c.state.addFiles(files);
+
+    assertEquals(c.messages(), ["Can't add 4.png: a post holds up to 4 files."]);
+    assertEquals(c.seen.length, 4);
+});
+
+Deno.test("an uploaded file is added to the draft's media as the account's", async () => {
+    using c = await composer({
+        routes: {
+            [upload]: { body: mediaAttachment({ id: "m7", description: "A cat", type: "image" }) },
+        },
+    });
+
+    await c.state.addFiles([png()]);
+
+    const [added] = c.state.draft.media;
+    assertEquals([added?.id, added?.description, added?.accountId], ["m7", "A cat", "1"]);
+    assertEquals(c.state.pending, []);
+    assertEquals(c.messages(), []);
+});
+
+Deno.test("a file being uploaded is pending until the upload ends", async () => {
+    const held = gate<Reply>();
+    using c = await composer({ routes: { [upload]: () => held.promise } });
+
+    const adding = c.state.addFiles([png("cat.png")]);
+
+    const [pending] = c.state.pending;
+    assertEquals([pending?.name, pending?.type, pending?.stage], [
+        "cat.png",
+        "image/png",
+        "uploading",
+    ]);
+    assertEquals(pending?.preview.startsWith("blob:"), true);
+
+    held.open({ body: mediaAttachment() });
+    await adding;
+
+    assertEquals(c.state.pending, []);
+    assertEquals(c.state.draft.media.length, 1);
+});
+
+Deno.test("a failed upload is said so with the reason, and leaves the draft as it was", async () => {
+    using c = await composer({
+        routes: { [upload]: { status: 413, body: { error: "Too large" } } },
+    });
+
+    await c.state.addFiles([png("cat.png")]);
+
+    assertEquals(c.messages(), ["Couldn't upload cat.png: 413: Too large"]);
+    assertEquals(c.state.draft.media, []);
+    assertEquals(c.state.pending, []);
+});
+
+Deno.test("a failed upload without a reason says that something went wrong", async () => {
+    using c = await composer({
+        routes: {
+            [upload]: () => {
+                throw new Error("");
+            },
+        },
+    });
+
+    await c.state.addFiles([png("cat.png")]);
+
+    assertEquals(c.messages(), ["Couldn't upload cat.png: something went wrong"]);
+});
+
+Deno.test("an upload stopped by destroy says nothing", async () => {
+    const held = gate<Reply>();
+    using c = await composer({ routes: { [upload]: () => held.promise } });
+
+    const adding = c.state.addFiles([png()]);
+    c.state.destroy();
+    await adding;
+
+    assertEquals(c.messages(), []);
+    assertEquals(c.state.pending, []);
+    assertEquals(c.state.draft.media, []);
+});
