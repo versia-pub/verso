@@ -25,6 +25,16 @@ export type Cursors = {
     readonly newer: (id: string) => string;
 };
 
+type Policy = {
+    /** Whether an id that comes again moves to the front, as a group with a new notification does. */
+    readonly requeues: boolean;
+};
+
+const POLICIES: Record<FeedKind, Policy> = {
+    status: { requeues: false },
+    group: { requeues: true },
+};
+
 const IDENTITY: Cursors = { older: (id) => id, newer: (id) => id };
 
 /** The ids of a feed, with what is loading, incoming or missed. Every change calls `changed`. */
@@ -45,13 +55,16 @@ export class Feed {
     #older: Promise<void> | undefined;
     /** The last id of the last page, which the next older page is asked from while it is shown. */
     #tail: string | undefined;
+    readonly #policy: Policy;
 
     constructor(
         readonly kind: FeedKind,
         private readonly load: LoadIds,
         private readonly changed: () => void,
         private readonly cursors: Cursors = IDENTITY,
-    ) {}
+    ) {
+        this.#policy = POLICIES[kind];
+    }
 
     /** What is shown, newest first. */
     get ids(): readonly string[] {
@@ -153,19 +166,14 @@ export class Feed {
      * is queued too, to move to the front, unless it is there.
      */
     push(id: string): void {
-        if (this.kind === "group") {
-            if (this.#incoming.length === 0 && this.#ids[0] === id) return;
+        const { requeues } = this.#policy;
+        const known = requeues
+            ? this.#incoming.length === 0 && this.#ids[0] === id
+            : this.#ids.includes(id) || this.#incoming.includes(id);
+        if (known) return;
 
-            this.#pushed?.add(id);
-            this.#incoming = [id, ...this.#incoming.filter((incoming) => incoming !== id)];
-            this.changed();
-
-            return;
-        }
-
-        if (this.#ids.includes(id) || this.#incoming.includes(id)) return;
-
-        this.#incoming = [id, ...this.#incoming];
+        if (requeues) this.#pushed?.add(id);
+        this.#incoming = [id, ...this.#incoming.filter((incoming) => incoming !== id)];
         this.changed();
     }
 
@@ -229,7 +237,7 @@ export class Feed {
         }
 
         // A group in the missed pages has new notifications, so it is shown again at the front.
-        const known = new Set(this.kind === "group" ? [] : [...this.#ids, ...this.#incoming]);
+        const known = new Set(this.#policy.requeues ? [] : [...this.#ids, ...this.#incoming]);
         this.#incoming = unique([
             ...unique(missed).filter((id) => !known.has(id)),
             ...this.#incoming,

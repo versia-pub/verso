@@ -106,6 +106,46 @@ Deno.test("pushed ids go to the front of incoming, unless already known", async 
     assertEquals(feed.ids, ["2", "1"]);
 });
 
+Deno.test("a push tells the listener once, and a known id tells it nothing", async () => {
+    const { feed, calls } = feedOf(() => Promise.resolve(["2", "1"]));
+    await feed.loadNewest();
+    const before = calls.changed;
+
+    feed.push("3");
+    assertEquals(calls.changed, before + 1);
+
+    feed.push("3");
+    feed.push("1");
+    assertEquals(calls.changed, before + 1);
+});
+
+Deno.test("a group push tells the listener, and a group already first tells it nothing", async () => {
+    const changes = { count: 0 };
+    const feed = new Feed("group", () => Promise.resolve(["a"]), () => changes.count++);
+    await feed.loadNewest();
+    const before = changes.count;
+
+    feed.push("b");
+    assertEquals(changes.count, before + 1);
+
+    feed.showIncoming();
+    feed.push("b");
+    assertEquals(changes.count, before + 2);
+});
+
+Deno.test("a status pushed while the newest page loads is not incoming after it", async () => {
+    let resolve: (ids: readonly string[]) => void = () => {};
+    const { feed } = feedOf(() => new Promise((done) => resolve = done));
+    const loading = feed.loadNewest();
+    feed.push("live");
+
+    resolve(["2", "1"]);
+    await loading;
+
+    assertEquals(feed.ids, ["2", "1"]);
+    assertEquals(feed.incoming, []);
+});
+
 Deno.test("showing what is incoming moves it to the front", async () => {
     const { feed } = feedOf(() => Promise.resolve(["2", "1"]));
     await feed.loadNewest();
@@ -220,6 +260,19 @@ Deno.test("catching up with five pages and then an empty one is not stale", asyn
 
     assertEquals(feed.stale, false);
     assertEquals(feed.incoming, ["13", "12", "11", "10"]);
+});
+
+Deno.test("catching up leaves an id that is incoming where it is and adds the missed ones before it", async () => {
+    const pages = [["6", "5", "4"], []];
+    const { feed } = feedOf((query) =>
+        Promise.resolve(query.min_id === undefined ? ["3", "2"] : pages.shift() ?? [])
+    );
+    await feed.loadNewest();
+    feed.push("5");
+
+    await feed.catchUp();
+
+    assertEquals(feed.incoming, ["6", "4", "5"]);
 });
 
 Deno.test("catching up does not add ids that are already shown or incoming", async () => {
