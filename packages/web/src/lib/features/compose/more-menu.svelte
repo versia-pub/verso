@@ -6,7 +6,7 @@ import Checkbox from "../../ui/checkbox.svelte";
 import PopoverMenu from "../../ui/popover-menu.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { normaliseMarkdown } from "./editor/markdown.ts";
-import { languageName, type LanguageOption, languageOptions, loadLanguages } from "./languages.ts";
+import { Languages } from "./languages.svelte.ts";
 import { fromLocalInput, SCHEDULE_LEAD_MS, toLocalInput } from "./schedule.ts";
 
 type Props = {
@@ -23,7 +23,6 @@ const app = useApp();
 const id = $props.id();
 const menuId = `${id}-menu`;
 const anchor = `--more-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
-const locale = navigator.language;
 
 const draft = $derived(composer.draft);
 
@@ -33,48 +32,16 @@ export const focus = (): void => button?.focus();
 let button = $state<HTMLButtonElement>();
 let open = $state(false);
 let earliest = $state("");
-let all = $state.raw<readonly LanguageOption[]>();
-let loading = false;
 
-const loadList = async (): Promise<void> => {
-    const { client } = composer;
-    if (all !== undefined || loading || client === undefined) return;
-
-    loading = true;
-    try {
-        all = await loadLanguages(client.instance);
-    } catch {
-        app.toasts.show("Couldn't load the languages.", "error");
-    } finally {
-        loading = false;
-    }
-};
-
-const accountLanguage = $derived(app.session.account?.source.language ?? "");
 const current = $derived(draft.language ?? "");
-
-// The draft's own language shows even before the list arrives, or when the list lacks it.
-const languages = $derived.by(() => {
-    const known = all ?? [];
-    const list = current === "" || known.some(({ code }) => code === current)
-        ? known
-        : [...known, { code: current, name: current }];
-
-    return languageOptions(
-        list,
-        [accountLanguage, ...app.instance?.languages ?? [], current],
-        locale,
-    );
+const languages = new Languages({
+    client: () => composer.client,
+    current: () => current,
+    accountLanguage: () => app.session.account?.source.language ?? "",
+    instanceLanguages: () => app.instance?.languages ?? [],
+    locale: navigator.language,
+    onError: () => app.toasts.show("Couldn't load the languages.", "error"),
 });
-const defaultLabel = $derived(
-    accountLanguage === "" ? "Default" : `Default (${
-        languageOptions(
-            [{ code: accountLanguage, name: accountLanguage }],
-            [accountLanguage],
-            locale,
-        ).suggested[0]?.name ?? accountLanguage
-    })`,
-);
 
 const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => {
     open = event.newState === "open";
@@ -82,7 +49,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
 
     earliest = toLocalInput(new Date(Date.now() + SCHEDULE_LEAD_MS).toISOString());
     event.currentTarget.querySelector<HTMLElement>("input, select")?.focus();
-    void loadList();
+    void languages.load();
 };
 </script>
 
@@ -133,17 +100,17 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                 onchange={(event) =>
                 composer.change({ language: event.currentTarget.value || null })}
             >
-                <option value="" selected={current === ""}>{defaultLabel}</option>
-                {#if languages.suggested.length > 0}
+                <option value="" selected={current === ""}>{languages.defaultLabel}</option>
+                {#if languages.choices.suggested.length > 0}
                     <optgroup label="Suggested">
-                        {#each languages.suggested as { code, name } (code)}
+                        {#each languages.choices.suggested as { code, name } (code)}
                             <option value={code} selected={code === current}>{name}</option>
                         {/each}
                     </optgroup>
                 {/if}
-                {#if languages.others.length > 0}
+                {#if languages.choices.others.length > 0}
                     <optgroup label="All languages">
-                        {#each languages.others as { code, name } (code)}
+                        {#each languages.choices.others as { code, name } (code)}
                             <option value={code} selected={code === current}>{name}</option>
                         {/each}
                     </optgroup>

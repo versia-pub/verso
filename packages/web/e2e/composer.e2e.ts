@@ -155,6 +155,22 @@ test("switches between the rich editor and Markdown, and posts bold text", async
     expect(status.content).toContain(`<strong>${word}</strong>`);
 });
 
+test("posts in the language picked from the list", async ({ page }) => {
+    await start(page, "language");
+    const token = await tokenOf(page);
+    const composer = await openComposer(page);
+    const text = newText("language");
+
+    await composer.getByRole("textbox", { name: "Write a post" }).fill(text);
+    await composer.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("combobox", { name: "Language" }).selectOption({ label: "German" });
+    await page.keyboard.press("Escape");
+    await composer.getByRole("button", { name: "Post", exact: true }).click();
+
+    await expect(composer).toBeHidden();
+    expect((await latestStatus(page, token)).language).toBe("de");
+});
+
 test("inserts an emoji from the picker at the cursor", async ({ page }) => {
     await start(page, "emoji");
     const composer = await openComposer(page);

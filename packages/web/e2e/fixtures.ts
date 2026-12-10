@@ -96,7 +96,11 @@ export const post = async (
 export const latestStatus = async (
     page: Page,
     token: string,
-): Promise<{ content: string; poll: { options: { title: string }[] } | null }> => {
+): Promise<{
+    content: string;
+    language: string | null;
+    poll: { options: { title: string }[] } | null;
+}> => {
     const headers = { Authorization: `Bearer ${token}` };
     const me = await page.request.get("/api/v1/accounts/verify_credentials", { headers });
     expect(me.ok()).toBe(true);
