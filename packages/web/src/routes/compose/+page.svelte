@@ -1,14 +1,23 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import { useApp } from "../../lib/ui/app-context.ts";
 
 const app = useApp();
 
-// The composer is a dialog over the page, so this address only opens it, over Home.
-onMount(async () => {
+let left = false;
+
+const leave = async (): Promise<void> => {
     await goto("/", { replace: true });
     if (app.session.signedIn) app.composer.open();
+};
+
+// The composer is a dialog over the page, so this address only opens it, over Home. Until the
+// session has loaded, the viewer looks signed out.
+$effect(() => {
+    if (left || (app.session.loading && !app.session.signedIn)) return;
+
+    left = true;
+    void leave();
 });
 </script>
 
