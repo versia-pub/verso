@@ -90,8 +90,7 @@ $effect(() => {
     <title>{title} - Verso</title>
 </svelte:head>
 
-<Sheet title="Thread" hideTitle aria-busy={access === "waiting" || load === "loading"}>
-    <p class="thread__header" aria-hidden="true">Thread</p>
+<Sheet title="Thread" hideTitle flush aria-busy={access === "waiting" || load === "loading"}>
     {#if access === "waiting"}
         <p class="thread__message">Loading post…</p>
     {:else if access === "failed"}
@@ -101,7 +100,9 @@ $effect(() => {
     {:else if load === "missing"}
         <p class="thread__message">This post doesn't exist, or you can't see it.</p>
     {:else if load === "failed"}
-        <ListNotice message="Couldn't load the post." action="Retry" onaction={() => attempt++} alert />
+        <div class="thread__notice">
+            <ListNotice message="Couldn't load the post." action="Retry" onaction={() => attempt++} alert />
+        </div>
     {:else if load === "loading"}
         <p class="thread__message">Loading post…</p>
     {:else}
@@ -127,14 +128,6 @@ $effect(() => {
 
 <style>
 @layer components {
-    .thread__header {
-        margin: 0 0 var(--space-5);
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
-    }
-
     .thread__list {
         margin: 0;
         padding: 0;
@@ -148,11 +141,26 @@ $effect(() => {
         &.thread__item--joined {
             border-top: 0;
         }
+
+        /* Nothing above the first one to divide it from. */
+        &:first-child {
+            border-top: 0;
+        }
     }
 
-    .thread__message {
+    /* The sheet has no side padding, so what isn't a row brings its own. */
+    .thread__message,
+    .thread__notice {
         margin: 0;
+        padding-inline: var(--space-5);
         color: var(--muted);
+    }
+
+    @media (width < 43.75em) {
+        .thread__message,
+        .thread__notice {
+            padding-inline: var(--space-4);
+        }
     }
 }
 </style>

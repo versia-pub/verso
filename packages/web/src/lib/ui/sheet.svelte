@@ -11,13 +11,17 @@ type Props = HTMLAttributes<HTMLElement> & {
     quiet?: boolean;
     /** Hides the heading from sight, for a page whose own content names it. */
     hideTitle?: boolean;
+    /** Takes away the side padding, for rows that run to the sheet's edges. */
+    flush?: boolean;
     children: Snippet;
 };
 
-let { title, level = 1, quiet = false, hideTitle = false, children, ...rest }: Props = $props();
+let { title, level = 1, quiet = false, hideTitle = false, flush = false, children, ...rest }:
+    Props = $props();
 </script>
 
-<section {...rest} class="sheet sheet--level-{level}" class:sheet--quiet={quiet}>
+<section {...rest} class="sheet sheet--level-{level}" class:sheet--quiet={quiet}
+    class:sheet--flush={flush}>
     <svelte:element this={level === 1 ? "h1" : "h2"}
         class="sheet__title sheet__title--level-{level}"
         class:sheet__title--hidden={hideTitle}>{title}</svelte:element>
@@ -99,6 +103,11 @@ let { title, level = 1, quiet = false, hideTitle = false, children, ...rest }: P
             clip-path: inset(50%);
             white-space: nowrap;
         }
+    }
+
+    /* After the phone rule, which sets the inset again. */
+    .sheet--flush {
+        --sheet-inset: 0px;
     }
 }
 </style>
