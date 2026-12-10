@@ -1,5 +1,5 @@
 /**
- * The options and the press state of a media list's tile drag.
+ * The options and the phases of a media list's tile drag.
  * @module
  */
 import type { Point } from "./reorder.ts";
@@ -25,3 +25,15 @@ export type Press = {
     grab: Point;
     hold?: ReturnType<typeof setTimeout>;
 };
+
+/** Where a drag is: waiting for a press, pressed, dragging a tile, or putting it back. */
+export type Phase =
+    | { name: "idle" }
+    | { name: "pressed"; press: Press }
+    | {
+        name: "dragging";
+        press: Press;
+        /** The ids in the order they had when the drag began. */
+        order: readonly string[];
+    }
+    | { name: "returning"; press: Press };

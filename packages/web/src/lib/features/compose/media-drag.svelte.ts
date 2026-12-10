@@ -13,16 +13,19 @@ import {
     tilesIn,
 } from "./media-drag-geometry.ts";
 import { listen } from "./media-drag-listeners.ts";
-import type { Options, Press } from "./media-drag-types.ts";
+import type { Options, Phase, Press } from "./media-drag-types.ts";
 import { dragged, offsetWithin, type Point, targetIndex } from "./reorder.ts";
+
+/** Swallowing clicks on the list: not at all, until the pointer goes up, or until its click is over. */
+type Swallow = "off" | "until-up" | "until-click";
+
+const idle: Phase = { name: "idle" };
 
 /**
  * Tracks one drag over a list whose tiles are the elements with a `data-media-id`, and reorders
  * the list live as the pointer crosses the other tiles. Elements with `data-no-drag` don't start one.
  */
 export class TileDrag {
-    /** The id of the tile being dragged. */
-    id = $state<string | null>(null);
     /** The id of the tile that is settling into its place after a drag. */
     settling = $state<string | null>(null);
     /** How far the dragged tile is from its place in the list, in pixels. */
@@ -31,18 +34,20 @@ export class TileDrag {
 
     #options: Options;
     #list: HTMLElement | undefined;
-    #press: Press | null = null;
+    #phase = $state.raw<Phase>(idle);
     #last: Point = { x: 0, y: 0 };
-    /** The ids in the order they had when the drag began. */
-    #order: readonly string[] = [];
-    #suppressClick = false;
-    /** Whether the pointer that ended a drag is still down, so its click is still to come. */
-    #swallowUp = false;
-    #puttingBack = false;
+    #swallow: Swallow = "off";
     #timers = new Set<ReturnType<typeof setTimeout>>();
 
     constructor(options: Options) {
         this.#options = options;
+    }
+
+    /** The id of the tile being dragged, also while it is put back. */
+    get id(): string | null {
+        return this.#phase.name === "dragging" || this.#phase.name === "returning"
+            ? this.#phase.press.id
+            : null;
     }
 
     /** Starts listening on the list. Use it as `{@attach drag.attach}`. */
@@ -52,17 +57,17 @@ export class TileDrag {
             down: (event) => this.#down(event),
             move: (event) => this.#move(event),
             up: (event) => {
-                this.#endSwallow();
+                this.#endSwallow(event);
                 this.#up(event);
             },
             cancel: (event) => {
-                this.#endSwallow();
+                this.#endSwallow(event);
                 this.#cancelled(event);
             },
             key: (event) => this.#key(event),
             dragging: () => this.id !== null,
             touching: () => this.#press?.type === "touch",
-            swallowing: () => this.#suppressClick,
+            swallowing: () => this.#swallow !== "off",
         });
 
         return () => {
@@ -71,16 +76,17 @@ export class TileDrag {
             for (const timer of this.#timers) clearTimeout(timer);
 
             this.#timers.clear();
-            this.#suppressClick = false;
-            this.#swallowUp = false;
-            this.#puttingBack = false;
+            this.#swallow = "off";
             this.#list = undefined;
-            this.id = null;
             this.settling = null;
             this.x = 0;
             this.y = 0;
         };
     };
+
+    get #press(): Press | null {
+        return this.#phase.name === "idle" ? null : this.#phase.press;
+    }
 
     #later(run: () => void, ms: number): ReturnType<typeof setTimeout> {
         const timer = setTimeout(() => {
@@ -92,23 +98,33 @@ export class TileDrag {
         return timer;
     }
 
-    /** Called when a pointer goes up: the click it makes comes before the next task. */
-    #endSwallow(): void {
-        if (!this.#swallowUp) return;
+    /** Swallows the click a pointer makes as it goes up, which comes before the next task. */
+    #swallowClick(): void {
+        this.#swallow = "until-click";
+        this.#later(() => (this.#swallow = "off"), 0);
+    }
 
-        this.#swallowUp = false;
-        this.#later(() => (this.#suppressClick = false), 0);
+    /** Called when a pointer goes up, which ends what Escape swallowed. Only a primary one clicks. */
+    #endSwallow(event: PointerEvent): void {
+        if (event.isPrimary && this.#swallow === "until-up") this.#swallowClick();
+    }
+
+    /** The phase if `event` is of its pointer and the tile isn't being put back. */
+    #owned(event: PointerEvent): Extract<Phase, { name: "pressed" | "dragging" }> | null {
+        const phase = this.#phase;
+        if (phase.name === "idle" || phase.name === "returning") return null;
+
+        return event.pointerId === phase.press.pointerId ? phase : null;
     }
 
     #down(event: PointerEvent): void {
-        this.#suppressClick = false;
-        this.#swallowUp = false;
+        if (event.isPrimary) this.#swallow = "off";
 
         const target = event.target as Element;
         const tile = target.closest<HTMLElement>("[data-media-id]");
         if (
             tile === null || event.button !== 0 || !event.isPrimary || this.#options.blocked() ||
-            this.#press !== null || target.closest("[data-no-drag]") !== null
+            this.#phase.name !== "idle" || target.closest("[data-no-drag]") !== null
         ) return;
 
         const start = pointIn(this.#list, event);
@@ -121,22 +137,22 @@ export class TileDrag {
             grab: { x: start.x - box.left, y: start.y - box.top },
         };
 
-        this.#press = press;
+        this.#phase = { name: "pressed", press };
         this.#last = start;
         if (press.type === "touch") press.hold = this.#later(() => this.#begin(), HOLD_MS);
     }
 
     #move(event: PointerEvent): void {
-        const press = this.#press;
-        if (press === null || this.#puttingBack || event.pointerId !== press.pointerId) return;
+        const phase = this.#owned(event);
+        if (phase === null) return;
 
         const point = pointIn(this.#list, event);
         this.#last = point;
-        if (this.id === null) {
-            if (!dragged(press.start, point, THRESHOLD)) return;
+        if (phase.name === "pressed") {
+            if (!dragged(phase.press.start, point, THRESHOLD)) return;
 
             // A finger that moves before the hold is over is scrolling.
-            if (press.type === "touch") {
+            if (phase.press.type === "touch") {
                 this.#clearPress();
 
                 return;
@@ -149,17 +165,16 @@ export class TileDrag {
     }
 
     #begin(): void {
-        const press = this.#press;
-        if (press === null || this.#options.blocked()) {
+        const phase = this.#phase;
+        if (phase.name !== "pressed" || this.#options.blocked()) {
             this.#clearPress();
 
             return;
         }
 
-        this.#clearHold();
-        this.#order = this.#options.ids();
-        this.id = press.id;
-        this.#list?.setPointerCapture(press.pointerId);
+        clearTimeout(phase.press.hold);
+        this.#phase = { name: "dragging", press: phase.press, order: this.#options.ids() };
+        this.#list?.setPointerCapture(phase.press.pointerId);
         void this.#follow();
     }
 
@@ -205,39 +220,37 @@ export class TileDrag {
     }
 
     #up(event: PointerEvent): void {
-        if (
-            this.#press === null || this.#puttingBack || event.pointerId !== this.#press.pointerId
-        ) return;
+        const phase = this.#owned(event);
+        if (phase === null) return;
 
-        if (this.id === null) {
+        if (phase.name === "pressed") {
             this.#clearPress();
 
             return;
         }
 
-        const id = this.id;
-
         this.#land();
         // The click that ends the drag lands on the list, where it must not open the tile.
-        this.#suppressClick = true;
-        this.#later(() => (this.#suppressClick = false), 0);
-        this.#options.onDrop?.(id);
+        this.#swallowClick();
+        this.#options.onDrop?.(phase.press.id);
     }
 
     #cancelled(event: PointerEvent): void {
-        if (
-            this.#press === null || this.#puttingBack || event.pointerId !== this.#press.pointerId
-        ) return;
+        const phase = this.#owned(event);
+        if (phase === null) return;
 
-        if (this.id !== null) void this.#putBack();
+        // The pointer is gone and makes no click, so nothing is swallowed.
+        if (phase.name === "dragging") void this.#putBack();
         else this.#clearPress();
     }
 
     #key(event: KeyboardEvent): void {
-        if (event.key !== "Escape" || this.id === null || this.#puttingBack) return;
+        if (event.key !== "Escape" || this.#phase.name !== "dragging") return;
 
         event.preventDefault();
         event.stopPropagation();
+        // The pointer is usually still down, and its click mustn't open the tile.
+        this.#swallow = "until-up";
         void this.#putBack();
     }
 
@@ -248,34 +261,33 @@ export class TileDrag {
         this.#release();
         this.x = 0;
         this.y = 0;
-        this.id = null;
         this.settling = id;
         this.#later(() => (this.settling = null), SETTLE_MS);
     }
 
     /** Takes the tile back to where it was before the drag. */
     async #putBack(): Promise<void> {
-        const id = this.id;
-        if (id === null) return;
+        const phase = this.#phase;
+        if (phase.name !== "dragging") return;
 
-        this.#puttingBack = true;
-        // The pointer is usually still down, and its click mustn't open the tile.
-        this.#suppressClick = true;
-        this.#swallowUp = true;
+        const returning: Phase = { name: "returning", press: phase.press };
+        const id = phase.press.id;
+        this.#phase = returning;
 
         const present = new Set(this.#options.ids());
         if (present.has(id)) {
-            this.#options.move(id, this.#order.filter((other) => present.has(other)).indexOf(id));
+            this.#options.move(id, phase.order.filter((other) => present.has(other)).indexOf(id));
             await tick();
+            if (this.#phase !== returning) return;
+
             this.#place();
             // The tile has to be drawn where it is before it can slide from there.
             await frame();
             await frame();
         }
 
-        // The list was torn down meanwhile.
-        if (this.id === id) this.#land();
-        this.#puttingBack = false;
+        // Not when the list was torn down meanwhile.
+        if (this.#phase === returning) this.#land();
     }
 
     #release(): void {
@@ -286,12 +298,8 @@ export class TileDrag {
         }
     }
 
-    #clearHold(): void {
-        clearTimeout(this.#press?.hold);
-    }
-
     #clearPress(): void {
-        this.#clearHold();
-        this.#press = null;
+        clearTimeout(this.#press?.hold);
+        this.#phase = idle;
     }
 }
