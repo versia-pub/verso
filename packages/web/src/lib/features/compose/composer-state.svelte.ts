@@ -90,6 +90,15 @@ export class ComposerState {
     });
     readonly #draftId = $derived(this.draft.id);
     readonly limits = $derived.by(() => composeLimits(this.#app.instance));
+    /** Whether another file may be attached: no poll and room under the attachment limit. */
+    readonly canAddMedia = $derived(
+        this.draft.poll === null &&
+            this.draft.media.length + this.pending.length < this.limits.mediaAttachments,
+    );
+    /** Whether a poll may be added: none yet, and no media or uploads. */
+    readonly canStartPoll = $derived(
+        this.draft.poll === null && this.draft.media.length === 0 && this.pending.length === 0,
+    );
     readonly left = $derived(
         remaining(this.draft.text, this.draft.spoiler, this.limits.characters),
     );
@@ -299,8 +308,7 @@ export class ComposerState {
 
     /** Adds a poll, unless the draft has media or uploads. */
     startPoll(): void {
-        if (this.posting || this.draft.poll !== null) return;
-        if (this.draft.media.length > 0 || this.pending.length > 0) return;
+        if (this.posting || !this.canStartPoll) return;
 
         this.change({ poll: emptyPoll(this.limits) });
     }

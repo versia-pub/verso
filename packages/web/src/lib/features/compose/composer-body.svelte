@@ -84,14 +84,10 @@ $effect.pre(() => {
     if (hadFocus) void tick().then(focus);
 });
 
-// The same rules as the tools' buttons.
 const inserts = $derived(
     composer.posting ? [] : makeInserts(() => view, {
-        poll: composer.draft.poll === null && composer.draft.media.length === 0 &&
-            composer.pending.length === 0,
-        media: composer.draft.poll === null &&
-            composer.draft.media.length + composer.pending.length <
-                composer.limits.mediaAttachments,
+        poll: composer.canStartPoll,
+        media: composer.canAddMedia,
         onPoll,
         onMedia,
     }),

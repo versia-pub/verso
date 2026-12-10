@@ -28,10 +28,6 @@ const pickerId = `${id}-emoji`;
 
 const { limits } = $derived(composer);
 const draft = $derived(composer.draft);
-const mediaOff = $derived(
-    draft.poll !== null || draft.media.length + composer.pending.length >= limits.mediaAttachments,
-);
-const pollOff = $derived(draft.media.length > 0 || composer.pending.length > 0);
 
 let input = $state<HTMLInputElement>();
 let picker = $state<ReturnType<typeof EmojiPicker>>();
@@ -46,7 +42,7 @@ export const openEmoji = (): void => {
 
 /** Opens the file picker, unless media can't be added now. */
 export const pickMedia = (): void => {
-    if (!mediaOff) input?.click();
+    if (composer.canAddMedia) input?.click();
 };
 </script>
 
@@ -66,7 +62,7 @@ export const pickMedia = (): void => {
         type="button"
         class="composer-tools__button"
         aria-label="Add media"
-        aria-disabled={mediaOff}
+        aria-disabled={!composer.canAddMedia}
         onclick={pickMedia}
     >
         <ImagePlus size={20} aria-hidden="true" />
@@ -76,9 +72,9 @@ export const pickMedia = (): void => {
         class="composer-tools__button"
         aria-label="Poll"
         aria-pressed={draft.poll !== null}
-        aria-disabled={pollOff}
+        aria-disabled={draft.poll === null && !composer.canStartPoll}
         onclick={() => {
-            if (draft.poll !== null || !pollOff) onPoll();
+            if (draft.poll !== null || composer.canStartPoll) onPoll();
         }}
     >
         <ChartBar size={20} aria-hidden="true" />
