@@ -1,0 +1,137 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { focus, likeAll, markerOf, subscribed } from "./notification-fixtures.ts";
+
+test("opening All marks the notifications read", async ({ page, browser }) => {
+    // Below 1100px, so the panel beside the page doesn't mark them read first.
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await logIn(page, newUsername("reader"));
+    const mine = await post(page, await tokenOf(page), "Read me");
+    await likeAll(browser, [mine.id]);
+
+    await page.goto("/");
+    const nav = page.getByRole("navigation").getByRole("link", {
+        name: "Notifications (1 unread)",
+    });
+    await expect(nav).toBeVisible();
+    expect(await markerOf(page)).toBeUndefined();
+
+    await focus(page);
+    await nav.click();
+
+    await expect(
+        page.getByRole("navigation").getByRole("link", { name: /^Notifications \(\d+ unread\)/ }),
+    ).toHaveCount(0);
+    await expect.poll(() => markerOf(page)).toBeDefined();
+});
+
+test("opening Mentions does not move the marker", async ({ page, browser }) => {
+    // Below 1100px, so the panel beside the page doesn't mark them read first.
+    await page.setViewportSize({ width: 1024, height: 800 });
+    const name = newUsername("quiet");
+    await logIn(page, name);
+    const token = await tokenOf(page);
+    const mine = await post(page, token, "Liked quietly");
+    await likeAll(browser, [mine.id]);
+    const other = await browser.newPage();
+    await logIn(other, newUsername("mira"));
+    await post(other, await tokenOf(other), `@${name} hello`);
+    await other.close();
+
+    await page.goto("/notifications/mentions");
+    await focus(page);
+
+    await expect(page.getByText("hello")).toBeVisible();
+    // Gives a wrongly sent mark time to arrive.
+    await page.waitForTimeout(1000);
+    expect(await markerOf(page)).toBeUndefined();
+});
+
+test("a live notification does not move the marker until the viewer is back at the top", async ({ page, browser }) => {
+    await logIn(page, newUsername("scroller"));
+    const token = await tokenOf(page);
+    const posts = [];
+    for (let i = 0; i < 8; i++) posts.push(await post(page, token, `Post ${i}`));
+    const fresh = await post(page, token, "Liked live");
+    await likeAll(browser, posts.map(({ id }) => id));
+
+    await page.setViewportSize({ width: 500, height: 300 });
+    await page.goto("/notifications");
+    await focus(page);
+    await expect.poll(() => markerOf(page)).toBeDefined();
+    const before = await markerOf(page);
+
+    // Scrolls again if the page was still settling and went back to the top.
+    await expect.poll(() =>
+        page.evaluate(() => {
+            globalThis.scrollTo(0, document.documentElement.scrollHeight);
+
+            return globalThis.scrollY;
+        })
+    ).toBeGreaterThan(100);
+    await likeAll(browser, [fresh.id]);
+
+    await expect(page.getByRole("button", { name: /new notification/i })).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(await markerOf(page)).toBe(before);
+
+    await focus(page);
+    await page.evaluate(() => globalThis.scrollTo(0, 0));
+
+    await expect.poll(() => markerOf(page)).not.toBe(before);
+});
+
+/** Makes the page think the viewer looked away, or came back. Playwright pages always report focus. */
+const looked = (page: Page, event: "blur" | "focus"): Promise<void> =>
+    page.evaluate((type) => void dispatchEvent(new Event(type)), event);
+
+/** Whether the unread bar of `row` is shown, which a transition may still be fading out. */
+const barOpacity = (row: Locator): Promise<string> =>
+    row.locator(".notification").evaluate((element) =>
+        getComputedStyle(element, "::before").opacity
+    );
+
+test("unread bars stay while the viewer looks and clear when they return", async ({ page, browser }) => {
+    // Below 1100px, so the panel beside the page doesn't mark them read first.
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await logIn(page, newUsername("returner"));
+    const token = await tokenOf(page);
+    const first = await post(page, token, "First");
+    const second = await post(page, token, "Second");
+    await likeAll(browser, [first.id]);
+    const ready = subscribed(page);
+    await page.goto("/notifications");
+    await focus(page);
+    const rows = page.locator(".notification-list__item");
+    const bars = page.locator(".notification--unread");
+    await expect(rows).toHaveCount(1);
+    await ready;
+    await expect(bars).toHaveCount(1);
+    await expect.poll(() => markerOf(page)).toBeDefined();
+    const before = await markerOf(page);
+
+    // Gives a bar that went too early time to go.
+    await page.waitForTimeout(500);
+    await expect(bars).toHaveCount(1);
+
+    await looked(page, "blur");
+    await likeAll(browser, [second.id]);
+
+    await expect(rows).toHaveCount(2);
+    await expect(bars).toHaveCount(2);
+    expect(await markerOf(page)).toBe(before);
+
+    await looked(page, "focus");
+
+    await expect(bars).toHaveCount(1);
+    await expect(rows.first().locator(".notification--unread")).toHaveCount(1);
+    expect(await barOpacity(rows.first())).toBe("1");
+    await expect.poll(() => barOpacity(rows.nth(1))).toBe("0");
+    await expect.poll(() => markerOf(page)).not.toBe(before);
+
+    await looked(page, "blur");
+    await looked(page, "focus");
+
+    await expect(bars).toHaveCount(0);
+    await expect.poll(() => barOpacity(rows.first())).toBe("0");
+});
