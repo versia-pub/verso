@@ -6,7 +6,9 @@ import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
+import { everyMinute } from "../../ui/every-minute.ts";
 import { EXIT, motionMs } from "../../ui/motion.ts";
+import { nearEnd } from "../../ui/near-end.ts";
 import { newPostsLabel } from "../../ui/status/labels.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import ThreadStatus from "../status/thread-status.svelte";
@@ -17,10 +19,6 @@ type Props = {
     emptyText?: string;
 };
 
-/** How far before the end of the list the next page starts to load, in pixels. */
-const PRELOAD = 600;
-/** How often the ages of the statuses are updated. */
-const TICK = 60_000;
 /** How near the top of the page counts as at the top, in pixels. */
 const TOP = 8;
 
@@ -30,7 +28,6 @@ let { feed, emptyText = "Nothing here yet. Posts from people you follow will sho
 const app = useApp();
 
 let asked = $state(false);
-let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
 let now = $state(new Date());
 let scrollY = $state(0);
@@ -67,23 +64,7 @@ $effect(() => {
     if (feed.incoming.length > 0 && straightIn) reveal();
 });
 
-$effect(() => {
-    const timer = setInterval(() => (now = new Date()), TICK);
-
-    return () => clearInterval(timer);
-});
-
-// A new observer reports whether the sentinel is on screen, so a page that doesn't fill it asks again.
-$effect(() => {
-    if (sentinel === undefined || empty || !more) return;
-
-    const observer = new IntersectionObserver((entries) => {
-        if (entries.some(({ isIntersecting }) => isIntersecting)) void feed.loadOlder();
-    }, { rootMargin: `0px 0px ${PRELOAD}px 0px` });
-    observer.observe(sentinel);
-
-    return () => observer.disconnect();
-});
+$effect(() => everyMinute((time) => (now = time)));
 
 const showIncoming = async (): Promise<void> => {
     reveal();
@@ -157,7 +138,7 @@ const showIncoming = async (): Promise<void> => {
             <p class="timeline__end">You're all caught up.</p>
         {:else}
             <div class="timeline__more">
-                <div class="timeline__sentinel" bind:this={sentinel}></div>
+                <div class="timeline__sentinel" {@attach more && nearEnd(() => void feed.loadOlder())}></div>
                 <Button variant="soft" onclick={() => feed.loadOlder()}>
                     {feed.loading ? "Loading…" : "Load older posts"}
                 </Button>

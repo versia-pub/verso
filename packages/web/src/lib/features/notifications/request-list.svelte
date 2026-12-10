@@ -5,6 +5,7 @@ import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
 import { collapse } from "../../ui/motion.ts";
+import { nearEnd } from "../../ui/near-end.ts";
 import { domainOf } from "../status/app-status.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
@@ -19,14 +20,10 @@ type Props = {
     limit?: number;
 };
 
-/** How far before the end of the list the next page starts to load, in pixels. */
-const PRELOAD = 600;
-
 let { notifications, limit }: Props = $props();
 
 const app = useApp();
 
-let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
 let text = $state<HTMLElement>();
 
@@ -42,20 +39,6 @@ const more = $derived(
 $effect(() => {
     const { ids, done, loading, error } = requests();
     if (ids.length === 0 && !done && !loading && error === undefined) void requests().loadMore();
-});
-
-// A new observer reports whether the sentinel is on screen, so a page that doesn't fill it asks again.
-$effect(() => {
-    if (sentinel === undefined || empty || !more) return;
-
-    const observer = new IntersectionObserver((entries) => {
-        if (entries.some(({ isIntersecting }) => isIntersecting)) {
-            void requests().loadMore();
-        }
-    }, { rootMargin: `0px 0px ${PRELOAD}px 0px` });
-    observer.observe(sentinel);
-
-    return () => observer.disconnect();
 });
 
 // The requests that were answered and then left the list, which collapse as they go.
@@ -118,7 +101,7 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
             <p class="request-list__end" tabindex="-1" bind:this={text}>You're all caught up.</p>
         {:else}
             <div class="request-list__more">
-                <div class="request-list__sentinel" bind:this={sentinel}></div>
+                <div class="request-list__sentinel" {@attach more && nearEnd(() => void requests().loadMore())}></div>
                 <Button variant="soft" onclick={() => requests().loadMore()}>
                     {requests().loading ? "Loading…" : "Load older requests"}
                 </Button>

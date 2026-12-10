@@ -6,7 +6,9 @@ import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
+import { everyMinute } from "../../ui/every-minute.ts";
 import { collapse, EXIT, grow, motionMs } from "../../ui/motion.ts";
+import { nearEnd } from "../../ui/near-end.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { type Empty, EMPTY_ALL } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
@@ -38,10 +40,6 @@ type Props = {
     scroller?: HTMLElement;
 };
 
-/** How far before the end of the list the next page starts to load, in pixels. */
-const PRELOAD = 600;
-/** How often the ages are updated. */
-const TICK = 60_000;
 /** How near the top of the page counts as at the top, in pixels. */
 const TOP = 8;
 
@@ -61,7 +59,6 @@ let {
 const app = useApp();
 
 let asked = $state(false);
-let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
 let emptyText = $state<HTMLElement>();
 let top = $state<HTMLElement>();
@@ -170,23 +167,7 @@ $effect(() => {
     untrack(() => onseen?.(id));
 });
 
-$effect(() => {
-    const timer = setInterval(() => (now = new Date()), TICK);
-
-    return () => clearInterval(timer);
-});
-
-// A new observer reports whether the sentinel is on screen, so a page that doesn't fill it asks again.
-$effect(() => {
-    if (sentinel === undefined || empty || !more) return;
-
-    const observer = new IntersectionObserver((entries) => {
-        if (entries.some(({ isIntersecting }) => isIntersecting)) void feed.loadOlder();
-    }, { rootMargin: `0px 0px ${PRELOAD}px 0px` });
-    observer.observe(sentinel);
-
-    return () => observer.disconnect();
-});
+$effect(() => everyMinute((time) => (now = time)));
 
 // The groups of answered requests that left the list, which collapse as they go.
 const collapsing = new Set<string>();
@@ -297,7 +278,7 @@ const showIncoming = async (): Promise<void> => {
             <p class="notification-list__end">You're all caught up.</p>
         {:else}
             <div class="notification-list__more">
-                <div class="notification-list__sentinel" bind:this={sentinel}></div>
+                <div class="notification-list__sentinel" {@attach more && nearEnd(() => void feed.loadOlder())}></div>
                 <Button variant="soft" onclick={() => feed.loadOlder()}>
                     {feed.loading ? "Loading…" : "Load older notifications"}
                 </Button>
