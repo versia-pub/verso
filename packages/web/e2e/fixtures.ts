@@ -76,7 +76,12 @@ export const post = async (
     page: Page,
     token: string,
     text: string,
-    options: { visibility?: string; spoiler_text?: string; content_type?: string } = {},
+    options: {
+        visibility?: string;
+        spoiler_text?: string;
+        content_type?: string;
+        in_reply_to_id?: string;
+    } = {},
 ): Promise<{ id: string; account: { id: string; acct: string } }> => {
     const response = await page.request.post("/api/v1/statuses", {
         headers: { Authorization: `Bearer ${token}` },
@@ -101,4 +106,59 @@ export const latestStatus = async (
     const [status] = await statuses.json();
 
     return status;
+};
+
+/** Holds the request for a status by id, such as a reply's parent, until the returned function is called. */
+export const holdLookups = async (page: Page): Promise<() => void> => {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+
+    await page.route(
+        (url) => url.pathname === "/api/v1/statuses",
+        async (route) => {
+            await released;
+            await route.continue();
+        },
+    );
+
+    return release;
+};
+
+/** Records from now on whether a parent wrapper animates and where the text of the post with `reply` starts at each frame, and where it starts at the first one with a parent. Returns what it saw so far when called. */
+export const recordParent = async (
+    page: Page,
+    reply: string,
+): Promise<() => Promise<{ animated: boolean; tops: number[]; first?: number }>> => {
+    await page.evaluate((reply) => {
+        const seen = {
+            animated: false,
+            tops: [] as number[],
+            first: undefined as number | undefined,
+        };
+        Object.assign(globalThis, { seen });
+
+        const look = () => {
+            const article = [...document.querySelectorAll("article")].find((element) =>
+                element.textContent?.includes(reply)
+            );
+            const main = article?.querySelector(".status__main");
+            const top = main?.getBoundingClientRect().top;
+            if (top !== undefined) seen.tops.push(top);
+            if (seen.first === undefined && document.querySelector(".thread-status__parent")) {
+                seen.first = top;
+            }
+            for (const parent of document.querySelectorAll(".thread-status__parent")) {
+                if (parent.getAnimations().length > 0) seen.animated = true;
+            }
+            requestAnimationFrame(look);
+        };
+        look();
+    }, reply);
+
+    return () =>
+        page.evaluate(() =>
+            (globalThis as unknown as {
+                seen: { animated: boolean; tops: number[]; first?: number };
+            }).seen
+        );
 };

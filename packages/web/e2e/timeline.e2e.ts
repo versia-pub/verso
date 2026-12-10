@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test";
-import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import {
+    expect,
+    holdLookups,
+    logIn,
+    newUsername,
+    post,
+    recordParent,
+    test,
+    tokenOf,
+} from "./fixtures.ts";
 
 /** Resolves once the page subscribes to `stream`, so posts made after it arrive. Call before navigating. */
 const subscribed = (page: Page, stream: string): Promise<void> =>
@@ -69,6 +78,58 @@ test.describe("when scrolled down", () => {
         await expect(page.getByRole("article").first()).toContainText(text);
         await expect.poll(() => page.evaluate("window.scrollY")).toBeLessThanOrEqual(8);
     });
+});
+
+test("a parent that arrives late above a boosted reply grows in and the reply only moves down", async ({ page, browser }) => {
+    await logIn(page, newUsername("viewer"));
+    const token = await tokenOf(page);
+    const as = async (prefix: string) => {
+        const other = await browser.newPage();
+        await logIn(other, newUsername(prefix));
+        const headers = { Authorization: `Bearer ${await tokenOf(other)}` };
+
+        return { other, headers, token: await tokenOf(other) };
+    };
+    const author = await as("yara");
+    const parent = await post(author.other, author.token, "The parent");
+    const replier = await as("xavi");
+    const reply = await post(replier.other, replier.token, "The reply", {
+        in_reply_to_id: parent.id,
+    });
+    const booster = await as("mira");
+    const { id } = await (await booster.other.request.get("/api/v1/accounts/verify_credentials", {
+        headers: booster.headers,
+    })).json();
+    expect((await page.request.post(`/api/v1/accounts/${id}/follow`, {
+        headers: { Authorization: `Bearer ${token}` },
+    })).ok()).toBe(true);
+    expect((await booster.other.request.post(`/api/v1/statuses/${reply.id}/reblog`, {
+        headers: booster.headers,
+    })).ok()).toBe(true);
+    for (const { other } of [author, replier, booster]) await other.close();
+    const release = await holdLookups(page);
+
+    await page.goto("/");
+    const article = page.getByRole("article").filter({ hasText: "The reply" });
+    await expect(article).toBeVisible();
+    await expect(article.getByText("boosted")).toBeVisible();
+    const seen = await recordParent(page, "The reply");
+    const before = await article.locator(".status__main").evaluate((element) =>
+        element.getBoundingClientRect().top
+    );
+
+    release();
+
+    await expect(page.getByRole("article").filter({ hasText: "The parent" })).toBeVisible();
+    await expect.poll(async () => (await seen()).animated).toBe(true);
+    await expect.poll(() =>
+        page.locator(".thread-status__parent").evaluate((element) => element.getAnimations().length)
+    ).toBe(0);
+    const { tops, first } = await seen();
+    expect(first).toBeCloseTo(before, 0);
+    expect(tops.every((top, i) => i === 0 || top >= tops[i - 1] - 0.5)).toBe(true);
+    await expect(page.locator(".thread-status__parent").getByText("boosted")).toBeVisible();
+    await expect(article.getByText("boosted")).toHaveCount(0);
 });
 
 test.describe("on a phone", () => {

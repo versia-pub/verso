@@ -1,8 +1,10 @@
 <script lang="ts">
+import type { TransitionConfig } from "svelte/transition";
 import type { Status as ApiStatus } from "../../api/mod.ts";
 import { actionTarget, type StatusAction, type StatusActions } from "../../store/actions.ts";
 import type { StatusLookup } from "../../store/lookup.ts";
 import type { StoreState } from "../../store/state.svelte.ts";
+import { collapse } from "../../ui/motion.ts";
 import { actionError } from "../../ui/status/labels.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
@@ -59,6 +61,18 @@ $effect(() => {
     if (parentId !== null) lookup?.want(parentId);
 });
 
+// Opens from the boost line the reply gives up, less the padding it gains, so the reply only
+// moves down.
+const arrive = (node: HTMLElement): TransitionConfig => {
+    const line = node.querySelector<HTMLElement>(":scope > .status-boost");
+
+    return collapse(node, {
+        from: line === null
+            ? "0px"
+            : `calc(${getComputedStyle(line).height} - var(--space-4) + var(--space-2))`,
+    });
+};
+
 // Acts on the status a boost shows, and tells the viewer if the server refused.
 const toggle = (target: ApiStatus, action: StatusAction): void => {
     const { id, wasOn } = actionTarget(target, action);
@@ -68,21 +82,23 @@ const toggle = (target: ApiStatus, action: StatusAction): void => {
 </script>
 
 {#if parent !== undefined}
-    {#if booster !== undefined}
-        <StatusBoost id={boostId} {booster} {viewerId} />
-    {/if}
-    <Status
-    status={parent}
-    {domain}
-    {instanceIcon}
-    {now}
-    {viewerId}
-    joinBelow
-    onreply={onreply && (() => onreply(parent))}
-    onfavourite={actions && (() => toggle(parent, "favourite"))}
-    onboost={actions && (() => toggle(parent, "boost"))}
-    onbookmark={actions && (() => toggle(parent, "bookmark"))}
-/>
+    <div class="thread-status__parent" in:arrive>
+        {#if booster !== undefined}
+            <StatusBoost id={boostId} {booster} {viewerId} />
+        {/if}
+        <Status
+            status={parent}
+            {domain}
+            {instanceIcon}
+            {now}
+            {viewerId}
+            joinBelow
+            onreply={onreply && (() => onreply(parent))}
+            onfavourite={actions && (() => toggle(parent, "favourite"))}
+            onboost={actions && (() => toggle(parent, "boost"))}
+            onbookmark={actions && (() => toggle(parent, "bookmark"))}
+        />
+    </div>
 {/if}
 <Status
     {status}
