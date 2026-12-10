@@ -5,10 +5,11 @@ import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import Button from "../../ui/button.svelte";
 import { everyMinute } from "../../ui/every-minute.ts";
+import ListEnd from "../../ui/list-end.svelte";
+import ListMore from "../../ui/list-more.svelte";
+import ListNotice from "../../ui/list-notice.svelte";
 import { EXIT, motionMs } from "../../ui/motion.ts";
-import { nearEnd } from "../../ui/near-end.ts";
 import { newPostsLabel } from "../../ui/status/labels.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import ThreadStatus from "../status/thread-status.svelte";
@@ -93,10 +94,11 @@ const showIncoming = async (): Promise<void> => {
     </div>
 
     {#if feed.stale}
-        <div class="timeline__notice">
-            <p class="timeline__message">This timeline is out of date.</p>
-            <Button variant="soft" onclick={() => feed.loadNewest()}>Reload</Button>
-        </div>
+        <ListNotice
+            message="This timeline is out of date."
+            action="Reload"
+            onaction={() => feed.loadNewest()}
+        />
     {/if}
 
     {#if firstLoad}
@@ -129,20 +131,17 @@ const showIncoming = async (): Promise<void> => {
     {/if}
 
     {#if feed.error !== undefined}
-        <div class="timeline__notice" role="alert">
-            <p class="timeline__message">Couldn't load posts.</p>
-            <Button variant="soft" onclick={retry}>Retry</Button>
-        </div>
+        <ListNotice message="Couldn't load posts." action="Retry" onaction={retry} alert />
     {:else if !empty}
         {#if feed.done}
-            <p class="timeline__end">You're all caught up.</p>
+            <ListEnd />
         {:else}
-            <div class="timeline__more">
-                <div class="timeline__sentinel" {@attach more && nearEnd(() => void feed.loadOlder())}></div>
-                <Button variant="soft" onclick={() => feed.loadOlder()}>
-                    {feed.loading ? "Loading…" : "Load older posts"}
-                </Button>
-            </div>
+            <ListMore
+                onload={() => void feed.loadOlder()}
+                loading={feed.loading}
+                label="Load older posts"
+                watch={more}
+            />
         {/if}
     {/if}
 </div>
@@ -226,41 +225,9 @@ const showIncoming = async (): Promise<void> => {
         }
     }
 
-    .timeline__notice {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
-        margin-block: var(--space-2);
-        padding: var(--space-3) var(--space-4);
-        border-radius: var(--radius-md);
-        background: var(--soft);
-    }
-
     .timeline__message {
         margin: 0;
         color: var(--muted);
-    }
-
-    .timeline__notice .timeline__message {
-        color: var(--text);
-    }
-
-    .timeline__more {
-        display: flex;
-        margin-inline: var(--timeline-bleed);
-        justify-content: center;
-        padding-block: var(--space-4);
-        border-top: 1px solid var(--border);
-    }
-
-    .timeline__end {
-        margin: 0 var(--timeline-bleed);
-        padding-block: var(--space-5) var(--space-2);
-        border-top: 1px solid var(--border);
-        color: var(--muted);
-        text-align: center;
     }
 
     @media (width < 43.75em) {

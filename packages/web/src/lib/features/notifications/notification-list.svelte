@@ -4,11 +4,12 @@ import { fade, type TransitionConfig } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
 import { everyMinute } from "../../ui/every-minute.ts";
+import ListEnd from "../../ui/list-end.svelte";
+import ListMore from "../../ui/list-more.svelte";
+import ListNotice from "../../ui/list-notice.svelte";
 import { collapse, EXIT, grow, motionMs } from "../../ui/motion.ts";
-import { nearEnd } from "../../ui/near-end.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { type Empty, EMPTY_ALL } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
@@ -236,10 +237,11 @@ const showIncoming = async (): Promise<void> => {
     </div>
 
     {#if feed.stale}
-        <div class="notification-list__notice">
-            <p class="notification-list__message">These notifications are out of date.</p>
-            <Button variant="soft" onclick={() => feed.loadNewest()}>Reload</Button>
-        </div>
+        <ListNotice
+            message="These notifications are out of date."
+            action="Reload"
+            onaction={() => feed.loadNewest()}
+        />
     {/if}
 
     <div class="notification-list__top" bind:this={top}></div>
@@ -269,20 +271,17 @@ const showIncoming = async (): Promise<void> => {
     {/if}
 
     {#if feed.error !== undefined}
-        <div class="notification-list__notice" role="alert">
-            <p class="notification-list__message">Couldn't load notifications.</p>
-            <Button variant="soft" onclick={retry}>Retry</Button>
-        </div>
+        <ListNotice message="Couldn't load notifications." action="Retry" onaction={retry} alert />
     {:else if !empty && limit === undefined}
         {#if feed.done}
-            <p class="notification-list__end">You're all caught up.</p>
+            <ListEnd />
         {:else}
-            <div class="notification-list__more">
-                <div class="notification-list__sentinel" {@attach more && nearEnd(() => void feed.loadOlder())}></div>
-                <Button variant="soft" onclick={() => feed.loadOlder()}>
-                    {feed.loading ? "Loading…" : "Load older notifications"}
-                </Button>
-            </div>
+            <ListMore
+                onload={() => void feed.loadOlder()}
+                loading={feed.loading}
+                label="Load older notifications"
+                watch={more}
+            />
         {/if}
     {/if}
 </div>
@@ -359,52 +358,9 @@ const showIncoming = async (): Promise<void> => {
         interpolate-size: allow-keywords;
     }
 
-    .notification-list__notice {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
-        margin-block: var(--space-2);
-        padding: var(--space-3) var(--space-4);
-        border-radius: var(--radius-md);
-        background: var(--soft);
-    }
-
-    /* Reads as a button on the box, and still shows its hover. */
-    .notification-list__notice :global(.button.button--soft) {
-        background: var(--surface);
-
-        &:hover {
-            border-color: var(--muted);
-            background: color-mix(in srgb, var(--text) 6%, var(--surface));
-            filter: none;
-        }
-    }
-
     .notification-list__message {
         margin: 0;
         color: var(--muted);
-    }
-
-    .notification-list__notice .notification-list__message {
-        color: var(--text);
-    }
-
-    .notification-list__more {
-        display: flex;
-        margin-inline: var(--notification-list-bleed);
-        justify-content: center;
-        padding-block: var(--space-4);
-        border-top: 1px solid var(--border);
-    }
-
-    .notification-list__end {
-        margin: 0 var(--notification-list-bleed);
-        padding-block: var(--space-5) var(--space-2);
-        border-top: 1px solid var(--border);
-        color: var(--muted);
-        text-align: center;
     }
 
     @media (width < 43.75em) {

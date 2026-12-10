@@ -2,10 +2,11 @@
 import { tick } from "svelte";
 import type { TransitionConfig } from "svelte/transition";
 import { useApp } from "../../ui/app-context.ts";
-import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
+import ListEnd from "../../ui/list-end.svelte";
+import ListMore from "../../ui/list-more.svelte";
+import ListNotice from "../../ui/list-notice.svelte";
 import { collapse } from "../../ui/motion.ts";
-import { nearEnd } from "../../ui/near-end.ts";
 import { domainOf } from "../status/app-status.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
@@ -92,20 +93,22 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
     {/if}
 
     {#if requests().error !== undefined}
-        <div class="request-list__notice" role="alert">
-            <p class="request-list__message">Couldn't load follow requests.</p>
-            <Button variant="soft" onclick={() => requests().loadMore()}>Retry</Button>
-        </div>
+        <ListNotice
+            message="Couldn't load follow requests."
+            action="Retry"
+            onaction={() => requests().loadMore()}
+            alert
+        />
     {:else if !empty && limit === undefined}
         {#if requests().done}
-            <p class="request-list__end" tabindex="-1" bind:this={text}>You're all caught up.</p>
+            <ListEnd bind:element={text} />
         {:else}
-            <div class="request-list__more">
-                <div class="request-list__sentinel" {@attach more && nearEnd(() => void requests().loadMore())}></div>
-                <Button variant="soft" onclick={() => requests().loadMore()}>
-                    {requests().loading ? "Loading…" : "Load older requests"}
-                </Button>
-            </div>
+            <ListMore
+                onload={() => void requests().loadMore()}
+                loading={requests().loading}
+                label="Load older requests"
+                watch={more}
+            />
         {/if}
     {/if}
 </div>
@@ -132,29 +135,6 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
         border-top: 1px solid var(--request-list-divider);
     }
 
-    .request-list__notice {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
-        margin-block: var(--space-2);
-        padding: var(--space-3) var(--space-4);
-        border-radius: var(--radius-md);
-        background: var(--soft);
-    }
-
-    /* Reads as a button on the box, and still shows its hover. */
-    .request-list__notice :global(.button.button--soft) {
-        background: var(--surface);
-
-        &:hover {
-            border-color: var(--muted);
-            background: color-mix(in srgb, var(--text) 6%, var(--surface));
-            filter: none;
-        }
-    }
-
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
     .request-list__empty:focus-visible {
         outline-offset: -3px;
@@ -163,26 +143,6 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
     .request-list__message {
         margin: 0;
         color: var(--muted);
-    }
-
-    .request-list__notice .request-list__message {
-        color: var(--text);
-    }
-
-    .request-list__more {
-        display: flex;
-        margin-inline: var(--request-list-bleed);
-        justify-content: center;
-        padding-block: var(--space-4);
-        border-top: 1px solid var(--border);
-    }
-
-    .request-list__end {
-        margin: 0 var(--request-list-bleed);
-        padding-block: var(--space-5) var(--space-2);
-        border-top: 1px solid var(--border);
-        color: var(--muted);
-        text-align: center;
     }
 }
 </style>
