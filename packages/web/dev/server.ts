@@ -30,6 +30,10 @@ origin = "${origin}"
 [http.rate_limit]
 limit = 100000
 
+# Seeds make polls that end within seconds.
+[limits]
+poll_min_seconds = 1
+
 [auth]
 dev_login = true
 
