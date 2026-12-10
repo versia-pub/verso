@@ -1,15 +1,12 @@
 <script lang="ts">
 import { tick, untrack } from "svelte";
-import { fade, type TransitionConfig } from "svelte/transition";
-import { prefersReducedMotion } from "svelte/motion";
+import type { TransitionConfig } from "svelte/transition";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import { everyMinute } from "../../ui/every-minute.ts";
-import ListEnd from "../../ui/list-end.svelte";
-import ListMore from "../../ui/list-more.svelte";
-import ListNotice from "../../ui/list-notice.svelte";
-import { collapse, EXIT, grow, motionMs } from "../../ui/motion.ts";
+import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
+import { collapse, grow } from "../../ui/motion.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { type Empty, EMPTY_ALL } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
@@ -41,8 +38,13 @@ type Props = {
     scroller?: HTMLElement;
 };
 
-/** How near the top of the page counts as at the top, in pixels. */
-const TOP = 8;
+const TEXT: FeedListText = {
+    stale: "These notifications are out of date.",
+    loading: "Loading notifications…",
+    error: "Couldn't load notifications.",
+    more: "Load older notifications",
+    incoming: newNotificationsLabel,
+};
 
 let {
     feed,
@@ -59,16 +61,12 @@ let {
 
 const app = useApp();
 
-let asked = $state(false);
 let list = $state<HTMLElement>();
 let emptyText = $state<HTMLElement>();
-let top = $state<HTMLElement>();
 let atTop = $state(false);
 let visible = $state(document.visibilityState === "visible");
 let focused = $state(document.hasFocus());
 let now = $state(new Date());
-let scrollY = $state(0);
-let scrollTop = $state(0);
 // What was read when the list was first shown or the viewer last came back, so what is unread
 // stays highlighted while they look.
 let shownMarker = $state.raw<{ id: string | undefined }>();
@@ -81,12 +79,7 @@ const keys = $derived(
     feed.ids.filter((key) => app.store?.group(key) !== undefined).slice(0, limit),
 );
 const newest = $derived(newestShownId(keys, (key) => app.store?.group(key)));
-const empty = $derived(feed.ids.length === 0);
-const firstLoad = $derived(empty && (feed.loading || !asked));
-const retry = $derived(empty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
-const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
-// Nothing moves under the viewer when the list is empty or they're at the top, so they go straight in.
-const straightIn = $derived(empty || (scroller ? scrollTop : scrollY) <= TOP);
+const isEmpty = $derived(feed.ids.length === 0);
 
 $effect(() => {
     if (markerLoaded && shownMarker === undefined) shownMarker = { id: marker };
@@ -97,33 +90,9 @@ const snapshotMarker = (): void => {
     if (shownMarker !== undefined && shownMarker.id !== marker) shownMarker = { id: marker };
 };
 
-// Loads the newest page once, if nothing has been loaded yet.
-$effect(() => {
-    untrack(() => {
-        if (feed.ids.length === 0 && !feed.loading) void feed.loadNewest();
-        asked = true;
-    });
-});
-
-$effect(() => {
-    if (scroller === undefined) return;
-
-    const element = scroller;
-    const update = () => (scrollTop = element.scrollTop);
-    update();
-    element.addEventListener("scroll", update, { passive: true });
-
-    return () => element.removeEventListener("scroll", update);
-});
-
-const reveal = (): void => {
-    for (const key of feed.incoming) arriving.add(key);
-    feed.showIncoming();
+const reveal = (ids: readonly string[]): void => {
+    for (const key of ids) arriving.add(key);
 };
-
-$effect(() => {
-    if (feed.incoming.length > 0 && straightIn) reveal();
-});
 
 // Runs once the rows are in their new order, before they are painted.
 $effect(() => {
@@ -149,17 +118,6 @@ $effect(() => {
 });
 
 // Reads are marked from the top of the list only, and only while the viewer can see it.
-$effect(() => {
-    if (top === undefined) return;
-
-    const observer = new IntersectionObserver((entries) => {
-        atTop = entries[entries.length - 1].isIntersecting;
-    });
-    observer.observe(top);
-
-    return () => observer.disconnect();
-});
-
 // A mark before the marker loads would be overwritten by it.
 $effect(() => {
     if (!markerLoaded || !atTop || !visible || !focused || newest === undefined) return;
@@ -189,25 +147,14 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
     if (!collapsing.delete(key)) return { duration: 0 };
 
     if (node.contains(document.activeElement)) {
-        void tick().then(() => (empty ? emptyText : list)?.focus({ preventScroll: true }));
+        void tick().then(() => (isEmpty ? emptyText : list)?.focus({ preventScroll: true }));
     }
 
     return collapse(node);
 };
-
-const showIncoming = async (): Promise<void> => {
-    reveal();
-    const behavior = prefersReducedMotion.current ? "auto" : "smooth";
-    (scroller ?? window).scrollTo({ top: 0, behavior });
-
-    // The pill is gone by then, so focus would fall to the page.
-    await tick();
-    list?.focus({ preventScroll: true });
-};
 </script>
 
 <svelte:window
-    bind:scrollY
     onfocus={() => {
         if (!focused) snapshotMarker();
         focused = true;
@@ -222,151 +169,41 @@ const showIncoming = async (): Promise<void> => {
     }}
 />
 
-<div class="notification-list" aria-busy={feed.loading}>
-    <div class="notification-list__incoming" aria-live="polite">
-        {#if feed.incoming.length > 0 && !straightIn}
-            <button
-                type="button"
-                class="notification-list__pill"
-                out:fade={{ duration: motionMs(EXIT) }}
-                onclick={() => void showIncoming()}
-            >
-                {newNotificationsLabel(feed.incoming.length)}
-            </button>
-        {/if}
-    </div>
+<FeedList
+    {feed}
+    text={TEXT}
+    {scroller}
+    paged={limit === undefined}
+    onreveal={reveal}
+    bind:list
+    bind:emptyElement={emptyText}
+    bind:atTop
+>
+    {#snippet empty()}
+        <EmptyState {...emptyState} />
+    {/snippet}
 
-    {#if feed.stale}
-        <ListNotice
-            message="These notifications are out of date."
-            action="Reload"
-            onaction={() => feed.loadNewest()}
-        />
-    {/if}
-
-    <div class="notification-list__top" bind:this={top}></div>
-
-    {#if firstLoad}
-        <p class="notification-list__message">Loading notifications…</p>
-    {:else if empty && feed.error === undefined}
-        <div class="notification-list__empty" tabindex="-1" bind:this={emptyText}>
-            <EmptyState {...emptyState} />
-        </div>
-    {:else if !empty}
-        <ol class="notification-list__list" tabindex="-1" bind:this={list}>
-            {#each keys as key (key)}
-                <li class="notification-list__item" data-id={key} out:leave|global={key}>
-                    <NotificationGroup
-                        groupKey={key}
-                        {now}
-                        marker={shownMarker}
-                        {compact}
-                        {requests}
-                        {loadAccounts}
-                        onanswered={() => void focusAfterAnswer(list, key)}
-                    />
-                </li>
-            {/each}
-        </ol>
-    {/if}
-
-    {#if feed.error !== undefined}
-        <ListNotice message="Couldn't load notifications." action="Retry" onaction={retry} alert />
-    {:else if !empty && limit === undefined}
-        {#if feed.done}
-            <ListEnd />
-        {:else}
-            <ListMore
-                onload={() => void feed.loadOlder()}
-                loading={feed.loading}
-                label="Load older notifications"
-                watch={more}
+    {#each keys as key (key)}
+        <li class="notification-list__item" data-id={key} out:leave|global={key}>
+            <NotificationGroup
+                groupKey={key}
+                {now}
+                marker={shownMarker}
+                {compact}
+                {requests}
+                {loadAccounts}
+                onanswered={() => void focusAfterAnswer(list, key)}
             />
-        {/if}
-    {/if}
-</div>
+        </li>
+    {/each}
+</FeedList>
 
 <style>
 @layer components {
-    .notification-list {
-        --notification-list-top: var(--space-4);
-        /* Lets the dividers run to the edges of the sheet, past its padding. */
-        --notification-list-bleed: calc(-1 * var(--sheet-inset, var(--space-5)));
-        --notification-list-divider: color-mix(in srgb, var(--text) 14%, transparent);
-    }
-
-    .notification-list__incoming {
-        position: sticky;
-        top: var(--notification-list-top);
-        z-index: 2;
-        display: flex;
-        justify-content: center;
-        height: 0;
-    }
-
-    .notification-list__pill {
-        min-height: var(--size-target);
-        padding: 0 var(--space-4);
-        border: 0;
-        border-radius: var(--radius-pill);
-        background: var(--accent);
-        box-shadow: var(--shadow-pop);
-        color: var(--on-accent);
-        font-weight: 700;
-        cursor: pointer;
-        transition:
-            opacity var(--duration-base) var(--ease-out),
-            translate var(--duration-spring) var(--ease-spring),
-            scale var(--duration-spring) var(--ease-spring);
-
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-            transition-duration: var(--duration-press);
-            transition-timing-function: var(--ease-out);
-        }
-
-        @starting-style {
-            opacity: 0;
-            translate: 0 0.5rem;
-            scale: 0.9;
-        }
-    }
-
-    /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
-    .notification-list__empty:focus-visible {
-        outline-offset: -3px;
-    }
-
-    .notification-list__top {
-        height: 0;
-    }
-
-    .notification-list__list {
-        margin: 0 var(--notification-list-bleed);
-        padding: 0;
-        list-style: none;
-        transition: opacity var(--duration-base) var(--ease-out);
-
-        @starting-style {
-            opacity: 0;
-        }
-    }
-
     /* Stronger than `--border`, which is close to the unread tint in dark mode. */
     .notification-list__item {
-        border-top: 1px solid var(--notification-list-divider);
+        border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
         interpolate-size: allow-keywords;
-    }
-
-    .notification-list__message {
-        margin: 0;
-        color: var(--muted);
-    }
-
-    @media (width < 43.75em) {
-        .notification-list {
-            --notification-list-top: calc(var(--size-top-bar) + var(--space-2));
-        }
     }
 }
 </style>

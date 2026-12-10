@@ -1,0 +1,250 @@
+<script module lang="ts">
+export type FeedListText = {
+    /** Says the list is out of date. */
+    stale: string;
+    /** Shown while the first page loads. */
+    loading: string;
+    /** Says a page couldn't be loaded. */
+    error: string;
+    /** The label of the button that loads older items. */
+    more: string;
+    /** The label of the pill that shows what came in, from how many. */
+    incoming: (count: number) => string;
+};
+</script>
+
+<script lang="ts">
+import { type Snippet, tick, untrack } from "svelte";
+import { fade } from "svelte/transition";
+import { prefersReducedMotion } from "svelte/motion";
+import type { FeedState } from "../store/state.svelte.ts";
+import ListEnd from "./list-end.svelte";
+import ListMore from "./list-more.svelte";
+import ListNotice from "./list-notice.svelte";
+import { EXIT, motionMs } from "./motion.ts";
+
+type Props = {
+    feed: FeedState;
+    text: FeedListText;
+    /** The element that scrolls the list, when it isn't the page. */
+    scroller?: HTMLElement;
+    /** Whether older items can be loaded, which is `false` for a list that shows only a few. */
+    paged?: boolean;
+    /** Called with the ids of what a live update brought, as they are shown. */
+    onreveal?: (ids: readonly string[]) => void;
+    /** The list, for focus. */
+    list?: HTMLElement;
+    /** What shows when the list is empty, for focus. */
+    emptyElement?: HTMLElement;
+    /** Whether the top of the list is in view. */
+    atTop?: boolean;
+    /** What an empty list says. */
+    empty: Snippet;
+    /** The rows, as list items. */
+    children: Snippet;
+};
+
+/** How near the top of the page counts as at the top, in pixels. */
+const TOP = 8;
+
+let {
+    feed,
+    text,
+    scroller,
+    paged = true,
+    onreveal,
+    list = $bindable(),
+    emptyElement = $bindable(),
+    atTop = $bindable(false),
+    empty: emptyContent,
+    children,
+}: Props = $props();
+
+let asked = $state(false);
+let scrollY = $state(0);
+let scrollTop = $state(0);
+
+const isEmpty = $derived(feed.ids.length === 0);
+const firstLoad = $derived(isEmpty && (feed.loading || !asked));
+const retry = $derived(isEmpty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
+const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
+// Nothing moves under the viewer when the list is isEmpty or they're at the top, so they go straight in.
+const straightIn = $derived(isEmpty || (scroller ? scrollTop : scrollY) <= TOP);
+
+// Loads the newest page once, if nothing has been loaded yet.
+$effect(() => {
+    untrack(() => {
+        if (feed.ids.length === 0 && !feed.loading) void feed.loadNewest();
+        asked = true;
+    });
+});
+
+$effect(() => {
+    if (scroller === undefined) return;
+
+    const element = scroller;
+    const update = () => (scrollTop = element.scrollTop);
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+
+    return () => element.removeEventListener("scroll", update);
+});
+
+const reveal = (): void => {
+    onreveal?.(feed.incoming);
+    feed.showIncoming();
+};
+
+$effect(() => {
+    if (feed.incoming.length > 0 && straightIn) reveal();
+});
+
+const showIncoming = async (): Promise<void> => {
+    reveal();
+    (scroller ?? window).scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion.current ? "auto" : "smooth",
+    });
+
+    // The pill is gone by then, so focus would fall to the page.
+    await tick();
+    list?.focus({ preventScroll: true });
+};
+
+const watchTop = (element: HTMLElement) => {
+    const observer = new IntersectionObserver((entries) => {
+        atTop = entries[entries.length - 1].isIntersecting;
+    });
+    observer.observe(element);
+
+    return () => observer.disconnect();
+};
+</script>
+
+<svelte:window bind:scrollY />
+
+<div class="feed-list" aria-busy={feed.loading}>
+    <div class="feed-list__incoming" aria-live="polite">
+        {#if feed.incoming.length > 0 && !straightIn}
+            <button
+                type="button"
+                class="feed-list__pill"
+                out:fade={{ duration: motionMs(EXIT) }}
+                onclick={() => void showIncoming()}
+            >
+                {text.incoming(feed.incoming.length)}
+            </button>
+        {/if}
+    </div>
+
+    {#if feed.stale}
+        <ListNotice message={text.stale} action="Reload" onaction={() => feed.loadNewest()} />
+    {/if}
+
+    <div class="feed-list__top" {@attach watchTop}></div>
+
+    {#if firstLoad}
+        <p class="feed-list__message">{text.loading}</p>
+    {:else if isEmpty && feed.error === undefined}
+        <div class="feed-list__empty" tabindex="-1" bind:this={emptyElement}>
+            {@render emptyContent()}
+        </div>
+    {:else if !isEmpty}
+        <ol class="feed-list__list" tabindex="-1" bind:this={list}>
+            {@render children()}
+        </ol>
+    {/if}
+
+    {#if feed.error !== undefined}
+        <ListNotice message={text.error} action="Retry" onaction={retry} alert />
+    {:else if !isEmpty && paged}
+        {#if feed.done}
+            <ListEnd />
+        {:else}
+            <ListMore
+                onload={() => void feed.loadOlder()}
+                loading={feed.loading}
+                label={text.more}
+                watch={more}
+            />
+        {/if}
+    {/if}
+</div>
+
+<style>
+@layer components {
+    .feed-list {
+        --feed-list-top: var(--space-4);
+        /* Lets the dividers run to the edges of the sheet, past its padding. */
+        --feed-list-bleed: calc(-1 * var(--sheet-inset, var(--space-5)));
+    }
+
+    .feed-list__incoming {
+        position: sticky;
+        top: var(--feed-list-top);
+        z-index: 2;
+        display: flex;
+        justify-content: center;
+        height: 0;
+    }
+
+    .feed-list__pill {
+        min-height: var(--size-target);
+        padding: 0 var(--space-4);
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: var(--accent);
+        box-shadow: var(--shadow-pop);
+        color: var(--on-accent);
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+            opacity var(--duration-base) var(--ease-out),
+            translate var(--duration-spring) var(--ease-spring),
+            scale var(--duration-spring) var(--ease-spring);
+
+        &:not(:disabled):active {
+            scale: var(--scale-press);
+            transition-duration: var(--duration-press);
+            transition-timing-function: var(--ease-out);
+        }
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 0.5rem;
+            scale: 0.9;
+        }
+    }
+
+    .feed-list__top {
+        height: 0;
+    }
+
+    /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
+    .feed-list__empty:focus-visible {
+        outline-offset: -3px;
+    }
+
+    .feed-list__list {
+        margin: 0 var(--feed-list-bleed);
+        padding: 0;
+        list-style: none;
+        transition: opacity var(--duration-base) var(--ease-out);
+
+        @starting-style {
+            opacity: 0;
+        }
+    }
+
+    .feed-list__message {
+        margin: 0;
+        color: var(--muted);
+    }
+
+    @media (width < 43.75em) {
+        .feed-list {
+            --feed-list-top: calc(var(--size-top-bar) + var(--space-2));
+        }
+    }
+}
+</style>

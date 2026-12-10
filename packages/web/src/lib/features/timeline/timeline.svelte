@@ -1,15 +1,10 @@
 <script lang="ts">
-import { tick, untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
-import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { everyMinute } from "../../ui/every-minute.ts";
-import ListEnd from "../../ui/list-end.svelte";
-import ListMore from "../../ui/list-more.svelte";
-import ListNotice from "../../ui/list-notice.svelte";
-import { EXIT, motionMs } from "../../ui/motion.ts";
+import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import ThreadStatus from "../status/thread-status.svelte";
@@ -20,188 +15,67 @@ type Props = {
     emptyText?: string;
 };
 
-/** How near the top of the page counts as at the top, in pixels. */
-const TOP = 8;
+const TEXT: FeedListText = {
+    stale: "This timeline is out of date.",
+    loading: "Loading posts…",
+    error: "Couldn't load posts.",
+    more: "Load older posts",
+    incoming: newPostsLabel,
+};
 
 let { feed, emptyText = "Nothing here yet. Posts from people you follow will show up." }: Props =
     $props();
 
 const app = useApp();
 
-let asked = $state(false);
-let list = $state<HTMLElement>();
 let now = $state(new Date());
-let scrollY = $state(0);
 // The posts a live update revealed, which are the only ones that grow in.
 const revealed = new SvelteSet<string>();
 
 const statuses = $derived(feed.ids.flatMap((id) => app.store?.status(id) ?? []));
 const joins = $derived(joinsAbove(statuses));
-const empty = $derived(feed.ids.length === 0);
-const firstLoad = $derived(empty && (feed.loading || !asked));
-const retry = $derived(empty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
-const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
-// Nothing moves under the viewer when the list is empty or they're at the top, so posts go straight in.
-const straightIn = $derived(empty || scrollY <= TOP);
-
-// Loads the newest page once, if nothing has been loaded yet.
-$effect(() => {
-    untrack(() => {
-        if (feed.ids.length === 0 && !feed.loading) void feed.loadNewest();
-        asked = true;
-    });
-});
 
 // The transition that ends a grow-in. Without `interpolate-size`, height doesn't transition.
 const grown = CSS.supports("interpolate-size", "allow-keywords") ? "height" : "opacity";
 
-const reveal = (): void => {
-    if (!prefersReducedMotion.current) { for (const id of feed.incoming) revealed.add(id); }
+const reveal = (ids: readonly string[]): void => {
+    if (prefersReducedMotion.current) return;
 
-    feed.showIncoming();
+    for (const id of ids) revealed.add(id);
 };
-
-$effect(() => {
-    if (feed.incoming.length > 0 && straightIn) reveal();
-});
 
 $effect(() => everyMinute((time) => (now = time)));
-
-const showIncoming = async (): Promise<void> => {
-    reveal();
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
-
-    // The pill is gone by then, so focus would fall to the page.
-    await tick();
-    list?.focus({ preventScroll: true });
-};
 </script>
 
-<svelte:window bind:scrollY />
-
-<div class="timeline" aria-busy={feed.loading}>
-    <div class="timeline__incoming" aria-live="polite">
-        {#if feed.incoming.length > 0 && !straightIn}
-            <button
-                type="button"
-                class="timeline__pill"
-                out:fade={{ duration: motionMs(EXIT) }}
-                onclick={() => void showIncoming()}
-            >
-                {newPostsLabel(feed.incoming.length)}
-            </button>
-        {/if}
-    </div>
-
-    {#if feed.stale}
-        <ListNotice
-            message="This timeline is out of date."
-            action="Reload"
-            onaction={() => feed.loadNewest()}
-        />
-    {/if}
-
-    {#if firstLoad}
-        <p class="timeline__message">Loading posts…</p>
-    {:else if empty && feed.error === undefined}
+<FeedList {feed} text={TEXT} onreveal={reveal}>
+    {#snippet empty()}
         <p class="timeline__message">{emptyText}</p>
-    {:else if !empty}
-        <ol class="timeline__list" tabindex="-1" bind:this={list}>
-            {#each statuses as status, i (status.id)}
-                <!-- Dropping the class once grown frees the post from the clip. -->
-                <li
-                    class="timeline__item"
-                    class:timeline__item--new={revealed.has(status.id)}
-                    class:timeline__item--joined={joins[i]}
-                    ontransitionend={(event) => {
-                        if (event.target === event.currentTarget && event.propertyName === grown) {
-                            revealed.delete(status.id);
-                        }
-                    }}
-                >
-                    <ThreadStatus
-                        {status}
-                        joinAbove={joins[i]}
-                        joinBelow={joins[i + 1] ?? false}
-                        {now}
-                    />
-                </li>
-            {/each}
-        </ol>
-    {/if}
+    {/snippet}
 
-    {#if feed.error !== undefined}
-        <ListNotice message="Couldn't load posts." action="Retry" onaction={retry} alert />
-    {:else if !empty}
-        {#if feed.done}
-            <ListEnd />
-        {:else}
-            <ListMore
-                onload={() => void feed.loadOlder()}
-                loading={feed.loading}
-                label="Load older posts"
-                watch={more}
+    {#each statuses as status, i (status.id)}
+        <!-- Dropping the class once grown frees the post from the clip. -->
+        <li
+            class="timeline__item"
+            class:timeline__item--new={revealed.has(status.id)}
+            class:timeline__item--joined={joins[i]}
+            ontransitionend={(event) => {
+                if (event.target === event.currentTarget && event.propertyName === grown) {
+                    revealed.delete(status.id);
+                }
+            }}
+        >
+            <ThreadStatus
+                {status}
+                joinAbove={joins[i]}
+                joinBelow={joins[i + 1] ?? false}
+                {now}
             />
-        {/if}
-    {/if}
-</div>
+        </li>
+    {/each}
+</FeedList>
 
 <style>
 @layer components {
-    .timeline {
-        --timeline-top: var(--space-4);
-        /* Lets the dividers run to the edges of the sheet, past its padding. */
-        --timeline-bleed: calc(-1 * var(--sheet-inset, var(--space-5)));
-    }
-
-    .timeline__incoming {
-        position: sticky;
-        top: var(--timeline-top);
-        z-index: 2;
-        display: flex;
-        justify-content: center;
-        height: 0;
-    }
-
-    .timeline__pill {
-        min-height: var(--size-target);
-        padding: 0 var(--space-4);
-        border: 0;
-        border-radius: var(--radius-pill);
-        background: var(--accent);
-        box-shadow: var(--shadow-pop);
-        color: var(--on-accent);
-        font-weight: 700;
-        cursor: pointer;
-        transition:
-            opacity var(--duration-base) var(--ease-out),
-            translate var(--duration-spring) var(--ease-spring),
-            scale var(--duration-spring) var(--ease-spring);
-
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-            transition-duration: var(--duration-press);
-            transition-timing-function: var(--ease-out);
-        }
-
-        @starting-style {
-            opacity: 0;
-            translate: 0 0.5rem;
-            scale: 0.9;
-        }
-    }
-
-    .timeline__list {
-        margin: 0 var(--timeline-bleed);
-        padding: 0;
-        list-style: none;
-        transition: opacity var(--duration-base) var(--ease-out);
-
-        @starting-style {
-            opacity: 0;
-        }
-    }
-
     .timeline__item {
         border-top: 1px solid var(--border);
 
@@ -228,12 +102,6 @@ const showIncoming = async (): Promise<void> => {
     .timeline__message {
         margin: 0;
         color: var(--muted);
-    }
-
-    @media (width < 43.75em) {
-        .timeline {
-            --timeline-top: calc(var(--size-top-bar) + var(--space-2));
-        }
     }
 }
 </style>

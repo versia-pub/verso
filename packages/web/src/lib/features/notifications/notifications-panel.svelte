@@ -113,7 +113,6 @@ const select = (tab: string): void => {
 
     .notifications-panel__scroll {
         --sheet-inset: var(--notifications-panel-inset);
-        --notification-list-top: var(--space-2);
 
         flex: 1 1 auto;
         min-height: 0;

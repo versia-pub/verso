@@ -265,7 +265,7 @@ test("an answered follow request on the All tab shows the answer, then leaves fo
         .toHaveText(`Accepted the request from ${name}`);
 
     await expect(rows).toHaveCount(1);
-    await expect(page.locator(".notification-list__list")).toBeFocused();
+    await expect(page.locator(".feed-list__list")).toBeFocused();
 });
 
 test("answering in All moves focus to the next open request, past a row of another kind", async ({ page, browser }) => {
@@ -565,7 +565,7 @@ test.describe("the panel beside the page", () => {
         );
         await likeAll(browser, [fresh.id]);
 
-        const pill = scroll.locator(".notification-list__pill");
+        const pill = scroll.locator(".feed-list__pill");
         await expect(pill).toBeVisible();
         await expect(pill).toHaveText(/new notification/i);
         // Gives a wrongly sent mark time to arrive.
