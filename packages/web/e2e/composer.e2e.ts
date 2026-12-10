@@ -31,6 +31,13 @@ const openComposer = async (page: Page, name = "New post"): Promise<Locator> => 
     return composer;
 };
 
+const idOf = async (locator: Locator): Promise<string> => {
+    const id = await locator.getAttribute("id");
+    expect(id).not.toBeNull();
+
+    return id ?? "";
+};
+
 const homePosts = (page: Page): Locator => page.getByRole("article");
 
 const get = async (page: Page, token: string, path: string) => {
@@ -184,6 +191,35 @@ test("posts a poll", async ({ page }) => {
     await expect(status).toContainText("Blue");
     const created = await latestStatus(page, token);
     expect(created.poll?.options.map((o) => o.title)).toEqual(["Red", "Blue"]);
+});
+
+test("the editor names the open suggestion and command lists, and takes their picks", async ({ browser, page }) => {
+    const other = newUsername("friend");
+    const context = await browser.newContext();
+    await logIn(await context.newPage(), other);
+    await context.close();
+    await start(page, "suggest");
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+
+    await editor.click();
+    await page.keyboard.type(`@${other.slice(0, 10)}`);
+    const suggestions = page.getByRole("listbox", { name: "Suggestions" });
+    await expect(suggestions).toBeVisible();
+    await expect(editor).toHaveAttribute("aria-controls", await idOf(suggestions));
+    await page.keyboard.press("Enter");
+
+    await expect(editor).toContainText(`@${other}`);
+    await expect(suggestions).toBeHidden();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/poll");
+    const commands = page.getByRole("listbox", { name: "Commands" });
+    await expect(commands).toBeVisible();
+    await expect(editor).toHaveAttribute("aria-controls", await idOf(commands));
+    await page.keyboard.press("Enter");
+
+    await expect(composer.getByRole("group", { name: "Poll" })).toBeVisible();
 });
 
 test("posts with a content warning", async ({ page }) => {

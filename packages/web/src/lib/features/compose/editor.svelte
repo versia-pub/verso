@@ -90,7 +90,13 @@ export const setMarkdown = (markdown: string): void => {
 // ProseMirror only reads `attributes` when it is given them, so a new label is set again here.
 $effect(() => {
     view?.setProps({
-        attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
+        attributes: {
+            role: "textbox",
+            "aria-multiline": "true",
+            "aria-autocomplete": "list",
+            "aria-haspopup": "listbox",
+            "aria-label": label,
+        },
     });
 });
 
@@ -99,7 +105,13 @@ const mount: Attachment<HTMLElement> = (node) => {
     const mounted: EditorView = untrack(() =>
         new EditorView(node, {
             state: create(initial),
-            attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
+            attributes: {
+                role: "textbox",
+                "aria-multiline": "true",
+                "aria-autocomplete": "list",
+                "aria-haspopup": "listbox",
+                "aria-label": label,
+            },
             handlePaste: (_view, event) => {
                 // Office ranges carry text/plain beside an image; a browser's "Copy image" adds only text/html.
                 if (event.clipboardData?.types.includes("text/plain")) return false;
