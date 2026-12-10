@@ -1,8 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
-
-const port = Number(Deno.env.get("VERSO_E2E_PORT") ?? 8137);
+import { port, remotePort } from "./ports.ts";
 
 export default defineConfig({
     testDir: ".",
@@ -12,12 +11,13 @@ export default defineConfig({
     use: { baseURL: `http://localhost:${port}` },
     projects: [{ name: "chromium", use: { browserName: "chromium" } }],
     webServer: {
-        command: "deno run --allow-read --allow-write --allow-env --allow-run ../dev/server.ts",
+        command:
+            "deno run --allow-read --allow-write --allow-env --allow-net --allow-run ../../../scripts/dev_server.ts",
         url: `http://localhost:${port}/health`,
         reuseExistingServer: false,
         timeout: 120_000,
         // The default is SIGKILL, which would leave the server's temp dir behind.
         gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
-        env: { VERSO_DEV_PORT: String(port) },
+        env: { VERSO_DEV_PORT: String(port), VERSO_DEV_REMOTE_PORT: String(remotePort) },
     },
 });

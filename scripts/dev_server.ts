@@ -1,0 +1,106 @@
+/**
+ * Runs a throwaway Verso for the end-to-end tests and the dev server: a SQLite database and media
+ * directory in a temp dir, removed when it stops. It serves the web app from `packages/web/build`.
+ * With `VERSO_DEV_REMOTE_PORT` it also runs a second instance, `remote.test`, next to the first,
+ * `local.test`, and the two reach each other over a fake network. Versia needs a name with a dot.
+ * @module
+ */
+import { parseConfig } from "../app/kernel/config.ts";
+import { setUpLogging } from "../app/kernel/logging.ts";
+import { run, runMigrations } from "../app/run.ts";
+import { configFor } from "../packages/web/dev/config.ts";
+import { devNetwork } from "../packages/web/dev/network.ts";
+
+/** Reads the port in the environment variable `name`, or throws. */
+const portOf = (name: string): number => {
+    const port = Number(Deno.env.get(name));
+    if (!Number.isInteger(port)) throw new Error(`${name} is not set to a port`);
+
+    return port;
+};
+
+const port = portOf("VERSO_DEV_PORT");
+const remotePort = Deno.env.has("VERSO_DEV_REMOTE_PORT")
+    ? portOf("VERSO_DEV_REMOTE_PORT")
+    : undefined;
+
+const directory = await Deno.makeTempDir({ prefix: "verso-e2e-" });
+
+const instances = [
+    {
+        domain: "local.test",
+        port,
+        origin: Deno.env.get("VERSO_DEV_ORIGIN") ?? `http://localhost:${port}`,
+        directory: `${directory}/local`,
+    },
+    ...(remotePort === undefined ? [] : [{
+        domain: "remote.test",
+        port: remotePort,
+        origin: "https://remote.test",
+        directory: `${directory}/remote`,
+    }]),
+];
+
+const configs = await Promise.all(instances.map(async (instance) => {
+    await Deno.mkdir(instance.directory);
+
+    const parsed = await parseConfig(configFor(instance));
+    if (!parsed.ok) throw new Error(`The config for ${instance.domain} is wrong:\n${parsed.error}`);
+
+    return parsed.config;
+}));
+
+const webRoot = new URL("../packages/web/build/", import.meta.url);
+// An instance is reached at its domain and, in development, at its origin's host.
+const network = devNetwork(
+    Object.fromEntries(
+        instances.flatMap((instance) =>
+            [instance.domain, new URL(instance.origin).hostname].map((
+                host,
+            ) => [host, instance.port])
+        ),
+    ),
+);
+
+let code = 1;
+try {
+    await setUpLogging(configs[0].logging);
+
+    // `run` listens for these once it has started, so until then they would kill this process and
+    // leave the temp dir behind.
+    let signalled = false;
+    const signals = ["SIGINT", "SIGTERM"] as const;
+    const note = () => signalled = true;
+    for (const signal of signals) Deno.addSignalListener(signal, note);
+
+    let migrated = true;
+    for (const config of configs) migrated &&= await runMigrations(config) === 0;
+
+    for (const signal of signals) Deno.removeSignalListener(signal, note);
+
+    if (signalled) code = 0;
+    else if (migrated) {
+        // Each stops on SIGINT or SIGTERM.
+        const running = configs.map((config) =>
+            run("all", config, webRoot, network).catch((error) => {
+                // deno-lint-ignore no-console -- a dev script's output
+                console.error(error);
+                return 1;
+            })
+        );
+        code = await Promise.race(running);
+
+        // One that ends alone has failed, so the rest are told to stop. This process mustn't die
+        // of the signal, as the temp dir would stay.
+        if (code !== 0) {
+            Deno.addSignalListener("SIGTERM", () => {});
+            Deno.kill(Deno.pid, "SIGTERM");
+        }
+
+        await Promise.all(running);
+    }
+} finally {
+    await Deno.remove(directory, { recursive: true });
+}
+
+Deno.exit(code);

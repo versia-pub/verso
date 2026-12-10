@@ -13,10 +13,11 @@ server rendering. It logs in with PKCE as `verso-web`, keeps several accounts in
 drive Chromium against a throwaway Verso, in the `web-e2e` flake check, or with `deno task e2e`.
 
 `deno task dev-web` runs the app under Vite's dev server with hot reload at `http://localhost:5173`,
-and starts a throwaway Verso behind it. The pages Verso renders itself, such as `/@alice`, aren't
-served there. A debug menu, opened with the button at the bottom of every page, fills the instance
-with posts, notifications and follow requests from test users. Builds don't include it. Its seeds
-are in [`seeds.ts`](../packages/web/src/lib/dev/seeds.ts).
+and starts two throwaway instances behind it, `local.test` and `remote.test`, which federate with
+each other. The pages Verso renders itself, such as `/@alice`, aren't served there. A debug menu,
+opened with the button at the bottom of every page, fills the instance with posts, notifications and
+follow requests from test users. Builds don't include it. Its seeds are in
+[`seeds.ts`](../packages/web/src/lib/dev/seeds.ts).
 
 The app has a nav, a main column and, on wide screens, a side column. On phones it has a top bar and
 a tab bar instead. Which nav entries a visitor sees depends on their permissions, as

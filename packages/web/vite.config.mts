@@ -7,9 +7,10 @@ import { isReserved, webCallbackPath } from "../../app/http/web_paths.ts";
 
 const origin = "http://localhost:5173";
 const backendPort = 8141;
+const remotePort = 8142;
 const backend = `http://localhost:${backendPort}`;
 
-/** Runs a throwaway Verso for the dev server, and stops it with the server. */
+/** Runs a throwaway Verso, and a second instance it federates with, until the server stops. */
 const throwawayVerso = (): Plugin => ({
     name: "verso-backend",
     configureServer: (server) => {
@@ -19,11 +20,16 @@ const throwawayVerso = (): Plugin => ({
                 "--allow-read",
                 "--allow-write",
                 "--allow-env",
+                "--allow-net",
                 "--allow-run",
-                "server.ts",
+                "scripts/dev_server.ts",
             ],
-            cwd: fileURLToPath(new URL("./dev", import.meta.url)),
-            env: { VERSO_DEV_PORT: String(backendPort), VERSO_DEV_ORIGIN: origin },
+            cwd: fileURLToPath(new URL("../../", import.meta.url)),
+            env: {
+                VERSO_DEV_PORT: String(backendPort),
+                VERSO_DEV_ORIGIN: origin,
+                VERSO_DEV_REMOTE_PORT: String(remotePort),
+            },
             stdout: "inherit",
             stderr: "inherit",
         }).spawn();
