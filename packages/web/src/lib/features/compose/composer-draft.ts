@@ -2,7 +2,7 @@
  * Where a composer's draft starts, and how it changes hands.
  * @module
  */
-import type { Visibility } from "../../api/mod.ts";
+import { ApiError, type Client, type Status, type Visibility } from "../../api/mod.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { ComposerTarget } from "../../ui/app-context.ts";
 import { isEmpty } from "./autosave.ts";
@@ -95,4 +95,39 @@ export const moveDraft = (
     deleteDraft(store, from, draft.id);
 
     return empty ? undefined : moved;
+};
+
+/** The status `statusId`, or nothing if it is gone. */
+const fetchStatus = async (
+    client: Client,
+    statusId: string | null,
+): Promise<Status | undefined> => {
+    if (statusId === null) return undefined;
+
+    try {
+        return await client.statuses.get(statusId);
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return undefined;
+
+        throw error;
+    }
+};
+
+/** What opens `draft`, kept under `accountId`: the statuses it answers and quotes, unless gone. */
+export const draftTarget = async (
+    client: Client | undefined,
+    draft: Draft,
+    accountId: string,
+): Promise<ComposerTarget> => {
+    const target = { draftId: draft.id, accountId };
+    if (draft.inReplyToId === null && draft.quotedStatusId === null) return target;
+
+    if (client === undefined) throw new Error("No client to fetch the draft's statuses with.");
+
+    const [replyTo, quoteOf] = await Promise.all([
+        fetchStatus(client, draft.inReplyToId),
+        fetchStatus(client, draft.quotedStatusId),
+    ]);
+
+    return { ...target, ...(replyTo && { replyTo }), ...(quoteOf && { quoteOf }) };
 };

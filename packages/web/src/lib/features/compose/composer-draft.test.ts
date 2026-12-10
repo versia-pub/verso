@@ -1,7 +1,8 @@
-import { assertEquals, assertThrows } from "@std/assert";
+import { assertEquals, assertRejects, assertThrows } from "@std/assert";
+import { ApiError, createClient } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
 import { memoryStore } from "../../session/testing.ts";
-import { afterPost, draftClash, loadDraft, moveDraft } from "./composer-draft.ts";
+import { afterPost, draftClash, draftTarget, loadDraft, moveDraft } from "./composer-draft.ts";
 import { draftIdFor, emptyDraft, listDrafts, saveDraft } from "./drafts.ts";
 
 const saved = (text: string) => ({ ...emptyDraft("unlisted"), id: draftIdFor(), text });
@@ -218,4 +219,79 @@ Deno.test("an unknown draft id falls back to the draft for the target", () => {
 
     assertEquals(kept.text, "for the reply");
     assertEquals([fresh.id, fresh.text], ["new", ""]);
+});
+
+/** A client whose statuses are `answers` by id, as a status or an HTTP error code. */
+const clientFor = (answers: Record<string, ReturnType<typeof status> | number>) => {
+    const paths: string[] = [];
+    const fetch = (input: URL | string | Request): Promise<Response> => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input);
+        paths.push(pathname);
+        const answer = answers[pathname.replace("/api/v1/statuses/", "")];
+        if (answer === undefined) throw new Error(`Unexpected request: ${pathname}`);
+
+        return Promise.resolve(
+            typeof answer === "number"
+                ? Response.json({ error: "no" }, { status: answer })
+                : Response.json(answer),
+        );
+    };
+
+    return { client: createClient("https://social.example", { fetch }), paths };
+};
+
+const answering = (inReplyToId: string | null, quotedStatusId: string | null) => ({
+    ...saved("x"),
+    inReplyToId,
+    quotedStatusId,
+});
+
+Deno.test("a plain draft opens with its id and account, without a client or a request", async () => {
+    const { client, paths } = clientFor({});
+
+    const bare = await draftTarget(undefined, answering(null, null), "1");
+    const withClient = await draftTarget(client, answering(null, null), "1");
+
+    assertEquals(bare, { draftId: "new", accountId: "1" });
+    assertEquals(withClient, bare);
+    assertEquals(paths, []);
+});
+
+Deno.test("a draft opens with the statuses it answers and quotes", async () => {
+    const reply = status({ id: "9" });
+    const quote = status({ id: "8" });
+    const { client } = clientFor({ "9": reply, "8": quote });
+
+    const replyOnly = await draftTarget(client, answering("9", null), "1");
+    const quoteOnly = await draftTarget(client, answering(null, "8"), "1");
+    const both = await draftTarget(client, answering("9", "8"), "1");
+
+    assertEquals(replyOnly, { draftId: "new", accountId: "1", replyTo: reply });
+    assertEquals(quoteOnly, { draftId: "new", accountId: "1", quoteOf: quote });
+    assertEquals(both, { draftId: "new", accountId: "1", replyTo: reply, quoteOf: quote });
+});
+
+Deno.test("a status that is gone is left out of the target", async () => {
+    const quote = status({ id: "8" });
+    const { client } = clientFor({ "9": 404, "8": quote });
+
+    const target = await draftTarget(client, answering("9", "8"), "1");
+
+    assertEquals(target, { draftId: "new", accountId: "1", quoteOf: quote });
+    assertEquals("replyTo" in target, false);
+});
+
+Deno.test("a failure other than a missing status rejects", async () => {
+    const { client } = clientFor({ "9": 500 });
+
+    const error = await assertRejects(
+        () => draftTarget(client, answering("9", null), "1"),
+        ApiError,
+    );
+
+    assertEquals(error.status, 500);
+});
+
+Deno.test("a draft that answers a status can't open without a client", async () => {
+    await assertRejects(() => draftTarget(undefined, answering("9", null), "1"));
 });

@@ -2,9 +2,9 @@
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
-import { ApiError, type Client, type Status } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
+import { draftTarget } from "./composer-draft.ts";
 import type { Draft } from "./drafts.ts";
 import { draftExcerpt, draftKind } from "./draft-list.ts";
 
@@ -45,62 +45,18 @@ const savedAt = (iso: string): string => {
     return Number.isNaN(date.getTime()) ? "" : dateFormat.format(date);
 };
 
-const start = (excerpt: string): string => {
-    const chars = [...excerpt];
-
-    return chars.length > 40 ? `${chars.slice(0, 40).join("").trimEnd()}…` : excerpt;
-};
-
-/** The status `statusId`, or nothing if it is gone. */
-const fetchStatus = async (
-    client: Client,
-    statusId: string | null,
-): Promise<Status | undefined> => {
-    if (statusId === null) return undefined;
-
-    try {
-        return await client.statuses.get(statusId);
-    } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return undefined;
-
-        throw error;
-    }
-};
-
 const pick = async (draft: Draft): Promise<void> => {
     if (busy !== undefined) return;
 
     composer.flush();
-
-    // The draft is kept under this account, which may not be the current one.
-    const target = { draftId: draft.id, accountId: composer.accountId };
-    if (draft.inReplyToId === null && draft.quotedStatusId === null) {
-        app.composer.open(target);
-
-        return;
-    }
-
-    const { client } = composer;
-    if (client === undefined) {
-        app.toasts.show("Couldn't open the draft.", "error");
-
-        return;
-    }
-
     busy = draft.id;
 
     try {
-        const [replyTo, quoteOf] = await Promise.all([
-            fetchStatus(client, draft.inReplyToId),
-            fetchStatus(client, draft.quotedStatusId),
-        ]);
+        // The draft is kept under this account, which may not be the current one.
+        const target = await draftTarget(composer.client, draft, composer.accountId);
         if (gone) return;
 
-        app.composer.open({
-            ...target,
-            ...(replyTo && { replyTo }),
-            ...(quoteOf && { quoteOf }),
-        });
+        app.composer.open(target);
     } catch {
         if (!gone) app.toasts.show("Couldn't open the draft.", "error");
     } finally {
@@ -155,7 +111,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
                     <button
                         type="button"
                         class="drafts-panel__delete"
-                        aria-label="Delete draft: {start(excerpt)}"
+                        aria-label="Delete draft: {draftExcerpt(draft, 40)}"
                         aria-disabled={busy !== undefined}
                         onclick={() => void remove(draft, index)}
                     >
