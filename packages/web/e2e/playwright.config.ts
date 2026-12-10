@@ -1,7 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { port, remotePort } from "./ports.ts";
+import { controlPort, port, remotePort } from "./ports.ts";
 
 export default defineConfig({
     testDir: ".",
@@ -18,6 +18,10 @@ export default defineConfig({
         timeout: 120_000,
         // The default is SIGKILL, which would leave the server's temp dir behind.
         gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
-        env: { VERSO_DEV_PORT: String(port), VERSO_DEV_REMOTE_PORT: String(remotePort) },
+        env: {
+            VERSO_DEV_PORT: String(port),
+            VERSO_DEV_REMOTE_PORT: String(remotePort),
+            VERSO_DEV_CONTROL_PORT: String(controlPort),
+        },
     },
 });

@@ -3,13 +3,17 @@
  * directory in a temp dir, removed when it stops. It serves the web app from `packages/web/build`.
  * With `VERSO_DEV_REMOTE_PORT` it also runs a second instance, `remote.test`, next to the first,
  * `local.test`, and the two reach each other over a fake network. Versia needs a name with a dot.
+ * With `VERSO_DEV_CONTROL_PORT` too, the browser can reach `remote.test` through a control server.
  * @module
  */
 import { parseConfig } from "../app/kernel/config.ts";
 import { setUpLogging } from "../app/kernel/logging.ts";
 import { run, runMigrations } from "../app/run.ts";
 import { configFor } from "../packages/web/dev/config.ts";
+import { serveControl } from "../packages/web/dev/control.ts";
 import { devNetwork } from "../packages/web/dev/network.ts";
+import { remoteAccess } from "../packages/web/dev/remote.ts";
+import { localDomain, remoteDomain, remoteOrigin } from "../packages/web/src/lib/dev/domains.ts";
 
 /** Reads the port in the environment variable `name`, or throws. */
 const portOf = (name: string): number => {
@@ -24,19 +28,26 @@ const remotePort = Deno.env.has("VERSO_DEV_REMOTE_PORT")
     ? portOf("VERSO_DEV_REMOTE_PORT")
     : undefined;
 
+const controlPort = Deno.env.has("VERSO_DEV_CONTROL_PORT")
+    ? portOf("VERSO_DEV_CONTROL_PORT")
+    : undefined;
+if (controlPort !== undefined && remotePort === undefined) {
+    throw new Error("VERSO_DEV_CONTROL_PORT needs VERSO_DEV_REMOTE_PORT");
+}
+
 const directory = await Deno.makeTempDir({ prefix: "verso-e2e-" });
 
 const instances = [
     {
-        domain: "local.test",
+        domain: localDomain,
         port,
         origin: Deno.env.get("VERSO_DEV_ORIGIN") ?? `http://localhost:${port}`,
         directory: `${directory}/local`,
     },
     ...(remotePort === undefined ? [] : [{
-        domain: "remote.test",
+        domain: remoteDomain,
         port: remotePort,
-        origin: "https://remote.test",
+        origin: remoteOrigin,
         directory: `${directory}/remote`,
     }]),
 ];
@@ -62,6 +73,7 @@ const network = devNetwork(
     ),
 );
 
+let control: Deno.HttpServer | undefined;
 let code = 1;
 try {
     await setUpLogging(configs[0].logging);
@@ -80,6 +92,10 @@ try {
 
     if (signalled) code = 0;
     else if (migrated) {
+        if (controlPort !== undefined && remotePort !== undefined) {
+            control = serveControl(controlPort, remoteAccess(remotePort));
+        }
+
         // Each stops on SIGINT or SIGTERM.
         const running = configs.map((config) =>
             run("all", config, webRoot, network).catch((error) => {
@@ -100,6 +116,7 @@ try {
         await Promise.all(running);
     }
 } finally {
+    await control?.shutdown();
     await Deno.remove(directory, { recursive: true });
 }
 

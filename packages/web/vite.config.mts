@@ -8,6 +8,7 @@ import { isReserved, webCallbackPath } from "../../app/http/web_paths.ts";
 const origin = "http://localhost:5173";
 const backendPort = 8141;
 const remotePort = 8142;
+const controlPort = 8143;
 const backend = `http://localhost:${backendPort}`;
 
 /** Runs a throwaway Verso, and a second instance it federates with, until the server stops. */
@@ -29,6 +30,7 @@ const throwawayVerso = (): Plugin => ({
                 VERSO_DEV_PORT: String(backendPort),
                 VERSO_DEV_ORIGIN: origin,
                 VERSO_DEV_REMOTE_PORT: String(remotePort),
+                VERSO_DEV_CONTROL_PORT: String(controlPort),
             },
             stdout: "inherit",
             stderr: "inherit",
@@ -82,6 +84,11 @@ export default defineConfig(({ command }) => ({
         proxy: {
             // Only this path, so Vite's own hot reload socket isn't proxied.
             "/api/v1/streaming": { target: backend, ws: true },
+            // The second instance, which only the dev server can reach.
+            "^/_dev/": {
+                target: `http://127.0.0.1:${controlPort}`,
+                rewrite: (path) => path.replace(/^\/_dev/, ""),
+            },
             "/": {
                 target: backend,
                 // Returning the URL has Vite serve the request itself.

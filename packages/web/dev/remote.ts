@@ -2,11 +2,9 @@
  * Access to `remote.test`, the second instance of the dev server, from outside the browser.
  * @module
  */
+import { remoteDomain, remoteOrigin } from "../src/lib/dev/domains.ts";
 import { createSignIn, type SignIn, type Visit } from "../src/lib/dev/sign-in.ts";
 import { devNetwork } from "./network.ts";
-
-/** What the second instance calls itself. */
-export const remoteDomain = "remote.test";
 
 /** How to reach the second instance, and sign in on it. */
 export type RemoteAccess = {
@@ -63,12 +61,15 @@ export const visitWith = (fetchPage: typeof fetch): Visit => {
 
 /** Reaches the second instance, which listens on `port`. */
 export const remoteAccess = (port: number): RemoteAccess => {
-    const origin = `https://${remoteDomain}`;
     const fetchPage = devNetwork({ [remoteDomain]: port });
 
     return {
-        origin,
+        origin: remoteOrigin,
         fetch: fetchPage,
-        signIn: createSignIn({ origin, visit: visitWith(fetchPage), fetch: fetchPage }),
+        signIn: createSignIn({
+            origin: remoteOrigin,
+            visit: visitWith(fetchPage),
+            fetch: fetchPage,
+        }),
     };
 };

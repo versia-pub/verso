@@ -63,7 +63,7 @@ export const stored = <T>(
         }
     };
 
-    const onStorage = (event: Event): void => {
+    const onStorage: EventListener = (event) => {
         const { key: changed, storageArea } = event as Event & {
             readonly key: string | null;
             readonly storageArea: unknown;
