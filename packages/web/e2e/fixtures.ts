@@ -52,7 +52,7 @@ export const finishLogin = async (page: Page, username: string): Promise<void> =
 export const logIn = async (page: Page, username: string): Promise<void> => {
     await page.goto("/");
     const side = page.locator("header.side-nav").getByRole("button", { name: "Log in" });
-    const menu = page.getByRole("button", { name: "Menu" });
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
 
     await side.or(menu).first().waitFor();
     if (await menu.isVisible()) await menu.click();

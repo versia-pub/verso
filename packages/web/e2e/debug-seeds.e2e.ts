@@ -81,3 +81,10 @@ test("every seed runs against the real server, twice, and makes what the menu pr
     // The job that ends polls runs every minute.
     await expect.poll(async () => (await notified()).has("poll"), { timeout: 120_000 }).toBe(true);
 });
+
+test("the built app has no debug menu", async ({ page }) => {
+    await logIn(page, newUsername("nodebug"));
+
+    await expect(page.getByRole("main")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Debug menu" })).toHaveCount(0);
+});

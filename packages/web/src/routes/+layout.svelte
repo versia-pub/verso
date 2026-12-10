@@ -136,6 +136,9 @@ $effect(() => {
 $effect(() => {
     document.querySelector("main.verso-view")?.remove();
 });
+
+// Only the dev server has the menu: a build replaces `DEV` with false, so it has no chunk for it.
+const debugMenu = import.meta.env.DEV ? import("../lib/dev/debug-menu.svelte") : undefined;
 </script>
 
 {#snippet notifications()}
@@ -151,5 +154,10 @@ $effect(() => {
         {#key `${id}:${session.currentId}`}
             <ComposerDialog {target} {opener} onClose={composer.ended} />
         {/key}
+    {/if}
+    {#if debugMenu !== undefined}
+        {#await debugMenu then { default: DebugMenu }}
+            <DebugMenu />
+        {/await}
     {/if}
 {/if}
