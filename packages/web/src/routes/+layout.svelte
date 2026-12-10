@@ -6,6 +6,7 @@ import "../lib/ui/base.css";
 import { type Snippet, untrack } from "svelte";
 import { page } from "$app/state";
 import { type Client, createClient, type Instance } from "../lib/api/mod.ts";
+import { messageOf } from "../lib/errors.ts";
 import NotificationsPanel from "../lib/features/notifications/notifications-panel.svelte";
 import { NotificationsState } from "../lib/features/notifications/notifications.svelte.ts";
 import { startAccount } from "../lib/live/account.ts";
@@ -147,9 +148,7 @@ const loadInstance = async (): Promise<void> => {
         instance = await createClient(location.origin).instance.get();
         instanceError = undefined;
     } catch (thrown) {
-        instanceError = `Couldn't load the instance: ${
-            thrown instanceof Error ? thrown.message : String(thrown)
-        }`;
+        instanceError = `Couldn't load the instance: ${messageOf(thrown)}`;
     }
 };
 

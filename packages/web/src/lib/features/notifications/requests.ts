@@ -3,6 +3,7 @@
  * @module
  */
 import type { Account, Notification, PageQuery } from "../../api/mod.ts";
+import { messageOf } from "../../errors.ts";
 import type { Feed } from "../../store/feed.ts";
 import type { Store } from "../../store/store.ts";
 
@@ -36,9 +37,6 @@ const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, H
 
 /** How the viewer answered a request. */
 export type Outcome = "accepted" | "declined";
-
-const messageOf = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
 
 /** The follow requests of the viewer's account. Every change calls `onChange`. */
 export class FollowRequests {

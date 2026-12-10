@@ -4,12 +4,10 @@
  * @module
  */
 import type { PageQuery } from "../api/mod.ts";
+import { messageOf } from "../errors.ts";
 
 /** Gets a page of the list, adds what it got to the store and gives the ids, newest first. */
 export type LoadIds = (query: PageQuery) => Promise<readonly string[]>;
-
-const messageOf = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
 
 /** How many pages `catchUp` gets before it gives up and marks the feed stale. */
 const CATCH_UP_PAGES = 5;

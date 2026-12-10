@@ -10,6 +10,7 @@ import type {
     StreamEvent,
     Subscription,
 } from "../api/mod.ts";
+import { messageOf } from "../errors.ts";
 import { wait } from "../session/context.ts";
 import type { Feed } from "../store/feed.ts";
 import { GROUPED_TYPES } from "../store/groups.ts";
@@ -70,9 +71,6 @@ const FIRST_DELAY = 1000;
 const MAX_DELAY = 60_000;
 /** How long a connection must last before reconnects start again from the first delay. */
 const STEADY = 30_000;
-
-const messageOf = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
 
 /** Names a stream the same way for a subscription and for an event. Hashtags have no case. */
 const keyOf = ([name = "", argument]: readonly (string | undefined)[]): string =>

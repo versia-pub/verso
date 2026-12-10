@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { goto } from "$app/navigation";
+import { messageOf } from "../../../lib/errors.ts";
 import { browserContext } from "../../../lib/session/browser.ts";
 import { finishLogin } from "../../../lib/session/login.ts";
 
@@ -11,7 +12,7 @@ onMount(async () => {
         const returnTo = await finishLogin(browserContext(), location.href);
         await goto(returnTo, { replace: true });
     } catch (thrown) {
-        error = thrown instanceof Error ? thrown.message : String(thrown);
+        error = messageOf(thrown);
     }
 });
 </script>

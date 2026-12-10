@@ -3,6 +3,7 @@
  * @module
  */
 import type { CredentialAccount } from "../api/mod.ts";
+import { messageOf } from "../errors.ts";
 import { currentAccount, listAccounts, type StoredAccount, switchTo } from "./accounts.ts";
 import type { SessionContext } from "./context.ts";
 import { startLogin } from "./login.ts";
@@ -25,9 +26,6 @@ export type SessionSnapshot = {
 };
 
 /** The message of whatever was thrown. */
-const messageOf = (thrown: unknown): string =>
-    thrown instanceof Error ? thrown.message : String(thrown);
-
 /** Runs the session's actions on `context` and reports each change to `onChange`. */
 export class SessionController {
     #snapshot: SessionSnapshot = {

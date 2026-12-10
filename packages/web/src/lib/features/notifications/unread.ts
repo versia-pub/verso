@@ -4,6 +4,7 @@
  * @module
  */
 import type { NotificationGroup, NotificationType } from "../../api/mod.ts";
+import { messageOf } from "../../errors.ts";
 import { GROUPED_TYPES } from "../../store/groups.ts";
 
 /** What `Unread` works with, which a `Client`'s methods fit. */
@@ -21,9 +22,6 @@ export type UnreadContext = {
     }) => Promise<number>;
     readonly onChange: () => void;
 };
-
-const messageOf = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
 
 /** Whether `group` has a notification after `marker`, or any, when there is no marker. */
 export const isUnread = (group: NotificationGroup, marker: string | undefined): boolean =>
