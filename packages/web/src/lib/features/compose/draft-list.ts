@@ -12,12 +12,17 @@ export const otherDrafts = (drafts: readonly Draft[], currentId: string): Draft[
 
 /** What `draft` says in a line of at most `max` characters, or else what it holds. */
 export const draftExcerpt = (draft: Draft, max = 120): string => {
+    // By code point, so an emoji isn't cut in half.
+    const chars = [...draftSummary(draft)];
+
+    return chars.length > max ? `${chars.slice(0, max).join("").trimEnd()}…` : chars.join("");
+};
+
+/** The text of `draft` on one line, or else its spoiler, attachments or poll. */
+const draftSummary = (draft: Draft): string => {
     const doc = parseMarkdown(draft.text);
     const text = doc.textBetween(0, doc.content.size, " ", " ").replace(/\s+/g, " ").trim();
 
-    // By code point, so an emoji isn't cut in half.
-    const chars = [...text];
-    if (chars.length > max) return `${chars.slice(0, max).join("").trimEnd()}…`;
     if (text !== "") return text;
     if (draft.spoiler.trim() !== "") return draft.spoiler.trim();
     if (draft.media.length > 0) {

@@ -39,10 +39,20 @@ Deno.test("a long excerpt is cut with an ellipsis", () => {
     assertEquals(draftExcerpt(draft({ text: "a😀😀" }), 2), "a😀…");
 });
 
+Deno.test("a long spoiler standing in for the text is cut too", () => {
+    assertEquals(draftExcerpt(draft({ spoiler: "abcdefghij" }), 4), "abcd…");
+});
+
+Deno.test("an excerpt holds 120 characters unless asked otherwise", () => {
+    assertEquals(draftExcerpt(draft({ text: "a".repeat(120) })), "a".repeat(120));
+    assertEquals(draftExcerpt(draft({ text: "a".repeat(121) })), `${"a".repeat(120)}…`);
+});
+
 Deno.test("without text an excerpt is the spoiler, the attachments or the poll", () => {
     const poll = { options: ["a", "b"], expiresIn: 60, multiple: false };
 
-    assertEquals(draftExcerpt(draft({ spoiler: "Food", media: [media("1")] })), "Food");
+    assertEquals(draftExcerpt(draft({ spoiler: " Food ", media: [media("1")] })), "Food");
+    assertEquals(draftExcerpt(draft({ spoiler: "  ", media: [media("1")] })), "1 attachment");
     assertEquals(draftExcerpt(draft({ media: [media("1")] })), "1 attachment");
     assertEquals(
         draftExcerpt(draft({ media: [media("1"), media("2"), media("3")] })),
