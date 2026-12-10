@@ -180,7 +180,10 @@ test("inserts an emoji from the picker at the cursor", async ({ page }) => {
 
     await composer.getByRole("button", { name: "Emoji" }).click();
     const picker = page.getByRole("dialog", { name: "Emoji" });
-    await picker.getByRole("searchbox", { name: "Search emoji" }).fill("thumbs up");
+    const search = picker.getByRole("searchbox", { name: "Search emoji" });
+    // It gets focus once the picker has opened and cleared the last search.
+    await expect(search).toBeFocused();
+    await search.fill("thumbs up");
     const cell = picker.getByRole("gridcell").first();
     await expect(cell).toHaveAccessibleName(/thumbs up/i);
     await cell.click();
