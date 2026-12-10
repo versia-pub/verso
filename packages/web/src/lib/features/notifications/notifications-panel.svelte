@@ -1,6 +1,5 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
-import { brandIcon } from "../../ui/brand.ts";
 import { useApp } from "../../ui/app-context.ts";
 import ButtonTabs from "../../ui/button-tabs.svelte";
 import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
@@ -56,32 +55,16 @@ const select = (tab: string): void => {
             <p class="notifications-panel__text">Loading notifications…</p>
         {:else}
             {@const client = app.client}
-            {@const store = app.store}
-            {@const domain = app.instance?.domain ?? location.host}
             {#key notifications}
                 {#if selected === "requests"}
-                    <RequestList
-                        {notifications}
-                        {store}
-                        {domain}
-                        toast={(message) => app.toasts.show(message, "error")}
-                        limit={LIMIT}
-                    />
+                    <RequestList {notifications} limit={LIMIT} />
                 {:else}
                     {@const all = selected === "all"}
                     {#key selected}
                         <NotificationList
                             feed={all ? notifications.all : notifications.mentions}
                             empty={all ? EMPTY_ALL : EMPTY_MENTIONS}
-                            {store}
-                            {domain}
-                            instanceIcon={app.instance && brandIcon(app.instance.icon)}
-                            actions={app.actions}
-                            lookup={app.lookup}
                             compact
-                            onreply={(status) => app.composer.open({ replyTo: status })}
-                            toast={(message) => app.toasts.show(message, "error")}
-                            viewerId={app.session.currentId}
                             requests={notifications.requests}
                             loadAccounts={(key) => client.groupedNotifications.accounts(key)}
                             markerLoaded={notifications.unread.loaded}

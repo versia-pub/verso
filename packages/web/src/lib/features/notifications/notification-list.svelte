@@ -2,10 +2,8 @@
 import { tick, untrack } from "svelte";
 import { fade, type TransitionConfig } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
-import type { Status as ApiStatus } from "../../api/mod.ts";
-import type { StatusActions } from "../../store/actions.ts";
-import type { StatusLookup } from "../../store/lookup.ts";
-import type { FeedState, StoreState } from "../../store/state.svelte.ts";
+import type { FeedState } from "../../store/state.svelte.ts";
+import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
 import { collapse, EXIT, grow, motionMs } from "../../ui/motion.ts";
@@ -19,24 +17,8 @@ type Props = {
     feed: FeedState;
     /** What an empty list says. */
     empty?: Empty;
-    /** Where the feed's keys are looked up. */
-    store: StoreState;
-    /** The instance's domain, for the handle of a local account. */
-    domain: string;
-    /** The instance's icon, shown beside the domain of a local account. */
-    instanceIcon?: string;
-    /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
-    actions?: StatusActions;
-    /** Fetches the parents of replies. They aren't shown without it. */
-    lookup?: StatusLookup;
     /** Shows a post as a line, the start of its text and its actions, not in full. */
     compact?: boolean;
-    /** Called with the status a reply answers. The reply buttons are off without it. */
-    onreply?: (status: ApiStatus) => void;
-    /** Shows a message when something fails. */
-    toast: (message: string) => void;
-    /** The signed-in account's id. */
-    viewerId?: string;
     /** Answers the follow requests. */
     requests: FollowRequests;
     /** Gets the first page of the accounts of a group. */
@@ -66,15 +48,7 @@ const TOP = 8;
 let {
     feed,
     empty: emptyState = EMPTY_ALL,
-    store,
-    domain,
-    instanceIcon,
-    actions,
-    lookup,
     compact = false,
-    onreply,
-    toast,
-    viewerId,
     requests,
     loadAccounts,
     markerLoaded,
@@ -83,6 +57,8 @@ let {
     limit,
     scroller,
 }: Props = $props();
+
+const app = useApp();
 
 let asked = $state(false);
 let sentinel = $state<HTMLElement>();
@@ -104,9 +80,9 @@ let shownKeys: readonly string[] = [];
 
 // A group the store doesn't have yet, which is live and being fetched, has no row.
 const keys = $derived(
-    feed.ids.filter((key) => store.group(key) !== undefined).slice(0, limit),
+    feed.ids.filter((key) => app.store?.group(key) !== undefined).slice(0, limit),
 );
-const newest = $derived(newestShownId(keys, (key) => store.group(key)));
+const newest = $derived(newestShownId(keys, (key) => app.store?.group(key)));
 const empty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(empty && (feed.loading || !asked));
 const retry = $derived(empty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
@@ -219,7 +195,7 @@ const collapsing = new Set<string>();
 $effect.pre(() => {
     const ids = new Set(feed.ids);
     for (const key of shownKeys) {
-        const group = ids.has(key) ? undefined : store.group(key);
+        const group = ids.has(key) ? undefined : app.store?.group(key);
         if (group?.type === "follow_request" && requests.outcome(group.sample_account_ids[0])) {
             collapsing.add(key);
         }
@@ -299,17 +275,9 @@ const showIncoming = async (): Promise<void> => {
                 <li class="notification-list__item" data-id={key} out:leave|global={key}>
                     <NotificationGroup
                         groupKey={key}
-                        {store}
-                        {domain}
-                        {instanceIcon}
                         {now}
-                        {viewerId}
                         marker={shownMarker}
-                        {actions}
-                        {lookup}
                         {compact}
-                        {onreply}
-                        {toast}
                         {requests}
                         {loadAccounts}
                         onanswered={() => void focusAfterAnswer(list, key)}

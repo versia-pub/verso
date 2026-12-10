@@ -1,64 +1,39 @@
 <script lang="ts">
 import type { TransitionConfig } from "svelte/transition";
 import type { Status as ApiStatus } from "../../api/mod.ts";
-import { actionTarget, type StatusAction, type StatusActions } from "../../store/actions.ts";
-import type { StatusLookup } from "../../store/lookup.ts";
-import type { StoreState } from "../../store/state.svelte.ts";
+import { useApp } from "../../ui/app-context.ts";
 import { collapse } from "../../ui/motion.ts";
-import { actionError } from "../../ui/status/labels.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
+import { domainOf, instanceIconOf, replyOf, toggleOf } from "./app-status.ts";
 
 type Props = {
     status: ApiStatus;
-    /** Where the status and its parent are looked up. */
-    store: StoreState;
-    /** Fetches the parent of a reply. A parent the store lacks isn't shown without it. */
-    lookup?: StatusLookup;
     /** Whether the status replies to the one the row above shows, so no parent is shown. */
     joinAbove?: boolean;
     /** Whether the row below replies to this status. */
     joinBelow?: boolean;
-    /** The instance's domain, for the handle of a local account. */
-    domain: string;
-    /** The instance's icon, shown beside the domain of a local account. */
-    instanceIcon?: string;
     /** What the ages are measured against. */
     now?: Date;
-    /** The signed-in account's id. */
-    viewerId?: string;
-    /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
-    actions?: StatusActions;
-    /** Called with the status a reply answers. The reply buttons are off without it. */
-    onreply?: (status: ApiStatus) => void;
-    /** Shows a message when one of those fails. */
-    toast: (message: string) => void;
 };
 
-let {
-    status,
-    store,
-    lookup,
-    joinAbove = false,
-    joinBelow = false,
-    domain,
-    instanceIcon,
-    now,
-    viewerId,
-    actions,
-    onreply,
-    toast,
-}: Props = $props();
+let { status, joinAbove = false, joinBelow = false, now }: Props = $props();
 
+const app = useApp();
 const boostId = $props.id();
 const parentId = $derived(parentToShow(status, joinAbove));
-const parent = $derived(parentId === null ? undefined : store.status(parentId));
-const parentGone = $derived(parentId !== null && store.missing(parentId));
+const parent = $derived(parentId === null ? undefined : app.store?.status(parentId));
+const parentGone = $derived(parentId !== null && (app.store?.missing(parentId) ?? false));
 const booster = $derived(status.reblog === null ? undefined : status.account);
+const domain = $derived(domainOf(app));
+const instanceIcon = $derived(instanceIconOf(app));
+const viewerId = $derived(app.session.currentId);
+const reply = $derived(replyOf(app));
+const toggle = $derived(toggleOf(app));
 
 $effect(() => {
-    if (parentId !== null) lookup?.want(parentId);
+    if (parentId !== null) app.lookup?.want(parentId);
 });
 
 // Opens from the boost line the reply gives up, less the padding it gains, so the reply only
@@ -71,13 +46,6 @@ const arrive = (node: HTMLElement): TransitionConfig => {
             ? "0px"
             : `calc(${getComputedStyle(line).height} - var(--space-4) + var(--space-2))`,
     });
-};
-
-// Acts on the status a boost shows, and tells the viewer if the server refused.
-const toggle = (target: ApiStatus, action: StatusAction): void => {
-    const { id, wasOn } = actionTarget(target, action);
-
-    actions?.toggle(id, action).catch(() => toast(actionError(action, wasOn)));
 };
 </script>
 
@@ -93,10 +61,10 @@ const toggle = (target: ApiStatus, action: StatusAction): void => {
             {now}
             {viewerId}
             joinBelow
-            onreply={onreply && (() => onreply(parent))}
-            onfavourite={actions && (() => toggle(parent, "favourite"))}
-            onboost={actions && (() => toggle(parent, "boost"))}
-            onbookmark={actions && (() => toggle(parent, "bookmark"))}
+            onreply={reply && (() => reply(parent))}
+            onfavourite={toggle && (() => toggle(parent, "favourite"))}
+            onboost={toggle && (() => toggle(parent, "boost"))}
+            onbookmark={toggle && (() => toggle(parent, "bookmark"))}
         />
     </div>
 {/if}
@@ -111,8 +79,8 @@ const toggle = (target: ApiStatus, action: StatusAction): void => {
     aria-describedby={parent !== undefined && booster !== undefined ? boostId : undefined}
     joinAbove={joinAbove || parent !== undefined}
     {joinBelow}
-    onreply={onreply && (() => onreply(status.reblog ?? status))}
-    onfavourite={actions && (() => toggle(status, "favourite"))}
-    onboost={actions && (() => toggle(status, "boost"))}
-    onbookmark={actions && (() => toggle(status, "bookmark"))}
+    onreply={reply && (() => reply(status.reblog ?? status))}
+    onfavourite={toggle && (() => toggle(status, "favourite"))}
+    onboost={toggle && (() => toggle(status, "boost"))}
+    onbookmark={toggle && (() => toggle(status, "bookmark"))}
 />

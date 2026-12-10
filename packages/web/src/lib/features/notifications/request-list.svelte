@@ -1,10 +1,11 @@
 <script lang="ts">
 import { tick } from "svelte";
 import type { TransitionConfig } from "svelte/transition";
-import type { StoreState } from "../../store/state.svelte.ts";
+import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
 import { collapse } from "../../ui/motion.ts";
+import { domainOf } from "../status/app-status.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
 import NotificationRequest from "./notification-request.svelte";
@@ -14,12 +15,6 @@ import { personOf } from "./row.ts";
 type Props = {
     /** Where the follow requests are read from, each time, so the list follows their changes. */
     notifications: NotificationsState;
-    /** Where the requesting accounts are looked up. */
-    store: StoreState;
-    /** The instance's domain, for the handle of a local account. */
-    domain: string;
-    /** Shows a message when answering fails. */
-    toast: (message: string) => void;
     /** Shows only the first `limit` requests, with no way to load older ones. */
     limit?: number;
 };
@@ -27,7 +22,9 @@ type Props = {
 /** How far before the end of the list the next page starts to load, in pixels. */
 const PRELOAD = 600;
 
-let { notifications, store, domain, toast, limit }: Props = $props();
+let { notifications, limit }: Props = $props();
+
+const app = useApp();
 
 let sentinel = $state<HTMLElement>();
 let list = $state<HTMLElement>();
@@ -98,12 +95,12 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
                 <li class="request-list__item" data-id={id} out:leave|global={id}>
                     <!-- Read through `notifications`: `requests()` is memoised and hides the outcome. -->
                     <NotificationRequest
-                        who={personOf(id, store.account(id))}
+                        who={personOf(id, app.store?.account(id))}
                         compact
                         unread={false}
-                        {domain}
+                        domain={domainOf(app)}
                         requests={notifications.requests}
-                        {toast}
+                        toast={(message) => app.toasts.show(message, "error")}
                         onanswered={() => void focusAfterAnswer(list, id)}
                     />
                 </li>

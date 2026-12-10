@@ -1,0 +1,89 @@
+import { assertEquals } from "@std/assert";
+import type { Status } from "../../api/mod.ts";
+import type { StatusActions } from "../../store/actions.ts";
+import type { App, ComposerTarget } from "../../ui/app-context.ts";
+import type { ToastsState } from "../../ui/toasts.svelte.ts";
+import { domainOf, instanceIconOf, replyOf, toggleOf } from "./app-status.ts";
+
+const status = (fields: Partial<Status>): Status => ({ reblog: null, ...fields }) as Status;
+
+const replying = (signedIn: boolean) => {
+    const opened: (ComposerTarget | undefined)[] = [];
+    const reply = replyOf({
+        session: { signedIn } as App["session"],
+        composer: { open: (target) => void opened.push(target), closes: 0 },
+    });
+
+    return { reply, opened };
+};
+
+const toggling = (toggle: (id: string, action: string) => Promise<void>) => {
+    const shown: string[] = [];
+    const toasts = {
+        show: (message: string, kind: string) => void shown.push(`${kind}: ${message}`),
+    } as unknown as ToastsState;
+
+    return { run: toggleOf({ actions: { toggle } as StatusActions, toasts }), shown };
+};
+
+Deno.test("the domain and icon come from the instance", () => {
+    const instance = {
+        domain: "a.example",
+        icon: [{ src: "https://a.example/64.png", size: "64x64" }],
+    } as unknown as App["instance"];
+
+    assertEquals(domainOf({ instance }), "a.example");
+    assertEquals(instanceIconOf({ instance }), "https://a.example/64.png");
+    assertEquals(instanceIconOf({ instance: undefined }), undefined);
+});
+
+Deno.test("the page's host is the domain until the instance loads", () => {
+    Object.defineProperty(globalThis, "location", {
+        value: { host: "b.example" },
+        configurable: true,
+    });
+
+    try {
+        assertEquals(domainOf({ instance: undefined }), "b.example");
+    } finally {
+        Reflect.deleteProperty(globalThis, "location");
+    }
+});
+
+Deno.test("replying opens the composer on the status, and is off when signed out", () => {
+    const target = status({ id: "1" });
+    const { reply, opened } = replying(true);
+
+    reply?.(target);
+
+    assertEquals(opened, [{ replyTo: target }]);
+    assertEquals(replying(false).reply, undefined);
+});
+
+Deno.test("an action is made on the status a boost shows", () => {
+    const made: string[] = [];
+    const { run } = toggling((id, action) => Promise.resolve(void made.push(`${action} ${id}`)));
+
+    run?.(status({ id: "boost", reblog: status({ id: "boosted" }) as Status["reblog"] }), "boost");
+
+    assertEquals(made, ["boost boosted"]);
+});
+
+Deno.test("a refused action says which way it was going", async () => {
+    const { run, shown } = toggling(() => Promise.reject(new Error("no")));
+
+    run?.(status({ id: "1", favourited: true }), "favourite");
+    run?.(status({ id: "2" }), "bookmark");
+    await new Promise((resolve) => setTimeout(resolve));
+
+    assertEquals(shown.length, 2);
+    assertEquals(shown[0], "error: Couldn't remove your favourite. Try again.");
+    assertEquals(shown[1], "error: Couldn't bookmark this post. Try again.");
+});
+
+Deno.test("actions are off until the account is checked", () => {
+    assertEquals(
+        toggleOf({ actions: undefined, toasts: undefined as unknown as ToastsState }),
+        undefined,
+    );
+});

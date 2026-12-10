@@ -1,11 +1,9 @@
 <script lang="ts">
-import type { Status as ApiStatus } from "../../api/mod.ts";
-import type { StatusActions } from "../../store/actions.ts";
-import type { StatusLookup } from "../../store/lookup.ts";
-import type { StoreState } from "../../store/state.svelte.ts";
+import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { collapse } from "../../ui/motion.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
+import { domainOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import NotificationAccounts from "./notification-accounts.svelte";
 import NotificationIcon from "./notification-icon.svelte";
@@ -29,30 +27,15 @@ import { isUnread } from "./unread.ts";
 type Props = {
     /** The key of the group, which is read from the store so the row updates live. */
     groupKey: string;
-    store: StoreState;
-    /** The instance's domain, for the handle of a local account. */
-    domain: string;
-    /** The instance's icon, shown beside the domain of a local account. */
-    instanceIcon?: string;
     /** What the ages are measured against. */
     now: Date;
-    /** The signed-in account's id. */
-    viewerId?: string;
     /**
      * The marker the list last took a snapshot of, which the unread highlight is measured by.
      * Nothing is unread until it is known.
      */
     marker: { readonly id: string | undefined } | undefined;
-    /** Makes the favourite, boost and bookmark buttons of a status row work. */
-    actions?: StatusActions;
-    /** Fetches the parents of replies. They aren't shown without it. */
-    lookup?: StatusLookup;
     /** Shows a post as a line, the start of its text and its actions, not in full. */
     compact?: boolean;
-    /** Called with the status a reply answers. The reply buttons are off without it. */
-    onreply?: (status: ApiStatus) => void;
-    /** Shows a message when something fails. */
-    toast: (message: string) => void;
     /** Answers the follow requests. */
     requests: FollowRequests;
     /** Gets the first page of the accounts of a group. */
@@ -61,33 +44,24 @@ type Props = {
     onanswered?: () => void;
 };
 
-let {
-    groupKey,
-    store,
-    domain,
-    instanceIcon,
-    now,
-    viewerId,
-    marker,
-    actions,
-    lookup,
-    compact = false,
-    onreply,
-    toast,
-    requests,
-    loadAccounts,
-    onanswered,
-}: Props = $props();
+let { groupKey, now, marker, compact = false, requests, loadAccounts, onanswered }: Props =
+    $props();
 
+const app = useApp();
 const id = $props.id();
 const listId = `${id}-accounts`;
 
 let expanded = $state(false);
 
-const group = $derived(store.group(groupKey));
-const status = $derived(group?.status_id === undefined ? undefined : store.status(group.status_id));
+const group = $derived(app.store?.group(groupKey));
+const status = $derived(
+    group?.status_id === undefined ? undefined : app.store?.status(group.status_id),
+);
+const domain = $derived(domainOf(app));
+const viewerId = $derived(app.session.currentId ?? "");
 const person = (accountId: string): Person =>
-    personOf(accountId, store.account(accountId), store.avatarAccount(accountId));
+    personOf(accountId, app.store?.account(accountId), app.store?.avatarAccount(accountId));
+const toast = (message: string): void => app.toasts.show(message, "error");
 </script>
 
 {#snippet line(actors: readonly string[], others: number, action: string, faces = false)}
@@ -113,8 +87,8 @@ const person = (accountId: string): Person =>
 
 {#if group !== undefined}
     {@const kind = rowKind(group.type)}
-    {@const said = summary(group, status, viewerId ?? "")}
-    {@const icon = typeIcon(group.type, repliesToViewer(status, viewerId ?? ""))}
+    {@const said = summary(group, status, viewerId)}
+    {@const icon = typeIcon(group.type, repliesToViewer(status, viewerId))}
     {@const unread = marker !== undefined && isUnread(group, marker.id)}
     {@const count = accountCount(group)}
     {@const people = group.sample_account_ids.map(person)}
@@ -126,18 +100,7 @@ const person = (accountId: string): Person =>
                 {@render line(said.actors, said.others, said.action, true)}
             </p>
             {#if status !== undefined}
-                <ThreadStatus
-                    {status}
-                    {store}
-                    {lookup}
-                    {domain}
-                    {instanceIcon}
-                    {now}
-                    {viewerId}
-                    {actions}
-                    {onreply}
-                    {toast}
-                />
+                <ThreadStatus {status} {now} />
             {/if}
         {:else if kind === "request"}
             {@const accountId = group.sample_account_ids.at(0)}
@@ -199,7 +162,7 @@ const person = (accountId: string): Person =>
                         {/if}
                     </div>
                     {#if kind === "status" && status !== undefined}
-                        <NotificationStatus {status} {actions} {onreply} {toast} />
+                        <NotificationStatus {status} />
                     {:else if status !== undefined}
                         <p class="notification__meta">
                             <a class="notification__excerpt" href={status.url}>

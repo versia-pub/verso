@@ -3,10 +3,8 @@ import { tick, untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
-import type { Status as ApiStatus } from "../../api/mod.ts";
-import type { StatusActions } from "../../store/actions.ts";
-import type { StatusLookup } from "../../store/lookup.ts";
-import type { FeedState, StoreState } from "../../store/state.svelte.ts";
+import type { FeedState } from "../../store/state.svelte.ts";
+import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import { EXIT, motionMs } from "../../ui/motion.ts";
 import { newPostsLabel } from "../../ui/status/labels.ts";
@@ -15,22 +13,6 @@ import ThreadStatus from "../status/thread-status.svelte";
 
 type Props = {
     feed: FeedState;
-    /** Where the feed's ids are looked up. */
-    store: StoreState;
-    /** The instance's domain, for the handle of a local account. */
-    domain: string;
-    /** The instance's icon, shown beside the domain of a local account. */
-    instanceIcon?: string;
-    /** Makes the favourite, boost and bookmark buttons work. They are off without it. */
-    actions?: StatusActions;
-    /** Fetches the parents of replies. They aren't shown without it. */
-    lookup?: StatusLookup;
-    /** Called with the status a reply answers. The reply buttons are off without it. */
-    onreply?: (status: ApiStatus) => void;
-    /** Shows a message when one of those fails. */
-    toast: (message: string) => void;
-    /** The signed-in account's id, which lets a boost of the viewer's own post show. */
-    viewerId?: string;
     /** What an empty feed says. */
     emptyText?: string;
 };
@@ -42,18 +24,10 @@ const TICK = 60_000;
 /** How near the top of the page counts as at the top, in pixels. */
 const TOP = 8;
 
-let {
-    feed,
-    store,
-    domain,
-    instanceIcon,
-    actions,
-    lookup,
-    onreply,
-    toast,
-    viewerId,
-    emptyText = "Nothing here yet. Posts from people you follow will show up.",
-}: Props = $props();
+let { feed, emptyText = "Nothing here yet. Posts from people you follow will show up." }: Props =
+    $props();
+
+const app = useApp();
 
 let asked = $state(false);
 let sentinel = $state<HTMLElement>();
@@ -63,7 +37,7 @@ let scrollY = $state(0);
 // The posts a live update revealed, which are the only ones that grow in.
 const revealed = new SvelteSet<string>();
 
-const statuses = $derived(feed.ids.flatMap((id) => store.status(id) ?? []));
+const statuses = $derived(feed.ids.flatMap((id) => app.store?.status(id) ?? []));
 const joins = $derived(joinsAbove(statuses));
 const empty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(empty && (feed.loading || !asked));
@@ -164,17 +138,9 @@ const showIncoming = async (): Promise<void> => {
                 >
                     <ThreadStatus
                         {status}
-                        {store}
-                        {lookup}
                         joinAbove={joins[i]}
                         joinBelow={joins[i + 1] ?? false}
-                        {domain}
-                        {instanceIcon}
                         {now}
-                        {viewerId}
-                        {actions}
-                        {onreply}
-                        {toast}
                     />
                 </li>
             {/each}
