@@ -1,23 +1,16 @@
 <script lang="ts">
 import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
-import type { EditorState } from "prosemirror-state";
-import type { EditorView } from "prosemirror-view";
 import { tick, untrack } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
-import CommandList from "./command-list.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
-import Editor from "./editor.svelte";
-import { suggestionAt } from "./editor/suggest.ts";
-import { emojiInsertion } from "./emoji-insertion.ts";
-import FormatBubble from "./format-bubble.svelte";
-import InsertButton from "./insert-button.svelte";
-import { makeInserts } from "./inserts.ts";
+import MarkdownField from "./markdown-field.svelte";
 import MediaList from "./media-list.svelte";
 import PollEditor from "./poll-editor.svelte";
 import SpoilerField from "./spoiler-field.svelte";
-import SuggestionList from "./suggestion-list.svelte";
+import type { PostField } from "./post-field.ts";
+import RichField from "./rich-field.svelte";
 import { replyExcerpt } from "./reply-excerpt.ts";
 import type { EmojiSuggestion } from "./suggestions.ts";
 
@@ -27,8 +20,6 @@ type Props = {
     replyTo?: Pick<Status, "account" | "content" | "spoiler_text" | "media_attachments">;
     /** Whether the content warning field shows. */
     spoilerShown: boolean;
-    /** The rich editor's view, once it is made. */
-    view?: EditorView;
     /** Whether there is a field to focus: the rich editor or, in Markdown mode, the textarea. */
     ready?: boolean;
     /** Called when Escape is pressed in the editor with nothing of its own to close. */
@@ -43,35 +34,22 @@ let {
     composer,
     replyTo,
     spoilerShown,
-    view = $bindable(),
     ready = $bindable(false),
     onEscape,
     onPoll,
     onMedia,
 }: Props = $props();
 
-let editorState = $state.raw<EditorState>();
-let focused = $state(false);
-let editor = $state<ReturnType<typeof Editor>>();
-let list = $state<ReturnType<typeof SuggestionList>>();
-let commandList = $state<ReturnType<typeof CommandList>>();
 let spoilerField = $state<ReturnType<typeof SpoilerField>>();
 let pollEditor = $state<ReturnType<typeof PollEditor>>();
 let mediaList = $state<ReturnType<typeof MediaList>>();
-let markdownField = $state<HTMLTextAreaElement>();
+let field = $state<PostField>();
 let dragging = $state(false);
 
 const markdownMode = $derived(composer.draft.markdownMode);
 
-$effect(() => {
-    ready = view !== undefined || markdownField !== undefined;
-});
-
 /** Puts the cursor in the post's field. */
-export const focus = (): void => {
-    if (markdownMode) markdownField?.focus();
-    else view?.focus();
-};
+export const focus = (): void => field?.focus();
 
 // Swapping the fields removes the focused one, so focus follows to the new one.
 let wasMarkdown = untrack(() => markdownMode);
@@ -80,65 +58,17 @@ $effect.pre(() => {
     if (markdownMode === wasMarkdown) return;
 
     wasMarkdown = markdownMode;
-    const hadFocus = (view?.hasFocus() ?? false) || document.activeElement === markdownField;
+    const hadFocus = field?.hasFocus() ?? false;
     if (hadFocus) void tick().then(focus);
 });
 
-const inserts = $derived(
-    composer.posting ? [] : makeInserts(() => view, {
-        poll: composer.canStartPoll,
-        media: composer.canAddMedia,
-        onPoll,
-        onMedia,
-    }),
-);
-
 /** Inserts `emoji` at the cursor, in place of the selection, and records that it was used. */
 export const insertEmoji = (emoji: EmojiSuggestion): void => {
-    const custom = emoji.url !== undefined;
-
-    if (markdownMode) {
-        const field = markdownField;
-        if (field === undefined) return;
-
-        const { value, selectionStart, selectionEnd } = field;
-        const text = emojiInsertion(
-            value.slice(0, selectionStart),
-            value.slice(selectionEnd),
-            emoji.text,
-            custom,
-        );
-
-        field.setRangeText(text, selectionStart, selectionEnd, "end");
-        composer.change({ text: field.value });
-        field.focus();
-    } else {
-        if (view === undefined) return;
-
-        const { $from: start, $to: end } = view.state.selection;
-        // A selected block or the whole document has no line to put text in.
-        if (!start.parent.inlineContent || !end.parent.inlineContent) return;
-
-        // A hard break stands as a character that doesn't touch the code.
-        const text = emojiInsertion(
-            start.parent.textBetween(0, start.parentOffset, undefined, "\uFFFC"),
-            end.parent.textBetween(end.parentOffset, end.parent.content.size, undefined, "\uFFFC"),
-            emoji.text,
-            custom,
-        );
-
-        view.dispatch(view.state.tr.insertText(text).scrollIntoView());
-        view.focus();
-    }
-
-    composer.useEmoji(emoji);
+    if (field?.insertEmoji(emoji)) composer.useEmoji(emoji);
 };
 
 /** Replaces the editor's text and forgets its undo history. */
-export const setMarkdown = (markdown: string): void => {
-    // The textarea shows the draft's text as it is.
-    if (!markdownMode) editor?.setMarkdown(markdown);
-};
+export const setMarkdown = (markdown: string): void => field?.setMarkdown(markdown);
 
 /** Puts the cursor in the content warning field, once it is there. */
 export const focusSpoiler = async (): Promise<void> => {
@@ -157,47 +87,12 @@ const hasFiles = (event: DragEvent): boolean =>
     event.dataTransfer?.types.includes("Files") ?? false;
 
 const addFiles = (files: File[]): void => void composer.addFiles(files);
-
-const onMarkdownKeyDown = (event: KeyboardEvent): void => {
-    if (event.isComposing) return;
-
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        void composer.post();
-    } else if (event.key === "Escape") {
-        event.preventDefault();
-        onEscape();
-    }
-};
-
-const onMarkdownPaste = (event: ClipboardEvent): void => {
-    // As in the editor: a copied image can come with text beside it, and the text wins.
-    if (event.clipboardData?.types.includes("text/plain")) return;
-
-    const files = [...event.clipboardData?.files ?? []];
-    if (files.length === 0) return;
-
-    event.preventDefault();
-    addFiles(files);
-};
-
-// ProseMirror takes every Escape, so the dialog never gets its own close request from the editor.
-const closeOnEscape = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" || event.isComposing || !view?.dom.contains(event.target as Node)) {
-        return;
-    }
-    // The suggestion list takes the first Escape.
-    if (editorState !== undefined && suggestionAt(editorState) !== undefined) return;
-
-    onEscape();
-};
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: A drop target, and "Add media" is the keyboard path. -->
 <div
     class="composer-body"
     class:composer-body--dragging={dragging}
-    onkeydowncapture={closeOnEscape}
     ondragover={ (event) => {
         if (!hasFiles(event)) return;
 
@@ -248,50 +143,25 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         </div>
     {/if}
     {#if markdownMode}
-        <textarea
-            bind:this={markdownField}
-            class="composer-body__markdown"
-            aria-label="Write a post"
-            spellcheck="true"
-            readonly={composer.posting}
-            value={composer.draft.text}
-            oninput={(event) => composer.change({ text: event.currentTarget.value })}
-            onkeydown={onMarkdownKeyDown}
-            onpaste={onMarkdownPaste}
-        ></textarea>
-    {:else}
-    <div class="composer-body__editor">
-        <Editor
-            bind:this={editor}
-            bind:view
-            bind:editorState
-            bind:focused
-            commands
-            initial={composer.draft.text}
-            locked={composer.posting}
-            onChange={(text) => composer.change({ text })}
-            onSubmit={() => {
-                void composer.post();
-
-                return true;
-            }}
+        <MarkdownField
+            bind:this={field}
+            bind:ready
+            {composer}
+            {onEscape}
             onFiles={addFiles}
-            onSuggestionKey={(event, match) =>
-            (match.kind === "command" ? commandList : list)?.handleKey(event) ?? false}
         />
-        <InsertButton {view} {editorState} {inserts} />
-    </div>
-    <FormatBubble {view} {editorState} {focused} />
-    <SuggestionList
-        bind:this={list}
-        {view}
-        {editorState}
-        suggestions={composer.suggestions}
-        onEmoji={composer.useEmoji}
-    />
-    <CommandList bind:this={commandList} {view} {editorState} {inserts} />
+    {:else}
+        <RichField
+            bind:this={field}
+            bind:ready
+            {composer}
+            {onEscape}
+            {onPoll}
+            {onMedia}
+            onFiles={addFiles}
+        />
     {/if}
-    <MediaList bind:this={mediaList} {composer} onEmpty={() => view?.focus()} />
+    <MediaList bind:this={mediaList} {composer} onEmpty={() => field?.focus()} />
     <PollEditor bind:this={pollEditor} {composer} />
 </div>
 
@@ -334,31 +204,6 @@ const closeOnEscape = (event: KeyboardEvent): void => {
             outline: 2px dashed var(--focus-ring);
             outline-offset: -2px;
             background: var(--accent-soft);
-        }
-    }
-
-    .composer-body__editor {
-        position: relative;
-        min-width: 0;
-    }
-
-    .composer-body__markdown {
-        box-sizing: border-box;
-        inline-size: 100%;
-        min-block-size: calc(8rem + var(--composer-grown));
-        padding: 0;
-        border: 0;
-        outline: none;
-        background: transparent;
-        color: var(--text);
-        font: inherit;
-        font-family: var(--font-mono);
-        field-sizing: content;
-        overflow-wrap: anywhere;
-        resize: none;
-
-        &:read-only {
-            color: var(--muted);
         }
     }
 

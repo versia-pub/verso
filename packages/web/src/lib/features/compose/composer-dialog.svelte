@@ -1,5 +1,4 @@
 <script lang="ts">
-import type { EditorView } from "prosemirror-view";
 import { tick } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
 import { type ComposerTarget, useApp } from "../../ui/app-context.ts";
@@ -39,7 +38,6 @@ const emojiAnchor = `--emoji-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 const wide = new MediaQuery("width >= 43.75em");
 
 let dialog = $state<HTMLDialogElement>();
-let view = $state.raw<EditorView>();
 let ready = $state(false);
 let body = $state<ReturnType<typeof ComposerBody>>();
 let tools = $state<ReturnType<typeof ComposerTools>>();
@@ -243,7 +241,6 @@ const closeDrafts = async (): Promise<void> => {
 
         <ComposerBody
             bind:this={body}
-            bind:view
             bind:ready
             {composer}
             replyTo={target.replyTo}
