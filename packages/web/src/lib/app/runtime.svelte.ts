@@ -1,0 +1,152 @@
+/**
+ * What runs for the current account, or for a signed-out visitor: the client, store and
+ * connection the pages read.
+ * @module
+ */
+import { untrack } from "svelte";
+import type { Client, Instance } from "../api/mod.ts";
+import { NotificationsState } from "../features/notifications/notifications.svelte.ts";
+import { startAccount } from "../live/account.ts";
+import { startGuest } from "../live/guest.ts";
+import type { LiveState } from "../live/state.svelte.ts";
+import type { Session } from "../session/state.svelte.ts";
+import type { StatusActions } from "../store/actions.ts";
+import type { StatusLookup } from "../store/lookup.ts";
+import type { StoreState } from "../store/state.svelte.ts";
+
+/** What runs for an account. A signed-out visitor has no live, actions or notifications. */
+export type Services = {
+    readonly client: Client;
+    readonly store: StoreState;
+    readonly lookup: StatusLookup;
+    readonly live?: LiveState;
+    readonly actions?: StatusActions;
+    readonly notifications?: NotificationsState;
+};
+
+/** What `Runtime` works with. */
+export type RuntimeOptions = {
+    /** The instance's origin. */
+    readonly origin: string;
+    readonly session: Session;
+    /** The instance, once it has answered. */
+    readonly instance: () => Instance | undefined;
+    /** Called when fetching the statuses a store lacks fails. */
+    readonly onLookupError: (error: unknown) => void;
+    /** Start an account's store and connection. Tests replace it. */
+    readonly startAccount?: typeof startAccount;
+    /** Start a signed-out visitor's client and store. Tests replace it. */
+    readonly startGuest?: typeof startGuest;
+};
+
+/** Services that are running, and how to stop them. */
+type Running = { readonly services: Services; readonly stop: () => void };
+
+/**
+ * Starts the account with `token`, with its notifications kept up to date. Stopping it ends what
+ * its connection reports later.
+ */
+const runAccount = (
+    start: typeof startAccount,
+    options: RuntimeOptions,
+    token: string,
+    url: string | undefined,
+    requestCount: number,
+): Running => {
+    let state: NotificationsState | undefined;
+    const account = start(
+        options.origin,
+        token,
+        url,
+        (notification) => state?.notified(notification),
+        () => state?.refreshUnread(),
+        options.onLookupError,
+    );
+    const notifications = new NotificationsState(
+        account.client,
+        account.store,
+        account.notifications,
+        requestCount,
+    );
+    state = notifications;
+    const keepUpToDate = notifications.keepUpToDate(account.live.live);
+    void notifications.start();
+
+    return {
+        services: {
+            client: account.client,
+            store: account.store,
+            live: account.live,
+            actions: account.actions,
+            lookup: account.lookup,
+            notifications,
+        },
+        stop: () => {
+            keepUpToDate();
+            account.stop();
+            state = undefined;
+        },
+    };
+};
+
+/**
+ * Runs the current account's services, or a guest's when nobody is signed in. Create it while a
+ * component initialises: it keeps an effect that follows the session.
+ */
+export class Runtime {
+    readonly #options: RuntimeOptions;
+    #current = $state.raw<Services>();
+
+    // Only an account that is checked and stored may run, so its id and token go together.
+    readonly #accountId = $derived.by(() => {
+        const { account, currentId } = this.#options.session;
+
+        return account !== undefined && account.id === currentId ? account.id : undefined;
+    });
+    readonly #token = $derived.by(() => this.#options.session.current?.token);
+    readonly #guest = $derived.by(() => {
+        const { loading, signedIn } = this.#options.session;
+
+        return !loading && !signedIn;
+    });
+
+    constructor(options: RuntimeOptions) {
+        this.#options = options;
+
+        $effect(() => {
+            const accountId = this.#accountId;
+            const token = this.#token;
+            const guest = this.#guest;
+
+            // Starting reads reactive state, which mustn't restart what it started.
+            const running = untrack((): Running | undefined => {
+                if (accountId !== undefined && token !== undefined) {
+                    return runAccount(
+                        options.startAccount ?? startAccount,
+                        options,
+                        token,
+                        options.instance()?.configuration.urls.streaming,
+                        options.session.account?.source?.follow_requests_count ?? 0,
+                    );
+                }
+                if (!guest) return undefined;
+
+                const services = (options.startGuest ?? startGuest)(
+                    options.origin,
+                    options.onLookupError,
+                );
+
+                return { services, stop: () => {} };
+            });
+
+            this.#current = running?.services;
+
+            return running?.stop;
+        });
+    }
+
+    /** What runs now, if anything does. */
+    get current(): Services | undefined {
+        return this.#current;
+    }
+}

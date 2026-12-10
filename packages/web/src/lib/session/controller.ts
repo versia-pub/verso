@@ -25,7 +25,6 @@ export type SessionSnapshot = {
     readonly pending: boolean;
 };
 
-/** The message of whatever was thrown. */
 /** Runs the session's actions on `context` and reports each change to `onChange`. */
 export class SessionController {
     #snapshot: SessionSnapshot = {
