@@ -85,6 +85,7 @@ const compile = (source: URL): Promise<string> => {
  * The module at `url`, a `.svelte.ts` file in the web package, with its runes compiled. Its
  * `.svelte.ts` imports are compiled too and the rest are the real files. Write the type of the
  * module as `typeof import("./x.svelte.ts")`. The output is in `.runes/`, which git ignores.
+ * Tests need `--conditions=browser`, or `svelte` is its server build, where nothing is tracked.
  * Dynamic imports and `import.meta` in a compiled module resolve against `.runes/`, and a plain
  * `.ts` file's `.svelte.ts` imports stay uncompiled.
  */
