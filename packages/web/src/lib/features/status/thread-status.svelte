@@ -16,13 +16,15 @@ type Props = {
     joinBelow?: boolean;
     /** What the ages are measured against. */
     now?: Date;
+    /** Whether the parent of a status that isn't joined to it is shown above. Off where it is on the page. */
+    showParent?: boolean;
 };
 
-let { status, joinAbove = false, joinBelow = false, now }: Props = $props();
+let { status, joinAbove = false, joinBelow = false, now, showParent = true }: Props = $props();
 
 const app = useApp();
 const boostId = $props.id();
-const parentId = $derived(parentToShow(status, joinAbove));
+const parentId = $derived(showParent ? parentToShow(status, joinAbove) : null);
 const parent = $derived(parentId === null ? undefined : app.store?.status(parentId));
 const parentGone = $derived(parentId !== null && (app.store?.missing(parentId) ?? false));
 const booster = $derived(status.reblog === null ? undefined : status.account);
