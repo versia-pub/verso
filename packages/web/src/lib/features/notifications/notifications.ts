@@ -14,7 +14,7 @@ export const MENTION_TYPES: readonly NotificationType[] = ["mention", "quote"];
 
 /** What `Notifications` works with, which a `Client`'s methods fit. */
 export type NotificationsContext = Pick<UnreadContext, "markers" | "unreadCount" | "onChange"> & {
-    readonly followRequests: Pick<RequestsContext, "list" | "authorize" | "reject">;
+    readonly followRequests: Pick<RequestsContext, "list" | "authorize" | "reject" | "hold">;
     readonly store: Store;
     /** The feed of all notification groups. */
     readonly feed?: Feed;

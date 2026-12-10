@@ -25,7 +25,14 @@ export type RequestsContext = {
     /** How many requests there are, from the account's `source.follow_requests_count`. */
     readonly count: number;
     readonly onChange: () => void;
+    /** Resolves when an answered request has been shown long enough to leave the list. A timer by default. */
+    readonly hold?: () => Promise<void>;
 };
+
+/** How long an answered request stays listed, in milliseconds. */
+const HOLD = 1000;
+
+const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, HOLD));
 
 /** How the viewer answered a request. */
 export type Outcome = "accepted" | "declined";
@@ -44,6 +51,8 @@ export class FollowRequests {
     #error: string | undefined;
     readonly #pending = new Set<string>();
     readonly #outcomes = new Map<string, Outcome>();
+    /** The answer each held request waits on, which a new request from the account cancels. */
+    readonly #holds = new Map<string, symbol>();
     /** The accounts whose request is in `count`, so one is counted once until it is answered. */
     readonly #counted = new Set<string>();
 
@@ -52,7 +61,7 @@ export class FollowRequests {
         this.#count = context.count;
     }
 
-    /** The ids of the requesting accounts, in the order the server gives them. */
+    /** The ids of the requesting accounts, in the order the server gives them, answered ones until their hold ends. */
     get ids(): readonly string[] {
         return this.#ids;
     }
@@ -66,7 +75,7 @@ export class FollowRequests {
         return this.#done;
     }
 
-    /** The message of the last failure, until the next load or answer. */
+    /** The message of the last failed load, until the next load. */
     get error(): string | undefined {
         return this.#error;
     }
@@ -124,12 +133,12 @@ export class FollowRequests {
         }
     }
 
-    /** Accepts the request of `id`. */
+    /** Accepts the request of `id`. Rejects if the server refuses, leaving `error` alone. */
     accept(id: string): Promise<void> {
         return this.#answer(id, this.#context.authorize, "accepted");
     }
 
-    /** Declines the request of `id`. */
+    /** Declines the request of `id`. Rejects if the server refuses, leaving `error` alone. */
     decline(id: string): Promise<void> {
         return this.#answer(id, this.#context.reject, "declined");
     }
@@ -142,56 +151,69 @@ export class FollowRequests {
         if (this.#pending.has(id) || this.#outcomes.has(id)) return;
 
         this.#pending.add(id);
-        this.#error = undefined;
         this.#context.onChange();
 
         try {
             await call(id);
         } catch (error) {
-            this.#error = messageOf(error);
             this.#pending.delete(id);
             this.#context.onChange();
-            return;
+            throw error;
         }
 
+        const hold = Symbol();
         this.#pending.delete(id);
-        this.#ids = this.#ids.filter((other) => other !== id);
         this.#count = Math.max(0, this.#count - 1);
         this.#outcomes.set(id, outcome);
+        this.#holds.set(id, hold);
         this.#counted.delete(id);
-        this.#dropNotifications(id);
+        this.#context.onChange();
+
+        void this.#release(id, hold, this.#notificationsOf(id));
+    }
+
+    /** After the hold, drops the notifications `keys` and the request of `id` unless it was asked again. */
+    async #release(id: string, hold: symbol, keys: readonly string[]): Promise<void> {
+        await (this.#context.hold ?? wait)();
+
+        this.#context.feed?.remove(keys);
+        if (this.#holds.get(id) === hold) {
+            this.#holds.delete(id);
+            this.#ids = this.#ids.filter((other) => other !== id);
+        }
+
         this.#context.onChange();
     }
 
-    /** Drops the groups of a request from `id` from the notifications feed. */
-    #dropNotifications(id: string): void {
+    /** The keys of the follow request groups from `id` in the notifications feed. */
+    #notificationsOf(id: string): string[] {
         const { feed, store } = this.#context;
-        if (feed === undefined) return;
+        if (feed === undefined) return [];
 
-        const keys = [...feed.ids, ...feed.incoming].filter((key) => {
+        return [...feed.ids, ...feed.incoming].filter((key) => {
             const group = store.group(key);
 
             return group?.type === "follow_request" && group.sample_account_ids[0] === id;
         });
-        feed.remove(keys);
     }
 
     /**
      * Counts a live notification of a follow request, and lists its account if the list is loaded.
-     * A new request from an account that was answered shows again.
+     * A new request from an account that was answered shows again, even while that answer is held.
      */
     notified(notification: Notification): void {
         if (notification.type !== "follow_request") return;
 
         const { account } = notification;
         this.#outcomes.delete(account.id);
+        this.#holds.delete(account.id);
         if (this.#counted.has(account.id)) return;
 
         this.#counted.add(account.id);
         this.#count++;
         if (this.#page !== undefined) {
             this.#context.store.addAccount(account);
-            this.#ids = [...this.#ids, account.id];
+            if (!this.#ids.includes(account.id)) this.#ids = [...this.#ids, account.id];
         }
 
         this.#context.onChange();

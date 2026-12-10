@@ -108,6 +108,7 @@ const setupWithFeed = async () => {
                 calls.rejected.push(id);
                 return Promise.resolve({});
             },
+            hold: () => Promise.resolve(),
         },
         store,
         feed,
@@ -136,6 +137,7 @@ Deno.test("accepting a request lists its account from the store and drops its no
     const changes = calls.changes;
 
     await notifications.requests.accept("1");
+    await settle();
 
     assertEquals([calls.authorized, calls.rejected], [["1"], []]);
     assertEquals(feed.ids, []);
