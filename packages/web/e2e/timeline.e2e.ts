@@ -71,6 +71,28 @@ test.describe("when scrolled down", () => {
     });
 });
 
+test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 800 } });
+
+    test("a long line of code scrolls in its block, not the page", async ({ page }) => {
+        await logIn(page, newUsername("coder"));
+        await post(page, await tokenOf(page), `\`\`\`\n${"long ".repeat(40)}\n\`\`\``, {
+            content_type: "text/markdown",
+        });
+
+        await page.goto("/");
+        const code = page.getByRole("article").locator("pre");
+        await expect(code).toBeVisible();
+
+        expect(await code.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+        expect(
+            await page.evaluate(() =>
+                document.documentElement.scrollWidth <= globalThis.innerWidth
+            ),
+        ).toBe(true);
+    });
+});
+
 test.describe("actions", () => {
     const actions = [
         { name: "Favourite", on: /^Favourite, 1 favourite$/, off: /^Favourite/ },

@@ -117,6 +117,7 @@ const html = $derived(emojifyHtml(status.content, status.emojis));
 
     .status-content__body {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.625rem;
         margin-block-start: var(--space-1);
 
