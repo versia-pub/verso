@@ -2,7 +2,7 @@
  * The words the composer uses for a draft's media.
  * @module
  */
-import type { PendingUpload } from "./composer-state.svelte.ts";
+import type { PendingUpload } from "./composer-uploads.svelte.ts";
 
 /** The dialogs a media's menu opens. */
 export type MediaDialogKind = "description" | "focus" | "preview";

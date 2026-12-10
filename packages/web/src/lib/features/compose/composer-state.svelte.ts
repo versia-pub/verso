@@ -2,7 +2,7 @@
  * A composer's draft, its autosave and posting it.
  * @module
  */
-import { type Client, createClient, type Status } from "../../api/mod.ts";
+import type { Client, Status } from "../../api/mod.ts";
 import { deleteDraft, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { otherDrafts } from "./draft-list.ts";
@@ -11,9 +11,10 @@ import type { KeyValueStore } from "../../session/context.ts";
 import type { Focus } from "./focus.ts";
 import { Uploads } from "./media.ts";
 import type { App, ComposerTarget } from "../../ui/app-context.ts";
-import { type Autosave, createAutosave } from "./autosave.ts";
 import { remaining } from "./count.ts";
-import { afterPost, draftClash, loadDraft, moveDraft } from "./composer-draft.ts";
+import { afterPost, loadDraft } from "./composer-draft.ts";
+import { DraftAccount } from "./draft-account.svelte.ts";
+import { type PendingUpload, PendingUploads } from "./composer-uploads.svelte.ts";
 import { composeLimits } from "./limits.ts";
 import { SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
 import { canSubmit, submit, type Submitted } from "./submit.ts";
@@ -39,16 +40,6 @@ export type ComposerOptions = {
     readonly store?: KeyValueStore;
 };
 
-/** A file being uploaded. */
-export type PendingUpload = {
-    readonly key: string;
-    readonly name: string;
-    readonly type: string;
-    /** An object URL of the file. */
-    readonly preview: string;
-    readonly stage: "uploading" | "processing";
-};
-
 /** The file at `url`, which throws if the server doesn't send it. */
 const fetchFile = async (url: string): Promise<Blob> => {
     const response = await fetch(url);
@@ -62,35 +53,20 @@ export class ComposerState {
     readonly #app: ComposerApp;
     readonly #options: ComposerOptions;
     readonly #store: KeyValueStore;
-    #autosave: Autosave;
+    readonly #account: DraftAccount;
+    readonly #uploads = new PendingUploads();
     #warned = false;
     #askedAlt = false;
-    readonly #aborts = new Map<string, AbortController>();
     #destroyed = false;
 
-    /** The account the draft is saved under and posted as. */
-    accountId = $state("");
     /** Empty until the constructor loads it. */
     draft = $state.raw<Draft>(emptyDraft("public"));
     posting = $state(false);
-    /** The account the viewer chose, which has a draft for this already and waits on a decision. */
-    clashWith = $state<string>();
-    /** The files being uploaded, oldest first. */
-    pending = $state<PendingUpload[]>([]);
     /** Whether to ask for descriptions before posting media without them. */
     askAlt = $state(false);
     /** Changes when the saved drafts of the account do, for what `otherDrafts` is derived into. */
     draftsVersion = $state(0);
 
-    /** The client of `accountId`: the app's for the current account, one with its token otherwise. */
-    readonly client = $derived.by((): Client | undefined => {
-        const { session } = this.#app;
-        if (this.accountId === session.currentId) return this.#app.client;
-
-        const token = session.accounts.find(({ id }) => id === this.accountId)?.token;
-
-        return token === undefined ? undefined : createClient(location.origin, { token });
-    });
     readonly #draftId = $derived(this.draft.id);
     readonly limits = $derived.by(() => composeLimits(this.#app.instance));
     /** Whether another file may be attached: no poll and room under the attachment limit. */
@@ -133,11 +109,35 @@ export class ComposerState {
 
         const { session } = options.app;
         const wanted = options.target?.().accountId;
-        this.accountId = wanted !== undefined && session.accounts.some(({ id }) => id === wanted)
-            ? wanted
-            : session.currentId ?? "";
-        this.#autosave = this.#autosaveFor(this.accountId);
+        this.#account = new DraftAccount({
+            app: options.app,
+            store: this.#store,
+            id: wanted !== undefined && session.accounts.some(({ id }) => id === wanted)
+                ? wanted
+                : session.currentId ?? "",
+            onError: () => this.#warn(),
+        });
         this.draft = this.#load();
+    }
+
+    /** The account the draft is saved under and posted as. */
+    get accountId(): string {
+        return this.#account.id;
+    }
+
+    /** The account the viewer chose, which has a draft for this already and waits on a decision. */
+    get clashWith(): string | undefined {
+        return this.#account.clashWith;
+    }
+
+    /** The client of `accountId`: the app's for the current account, one with its token otherwise. */
+    get client(): Client | undefined {
+        return this.#account.client;
+    }
+
+    /** The files being uploaded, oldest first. */
+    get pending(): readonly PendingUpload[] {
+        return this.#uploads.items;
     }
 
     /** The account's other saved drafts with something in them, the latest saved first. */
@@ -169,12 +169,12 @@ export class ComposerState {
     /** Applies `changes` to the draft and saves it a moment later. */
     change(changes: Partial<Draft>): void {
         this.draft = { ...this.draft, ...changes };
-        this.#autosave.schedule(this.draft);
+        this.#account.schedule(this.draft);
     }
 
     /** Saves the draft now, if a change is waiting. */
     flush(): void {
-        this.#autosave.flush();
+        this.#account.flush();
     }
 
     /** Takes the draft saved for the target again, as after another composer changed it. */
@@ -192,33 +192,16 @@ export class ComposerState {
      * own for this, nothing moves until `resolveClash`. Choosing the current account cancels that.
      */
     switchAccount(id: string): void {
-        const { accounts } = this.#app.session;
-        if (this.posting || !accounts.some((account) => account.id === id)) return;
+        if (this.posting) return;
 
-        this.clashWith = undefined;
-        if (id === this.accountId) return;
-
-        try {
-            if (draftClash(this.#store, id, this.draft)) {
-                this.#autosave.flush();
-                this.clashWith = id;
-
-                return;
-            }
-        } catch {
-            this.#warn();
-        }
-
-        this.#moveTo(id, false);
+        this.#show(this.#account.switchTo(id, this.draft));
     }
 
     /** Moves the draft to the account that has a draft for this already, over it or beside it. */
     resolveClash(keepBoth: boolean): void {
-        const id = this.clashWith;
-        if (id === undefined || this.posting) return;
+        if (this.posting) return;
 
-        this.clashWith = undefined;
-        this.#moveTo(id, keepBoth);
+        this.#show(this.#account.resolveClash(keepBoth, this.draft));
     }
 
     /** Uploads the files that fit, and says why the others don't. Refuses with a poll. */
@@ -243,45 +226,18 @@ export class ComposerState {
                 continue;
             }
 
-            started.push(this.#upload(uploads, accountId, file));
+            started.push(this.#uploads.add(uploads, file, {
+                onUploaded: (attachment) => {
+                    this.change({
+                        media: [...this.draft.media, draftMedia(attachment, accountId)],
+                    });
+                    this.#askedAlt = false;
+                },
+                onError: (message) => this.#app.toasts.show(message, "error"),
+            }));
         }
 
         await Promise.all(started);
-    }
-
-    async #upload(uploads: Uploads, accountId: string, file: File): Promise<void> {
-        const key = crypto.randomUUID();
-        const controller = new AbortController();
-        const preview = URL.createObjectURL(file);
-        const { name, type } = file;
-
-        this.#aborts.set(key, controller);
-        this.pending = [...this.pending, { key, name, type, preview, stage: "uploading" }];
-
-        try {
-            const attachment = await uploads.upload(file, {
-                signal: controller.signal,
-                onProcessing: () => {
-                    this.pending = this.pending.map((item) =>
-                        item.key === key ? { ...item, stage: "processing" } : item
-                    );
-                },
-            });
-
-            this.change({ media: [...this.draft.media, draftMedia(attachment, accountId)] });
-            this.#askedAlt = false;
-        } catch (error) {
-            if (!controller.signal.aborted) {
-                const reason = error instanceof Error && error.message !== ""
-                    ? error.message
-                    : "something went wrong";
-                this.#app.toasts.show(`Couldn't upload ${name}: ${reason}`, "error");
-            }
-        } finally {
-            this.#aborts.delete(key);
-            this.pending = this.pending.filter((item) => item.key !== key);
-            URL.revokeObjectURL(preview);
-        }
     }
 
     /** Takes the media `id` out of the draft. The upload is left for the server to prune. */
@@ -360,21 +316,8 @@ export class ComposerState {
 
         try {
             const uploads = new Uploads(client.media);
-            const { media, dropped, error } = await rehost(
-                this.draft.media,
-                this.accountId,
-                (blob, description) => uploads.upload(blob, { description }),
-                fetchFile,
-            );
+            const { media, error } = await this.#rehost(uploads);
 
-            if (dropped > 0) {
-                const noun = dropped === 1 ? "attachment" : "attachments";
-                this.#app.toasts.show(
-                    `${dropped} ${noun} couldn't be moved to this account and were left out.`,
-                    "error",
-                );
-            }
-            this.change({ media });
             if (error !== undefined) throw error;
             if (!canSubmit(this.draft, this.limits)) return;
 
@@ -383,12 +326,7 @@ export class ComposerState {
             );
             result = await submit(client.statuses, this.draft);
 
-            this.draft = afterPost(this.draft);
-            this.#autosave.schedule(this.draft);
-            this.#autosave.flush();
-            this.#options.setText("");
-            this.#askedAlt = false;
-            this.draftsVersion++;
+            this.#startNext();
         } catch (error) {
             const reason = error instanceof Error && error.message !== ""
                 ? `: ${error.message}`
@@ -408,22 +346,47 @@ export class ComposerState {
     /** Saves what is waiting and stops `onPosted` from being called. */
     destroy(): void {
         this.#destroyed = true;
-        for (const controller of this.#aborts.values()) controller.abort();
-        for (const { preview } of this.pending) URL.revokeObjectURL(preview);
-        this.#autosave.flush();
+        this.#uploads.destroy();
+        this.#account.flush();
     }
 
-    #moveTo(id: string, keepBoth: boolean): void {
-        this.#autosave.cancel();
-        try {
-            const moved = moveDraft(this.#store, this.accountId, id, this.draft, { keepBoth });
-            if (moved !== undefined) this.draft = moved;
-        } catch {
-            this.#warn();
-        }
+    /** Rehosts the media the account doesn't own, and puts the result in the draft. */
+    async #rehost(uploads: Uploads): ReturnType<typeof rehost> {
+        const result = await rehost(
+            this.draft.media,
+            this.accountId,
+            (blob, description) => uploads.upload(blob, { description }),
+            fetchFile,
+        );
+        const { media, dropped } = result;
 
-        this.accountId = id;
-        this.#autosave = this.#autosaveFor(id);
+        if (dropped > 0) {
+            const noun = dropped === 1 ? "attachment" : "attachments";
+            this.#app.toasts.show(
+                `${dropped} ${noun} couldn't be moved to this account and were left out.`,
+                "error",
+            );
+        }
+        this.change({ media });
+
+        return result;
+    }
+
+    /** Starts the next draft, with the same target, after one was posted. */
+    #startNext(): void {
+        this.draft = afterPost(this.draft);
+        this.#account.schedule(this.draft);
+        this.#account.flush();
+        this.#options.setText("");
+        this.#askedAlt = false;
+        this.draftsVersion++;
+    }
+
+    /** Shows the draft that moved with its account, if one did. */
+    #show(next: Draft | undefined): void {
+        if (next === undefined) return;
+
+        this.draft = next;
         this.draftsVersion++;
     }
 
@@ -441,10 +404,6 @@ export class ComposerState {
         if (failed) toasts.show("Couldn't open your saved draft.", "error");
 
         return draft;
-    }
-
-    #autosaveFor(accountId: string): Autosave {
-        return createAutosave({ store: this.#store, accountId, onError: () => this.#warn() });
     }
 
     #warn(): void {

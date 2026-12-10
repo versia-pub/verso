@@ -2,7 +2,7 @@
 import Check from "@lucide/svelte/icons/check";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import TriangleExclamationPoint from "@lucide/svelte/icons/triangle-exclamation-point";
-import type { PendingUpload } from "./composer-state.svelte.ts";
+import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
 import { objectPosition } from "./focus.ts";
 import MediaIcon from "./media-icon.svelte";
