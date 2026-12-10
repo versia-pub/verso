@@ -29,6 +29,12 @@ const keepsCookies = (origin: string) => {
         hostname === "127.0.0.1";
 };
 
+/** Whether the origin's host is `domain` or `localhost`. */
+const onDomainOrLocalhost = (origin: string, domain: string) => {
+    const { hostname } = new URL(origin);
+    return hostname === domain || hostname === "localhost";
+};
+
 /** Everything an instance can be configured with. */
 export const Config = z.strictObject({
     mode: z.enum(["production", "development"]).default("production"),
@@ -121,13 +127,14 @@ export const Config = z.strictObject({
         });
     }
 
+    // `localhost` may front any domain, since a domain that federates can't be `localhost`.
     if (
-        config.http.origin !== undefined && new URL(config.http.origin).hostname !== config.domain
+        config.http.origin !== undefined && !onDomainOrLocalhost(config.http.origin, config.domain)
     ) {
         ctx.addIssue({
             code: "custom",
             path: ["http", "origin"],
-            message: "Must be on the domain",
+            message: "Must be on the domain, or on localhost",
         });
     }
 

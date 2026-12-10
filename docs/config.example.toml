@@ -70,7 +70,8 @@ storage = { filesystem = "/var/lib/verso/media" }
 
 [http]
 # port = 8080
-# Where the instance is reached, if not at https://<domain>, with no path. Development only.
+# Where the instance is reached, if not at https://<domain>, with no path. Development only. It may
+# be on localhost for any domain.
 # origin = "http://localhost:8080"
 # The reverse proxies in front of Verso, as addresses or CIDR ranges. Only these are trusted to say
 # who the client is (the X-Forwarded-For header) and the request's ID (X-Request-Id).

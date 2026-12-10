@@ -661,11 +661,12 @@ Deno.test("blocked domains are given as signatures name them", async () => {
     }
 });
 
-Deno.test("a development origin is a bare origin on the domain", async () => {
+Deno.test("a development origin is a bare origin on the domain or localhost", async () => {
     const origin = (url: string) =>
         errors(`mode = "development"\n${minimal}[http]\norigin = "${url}"\n`);
 
-    assertStringIncludes(await origin("http://localhost:8080"), "Must be on the domain");
+    assertStringIncludes(await origin("https://other.example"), "Must be on the domain");
+    assertStringIncludes(await origin("http://127.0.0.1:8080"), "Must be on the domain");
     assertStringIncludes(await origin("http://social.example/verso"), "with no path");
     assertStringIncludes(await origin("ftp://social.example"), "http.origin");
     assertStringIncludes(await origin("http://social.example:8080"), "http on localhost");
@@ -673,6 +674,15 @@ Deno.test("a development origin is a bare origin on the domain", async () => {
         `mode = "development"\n${minimal}[http]\norigin = "https://social.example:8443/"\n`,
     );
     assertEquals(valid.ok && valid.config.http.origin, "https://social.example:8443");
+
+    const local = await parseConfig(
+        `mode = "development"\n${minimal}[http]\norigin = "http://localhost:8080"\n`,
+    );
+    assertEquals(local.ok && local.config.http.origin, "http://localhost:8080");
+    assertStringIncludes(
+        await errors(`${minimal}[http]\norigin = "http://localhost:8080"\n`),
+        'Only allowed with mode = "development"',
+    );
 
     for (const local of ["localhost", "verso.localhost", "127.0.0.1"]) {
         const config =
