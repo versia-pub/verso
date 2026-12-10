@@ -215,6 +215,29 @@ Deno.test("switching account moves the draft to the account", async () => {
     assertEquals(texts(c.store, "1"), []);
 });
 
+Deno.test("a change waiting to be saved isn't saved under the old account after a switch", async () => {
+    using c = await composer({ accounts: [alice, bob] });
+    using time = new FakeTime();
+    c.state.change({ text: "Hi" });
+
+    c.state.switchAccount("2");
+    time.tick(AUTOSAVE_DELAY);
+
+    assertEquals(texts(c.store, "1"), []);
+});
+
+Deno.test("a change after a switch is saved under the new account", async () => {
+    using c = await composer({ accounts: [alice, bob] });
+    c.state.change({ text: "Hi" });
+    c.state.switchAccount("2");
+
+    c.state.change({ text: "Hi there" });
+    c.state.flush();
+
+    assertEquals(texts(c.store, "2"), ["Hi there"]);
+    assertEquals(texts(c.store, "1"), []);
+});
+
 Deno.test("an account with a draft for the same target makes the move wait", async () => {
     const store = memoryStore();
     saveFor(store, "2", { text: "Bob's" });

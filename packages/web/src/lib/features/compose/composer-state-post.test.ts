@@ -175,3 +175,56 @@ Deno.test("destroying the composer before the post comes back stops onPosted", a
     assertEquals(c.posted, []);
     assertEquals(c.state.draft.text, "");
 });
+
+Deno.test("a post that is taken removes the saved draft at once", async () => {
+    using c = await composer({ routes: { [statuses]: { body: status() } } });
+    c.state.change({ text: "Hi" });
+    c.state.flush();
+    assertEquals(listDrafts(c.store, "1").map(({ text }) => text), ["Hi"]);
+
+    await c.state.post();
+
+    assertEquals(listDrafts(c.store, "1"), []);
+});
+
+Deno.test("a post that is taken refreshes the list of drafts", async () => {
+    using c = await composer({ routes: { [statuses]: { body: status() } } });
+    c.state.change({ text: "Hi" });
+    const before = c.state.draftsVersion;
+
+    await c.state.post();
+
+    assertEquals(c.state.draftsVersion > before, true);
+});
+
+Deno.test("media added after the ask is asked about again on the next post", async () => {
+    using c = await composer({
+        askAlt: true,
+        routes: {
+            "POST /api/v2/media": { body: mediaAttachment({ id: "m2", description: null }) },
+        },
+    });
+    c.state.change({
+        text: "Hi",
+        media: [draftMedia(mediaAttachment({ description: null }), "1")],
+    });
+    await c.state.post();
+    c.state.dismissAltAsk();
+
+    await c.state.addFiles([new File([new Uint8Array(1)], "a.png", { type: "image/png" })]);
+    await c.state.post();
+
+    assertEquals(c.state.askAlt, true);
+    assertEquals(c.seen.map(({ path }) => path), ["/api/v2/media"]);
+});
+
+Deno.test("media that can't be moved is gone from the draft when the post fails", async () => {
+    using c = await composer({
+        routes: { [statuses]: { status: 500, body: { error: "Nope" } } },
+    });
+    c.state.change({ text: "Hi", media: [bobsMedia("a")] });
+
+    await withMissingFiles(() => c.state.post());
+
+    assertEquals(c.state.draft.media, []);
+});

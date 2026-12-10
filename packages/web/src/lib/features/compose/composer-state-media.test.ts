@@ -1,7 +1,8 @@
 import { assertEquals } from "@std/assert";
+import { FakeTime } from "@std/testing/time";
 import { mediaAttachment } from "../../api/testing.ts";
 import type { Reply } from "../../session/testing.ts";
-import { composer, gate, png } from "./testing.ts";
+import { alice, bob, composer, gate, png } from "./testing.ts";
 
 const upload = "POST /api/v2/media";
 
@@ -109,4 +110,83 @@ Deno.test("an upload stopped by destroy says nothing", async () => {
     assertEquals(c.messages(), []);
     assertEquals(c.state.pending, []);
     assertEquals(c.state.draft.media, []);
+});
+
+/** Stubs the object URLs, which are numbered, and records the ones revoked. */
+const stubObjectUrls = (): Disposable & { readonly revoked: string[] } => {
+    const { createObjectURL, revokeObjectURL } = URL;
+    const revoked: string[] = [];
+    let count = 0;
+    URL.createObjectURL = () => `blob:test/${count++}`;
+    URL.revokeObjectURL = (url) => void revoked.push(url);
+
+    return {
+        revoked,
+        [Symbol.dispose]: () => {
+            URL.createObjectURL = createObjectURL;
+            URL.revokeObjectURL = revokeObjectURL;
+        },
+    };
+};
+
+Deno.test("a file the server is still processing is pending as processing", async () => {
+    using time = new FakeTime();
+    using c = await composer({
+        routes: { [upload]: { body: mediaAttachment({ url: null }) } },
+    });
+
+    void c.state.addFiles([png()]);
+    await time.tickAsync(0);
+
+    assertEquals(c.state.pending.map(({ stage }) => stage), ["processing"]);
+});
+
+Deno.test("the preview of a file is freed once its upload succeeds", async () => {
+    using urls = stubObjectUrls();
+    using c = await composer({ routes: { [upload]: { body: mediaAttachment() } } });
+
+    await c.state.addFiles([png()]);
+
+    assertEquals(urls.revoked, ["blob:test/0"]);
+});
+
+Deno.test("the preview of a file is freed once its upload fails", async () => {
+    using urls = stubObjectUrls();
+    using c = await composer({
+        routes: { [upload]: { status: 413, body: { error: "Too large" } } },
+    });
+
+    await c.state.addFiles([png()]);
+
+    assertEquals(urls.revoked, ["blob:test/0"]);
+});
+
+Deno.test("destroy frees the preview of a file still being uploaded", async () => {
+    using urls = stubObjectUrls();
+    const held = gate<Reply>();
+    using c = await composer({ routes: { [upload]: () => held.promise } });
+
+    const adding = c.state.addFiles([png()]);
+    const revokedBefore = urls.revoked.length;
+    c.state.destroy();
+
+    assertEquals(revokedBefore, 0);
+    assertEquals(urls.revoked.includes("blob:test/0"), true);
+    await adding;
+});
+
+Deno.test("a file uploaded before the account was switched is added as the account it was uploaded as", async () => {
+    const held = gate<Reply>();
+    using c = await composer({
+        accounts: [alice, bob],
+        routes: { [upload]: () => held.promise },
+    });
+
+    const adding = c.state.addFiles([png()]);
+    c.state.switchAccount("2");
+    held.open({ body: mediaAttachment({ id: "m3" }) });
+    await adding;
+
+    assertEquals(c.state.accountId, "2");
+    assertEquals(c.state.draft.media.map(({ id, accountId }) => [id, accountId]), [["m3", "1"]]);
 });
