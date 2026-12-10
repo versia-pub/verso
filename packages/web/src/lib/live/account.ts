@@ -29,14 +29,15 @@ export type LiveAccount = {
 
 /**
  * Starts the connection of the account with `token`, to the streaming `url` if there is one.
- * Calls `onNotification` with each live notification that is new to the store, and
- * `onLookupError` when fetching the statuses it lacks fails.
+ * Calls `onNotification` with each live notification that is new to the store, `onReconnect`
+ * after each reconnect, and `onLookupError` when fetching the statuses it lacks fails.
  */
 export const startAccount = (
     origin: string,
     token: string,
     url: string | undefined,
     onNotification: (notification: Notification) => void,
+    onReconnect: () => void,
     onLookupError: (error: unknown) => void,
 ): LiveAccount => {
     const client = createClient(origin, { token });
@@ -46,6 +47,7 @@ export const startAccount = (
         fetchGroup: (key) => client.groupedNotifications.get(key),
         connect: (subscribe) => client.streaming.connect({ subscribe, url }),
         onNotification,
+        onReconnect,
     });
 
     const notifications = store.store.groupFeed(

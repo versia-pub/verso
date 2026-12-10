@@ -177,6 +177,7 @@ $effect(() => {
         token,
         url,
         (n) => state?.notified(n),
+        () => state?.refreshUnread(),
         lookupFailed,
     );
     state = new NotificationsState(
@@ -185,6 +186,7 @@ $effect(() => {
         account.notifications,
         requestCount,
     );
+    const keepUpToDate = state.keepUpToDate(account.live.live);
     void state.start();
     client = account.client;
     store = account.store;
@@ -194,6 +196,7 @@ $effect(() => {
     notificationState = state;
 
     return () => {
+        keepUpToDate();
         account.stop();
         client = undefined;
         store = undefined;

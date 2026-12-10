@@ -37,6 +37,8 @@ export class Feed {
     #done = false;
     #error: string | undefined;
     #stale = false;
+    /** Whether the newest page has ever been loaded. */
+    #loaded = false;
     /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
     #epoch = 0;
     #newest: Promise<void> | undefined;
@@ -103,6 +105,7 @@ export class Feed {
             const ids = unique(await this.load({}));
             if (epoch !== this.#epoch) return;
 
+            this.#loaded = true;
             this.#ids = ids;
             this.#tail = ids.at(-1);
             this.#incoming = this.#incoming.filter((id) => this.#pushed?.has(id));
@@ -188,11 +191,17 @@ export class Feed {
 
     /**
      * Gets what came after the newest known id while the feed was disconnected, as incoming. It
-     * marks the feed stale if that takes more than a few pages.
+     * marks the feed stale if that takes more than a few pages. A feed that was loaded and is empty
+     * loads its newest page again.
      */
     async catchUp(): Promise<void> {
         let newest = this.#incoming[0] ?? this.#ids[0];
-        if (newest === undefined) return;
+
+        if (newest === undefined) {
+            if (this.#loaded) await this.loadNewest();
+
+            return;
+        }
 
         const epoch = this.#epoch;
         let missed: readonly string[] = [];

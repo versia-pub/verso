@@ -273,6 +273,22 @@ Deno.test("changed filters mark every feed stale", async () => {
     live.close();
 });
 
+Deno.test("a pushed feed is marked stale with the others and gets no events from the stream", async () => {
+    const { live, store, streams } = setup();
+    const pushed = store.groupFeed("mentions", () => Promise.resolve(groupResults()));
+    live.subscribe({ stream: "user" }, { pushed });
+    live.start();
+    await settle();
+
+    streams[0]?.push(notified("9", { group_key: "fav-10" }));
+    streams[0]?.push({ event: "filters_changed", stream: ["user"] });
+    await settle();
+
+    assertEquals(pushed.incoming, []);
+    assertEquals(pushed.stale, true);
+    live.close();
+});
+
 Deno.test("a refused subscription is kept as the error, and the connection stays open", async () => {
     const { live, streams } = setup();
     live.start();

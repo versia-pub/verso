@@ -5,13 +5,19 @@ import { settle } from "../../live/testing.ts";
 import { Store } from "../../store/store.ts";
 import { Notifications } from "./notifications.ts";
 
-/** A `Notifications` over fakes, with how many counts were asked for and how many changes made. */
+/** A `Notifications` over fakes, with how many markers and counts were asked for and changes made. */
 const setup = (count: () => Promise<number> = () => Promise.resolve(2)) => {
     const store = new Store();
-    const calls = { counts: 0, changes: 0 };
+    const calls = { markers: 0, counts: 0, changes: 0 };
     const mentions = store.groupFeed("notifications:mentions", () => Promise.reject());
     const notifications = new Notifications({
-        markers: { get: () => Promise.resolve({}), set: () => Promise.resolve({}) },
+        markers: {
+            get: () => {
+                calls.markers++;
+                return Promise.resolve({});
+            },
+            set: () => Promise.resolve({}),
+        },
         unreadCount: () => {
             calls.counts++;
             return count();
@@ -48,6 +54,18 @@ Deno.test("a live mention or quote refreshes the count and joins the mentions", 
     assertEquals(mentions.incoming, ["ungrouped-6", "ungrouped-5"]);
     assertEquals(calls.counts > 0, true);
     assertEquals(notifications.unread.count, 2);
+});
+
+Deno.test("refreshUnread gets the unread count again, but not the marker", async () => {
+    let count = 2;
+    const { notifications, calls } = setup(() => Promise.resolve(count));
+    await notifications.start();
+
+    count = 7;
+    await notifications.refreshUnread();
+
+    assertEquals([calls.markers, calls.counts], [1, 2]);
+    assertEquals(notifications.unread.count, 7);
 });
 
 Deno.test("a live favourite is not a mention, and a failed refresh lands in the error", async () => {

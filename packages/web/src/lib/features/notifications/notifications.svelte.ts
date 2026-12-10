@@ -10,6 +10,7 @@ import type {
     Notification,
     PageQuery,
 } from "../../api/mod.ts";
+import type { Live } from "../../live/live.ts";
 import type { Feed } from "../../store/feed.ts";
 import { GROUPED_TYPES } from "../../store/groups.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
@@ -30,6 +31,7 @@ export class NotificationsState {
     readonly mentions: FeedState;
 
     readonly #notifications: Notifications;
+    readonly #mentionsFeed: Feed;
     readonly #track: () => void;
 
     /** `feed` holds every notification group; `requestCount` is how many follow requests there are. */
@@ -50,6 +52,7 @@ export class NotificationsState {
             })).body;
         const mentions = store.store.groupFeed(MENTIONS, load);
 
+        this.#mentionsFeed = mentions;
         this.all = store.view("notifications", feed);
         this.mentions = store.groupFeed(MENTIONS, load);
         this.#notifications = new Notifications({
@@ -83,6 +86,19 @@ export class NotificationsState {
     /** Gets the marker and the unread count. */
     start(): Promise<void> {
         return this.#notifications.start();
+    }
+
+    /** Gets the unread count again. A failure lands in `unread.error`. */
+    refreshUnread(): void {
+        void this.#notifications.refreshUnread();
+    }
+
+    /**
+     * Has `live` catch the mentions up after a reconnect. Returns the function that stops it. The
+     * mentions are pushed to the feed by `notified`, so the stream doesn't add to it.
+     */
+    keepUpToDate(live: Live): () => void {
+        return live.subscribe({ stream: "user" }, { pushed: this.#mentionsFeed });
     }
 
     /** Takes in a live notification. */

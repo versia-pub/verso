@@ -47,6 +47,11 @@ export class Notifications {
         return this.unread.load();
     }
 
+    /** Gets the unread count again, which a reconnect may have left behind. */
+    refreshUnread(): Promise<void> {
+        return this.unread.refresh();
+    }
+
     /** Takes in a live notification, which the store already has. */
     notified(notification: Notification): void {
         // A failed refresh lands in `unread.error`.

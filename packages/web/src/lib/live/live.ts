@@ -47,6 +47,8 @@ export type LiveContext = {
     readonly now?: () => number;
     /** Called with each notification that was new to the store, after it is merged in. */
     readonly onNotification?: (notification: Notification) => void;
+    /** Called after each reconnect, but not after the first connect. */
+    readonly onReconnect?: () => void;
     readonly onChange: (snapshot: LiveSnapshot) => void;
 };
 
@@ -54,6 +56,8 @@ export type LiveContext = {
 export type LiveFeeds = {
     readonly statuses?: Feed;
     readonly notifications?: Feed;
+    /** A feed that is caught up and marked stale with the others, but whose owner pushes to it. */
+    readonly pushed?: Feed;
 };
 
 type Entry = {
@@ -208,6 +212,12 @@ export class Live {
             for (const feed of this.#feeds()) {
                 feed.catchUp().catch((error) => this.#fail(error));
             }
+
+            try {
+                this.#context.onReconnect?.();
+            } catch (error) {
+                this.#fail(error);
+            }
         }
 
         this.#changed();
@@ -306,9 +316,10 @@ export class Live {
         const feeds = new Set<Feed>();
 
         for (const { holders } of this.#entries.values()) {
-            for (const { statuses, notifications } of holders) {
+            for (const { statuses, notifications, pushed } of holders) {
                 if (statuses !== undefined) feeds.add(statuses);
                 if (notifications !== undefined) feeds.add(notifications);
+                if (pushed !== undefined) feeds.add(pushed);
             }
         }
 

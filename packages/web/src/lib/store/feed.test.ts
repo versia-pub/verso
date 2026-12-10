@@ -1,5 +1,6 @@
 import { assertEquals, assertNotStrictEquals, assertStrictEquals } from "@std/assert";
 import type { PageQuery } from "../api/mod.ts";
+import { settle } from "../live/testing.ts";
 import { Feed } from "./feed.ts";
 
 const feedOf = (load: (query: PageQuery) => Promise<readonly string[]>) => {
@@ -186,6 +187,26 @@ Deno.test("catching up marks the feed stale when there are more than five pages"
     assertEquals(next, 15);
     assertEquals(feed.stale, true);
     assertEquals(feed.incoming, []);
+});
+
+Deno.test("catching up loads the newest page of an empty feed, if it was loaded before", async () => {
+    const queries: PageQuery[] = [];
+    const pages = [[], ["1"]];
+    const { feed } = feedOf(async (query) => {
+        queries.push(query);
+        await settle();
+
+        return pages.shift() ?? [];
+    });
+
+    await feed.catchUp();
+    assertEquals(queries, []);
+
+    await feed.loadNewest();
+    await feed.catchUp();
+
+    assertEquals(queries, [{}, {}]);
+    assertEquals(feed.ids, ["1"]);
 });
 
 Deno.test("catching up with five pages and then an empty one is not stale", async () => {

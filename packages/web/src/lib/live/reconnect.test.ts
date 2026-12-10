@@ -1,4 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
+import type { PageQuery } from "../api/mod.ts";
+import { groupResults, notificationGroup } from "../api/testing.ts";
 import { Store } from "../store/store.ts";
 import { Live } from "./live.ts";
 import { FakeStream, feedOf, settle, setup } from "./testing.ts";
@@ -115,6 +117,98 @@ Deno.test("every feed catches up after a reconnect, but not after the first conn
 
     assertEquals(home.queries, [{ min_id: "1" }]);
     assertEquals(notifications.queries, [{ min_id: "5" }]);
+    live.close();
+});
+
+Deno.test("a pushed feed catches up after a reconnect, and one that was never loaded does nothing", async () => {
+    const { live, store, streams } = setup();
+    const loaded = await feedOf(store, "mentions", "group");
+    const never = store.groupFeed("never", () => Promise.reject(new Error("not asked")));
+    live.subscribe({ stream: "user" }, { pushed: loaded.feed });
+    live.subscribe({ stream: "user" }, { pushed: never });
+    live.start();
+    await settle();
+
+    assertEquals(loaded.queries, []);
+
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(loaded.queries, [{ min_id: "5" }]);
+    assertEquals(never.error, undefined);
+    assertEquals(live.error, undefined);
+    live.close();
+});
+
+Deno.test("a mention pushed while the catch-up runs shows once", async () => {
+    const { live, store, streams } = setup();
+    let release = () => {};
+    let page = 0;
+    const asked: PageQuery[] = [];
+    const feed = store.groupFeed("mentions", async (query) => {
+        asked.push(query);
+        if (page++ === 0) {
+            return groupResults({ notification_groups: [notificationGroup({ group_key: "g1" })] });
+        }
+        await new Promise<void>((resolve) => release = resolve);
+
+        return groupResults({
+            notification_groups: page === 2
+                ? [notificationGroup({ group_key: "g2", most_recent_notification_id: "30" })]
+                : [],
+        });
+    });
+    await feed.loadNewest();
+    live.subscribe({ stream: "user" }, { pushed: feed });
+    live.start();
+    await settle();
+
+    streams[0]?.end();
+    await settle();
+    feed.push("g2");
+    release();
+    await settle();
+    release();
+    await settle();
+
+    assertEquals(asked.slice(1).map(({ min_id }) => min_id !== undefined), [true, true]);
+    assertEquals(feed.incoming, ["g2"]);
+    live.close();
+});
+
+Deno.test("onReconnect is called after each reconnect, and not after the first connect", async () => {
+    let calls = 0;
+    const { live, streams } = setup([], () => 1, new Store(), undefined, undefined, () => calls++);
+    live.start();
+    await settle();
+
+    assertEquals(calls, 0);
+
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(calls, 1);
+
+    streams[1]?.end();
+    await settle();
+
+    assertEquals(calls, 2);
+    live.close();
+});
+
+Deno.test("an onReconnect that throws is kept as the error and the connection stays open", async () => {
+    const { live, streams } = setup([], () => 1, new Store(), undefined, undefined, () => {
+        throw new Error("broke");
+    });
+    live.start();
+    await settle();
+
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(streams.length, 2);
+    assertEquals(live.state, "open");
+    assertEquals(live.error, "broke");
     live.close();
 });
 
