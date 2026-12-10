@@ -47,7 +47,7 @@ export class Notifications {
         return this.unread.load();
     }
 
-    /** Gets the unread count again, which a reconnect may have left behind. */
+    /** Gets the unread count again, as when the connection opens. */
     refreshUnread(): Promise<void> {
         return this.unread.refresh();
     }

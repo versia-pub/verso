@@ -94,7 +94,7 @@ export class NotificationsState {
     }
 
     /**
-     * Has `live` catch the mentions up after a reconnect. Returns the function that stops it. The
+     * Has `live` catch the mentions up when it connects. Returns the function that stops it. The
      * mentions are pushed to the feed by `notified`, so the stream doesn't add to it.
      */
     keepUpToDate(live: Live): () => void {

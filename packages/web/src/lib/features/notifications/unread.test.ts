@@ -117,6 +117,44 @@ Deno.test("refresh gets the count and calls during a request share one more", as
     assertEquals(unread.count, 7);
 });
 
+Deno.test("a refresh during a load waits for it, so the older count doesn't replace the newer", async () => {
+    const { unread, calls, answers } = setup("5");
+    const { promise, resolve } = Promise.withResolvers<number>();
+    answers.count = () => promise;
+    const loading = unread.load();
+
+    const refreshed = unread.refresh();
+    await settle();
+
+    assertEquals(calls.counts, 1);
+
+    answers.count = () => Promise.resolve(8);
+    resolve(3);
+    await Promise.all([loading, refreshed]);
+
+    assertEquals(calls.counts, 2);
+    assertEquals(unread.count, 8);
+});
+
+Deno.test("a refresh waits for the later of two loads", async () => {
+    const { unread, calls, answers } = setup("5");
+    const second = Promise.withResolvers<number>();
+    const loading = unread.load();
+    answers.count = () => second.promise;
+    const later = unread.load();
+    await loading;
+
+    const refreshed = unread.refresh();
+    await settle();
+
+    assertEquals(calls.counts, 2);
+
+    second.resolve(4);
+    await Promise.all([later, refreshed]);
+
+    assertEquals(calls.counts, 3);
+});
+
 Deno.test("refresh after one finished makes a new request", async () => {
     const { unread, calls } = setup();
 

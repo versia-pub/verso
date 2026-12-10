@@ -102,7 +102,7 @@ Deno.test("a stream that fails while iterated is closed and reconnected", async 
     live.close();
 });
 
-Deno.test("every feed catches up after a reconnect, but not after the first connect", async () => {
+Deno.test("every feed catches up each time the connection opens", async () => {
     const { live, store, streams } = setup();
     const home = await feedOf(store, "home", "status");
     const notifications = await feedOf(store, "notifications", "group");
@@ -110,28 +110,24 @@ Deno.test("every feed catches up after a reconnect, but not after the first conn
     live.start();
     await settle();
 
-    assertEquals([home.queries, notifications.queries], [[], []]);
+    assertEquals(home.queries, [{ min_id: "1" }]);
+    assertEquals(notifications.queries, [{ min_id: "5" }]);
 
     streams[0]?.end();
     await settle();
 
-    assertEquals(home.queries, [{ min_id: "1" }]);
-    assertEquals(notifications.queries, [{ min_id: "5" }]);
+    assertEquals(home.queries, [{ min_id: "1" }, { min_id: "1" }]);
+    assertEquals(notifications.queries, [{ min_id: "5" }, { min_id: "5" }]);
     live.close();
 });
 
-Deno.test("a pushed feed catches up after a reconnect, and one that was never loaded does nothing", async () => {
-    const { live, store, streams } = setup();
+Deno.test("a pushed feed catches up as the connection opens, and one that was never loaded does nothing", async () => {
+    const { live, store } = setup();
     const loaded = await feedOf(store, "mentions", "group");
     const never = store.groupFeed("never", () => Promise.reject(new Error("not asked")));
     live.subscribe({ stream: "user" }, { pushed: loaded.feed });
     live.subscribe({ stream: "user" }, { pushed: never });
     live.start();
-    await settle();
-
-    assertEquals(loaded.queries, []);
-
-    streams[0]?.end();
     await settle();
 
     assertEquals(loaded.queries, [{ min_id: "5" }]);
@@ -176,27 +172,35 @@ Deno.test("a mention pushed while the catch-up runs shows once", async () => {
     live.close();
 });
 
-Deno.test("onReconnect is called after each reconnect, and not after the first connect", async () => {
+Deno.test("onOpen is called each time the connection opens", async () => {
     let calls = 0;
     const { live, streams } = setup([], () => 1, new Store(), undefined, undefined, () => calls++);
     live.start();
     await settle();
 
-    assertEquals(calls, 0);
-
-    streams[0]?.end();
-    await settle();
-
     assertEquals(calls, 1);
 
-    streams[1]?.end();
+    streams[0]?.end();
     await settle();
 
     assertEquals(calls, 2);
     live.close();
 });
 
-Deno.test("an onReconnect that throws is kept as the error and the connection stays open", async () => {
+Deno.test("a catch up that rejects is kept as the error and the connection stays open", async () => {
+    const { live, store } = setup();
+    const { feed } = await feedOf(store, "home", "status");
+    feed.catchUp = () => Promise.reject(new Error("broke"));
+    live.subscribe({ stream: "user" }, { statuses: feed });
+
+    live.start();
+    await settle();
+
+    assertEquals([live.state, live.error], ["open", "broke"]);
+    live.close();
+});
+
+Deno.test("an onOpen that throws is kept as the error and the connection stays open", async () => {
     const { live, streams } = setup([], () => 1, new Store(), undefined, undefined, () => {
         throw new Error("broke");
     });

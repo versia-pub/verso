@@ -1,14 +1,7 @@
 import { assertEquals, assertNotStrictEquals, assertStrictEquals } from "@std/assert";
 import type { PageQuery } from "../api/mod.ts";
-import { settle } from "../live/testing.ts";
+import { feedOf, groupFeedOf } from "./feed-testing.ts";
 import { Feed } from "./feed.ts";
-
-const feedOf = (load: (query: PageQuery) => Promise<readonly string[]>) => {
-    const calls = { changed: 0 };
-    const feed = new Feed("status", load, () => calls.changed++);
-
-    return { feed, calls };
-};
 
 Deno.test("loading the newest page replaces what is shown and clears what is incoming", async () => {
     const { feed } = feedOf(() => Promise.resolve(["3", "2", "1", "2"]));
@@ -133,17 +126,59 @@ Deno.test("a group push tells the listener, and a group already first tells it n
     assertEquals(changes.count, before + 2);
 });
 
-Deno.test("a status pushed while the newest page loads is not incoming after it", async () => {
+Deno.test("a status pushed while the newest page loads stays incoming if the page lacks it", async () => {
     let resolve: (ids: readonly string[]) => void = () => {};
     const { feed } = feedOf(() => new Promise((done) => resolve = done));
     const loading = feed.loadNewest();
+    feed.push("2");
+    feed.push("shown");
+    feed.showIncoming();
     feed.push("live");
 
     resolve(["2", "1"]);
     await loading;
 
     assertEquals(feed.ids, ["2", "1"]);
+    assertEquals(feed.incoming, ["live", "shown"]);
+});
+
+Deno.test("a status prepended while the newest page loads isn't lost if the page lacks it", async () => {
+    let resolve: (ids: readonly string[]) => void = () => {};
+    const { feed } = feedOf(() => new Promise((done) => resolve = done));
+    const loading = feed.loadNewest();
+    feed.prepend("posted");
+
+    resolve(["1"]);
+    await loading;
+
+    assertEquals(feed.ids, ["1"]);
+    assertEquals(feed.incoming, ["posted"]);
+});
+
+Deno.test("a status removed while the newest page loads doesn't come back", async () => {
+    let resolve: (ids: readonly string[]) => void = () => {};
+    const { feed } = feedOf(() => new Promise((done) => resolve = done));
+    const loading = feed.loadNewest();
+    feed.push("live");
+    feed.remove(["live"]);
+
+    resolve(["1"]);
+    await loading;
+
     assertEquals(feed.incoming, []);
+});
+
+Deno.test("a group the newest page has first isn't incoming, though it was pushed meanwhile", async () => {
+    let resolve: (ids: readonly string[]) => void = () => {};
+    const groups = groupFeedOf(() => new Promise((done) => resolve = done));
+    const loading = groups.loadNewest();
+    groups.push("b");
+    groups.push("a");
+
+    resolve(["a", "b"]);
+    await loading;
+
+    assertEquals(groups.incoming, ["b"]);
 });
 
 Deno.test("showing what is incoming moves it to the front", async () => {
@@ -188,106 +223,6 @@ Deno.test("an id that was prepended is ignored when it is pushed", async () => {
     assertEquals(feed.incoming, []);
 });
 
-Deno.test("catching up gets pages after the newest id until one is empty", async () => {
-    const queries: PageQuery[] = [];
-    const pages = [["6", "5"], ["8", "7"], []];
-    const { feed } = feedOf((query) => {
-        queries.push(query);
-        return Promise.resolve(query.min_id === undefined ? ["4", "3"] : pages.shift() ?? []);
-    });
-    await feed.loadNewest();
-
-    await feed.catchUp();
-
-    assertEquals(feed.incoming, ["8", "7", "6", "5"]);
-    assertEquals(feed.stale, false);
-    assertEquals(queries.slice(1), [{ min_id: "4" }, { min_id: "6" }, { min_id: "8" }]);
-});
-
-Deno.test("catching up with nothing new leaves incoming as it is", async () => {
-    const { feed } = feedOf((query) => Promise.resolve(query.min_id === undefined ? ["1"] : []));
-    await feed.loadNewest();
-    feed.push("2");
-
-    await feed.catchUp();
-
-    assertEquals(feed.incoming, ["2"]);
-    assertEquals(feed.stale, false);
-});
-
-Deno.test("catching up marks the feed stale when there are more than five pages", async () => {
-    let next = 10;
-    const { feed } = feedOf((query) =>
-        Promise.resolve(query.min_id === undefined ? ["1"] : [String(next++)])
-    );
-    await feed.loadNewest();
-
-    await feed.catchUp();
-
-    assertEquals(next, 15);
-    assertEquals(feed.stale, true);
-    assertEquals(feed.incoming, []);
-});
-
-Deno.test("catching up loads the newest page of an empty feed, if it was loaded before", async () => {
-    const queries: PageQuery[] = [];
-    const pages = [[], ["1"]];
-    const { feed } = feedOf(async (query) => {
-        queries.push(query);
-        await settle();
-
-        return pages.shift() ?? [];
-    });
-
-    await feed.catchUp();
-    assertEquals(queries, []);
-
-    await feed.loadNewest();
-    await feed.catchUp();
-
-    assertEquals(queries, [{}, {}]);
-    assertEquals(feed.ids, ["1"]);
-});
-
-Deno.test("catching up with five pages and then an empty one is not stale", async () => {
-    let next = 10;
-    const { feed } = feedOf((query) =>
-        Promise.resolve(query.min_id === undefined ? ["1"] : next < 14 ? [String(next++)] : [])
-    );
-    await feed.loadNewest();
-
-    await feed.catchUp();
-
-    assertEquals(feed.stale, false);
-    assertEquals(feed.incoming, ["13", "12", "11", "10"]);
-});
-
-Deno.test("catching up leaves an id that is incoming where it is and adds the missed ones before it", async () => {
-    const pages = [["6", "5", "4"], []];
-    const { feed } = feedOf((query) =>
-        Promise.resolve(query.min_id === undefined ? ["3", "2"] : pages.shift() ?? [])
-    );
-    await feed.loadNewest();
-    feed.push("5");
-
-    await feed.catchUp();
-
-    assertEquals(feed.incoming, ["6", "4", "5"]);
-});
-
-Deno.test("catching up does not add ids that are already shown or incoming", async () => {
-    const pages = [["6", "5", "4", "3"], []];
-    const { feed } = feedOf((query) =>
-        Promise.resolve(query.min_id === undefined ? ["3", "2"] : pages.shift() ?? [])
-    );
-    await feed.loadNewest();
-    feed.push("4");
-
-    await feed.catchUp();
-
-    assertEquals(feed.incoming, ["6", "5", "4"]);
-});
-
 Deno.test("a failed load is kept as an error and cleared by the next load", async () => {
     let fail = true;
     const { feed } = feedOf(() =>
@@ -306,7 +241,7 @@ Deno.test("a failed load is kept as an error and cleared by the next load", asyn
     assertEquals(feed.ids, ["1"]);
 });
 
-Deno.test("a failed older page and a failed catch up are kept as errors", async () => {
+Deno.test("a failed older page is kept as an error, and a failed catch up makes the feed stale", async () => {
     let fail = false;
     const { feed } = feedOf(() =>
         fail ? Promise.reject(new Error("Timed out")) : Promise.resolve(["1"])
@@ -321,25 +256,8 @@ Deno.test("a failed older page and a failed catch up are kept as errors", async 
 
     await feed.catchUp();
 
-    assertEquals(feed.error, "Timed out");
-});
-
-Deno.test("catching up after a failed load clears the error", async () => {
-    let fail = false;
-    const { feed } = feedOf((query) =>
-        fail
-            ? Promise.reject(new Error("Timed out"))
-            : Promise.resolve(query.min_id === undefined ? ["2", "1"] : [])
-    );
-    await feed.loadNewest();
-    fail = true;
-    await feed.loadOlder();
-    assertEquals(feed.error, "Timed out");
-
-    fail = false;
-    await feed.catchUp();
-
     assertEquals(feed.error, undefined);
+    assertEquals(feed.stale, true);
 });
 
 Deno.test("removing ids drops them from what is shown and what is incoming", async () => {
@@ -414,15 +332,6 @@ Deno.test("loadNewest drops the older load being joined, so loadOlder starts a n
     assertEquals(feed.ids, ["6", "5", "4"]);
 });
 
-const groupFeedOf = (load: (query: PageQuery) => Promise<readonly string[]>) => {
-    const cursors = {
-        older: (id: string) => `older-${id}`,
-        newer: (id: string) => `newer-${id}`,
-    };
-
-    return new Feed("group", load, () => {}, cursors);
-};
-
 Deno.test("a feed with cursors pages by them", async () => {
     const queries: PageQuery[] = [];
     const pages = [["b", "a"], ["c"], ["d"], []];
@@ -459,21 +368,7 @@ Deno.test("a group already shown is queued by push to move to the front, unless 
     assertEquals(feed.ids, ["a", "new", "c", "b"]);
 });
 
-Deno.test("catching up puts a shown group that came again at the front", async () => {
-    const pages = [["c", "b", "a"], ["a", "x"], []];
-    const feed = groupFeedOf(() => Promise.resolve(pages.shift() ?? []));
-    await feed.loadNewest();
-
-    await feed.catchUp();
-
-    assertEquals(feed.incoming, ["a", "x"]);
-
-    feed.showIncoming();
-
-    assertEquals(feed.ids, ["a", "x", "c", "b"]);
-});
-
-Deno.test("a group pushed while the newest page loads stays incoming, and a status doesn't", async () => {
+Deno.test("a group pushed while the newest page loads stays incoming, and one pushed before doesn't", async () => {
     let resolve: (ids: readonly string[]) => void = () => {};
     const groups = groupFeedOf(() => new Promise((done) => resolve = done));
     const loading = groups.loadNewest();

@@ -50,7 +50,7 @@ export class Feed {
     /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
     #epoch = 0;
     #newest: Promise<void> | undefined;
-    /** The groups pushed since the newest page was asked for, which it doesn't replace. */
+    /** What was added since the newest page was asked for, which may lack it. */
     #pushed: Set<string> | undefined;
     #older: Promise<void> | undefined;
     /** The last id of the last page, which the next older page is asked from while it is shown. */
@@ -116,11 +116,16 @@ export class Feed {
             const ids = unique(await this.load({}));
             if (epoch !== this.#epoch) return;
 
+            // A list at its top shows what is pushed at once, so it may be in either.
+            const held = unique([...this.#incoming, ...this.#ids]);
+            this.#incoming = held.filter((id) =>
+                this.#pushed?.has(id) &&
+                (this.#policy.requeues ? ids[0] !== id : !ids.includes(id))
+            );
+            this.#pushed = undefined;
             this.#loaded = true;
             this.#ids = ids;
             this.#tail = ids.at(-1);
-            this.#incoming = this.#incoming.filter((id) => this.#pushed?.has(id));
-            this.#pushed = undefined;
             this.#done = false;
             this.#stale = false;
         } catch (error) {
@@ -172,7 +177,7 @@ export class Feed {
             : this.#ids.includes(id) || this.#incoming.includes(id);
         if (known) return;
 
-        if (requeues) this.#pushed?.add(id);
+        this.#pushed?.add(id);
         this.#incoming = [id, ...this.#incoming.filter((incoming) => incoming !== id)];
         this.changed();
     }
@@ -181,6 +186,7 @@ export class Feed {
     prepend(id: string): void {
         if (this.#ids.includes(id)) return;
 
+        this.#pushed?.add(id);
         this.#ids = [id, ...this.#ids];
         this.#incoming = this.#incoming.filter((incoming) => incoming !== id);
         this.changed();
@@ -196,25 +202,31 @@ export class Feed {
     }
 
     /**
-     * Gets what came after the newest known id while the feed was disconnected, as incoming. It
-     * marks the feed stale if that takes more than a few pages. A feed that was loaded and is empty
-     * loads its newest page again.
+     * Gets what came after the newest known id while the feed wasn't subscribed, as incoming. It
+     * marks the feed stale if that fails or takes more than a few pages. A feed that was loaded and is empty
+     * gets its newest page, and one that was never loaded does nothing.
      */
     async catchUp(): Promise<void> {
-        let newest = this.#incoming[0] ?? this.#ids[0];
-
-        if (newest === undefined) {
-            if (this.#loaded) await this.loadNewest();
-
-            return;
-        }
+        // A page being loaded may lack what came between it and what was pushed since.
+        const before = this.#newest === undefined ? this.#incoming : [];
+        await this.#newest;
+        if (!this.#loaded) return;
 
         const epoch = this.#epoch;
+        const first = before[0] ?? this.#ids[0];
         let missed: readonly string[] = [];
-        let pages = 0;
         this.#error = undefined;
 
         try {
+            if (first === undefined) {
+                missed = await this.load({});
+                if (epoch !== this.#epoch) return;
+
+                if (missed.length > 0) this.#done = false;
+            }
+
+            let newest = first;
+            let pages = 0;
             while (newest !== undefined) {
                 if (pages++ === CATCH_UP_PAGES) {
                     this.#stale = true;
@@ -228,10 +240,11 @@ export class Feed {
                 newest = page[0];
                 missed = [...page, ...missed];
             }
-        } catch (error) {
+        } catch {
             if (epoch !== this.#epoch) return;
 
-            this.#error = messageOf(error);
+            // Reloading gets what was missed, which loading older pages again wouldn't.
+            this.#stale = true;
             this.changed();
             return;
         }
@@ -239,7 +252,8 @@ export class Feed {
         // A group in the missed pages has new notifications, so it is shown again at the front.
         const known = new Set(this.#policy.requeues ? [] : [...this.#ids, ...this.#incoming]);
         this.#incoming = unique([
-            ...unique(missed).filter((id) => !known.has(id)),
+            ...this.#incoming.filter((id) => !before.includes(id)),
+            ...missed.filter((id) => !known.has(id)),
             ...this.#incoming,
         ]);
         this.changed();

@@ -48,8 +48,8 @@ export type LiveContext = {
     readonly now?: () => number;
     /** Called with each notification that was new to the store, after it is merged in. */
     readonly onNotification?: (notification: Notification) => void;
-    /** Called after each reconnect, but not after the first connect. */
-    readonly onReconnect?: () => void;
+    /** Called each time the connection opens, as what came before it was missed. */
+    readonly onOpen?: () => void;
     readonly onChange: (snapshot: LiveSnapshot) => void;
 };
 
@@ -154,11 +154,8 @@ export class Live {
     }
 
     async #run(): Promise<void> {
-        let first = true;
-
         while (!this.#closed) {
-            const stream = await this.#open(first);
-            first = false;
+            const stream = await this.#open();
 
             if (stream !== undefined) {
                 const opened = this.#now();
@@ -176,7 +173,7 @@ export class Live {
     }
 
     /** Connects, or gives `undefined` having kept why it couldn't. */
-    async #open(first: boolean): Promise<LiveStream | undefined> {
+    async #open(): Promise<LiveStream | undefined> {
         const sent = new Map(
             [...this.#entries].map(([key, { subscription }]) => [key, subscription]),
         );
@@ -206,16 +203,15 @@ export class Live {
             if (!this.#entries.has(key)) this.#send((open) => open.unsubscribe(subscription));
         }
 
-        if (!first) {
-            for (const feed of this.#feeds()) {
-                feed.catchUp().catch((error) => this.#fail(error));
-            }
+        // A page loaded before the first connect can be older than the subscription too.
+        for (const feed of this.#feeds()) {
+            feed.catchUp().catch((error) => this.#fail(error));
+        }
 
-            try {
-                this.#context.onReconnect?.();
-            } catch (error) {
-                this.#fail(error);
-            }
+        try {
+            this.#context.onOpen?.();
+        } catch (error) {
+            this.#fail(error);
         }
 
         this.#changed();

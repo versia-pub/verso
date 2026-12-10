@@ -37,6 +37,7 @@ export class Unread {
     #count = 0;
     #error: string | undefined;
     #loaded = false;
+    #loading: Promise<void> | undefined;
     #refreshing: Promise<void> | undefined;
     #again = false;
     /** Counts the marks finished, so a count asked for before one isn't used after it. */
@@ -73,7 +74,16 @@ export class Unread {
     }
 
     /** Gets the marker and the count. */
-    async load(): Promise<void> {
+    load(): Promise<void> {
+        const loading = this.#load().finally(() => {
+            if (this.#loading === loading) this.#loading = undefined;
+        });
+        this.#loading = loading;
+
+        return loading;
+    }
+
+    async #load(): Promise<void> {
         this.#error = undefined;
 
         for (;;) {
@@ -118,6 +128,9 @@ export class Unread {
     }
 
     async #refresh(): Promise<void> {
+        // The count of a load that ends later would replace a newer one.
+        if (this.#loading !== undefined) await this.#loading;
+
         while (this.#again) {
             this.#again = false;
             const epoch = this.#epoch;
