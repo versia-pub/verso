@@ -111,8 +111,8 @@ export const pubSubFor = (
 
 /**
  * The context every command runs with, and the development login's routes if it is on.
- * `transport` replaces how Verso reaches other instances, for a development setup that runs
- * several in one process.
+ * `transport` replaces how Verso reaches other instances and their files, for a development setup
+ * that runs several in one process.
  */
 export const contextFor = (
     config: Config,
@@ -138,7 +138,7 @@ export const contextFor = (
             allowInternal: config.federation.allow_internal_addresses,
             ports: [443],
         }),
-        webTransport: federationTransport({
+        webTransport: transport ?? federationTransport({
             allowInternal: config.federation.allow_internal_addresses,
             ports: [80, 443, ...config.federation.extra_web_ports],
         }),

@@ -21,10 +21,10 @@ Deno.test("contextFor federates through the transport it is given", async () => 
     try {
         const transport = fakeTransport();
 
-        assertStrictEquals(
-            contextFor(parsed.config, db, memoryPubSub(), transport).ctx.transport,
-            transport,
-        );
+        const { ctx } = contextFor(parsed.config, db, memoryPubSub(), transport);
+
+        assertStrictEquals(ctx.transport, transport);
+        assertStrictEquals(ctx.webTransport, transport);
     } finally {
         await db.destroy();
     }
