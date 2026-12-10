@@ -4,6 +4,7 @@ import X from "@lucide/svelte/icons/x";
 import Button from "../ui/button.svelte";
 import { useApp } from "../ui/app-context.ts";
 import { createCast } from "./cast.ts";
+import { createRemoteCast } from "./remote-cast.ts";
 import { Seeding } from "./seeding.svelte.ts";
 import { type SeedGroup, seedGroups } from "./seeds.ts";
 import { createSignIn } from "./sign-in.ts";
@@ -15,6 +16,8 @@ const cast = createCast({
     origin,
     signIn: createSignIn({ origin, visit: async (url) => (await fetch(url)).url }),
 });
+// The control server is behind the dev server's proxy.
+const remote = createRemoteCast(`${origin}/_dev`);
 const seeding = new Seeding();
 
 let button = $state<HTMLButtonElement>();
@@ -27,7 +30,7 @@ const start = (groups: readonly SeedGroup[]): void => {
     const me = session.account;
     if (seeding.running || me === undefined || client === undefined) return;
 
-    void seeding.run(groups, { client, me, cast });
+    void seeding.run(groups, { client, me, cast, remote });
 };
 
 const close = (): void => {

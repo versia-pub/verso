@@ -16,7 +16,9 @@ drive Chromium against a throwaway Verso, in the `web-e2e` flake check, or with 
 and starts two throwaway instances behind it, `local.test` and `remote.test`, which federate with
 each other. The pages Verso renders itself, such as `/@alice`, aren't served there. A debug menu,
 opened with the button at the bottom of every page, fills the instance with posts, notifications and
-follow requests from test users. Builds don't include it. Its seeds are in
+follow requests from test users. Its Remote group does the same with users on `remote.test`. The
+browser can't reach that instance, so it goes through a small control server that the dev server
+runs, which Vite proxies at `/_dev/`. Builds don't include the menu. Its seeds are in
 [`seeds.ts`](../packages/web/src/lib/dev/seeds.ts).
 
 The app has a nav, a main column and, on wide screens, a side column. On phones it has a top bar and

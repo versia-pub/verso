@@ -4,6 +4,7 @@
  */
 import { notificationSeeds, requestSeeds } from "./seeds-notifications.ts";
 import { mediaSeeds } from "./seeds-media.ts";
+import { remoteSeeds } from "./seeds-remote.ts";
 import { socialSeeds } from "./seeds-social.ts";
 import { textSeeds } from "./seeds-text.ts";
 import type { Seed, SeedGroup, Stage } from "./stage.ts";
@@ -19,6 +20,7 @@ export const seedGroups: readonly SeedGroup[] = [
     },
     { id: "notifications", label: "Notifications", seeds: notificationSeeds },
     { id: "requests", label: "Follow requests", seeds: requestSeeds },
+    { id: "remote", label: "Remote", seeds: remoteSeeds },
 ];
 
 /** A seed that failed. */

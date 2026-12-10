@@ -7,11 +7,13 @@ import type { Cast, CastName, Member } from "./cast.ts";
 import { uploadPicture } from "./media.ts";
 import type { Colour } from "./picture.ts";
 
-/** Where a seed acts: the viewer, who is signed in to the app, and the cast. */
+/** Where a seed acts: the viewer, who is signed in to the app, and the cast on both instances. */
 export type Stage = {
     readonly client: Client;
     readonly me: CredentialAccount;
     readonly cast: Cast;
+    /** The cast on the second instance, `remote.test`. */
+    readonly remote: Cast;
 };
 
 /** One thing to fill the instance with, which can be run again and again. */
