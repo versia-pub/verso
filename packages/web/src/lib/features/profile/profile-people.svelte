@@ -2,9 +2,7 @@
 import { untrack } from "svelte";
 import type { Account } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
-import ListEnd from "../../ui/list-end.svelte";
-import ListMore from "../../ui/list-more.svelte";
-import ListNotice from "../../ui/list-notice.svelte";
+import ListFooter from "../../ui/list-footer.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
@@ -139,26 +137,18 @@ $effect(() => {
     {/if}
 
     {#if list !== undefined}
-        {#if list.error !== undefined}
-            <div class="profile-people__notice">
-                <ListNotice
-                    message={text.error}
-                    action="Retry"
-                    onaction={() => void list.loadMore()}
-                    alert
-                />
-            </div>
-        {:else if ids.length > 0}
-            {#if list.done}
-                <ListEnd children={original === undefined ? undefined : originalEnd} />
-            {:else}
-                <ListMore
-                    onload={() => void list.loadMore()}
-                    loading={list.loading}
-                    label="Load more"
-                    watch={more}
-                />
-            {/if}
+        {#if list.error !== undefined || ids.length > 0}
+            <ListFooter
+                error={list.error === undefined ? undefined : text.error}
+                onretry={() => void list.loadMore()}
+                done={list.done}
+                loading={list.loading}
+                onload={() => void list.loadMore()}
+                label="Load more"
+                watch={more}
+                end={original === undefined ? undefined : originalEnd}
+                noticeInset="var(--post-inset)"
+            />
         {/if}
     {/if}
 </div>
@@ -192,10 +182,6 @@ $effect(() => {
         &.profile-people__relationships--shown {
             padding-block: var(--space-2);
         }
-    }
-
-    .profile-people__notice {
-        padding-inline: var(--post-inset);
     }
 }
 </style>

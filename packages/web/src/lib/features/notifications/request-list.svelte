@@ -3,9 +3,7 @@ import { tick } from "svelte";
 import type { TransitionConfig } from "svelte/transition";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
-import ListEnd from "../../ui/list-end.svelte";
-import ListMore from "../../ui/list-more.svelte";
-import ListNotice from "../../ui/list-notice.svelte";
+import ListFooter from "../../ui/list-footer.svelte";
 import { collapse } from "../../ui/motion.ts";
 import { domainOf } from "../status/app-status.ts";
 import { focusAfterAnswer } from "./answered.ts";
@@ -92,24 +90,17 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
         </ul>
     {/if}
 
-    {#if requests().error !== undefined}
-        <ListNotice
-            message="Couldn't load follow requests."
-            action="Retry"
-            onaction={() => requests().loadMore()}
-            alert
+    {#if requests().error !== undefined || (!empty && limit === undefined)}
+        <ListFooter
+            error={requests().error === undefined ? undefined : "Couldn't load follow requests."}
+            onretry={() => requests().loadMore()}
+            done={requests().done}
+            loading={requests().loading}
+            onload={() => void requests().loadMore()}
+            label="Load older requests"
+            watch={more}
+            bind:endElement={text}
         />
-    {:else if !empty && limit === undefined}
-        {#if requests().done}
-            <ListEnd bind:element={text} />
-        {:else}
-            <ListMore
-                onload={() => void requests().loadMore()}
-                loading={requests().loading}
-                label="Load older requests"
-                watch={more}
-            />
-        {/if}
     {/if}
 </div>
 

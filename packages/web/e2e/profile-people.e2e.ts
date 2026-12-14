@@ -77,6 +77,39 @@ test("a list with more than a page loads the rest and ends", async ({ page, brow
     await context.close();
 });
 
+test("focus on Load more follows the footer to the end of the list", async ({ page, browser, baseURL }) => {
+    test.setTimeout(180_000);
+    if (baseURL === undefined) throw new Error("There is no base URL");
+
+    const { createSignIn } = await import("../src/lib/dev/sign-in.ts");
+    const { username } = await author(page);
+    const context = await browser.newContext();
+    const signIn = createSignIn({
+        origin: baseURL,
+        visit: async (url) => (await context.request.get(url.href)).url(),
+    });
+    // The server pages by 40.
+    const tokens = await Promise.all(
+        Array.from(
+            { length: 41 },
+            (_, i) => signIn(`crowd${i}_${crypto.randomUUID().slice(0, 8)}`),
+        ),
+    );
+    for (const token of tokens) await followAs(page, token, username);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}/followers`);
+
+    const main = other.getByRole("main");
+    const more = main.getByRole("button", { name: /^(Load more|Loading…)$/ });
+    // Focusing scrolls the button near the end, which loads the last page by itself.
+    await more.focus();
+
+    await expect(main.getByText("You're all caught up.")).toBeFocused();
+
+    await context.close();
+});
+
 test("an account that hides its lists says so to others, and shows them to itself", async ({ page, browser }) => {
     const { username, name } = await author(page);
     const hide = await page.request.patch("/api/v1/accounts/update_credentials", {

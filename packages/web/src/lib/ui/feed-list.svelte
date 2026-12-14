@@ -14,12 +14,12 @@ export type FeedListText = {
 </script>
 
 <script lang="ts">
-import { type Snippet, tick, untrack } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../store/state.svelte.ts";
-import ListEnd from "./list-end.svelte";
-import ListMore from "./list-more.svelte";
+import { keepFocus } from "./keep-focus.ts";
+import ListFooter from "./list-footer.svelte";
 import ListNotice from "./list-notice.svelte";
 import { EXIT, motionMs } from "./motion.ts";
 
@@ -107,16 +107,12 @@ $effect(() => {
     if (feed.incoming.length > 0 && straightIn && !firstLoad) reveal();
 });
 
-const showIncoming = async (): Promise<void> => {
+const showIncoming = (): void => {
     reveal();
     (scroller ?? window).scrollTo({
         top: 0,
         behavior: prefersReducedMotion.current ? "auto" : "smooth",
     });
-
-    // The pill is gone by then, so focus would fall to the page.
-    await tick();
-    list?.focus({ preventScroll: true });
 };
 
 const watchTop = (element: HTMLElement) => {
@@ -138,7 +134,8 @@ const watchTop = (element: HTMLElement) => {
                 type="button"
                 class="feed-list__pill"
                 out:fade={{ duration: motionMs(EXIT) }}
-                onclick={() => void showIncoming()}
+                {@attach keepFocus(() => list)}
+                onclick={showIncoming}
             >
                 {text.incoming(feed.incoming.length)}
             </button>
@@ -164,19 +161,17 @@ const watchTop = (element: HTMLElement) => {
         </ol>
     {/if}
 
-    {#if feed.error !== undefined}
-        <ListNotice message={text.error} action="Retry" onaction={retry} alert />
-    {:else if !isEmpty && paged && !firstLoad}
-        {#if feed.done}
-            <ListEnd children={end} />
-        {:else}
-            <ListMore
-                onload={() => void feed.loadOlder()}
-                loading={feed.loading}
-                label={text.more}
-                watch={more}
-            />
-        {/if}
+    {#if feed.error !== undefined || (!isEmpty && paged && !firstLoad)}
+        <ListFooter
+            error={feed.error === undefined ? undefined : text.error}
+            onretry={retry}
+            done={feed.done}
+            loading={feed.loading}
+            onload={() => void feed.loadOlder()}
+            label={text.more}
+            watch={more}
+            {end}
+        />
     {/if}
 </div>
 
