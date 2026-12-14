@@ -328,6 +328,11 @@ export class Store {
         return this.#feed(name, "status", async (query) => this.addStatuses(await load(query)));
     }
 
+    /** The feed called `name`, if it was made. */
+    existingFeed(name: string): Feed | undefined {
+        return this.#feeds.get(name);
+    }
+
     /** The feed of notification groups called `name`, made with `load` if there is none. */
     groupFeed(
         name: string,

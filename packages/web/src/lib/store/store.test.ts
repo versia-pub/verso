@@ -695,3 +695,12 @@ Deno.test("storing relationships tells the listeners of those that differ, once 
     assertEquals([same.count, changed.count], [0, 1]);
     assertEquals(store.relationship("3")?.muting, true);
 });
+
+Deno.test("an existing feed is found by name, and none is made for an unknown name", () => {
+    const store = new Store();
+    const feed = store.feed("home", () => Promise.resolve([]));
+
+    assertStrictEquals(store.existingFeed("home"), feed);
+    assertEquals(store.existingFeed("local"), undefined);
+    assertEquals(store.existingFeed("local"), undefined);
+});

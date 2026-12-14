@@ -5,7 +5,7 @@ import { type ComposerTarget, useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import { conceal, reveal, transitionsEnded } from "../../ui/motion.ts";
 import ToastList from "../../ui/toasts.svelte";
-import { showPostedOnHome } from "../timeline/posted.ts";
+import { showPosted } from "../timeline/posted.ts";
 import { ComposerState } from "./composer-state.svelte.ts";
 import ComposerBody from "./composer-body.svelte";
 import ComposerHeader from "./composer-header.svelte";
@@ -56,7 +56,7 @@ const composer = new ComposerState({
     target: () => target,
     setText: (text) => body?.setMarkdown(text),
     onPosted: (status, accountId) => {
-        if (accountId === app.session.currentId) showPostedOnHome(app, status);
+        if (accountId === app.session.currentId) showPosted(app, status);
         dialog?.close();
     },
     onScheduled: () => {
