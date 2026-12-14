@@ -129,7 +129,7 @@ Deno.test("when Postgres can't be reached, workers are left to poll", async () =
 });
 
 Deno.test({
-    name: "on SQLite, enqueueing wakes each queue that got a job, once its transaction commits",
+    name: "on SQLite, enqueueing wakes every queue that got a job, `wake: false` too, on commit",
     ignore: testDatabaseKind !== "sqlite",
     fn: async () => {
         await using test = await createTestContext();
@@ -159,11 +159,11 @@ Deno.test({
             assertEquals(heard, []);
         });
 
-        assertEquals(heard, ["deliver", "fetch"]);
+        assertEquals(heard, ["deliver", "fetch", "quiet", "quiet"]);
 
         await wakeups[Symbol.asyncDispose]();
         await enqueue(ctx, { queue: "deliver", payload: {} });
 
-        assertEquals(heard, ["deliver", "fetch"]);
+        assertEquals(heard, ["deliver", "fetch", "quiet", "quiet"]);
     },
 });

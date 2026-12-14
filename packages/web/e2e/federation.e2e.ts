@@ -3,6 +3,9 @@ import { remoteAccess } from "../dev/remote.ts";
 import { expect, logIn, newUsername, test, tokenOf } from "./fixtures.ts";
 import { remotePort } from "./ports.ts";
 
+// Home shows the remote post live, and the browser can't reach `remote.test` for its media.
+test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
+
 test("a local user finds, follows and reads an account on the second instance", async ({ page, baseURL }) => {
     test.setTimeout(90_000);
     if (baseURL === undefined) throw new Error("There is no base URL");

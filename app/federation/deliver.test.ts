@@ -120,7 +120,7 @@ Deno.test("an entity is queued once for each instance its recipients are on", as
 });
 
 Deno.test({
-    name: "deliveries don't wake idle workers, which find them by polling, but their fan-out does",
+    name: "on SQLite, deliveries and their fan-out wake idle workers at once",
     ignore: testDatabaseKind !== "sqlite",
     fn: async () => {
         await using test = await open();
@@ -132,10 +132,9 @@ Deno.test({
 
         await test.send(["b1", "c1"]);
 
-        // The one job that queues them does, so they are queued at once.
         assertEquals(fannedOut, true);
         assertEquals((await test.queued()).length, 2);
-        assertEquals(woken, false);
+        assertEquals(woken, true);
     },
 });
 

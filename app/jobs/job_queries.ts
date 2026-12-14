@@ -26,7 +26,7 @@ export type NewJob = {
     /**
      * Whether to wake idle workers on Postgres at once, instead of leaving them to their next poll.
      * Defaults to true. Each wakeup is a notification, and Postgres commits those one at a time, so
-     * busy queues, whose workers poll soon anyway, are better off without.
+     * busy queues, whose workers poll soon anyway, are better off without. SQLite always wakes.
      */
     readonly wake?: boolean;
 };
@@ -60,12 +60,12 @@ const rowOf = (ctx: Context, job: NewJob, pauses: PauseEnds) => {
 
 /**
  * Wakes `queue`'s idle workers once the current transaction commits. On Postgres it sends a
- * notification, which workers in every process hear. On SQLite, whose workers run in this process,
- * it sends a message.
+ * notification, which workers in every process hear, if `notifies`. On SQLite, whose workers run
+ * in this process, it always sends a message, which costs next to nothing.
  */
-const wake = async (ctx: Context, queue: string) => {
-    await notify(ctx.db, jobsChannel, queue);
+const wake = async (ctx: Context, queue: string, notifies: boolean) => {
     if (usesSqlite(ctx.db)) await publish(ctx, jobWakeups, queue);
+    else if (notifies) await notify(ctx.db, jobsChannel, queue);
 };
 
 /**
@@ -83,7 +83,7 @@ export const enqueue = async (
         .returning("id")
         .executeTakeFirst();
 
-    if (inserted && job.wake !== false) await wake(ctx, job.queue);
+    if (inserted) await wake(ctx, job.queue, job.wake !== false);
 
     return inserted?.id;
 };
@@ -105,7 +105,7 @@ export const enqueueAll = async (ctx: Context, jobs: readonly NewJob[]): Promise
     // A queue is woken if any job it received asks to be.
     const waking = new Set(jobs.filter((job) => job.wake !== false).map((job) => job.queue));
 
-    for (const queue of woken) if (waking.has(queue)) await wake(ctx, queue);
+    for (const queue of woken) await wake(ctx, queue, waking.has(queue));
 };
 
 export type ClaimOptions = {
@@ -346,7 +346,7 @@ export const retryDeadLetters = async (
                     .execute();
             }
 
-            for (const queue of new Set(jobs.map((job) => job.queue))) await wake(tx, queue);
+            for (const queue of new Set(jobs.map((job) => job.queue))) await wake(tx, queue, true);
 
             return jobs.length;
         });
