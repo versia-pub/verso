@@ -23,6 +23,8 @@ const throwawayVerso = (): Plugin => ({
                 "--allow-env",
                 "--allow-net",
                 "--allow-run",
+                // The control server forwards `request.signal`, to abort only on disconnect.
+                "--unstable-no-legacy-abort",
                 "scripts/dev_server.ts",
             ],
             cwd: fileURLToPath(new URL("../../", import.meta.url)),

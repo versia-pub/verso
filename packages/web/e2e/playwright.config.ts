@@ -12,7 +12,7 @@ export default defineConfig({
     projects: [{ name: "chromium", use: { browserName: "chromium" } }],
     webServer: {
         command:
-            "deno run --allow-read --allow-write --allow-env --allow-net --allow-run ../../../scripts/dev_server.ts",
+            "deno run --allow-read --allow-write --allow-env --allow-net --allow-run --unstable-no-legacy-abort ../../../scripts/dev_server.ts",
         url: `http://localhost:${port}/health`,
         reuseExistingServer: false,
         timeout: 120_000,
