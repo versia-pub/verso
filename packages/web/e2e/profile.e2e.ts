@@ -1,4 +1,4 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Page, Response } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
 
 /** Logs in as a new account with a filled-in profile, and gives its username and what it says. */
@@ -106,6 +106,94 @@ test("muting from a profile's menu takes the options and shows a Muted badge", a
     await expect(menu.getByRole("group")).toBeHidden();
     await menu.getByRole("button", { name: `Unmute @${username}` }).click();
     await expect(main.getByText("Muted", { exact: true })).toBeHidden();
+});
+
+test("adding to a list from a profile's menu sends at once and is kept", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+    const headers = { Authorization: `Bearer ${await tokenOf(other)}` };
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await main.getByRole("button", { name: `Follow @${username}` }).click();
+    await expect(main.getByRole("button", { name: /^Following @/ })).toBeVisible();
+
+    const looked = await other.request.get(`/api/v1/accounts/lookup?acct=${username}`, { headers });
+    expect(looked.ok(), await looked.text()).toBe(true);
+    const { id } = await looked.json() as { id: string };
+
+    const title = `Friends ${crypto.randomUUID().slice(0, 8)}`;
+    for (const name of [title, `Work ${title}`]) {
+        const created = await other.request.post("/api/v1/lists", {
+            headers,
+            data: { title: name },
+        });
+        expect(created.ok(), await created.text()).toBe(true);
+    }
+
+    const menu = other.getByRole("dialog", { name: `More for @${username}` });
+    const open = async () => {
+        await main.getByRole("button", { name: `More for @${username}` }).click();
+        await menu.getByRole("button", { name: "Add to list…" }).click();
+    };
+    await open();
+
+    const lists = menu.getByRole("group", { name: "Lists" });
+    const box = lists.getByRole("checkbox", { name: title, exact: true });
+    await expect(box).not.toBeChecked();
+    await expect(lists.getByRole("checkbox")).toHaveCount(2);
+
+    const changed = (method: string) => (sent: Response) =>
+        sent.request().method() === method &&
+        /^\/api\/v1\/lists\/[^/]+\/accounts$/.test(new URL(sent.url()).pathname);
+
+    const added = other.waitForResponse(changed("POST"));
+    await box.check();
+
+    const add = await added;
+    expect(add.ok()).toBe(true);
+    expect(add.request().postDataJSON()).toEqual({ account_ids: [id] });
+    await expect(box).toBeChecked();
+
+    await other.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await open();
+    await expect(box).toBeChecked();
+
+    const removed = other.waitForResponse(changed("DELETE"));
+    await box.uncheck();
+
+    const remove = await removed;
+    expect(remove.ok()).toBe(true);
+    expect(remove.request().postDataJSON()).toEqual({ account_ids: [id] });
+
+    await other.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await open();
+    await expect(box).not.toBeChecked();
+
+    await lists.getByRole("button", { name: "Back" }).click();
+    await expect(menu.getByRole("button", { name: "Add to list…" })).toBeFocused();
+});
+
+test("a profile's menu can't add to a list until the viewer follows the account", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    await other.getByRole("main").getByRole("button", { name: `More for @${username}` }).click();
+
+    const item = other.getByRole("dialog", { name: `More for @${username}` }).getByRole("button", {
+        name: "Add to list…",
+    });
+    await expect(item).toHaveAttribute("aria-disabled", "true");
+    await expect(item).toHaveAccessibleDescription("Follow to add to lists");
+
+    // Playwright waits forever for an aria-disabled button to be enabled.
+    await item.click({ force: true });
+    await expect(other.getByRole("group", { name: "Lists" })).toBeHidden();
 });
 
 test("a note on a profile is added from the menu, saved on blur and kept", async ({ page, browser }) => {

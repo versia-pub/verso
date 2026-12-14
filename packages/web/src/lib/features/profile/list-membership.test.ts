@@ -1,0 +1,265 @@
+import { assertEquals, assertRejects } from "@std/assert";
+import { flushSync } from "svelte";
+import type { List } from "../../api/mod.ts";
+import { importRunes } from "../../testing/runes.ts";
+
+const { ListMembership } = await importRunes<typeof import("./list-membership.svelte.ts")>(
+    import.meta.resolve("./list-membership.svelte.ts"),
+);
+
+const { observe } = await importRunes<typeof import("../../testing/root.svelte.ts")>(
+    import.meta.resolve("../../testing/root.svelte.ts"),
+);
+
+const list = (id: string, title = `List ${id}`): List => ({
+    id,
+    title,
+    replies_policy: "list",
+    exclusive: false,
+});
+
+type Call = { method: string; args: string[]; done: PromiseWithResolvers<unknown> };
+
+/** An api whose calls stay open until the test settles them. */
+const setup = () => {
+    const calls: Call[] = [];
+    const call = (method: string) => (...args: string[]) => {
+        const done = Promise.withResolvers<unknown>();
+        calls.push({ method, args, done });
+
+        return done.promise;
+    };
+    const api = {
+        lists: call("lists"),
+        accountLists: call("accountLists"),
+        add: call("add"),
+        remove: call("remove"),
+    } as never as ConstructorParameters<typeof ListMembership>[0];
+    const membership = new ListMembership(api, "2");
+
+    /** The open calls to `method`, oldest first. */
+    const open = (method: string) => calls.filter((c) => c.method === method);
+
+    /** Loads with lists a and b, of which the account is in the ones named. */
+    const loaded = async (...member: string[]) => {
+        const loading = membership.load();
+        open("lists").at(-1)?.done.resolve([list("a"), list("b")]);
+        open("accountLists").at(-1)?.done.resolve(member.map((id) => list(id)));
+        await loading;
+    };
+
+    return { membership, calls, open, loaded };
+};
+
+Deno.test("it is loading until both calls answer, then holds the lists in order and the ones the account is in", async () => {
+    const { membership, calls, open } = setup();
+
+    const loading = membership.load();
+
+    assertEquals(membership.phase, "loading");
+    assertEquals(calls.map((c) => [c.method, c.args]), [["lists", []], ["accountLists", ["2"]]]);
+
+    open("lists")[0].done.resolve([list("b"), list("a")]);
+    assertEquals(membership.phase, "loading");
+
+    open("accountLists")[0].done.resolve([list("a")]);
+    await loading;
+
+    assertEquals(membership.phase, "ready");
+    assertEquals(membership.lists.map(({ id }) => id), ["b", "a"]);
+    assertEquals([membership.has("a"), membership.has("b")], [true, false]);
+});
+
+Deno.test("a call that fails leaves the load failed, and loading again retries", async () => {
+    const { membership, open } = setup();
+
+    const first = membership.load();
+    open("lists")[0].done.reject(new Error("down"));
+    open("accountLists")[0].done.resolve([]);
+    await first;
+
+    assertEquals(membership.phase, "failed");
+
+    const retry = membership.load();
+
+    assertEquals(membership.phase, "loading");
+
+    open("lists")[1].done.resolve([list("a")]);
+    open("accountLists")[1].done.resolve([list("a")]);
+    await retry;
+
+    assertEquals(membership.phase, "ready");
+    assertEquals(membership.has("a"), true);
+});
+
+Deno.test("a load while one runs asks for nothing", async () => {
+    const { membership, calls, open } = setup();
+
+    const first = membership.load();
+    await membership.load();
+
+    assertEquals(calls.length, 2);
+
+    open("lists")[0].done.resolve([]);
+    open("accountLists")[0].done.resolve([]);
+    await first;
+});
+
+Deno.test("an account in no list is in none of them", async () => {
+    const { membership, loaded } = setup();
+
+    await loaded();
+
+    assertEquals([membership.has("a"), membership.has("b"), membership.has("c")], [
+        false,
+        false,
+        false,
+    ]);
+});
+
+Deno.test("toggling adds the account at once and asks the server to", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded();
+
+    const done = membership.toggle("a");
+
+    assertEquals(membership.has("a"), true);
+    assertEquals(open("add").map((c) => c.args), [["a", "2"]]);
+
+    open("add")[0].done.resolve(undefined);
+    await done;
+
+    assertEquals(membership.has("a"), true);
+});
+
+Deno.test("toggling a list the account is in removes it at once and asks the server to", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded("a");
+
+    const done = membership.toggle("a");
+
+    assertEquals(membership.has("a"), false);
+    assertEquals(open("remove").map((c) => c.args), [["a", "2"]]);
+
+    open("remove")[0].done.resolve(undefined);
+    await done;
+
+    assertEquals(membership.has("a"), false);
+});
+
+Deno.test("a refused add puts the account back out of the list and rethrows", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded();
+
+    const done = membership.toggle("a");
+    open("add")[0].done.reject(new Error("refused"));
+
+    await assertRejects(() => done, Error, "refused");
+    assertEquals(membership.has("a"), false);
+});
+
+Deno.test("a refused remove puts the account back in the list and rethrows", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded("a");
+
+    const done = membership.toggle("a");
+    open("remove")[0].done.reject(new Error("refused"));
+
+    await assertRejects(() => done, Error, "refused");
+    assertEquals(membership.has("a"), true);
+});
+
+Deno.test("a toggle of a list whose call is pending is ignored, and works again once it settles", async () => {
+    const { membership, calls, open, loaded } = setup();
+    await loaded();
+
+    const first = membership.toggle("a");
+    const before = calls.length;
+    await membership.toggle("a");
+
+    assertEquals(calls.length, before);
+    assertEquals(membership.has("a"), true);
+    assertEquals([membership.pending("a"), membership.pending("b")], [true, false]);
+
+    open("add")[0].done.resolve(undefined);
+    await first;
+
+    assertEquals(membership.pending("a"), false);
+
+    const again = membership.toggle("a");
+
+    assertEquals(open("remove").length, 1);
+
+    open("remove")[0].done.resolve(undefined);
+    await again;
+});
+
+Deno.test("toggles of different lists run independently", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded();
+
+    const a = membership.toggle("a");
+    const b = membership.toggle("b");
+
+    assertEquals(open("add").map((c) => c.args), [["a", "2"], ["b", "2"]]);
+
+    open("add")[0].done.reject(new Error("refused"));
+    open("add")[1].done.resolve(undefined);
+
+    await assertRejects(() => a);
+    await b;
+
+    assertEquals([membership.has("a"), membership.has("b")], [false, true]);
+});
+
+Deno.test("a load that answers while a toggle is pending keeps the toggled membership", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded("b");
+
+    const toggled = membership.toggle("a");
+    const reloading = membership.load();
+    open("lists")[1].done.resolve([list("a"), list("b")]);
+    open("accountLists")[1].done.resolve([list("b")]);
+    await reloading;
+
+    assertEquals([membership.has("a"), membership.has("b")], [true, true]);
+
+    open("add")[0].done.resolve(undefined);
+    await toggled;
+
+    assertEquals(membership.has("a"), true);
+});
+
+Deno.test("a reload keeps the loaded lists shown until it answers, then shows the answer", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded("a");
+
+    const loading = membership.load();
+
+    assertEquals([membership.phase, membership.has("a")], ["ready", true]);
+
+    open("lists").at(-1)?.done.resolve([list("a"), list("b")]);
+    open("accountLists").at(-1)?.done.resolve([list("b")]);
+    await loading;
+
+    assertEquals([membership.phase, membership.has("a"), membership.has("b")], [
+        "ready",
+        false,
+        true,
+    ]);
+});
+
+Deno.test("an effect reading a list's membership reruns when it is toggled", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded();
+    const { seen, stop } = observe(() => membership.has("a"));
+    flushSync();
+
+    const toggling = membership.toggle("a");
+    flushSync();
+    open("add")[0].done.resolve(undefined);
+    await toggling;
+    stop();
+
+    assertEquals(seen, [false, true]);
+});

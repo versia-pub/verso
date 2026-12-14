@@ -1,15 +1,17 @@
 <script lang="ts">
 import Ban from "@lucide/svelte/icons/ban";
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
+import ListPlus from "@lucide/svelte/icons/list-plus";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import VolumeX from "@lucide/svelte/icons/volume-x";
 import { tick } from "svelte";
-import type { Account, Relationship } from "../../api/mod.ts";
+import type { Account, Client, List, Relationship } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu/mod.ts";
-import { MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
+import { ListMembership, type ListMembershipApi } from "./list-membership.svelte.ts";
+import { listError, MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
 
 type Props = {
     account: Pick<Account, "id" | "acct">;
@@ -25,11 +27,22 @@ let { account, relationship, canAddNote = false, onaddnote }: Props = $props();
 const app = useApp();
 const id = $props.id();
 
-const rows: { mute?: HTMLElement; block?: HTMLElement } = {};
-let view = $state<"menu" | "mute" | "block">("menu");
+const rows: { lists?: HTMLElement; mute?: HTMLElement; block?: HTMLElement } = {};
+let view = $state<"menu" | "lists" | "mute" | "block">("menu");
+let backButton: HTMLElement | undefined;
 let notifications = $state(true);
 let seconds = $state(0);
 
+const listApi = (client: Client): ListMembershipApi => ({
+    lists: () => client.lists.list(),
+    accountLists: (accountId) => client.accounts.lists(accountId),
+    add: (listId, accountId) => client.lists.addAccounts(listId, [accountId]),
+    remove: (listId, accountId) => client.lists.removeAccounts(listId, [accountId]),
+});
+
+const membership = $derived(
+    app.client === undefined ? undefined : new ListMembership(listApi(app.client), account.id),
+);
 const name = $derived(`@${account.acct}`);
 const label = $derived(`More for ${name}`);
 const items = $derived(profileMenu(relationship, name));
@@ -48,7 +61,24 @@ const onBeforeToggle = (event: ToggleEvent): void => {
     seconds = 0;
 };
 
-const back = async (from: "mute" | "block"): Promise<void> => {
+const openLists = (): void => {
+    if (membership === undefined) return;
+
+    void membership.load();
+    view = "lists";
+};
+
+const retry = (): void => {
+    // The button goes while it loads, and focus would go with it.
+    backButton?.focus();
+    void membership?.load();
+};
+
+const toggle = (list: List): void => {
+    run(membership?.toggle(list.id), listError(!membership?.has(list.id), name, list.title));
+};
+
+const back = async (from: "lists" | "mute" | "block"): Promise<void> => {
     view = "menu";
     await tick();
     rows[from]?.focus();
@@ -81,6 +111,27 @@ const focusFirst = (panel: HTMLElement): void => {
             {/if}
             <MenuItem
                 {@attach (row: HTMLElement) => {
+                    rows.lists = row;
+                }}
+                aria-disabled={items.lists.enabled ? undefined : "true"}
+                aria-describedby={items.lists.hint === undefined ? undefined : `${id}-lists-hint`}
+                data-keep-open={items.lists.enabled ? "" : undefined}
+                onclick={() => {
+                    if (items.lists.enabled) openLists();
+                }}
+            >
+                <ListPlus size={20} aria-hidden="true" />
+                <span class="profile-menu__item-text">
+                    {items.lists.label}
+                    {#if items.lists.hint !== undefined}
+                        <span class="profile-menu__hint" id="{id}-lists-hint" aria-hidden="true">
+                            {items.lists.hint}
+                        </span>
+                    {/if}
+                </span>
+            </MenuItem>
+            <MenuItem
+                {@attach (row: HTMLElement) => {
                     rows.mute = row;
                 }}
                 data-keep-open={items.mute.action === "mute" ? "" : undefined}
@@ -106,6 +157,51 @@ const focusFirst = (panel: HTMLElement): void => {
                 <Ban size={20} aria-hidden="true" />
                 {items.block.label}
             </MenuItem>
+        {:else if view === "lists"}
+            <div class="profile-menu__panel" role="group" aria-labelledby="{id}-title"
+                {@attach focusFirst}>
+                <p class="profile-menu__title" id="{id}-title">Lists</p>
+                <div class="profile-menu__body" aria-live="polite">
+                    {#if membership === undefined || membership.phase === "loading"}
+                        <p class="profile-menu__text">Loading lists…</p>
+                    {:else if membership.phase === "failed"}
+                        <p class="profile-menu__text">Couldn't load your lists.</p>
+                        <div class="profile-menu__actions">
+                            <Button variant="ghost" data-keep-open onclick={retry}>Retry</Button>
+                        </div>
+                    {:else if membership.lists.length === 0}
+                        <p class="profile-menu__text">You have no lists yet.</p>
+                        <a href="/lists">Make one on the Lists page</a>
+                    {:else}
+                        <div class="profile-menu__lists">
+                            {#each membership.lists as list (list.id)}
+                                <Checkbox
+                                    checked={membership.has(list.id)}
+                                    onChange={() => toggle(list)}
+                                    onclick={(event) => {
+                                        // A change on its way would leave the box out of step with the lists.
+                                        if (membership?.pending(list.id)) event.preventDefault();
+                                    }}
+                                >
+                                    <span class="profile-menu__list-title">{list.title}</span>
+                                </Checkbox>
+                            {/each}
+                        </div>
+                    {/if}
+                </div>
+                <div class="profile-menu__actions">
+                    <Button
+                        variant="ghost"
+                        data-keep-open
+                        {@attach (button: HTMLElement) => {
+                            backButton = button;
+                        }}
+                        onclick={() => back("lists")}
+                    >
+                        Back
+                    </Button>
+                </div>
+            </div>
         {:else if view === "mute"}
             <div class="profile-menu__panel" role="group" aria-labelledby="{id}-title"
                 {@attach focusFirst}>
@@ -182,6 +278,32 @@ const focusFirst = (panel: HTMLElement): void => {
         margin: 0;
         color: var(--muted);
         font-size: var(--text-meta);
+    }
+
+    .profile-menu__body {
+        display: grid;
+        gap: var(--space-2);
+    }
+
+    .profile-menu__item-text {
+        display: grid;
+        min-inline-size: 0;
+    }
+
+    .profile-menu__hint {
+        color: var(--muted);
+        font-size: var(--text-meta);
+        font-weight: 400;
+    }
+
+    .profile-menu__lists {
+        max-block-size: 16rem;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    .profile-menu__list-title {
+        overflow-wrap: anywhere;
     }
 
     .profile-menu__field {

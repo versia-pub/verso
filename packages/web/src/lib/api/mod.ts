@@ -15,6 +15,7 @@ export type {
     GroupedNotificationsResults,
     Instance,
     Language,
+    List,
     MediaAttachment,
     MuteOptions,
     Notification,

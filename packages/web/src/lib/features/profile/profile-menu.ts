@@ -16,6 +16,16 @@ export type MenuChoice = {
     readonly error: string;
 };
 
+/** The "Add to list" item. */
+export type ListsChoice = {
+    /** Whether the viewer may add the account to a list, which the server allows once they follow it. */
+    readonly enabled: boolean;
+    /** The words on it. The ellipsis marks that it opens a panel. */
+    readonly label: "Add to list…";
+    /** Why it is off, when it is. */
+    readonly hint?: "Follow to add to lists";
+};
+
 /** How long a mute lasts, and its length in seconds, where 0 is until it is undone. */
 export const MUTE_DURATIONS: readonly { readonly label: string; readonly seconds: number }[] = [
     { label: "Forever", seconds: 0 },
@@ -24,11 +34,14 @@ export const MUTE_DURATIONS: readonly { readonly label: string; readonly seconds
     { label: "7 days", seconds: 604800 },
 ];
 
-/** The mute and block items for `relationship` with the account `handle`, like `@bob`. */
+/** The list, mute and block items for `relationship` with the account `handle`, like `@bob`. */
 export const profileMenu = (
-    relationship: Pick<Relationship, "muting" | "blocking">,
+    relationship: Pick<Relationship, "muting" | "blocking" | "following" | "requested">,
     handle: string,
-): { readonly mute: MenuChoice; readonly block: MenuChoice } => ({
+): { readonly lists: ListsChoice; readonly mute: MenuChoice; readonly block: MenuChoice } => ({
+    lists: relationship.following || relationship.requested
+        ? { enabled: true, label: "Add to list…" }
+        : { enabled: false, label: "Add to list…", hint: "Follow to add to lists" },
     mute: relationship.muting
         ? {
             action: "unmute",
@@ -52,3 +65,9 @@ export const profileMenu = (
             error: `Couldn't block ${handle}. Try again.`,
         },
 });
+
+/** What to tell the viewer when the server refuses to add the account, or take it out of a list. */
+export const listError = (adding: boolean, handle: string, title: string): string =>
+    adding
+        ? `Couldn't add ${handle} to ${title}. Try again.`
+        : `Couldn't remove ${handle} from ${title}. Try again.`;
