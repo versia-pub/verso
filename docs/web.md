@@ -50,12 +50,13 @@ The app logs in as the public app `verso-web`, which every instance has, as
 The pages are in [`app/web/`](../app/web/), written with Hono's JSX. Each is the web app's page with
 the view put into it, with OpenGraph tags for link previews, so the app still starts on top.
 
-| Address                      | Shows                                                  | File          |
-| ---------------------------- | ------------------------------------------------------ | ------------- |
-| `/`                          | the instance's description and rules, and latest posts | `front.tsx`   |
-| `/@alice`, `/@bob@b.example` | an account, with its pinned and latest posts           | `profile.tsx` |
-| `/@alice/:id`                | a status, with its thread                              | `status.tsx`  |
-| `/tags/cats`                 | a hashtag, with its latest posts                       | `tag.tsx`     |
+| Address                                 | Shows                                                  | File          |
+| --------------------------------------- | ------------------------------------------------------ | ------------- |
+| `/`                                     | the instance's description and rules, and latest posts | `front.tsx`   |
+| `/@alice`, `/@bob@b.example`            | an account, with its pinned and latest posts           | `profile.tsx` |
+| `/@alice/with_replies`, `/@alice/media` | the same account page, for its other tabs              | `profile.tsx` |
+| `/@alice/:id`                           | a status, with its thread                              | `status.tsx`  |
+| `/tags/cats`                            | a hashtag, with its latest posts                       | `tag.tsx`     |
 
 [`views.ts`](../app/web/views.ts) lists them, each with the permission anonymous visitors need to
 see it. A page is rendered as an anonymous visitor sees it, whatever the request accepts. If

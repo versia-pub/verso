@@ -50,6 +50,32 @@ Deno.test("a local account's page shows its profile to anyone, whatever they acc
     }
 });
 
+Deno.test("a profile's tabs show the profile, not a status", async () => {
+    await using test = await open();
+    const profile = (await test.request("/@alice")).body;
+
+    for (const path of ["/@alice/with_replies", "/@alice/media"]) {
+        const response = await test.request(path);
+
+        assertEquals(response.status, 200, path);
+        assertEquals(response.body, profile, path);
+    }
+
+    const remote = await test.request("/@bob@b.example/media");
+
+    assertEquals(remote.status, 200);
+    assertStringIncludes(remote.body, "<title>bob (@bob@b.example)</title>");
+});
+
+Deno.test("a profile's tab for an account that isn't there is a 404", async () => {
+    await using test = await open({ web });
+
+    const response = await test.request("/@nobody/media");
+
+    assertEquals(response.status, 404);
+    assertEquals(response.body, new TextDecoder().decode(web.page));
+});
+
 Deno.test("a page is the web app's, with the view's head tags and content put into it", async () => {
     await using test = await open({ web });
 
