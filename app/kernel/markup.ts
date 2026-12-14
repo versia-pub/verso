@@ -121,10 +121,11 @@ const configure = (md: MarkdownIt) => {
     md.validateLink = (url) => /^https?:\/\//i.test(url);
     md.core.ruler.push("social", social);
 
-    md.renderer.rules.link_open = (tokens, idx, options, _env, renderer) => {
+    md.renderer.rules.link_open = (tokens, idx, options, env, renderer) => {
         for (const [name, value] of Object.entries(linkAttributes)) {
             tokens[idx].attrSet(name, value);
         }
+        if (env?.verifying) tokens[idx].attrSet("rel", `me ${linkAttributes.rel}`);
         return renderer.renderToken(tokens, idx, options);
     };
 
@@ -229,6 +230,13 @@ export const renderText = (text: string, format: MarkupFormat, links: Links = {}
 
     return parsers[format].render(text, env).trim();
 };
+
+/**
+ * `text` as one line of plain-text HTML, without a paragraph, as a profile field value. Its links
+ * carry `rel="me"`, which verifying a link back to the account relies on.
+ */
+export const renderField = (text: string): string =>
+    parsers["text/plain"].renderInline(text.replace(/\s*\n\s*/g, " "), { verifying: true });
 
 /** What a link counts as, however long it is. */
 export const charactersPerLink = 23;

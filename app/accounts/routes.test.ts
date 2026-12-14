@@ -280,7 +280,10 @@ Deno.test("a user changes their profile with JSON, and gets it back as HTML", as
         display_name: " Alice ",
         note: "Hi <you>\n\nthere",
         locked: true,
-        fields_attributes: [{ name: "Site", value: "a & b" }, { name: " ", value: "" }],
+        fields_attributes: [{ name: "Site", value: "a & b" }, { name: " ", value: "" }, {
+            name: "https://n.example",
+            value: "<b>x</b> https://b.example/",
+        }],
         source: { privacy: "unlisted", language: "fr" },
     }));
 
@@ -288,8 +291,17 @@ Deno.test("a user changes their profile with JSON, and gets it back as HTML", as
     assertEquals(body.display_name, "Alice");
     assertEquals(body.note, "<p>Hi &lt;you&gt;</p><p>there</p>");
     assertEquals(body.source.note, "Hi <you>\n\nthere");
-    assertEquals(body.fields, [{ name: "Site", value: "a &amp; b", verified_at: null }]);
-    assertEquals(body.source.fields, [{ name: "Site", value: "a & b", verified_at: null }]);
+    assertEquals(body.fields, [{ name: "Site", value: "a &amp; b", verified_at: null }, {
+        name: "https://n.example",
+        value: '&lt;b&gt;x&lt;/b&gt; <a href="https://b.example/" ' +
+            'rel="me nofollow noopener noreferrer" target="_blank">https://b.example/</a>',
+        verified_at: null,
+    }]);
+    assertEquals(body.source.fields[0], { name: "Site", value: "a & b", verified_at: null });
+
+    const { fields } = await test.ctx.db.selectFrom("accounts").select("fields")
+        .where("username", "=", "alice").executeTakeFirstOrThrow();
+    assertEquals(fields[1].name_html, "https://n.example");
     assertEquals([body.locked, body.source.privacy, body.source.language], [
         true,
         "unlisted",

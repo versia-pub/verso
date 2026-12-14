@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { countText, type Links, linksIn, renderText, scanText } from "./markup.ts";
+import { countText, type Links, linksIn, renderField, renderText, scanText } from "./markup.ts";
 
 const links: Links = {
     mention: (mention) =>
@@ -134,4 +134,23 @@ Deno.test("text is counted as readers see it, with links and remote mentions sho
     assertEquals(countText(`See https://example.com/${"a".repeat(100)}!`), 4 + 23 + 1);
     assertEquals(countText("See mailto:a@b.example and example.com"), 38);
     assertEquals(countText("Hi @bob@b.example and @carol"), 3 + 4 + 5 + 6);
+});
+
+Deno.test("a field value is one line, with its links marked rel me", () => {
+    assertEquals(
+        renderField("<b>see</b> https://a.example/ & more\nnext #tag @bob"),
+        '&lt;b&gt;see&lt;/b&gt; <a href="https://a.example/" rel="me nofollow noopener noreferrer" ' +
+            'target="_blank">https://a.example/</a> &amp; more next #tag @bob',
+    );
+    assertEquals(renderField("plain"), "plain");
+    assertEquals(renderField("a \n  b\nc"), "a b c");
+    assertEquals(renderField("*x* `y`"), "*x* `y`");
+});
+
+Deno.test("the bio's links do not claim to be the account's", () => {
+    assertEquals(
+        renderText("https://a.example/", "text/plain"),
+        '<p><a href="https://a.example/" rel="nofollow noopener noreferrer" target="_blank">' +
+            "https://a.example/</a></p>",
+    );
 });

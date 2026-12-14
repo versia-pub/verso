@@ -3,7 +3,7 @@ import type { Context, DomainEvent } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { Unprocessable } from "../http/errors.ts";
 import type { Fit } from "../kernel/images.ts";
-import { scanText } from "../kernel/markup.ts";
+import { renderField, scanText } from "../kernel/markup.ts";
 import { isMediaProcessed } from "../media/events.ts";
 import { describeUpload, isPlayable, upload, uploadPicture } from "../media/uploads.ts";
 import {
@@ -89,7 +89,7 @@ const plainField = (name: string, value: string): ProfileField => ({
     value,
     format: "text/plain",
     name_html: escapeHtml(name),
-    value_html: escapeHtml(value),
+    value_html: renderField(value),
 });
 
 /**
