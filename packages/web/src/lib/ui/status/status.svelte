@@ -83,6 +83,7 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
 
     <div
         class="status__layout"
+        data-post={shown.id}
         class:status__layout--boost={boostedBy !== undefined}
         class:status__layout--focal={focal}
         class:status__layout--join-above={joinAbove}

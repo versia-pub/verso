@@ -26,6 +26,10 @@ a tab bar instead. Which nav entries a visitor sees depends on their permissions
 [`nav.ts`](../packages/web/src/lib/routes/nav.ts) lists. Its fonts, Bricolage Grotesque and Onest,
 are bundled, so the browser requests nothing from other sites.
 
+Opening a post's page, or leaving it, moves the post between its row and the page with a view
+transition, which [`post-transition-dom.ts`](../packages/web/src/lib/app/post-transition-dom.ts)
+runs from `onNavigate`. It does nothing under reduced motion or without the API.
+
 `deno task build-web` builds it into `packages/web/build`, and the Nix package puts that build into
 the binary. A web node reads it into memory at startup, in [`app/http/web.ts`](../app/http/web.ts).
 If it isn't built, the node logs a warning and serves only the API.

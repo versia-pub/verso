@@ -1,0 +1,47 @@
+/* The pseudo-elements of the transition in app/post-transition-dom.ts. */
+@layer base {
+    ::view-transition {
+        pointer-events: none;
+    }
+
+    /* The page crossfades while the post travels. The bars stay where they are. */
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-old(top-bar),
+    ::view-transition-new(top-bar),
+    ::view-transition-old(tab-bar),
+    ::view-transition-new(tab-bar),
+    ::view-transition-old(new-post),
+    ::view-transition-new(new-post) {
+        animation-duration: var(--duration-fast);
+    }
+
+    ::view-transition-group(top-bar),
+    ::view-transition-group(tab-bar),
+    ::view-transition-group(new-post) {
+        animation: none;
+    }
+
+    /* The surface hides what the old page has under the post while it crosses. */
+    ::view-transition-group(post) {
+        animation-duration: var(--duration-travel);
+        animation-timing-function: var(--ease-out);
+        background: var(--surface);
+    }
+
+    /* Each picture keeps its size and sticks to the start of the box, so text never stretches. */
+    ::view-transition-old(post),
+    ::view-transition-new(post) {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: none;
+        object-position: top left;
+        overflow: clip;
+        animation-duration: var(--duration-travel);
+    }
+
+    :root:dir(rtl)::view-transition-old(post),
+    :root:dir(rtl)::view-transition-new(post) {
+        object-position: top right;
+    }
+}

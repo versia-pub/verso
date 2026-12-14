@@ -1,0 +1,98 @@
+/**
+ * Moves a post from its row to its place on the page it opens, or back, with a view transition.
+ * @module
+ */
+import { tick } from "svelte";
+import { prefersReducedMotion } from "svelte/motion";
+import { type Move, travellingPost } from "./post-transition.ts";
+
+const POST = "post";
+// The bars that the post passes under are named too, so they paint over it.
+const BARS = { ".top-bar": "top-bar", ".tab-bar": "tab-bar", ".app-shell__fab": "new-post" };
+
+/** Takes the names off the elements of the transition in progress. */
+let clearNames: (() => void) | undefined;
+// Kit renders a navigation once its `onNavigate` promise resolves, even after a newer one, so a
+// newer navigation resolves the older one's first and they render in order.
+let releaseOlder: (() => void) | undefined;
+
+const onScreen = (element: Element): boolean => {
+    const { top, bottom, left, right } = element.getBoundingClientRect();
+
+    return bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
+};
+
+/** The row of the post that is on screen, preferring the one `from` is in. */
+const rowOf = (id: string, from?: EventTarget | null): HTMLElement | undefined => {
+    const rows = [...document.querySelectorAll<HTMLElement>(`main [data-post="${CSS.escape(id)}"]`)]
+        .filter(onScreen);
+
+    return rows.find((row) => from instanceof Node && row.contains(from)) ?? rows[0];
+};
+
+// Skipped transitions reject with these. Anything else is a real error.
+const report = (error: unknown): void => {
+    const skipped = error instanceof DOMException &&
+        (error.name === "AbortError" || error.name === "InvalidStateError");
+    if (!skipped) reportError(error);
+};
+
+/** An `onNavigate` callback that runs the transition of a post, when the navigation has one. */
+export const transitionPost = (
+    navigation: Move & { complete: Promise<void>; event?: Event },
+): Promise<void> | undefined => {
+    releaseOlder?.();
+    releaseOlder = undefined;
+
+    const id = travellingPost(navigation);
+    if (
+        id === undefined || !("startViewTransition" in document) || document.hidden ||
+        prefersReducedMotion.current
+    ) return;
+
+    clearNames?.();
+
+    const named: HTMLElement[] = [];
+    const clear = (): void => {
+        for (const element of named) element.style.removeProperty("view-transition-name");
+        named.length = 0;
+        if (clearNames === clear) clearNames = undefined;
+    };
+    const name = (element: HTMLElement | null | undefined, as: string): void => {
+        if (element === null || element === undefined) return;
+
+        element.style.viewTransitionName = as;
+        named.push(element);
+    };
+
+    clearNames = clear;
+    name(rowOf(id, navigation.event?.target), POST);
+    for (const [selector, as] of Object.entries(BARS)) {
+        name(document.querySelector<HTMLElement>(selector), as);
+    }
+
+    return new Promise((resolve) => {
+        releaseOlder = resolve;
+        const transition = document.startViewTransition(async () => {
+            resolve();
+
+            try {
+                await navigation.complete;
+                await tick();
+            } catch {
+                // Kit reports a navigation that failed or was superseded.
+                return;
+            }
+
+            if (clearNames === clear) name(rowOf(id), POST);
+        });
+
+        for (const promise of [transition.ready, transition.updateCallbackDone]) {
+            promise.catch(report);
+        }
+        transition.finished.catch(report).finally(() => {
+            clear();
+            resolve();
+        });
+    });
+};

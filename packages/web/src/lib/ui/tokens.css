@@ -78,6 +78,8 @@
         --duration-press: 150ms;
         --duration-exit: 150ms;
         --duration-base: 200ms;
+        /* A post travelling between a row and its page: further than a menu, shorter than a sheet. */
+        --duration-travel: 250ms;
         --duration-spring: 350ms;
         --duration-burst: 500ms;
         --ease-out: cubic-bezier(0.2, 0, 0, 1);
