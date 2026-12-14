@@ -3,6 +3,7 @@
  * @module
  */
 import type { List } from "../../api/mod.ts";
+import { LoadTask } from "../../load/task.svelte.ts";
 
 /** The calls that read and change list membership. */
 export type ListMembershipApi = {
@@ -18,11 +19,12 @@ export class ListMembership {
     readonly #accountId: string;
     readonly #pending = new Set<string>();
     #members = $state.raw<ReadonlySet<string>>(new Set());
-    #loading = false;
 
     /** The viewer's lists, in the order the server gives them. */
     lists = $state.raw<readonly List[]>([]);
-    phase = $state<"loading" | "ready" | "failed">("loading");
+
+    /** The status of the load of the lists. */
+    readonly task = new LoadTask(() => this.#fetch());
 
     constructor(api: ListMembershipApi, accountId: string) {
         this.#api = api;
@@ -43,32 +45,25 @@ export class ListMembership {
      * Fetches the lists and the ones the account is in, unless that is already under way. Lists
      * already loaded stay shown until the answer replaces them.
      */
-    async load(): Promise<void> {
-        if (this.#loading) return;
+    load(): Promise<void> {
+        return this.task.run();
+    }
 
-        this.#loading = true;
-        if (this.phase !== "ready") this.phase = "loading";
-        try {
-            const [all, mine] = await Promise.all([
-                this.#api.lists(),
-                this.#api.accountLists(this.#accountId),
-            ]);
-            const members = new Set(mine.map(({ id }) => id));
+    async #fetch(): Promise<void> {
+        const [all, mine] = await Promise.all([
+            this.#api.lists(),
+            this.#api.accountLists(this.#accountId),
+        ]);
+        const members = new Set(mine.map(({ id }) => id));
 
-            // A change on its way is newer than what the server just said.
-            for (const id of this.#pending) {
-                if (this.#members.has(id)) members.add(id);
-                else members.delete(id);
-            }
-
-            this.lists = all;
-            this.#members = members;
-            this.phase = "ready";
-        } catch {
-            this.phase = "failed";
-        } finally {
-            this.#loading = false;
+        // A change on its way is newer than what the server just said.
+        for (const id of this.#pending) {
+            if (this.#members.has(id)) members.add(id);
+            else members.delete(id);
         }
+
+        this.lists = all;
+        this.#members = members;
     }
 
     /** Flips the account's place in the list at once. Puts it back and rethrows if the server refuses. */

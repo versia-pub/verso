@@ -54,18 +54,20 @@ const setup = () => {
 Deno.test("it is loading until both calls answer, then holds the lists in order and the ones the account is in", async () => {
     const { membership, calls, open } = setup();
 
+    assertEquals(membership.task.status, "idle");
+
     const loading = membership.load();
 
-    assertEquals(membership.phase, "loading");
+    assertEquals(membership.task.status, "loading");
     assertEquals(calls.map((c) => [c.method, c.args]), [["lists", []], ["accountLists", ["2"]]]);
 
     open("lists")[0].done.resolve([list("b"), list("a")]);
-    assertEquals(membership.phase, "loading");
+    assertEquals(membership.task.status, "loading");
 
     open("accountLists")[0].done.resolve([list("a")]);
     await loading;
 
-    assertEquals(membership.phase, "ready");
+    assertEquals(membership.task.status, "ready");
     assertEquals(membership.lists.map(({ id }) => id), ["b", "a"]);
     assertEquals([membership.has("a"), membership.has("b")], [true, false]);
 });
@@ -78,17 +80,17 @@ Deno.test("a call that fails leaves the load failed, and loading again retries",
     open("accountLists")[0].done.resolve([]);
     await first;
 
-    assertEquals(membership.phase, "failed");
+    assertEquals(membership.task.status, "failed");
 
     const retry = membership.load();
 
-    assertEquals(membership.phase, "loading");
+    assertEquals(membership.task.status, "loading");
 
     open("lists")[1].done.resolve([list("a")]);
     open("accountLists")[1].done.resolve([list("a")]);
     await retry;
 
-    assertEquals(membership.phase, "ready");
+    assertEquals(membership.task.status, "ready");
     assertEquals(membership.has("a"), true);
 });
 
@@ -96,13 +98,13 @@ Deno.test("a load while one runs asks for nothing", async () => {
     const { membership, calls, open } = setup();
 
     const first = membership.load();
-    await membership.load();
+    const second = membership.load();
 
     assertEquals(calls.length, 2);
 
     open("lists")[0].done.resolve([]);
     open("accountLists")[0].done.resolve([]);
-    await first;
+    await Promise.all([first, second]);
 });
 
 Deno.test("an account in no list is in none of them", async () => {
@@ -230,19 +232,37 @@ Deno.test("a load that answers while a toggle is pending keeps the toggled membe
     assertEquals(membership.has("a"), true);
 });
 
+Deno.test("a load that answers while a removal is pending keeps the account out of the list", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded("a");
+
+    const toggled = membership.toggle("a");
+    const reloading = membership.load();
+    open("lists")[1].done.resolve([list("a"), list("b")]);
+    open("accountLists")[1].done.resolve([list("a")]);
+    await reloading;
+
+    assertEquals(membership.has("a"), false);
+
+    open("remove")[0].done.resolve(undefined);
+    await toggled;
+
+    assertEquals(membership.has("a"), false);
+});
+
 Deno.test("a reload keeps the loaded lists shown until it answers, then shows the answer", async () => {
     const { membership, open, loaded } = setup();
     await loaded("a");
 
     const loading = membership.load();
 
-    assertEquals([membership.phase, membership.has("a")], ["ready", true]);
+    assertEquals([membership.task.status, membership.has("a")], ["ready", true]);
 
     open("lists").at(-1)?.done.resolve([list("a"), list("b")]);
     open("accountLists").at(-1)?.done.resolve([list("b")]);
     await loading;
 
-    assertEquals([membership.phase, membership.has("a"), membership.has("b")], [
+    assertEquals([membership.task.status, membership.has("a"), membership.has("b")], [
         "ready",
         false,
         true,

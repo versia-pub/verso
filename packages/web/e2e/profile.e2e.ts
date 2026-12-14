@@ -148,6 +148,57 @@ test("adding to a list from a profile's menu sends at once and is kept", async (
     await expect(menu.getByRole("button", { name: "Add to list…" })).toBeFocused();
 });
 
+test("a profile's lists panel retries a failed load, and keeps loaded lists when a reload fails", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+    const headers = { Authorization: `Bearer ${await tokenOf(other)}` };
+
+    const title = `Friends ${crypto.randomUUID().slice(0, 8)}`;
+    const created = await other.request.post("/api/v1/lists", { headers, data: { title } });
+    expect(created.ok(), await created.text()).toBe(true);
+
+    let failing = true;
+    await other.route(
+        (url) => url.pathname === "/api/v1/lists",
+        (route) =>
+            failing ? route.fulfill({ status: 500, json: { error: "Down" } }) : route.fallback(),
+    );
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await main.getByRole("button", { name: `Follow @${username}` }).click();
+    await expect(main.getByRole("button", { name: /^Following @/ })).toBeVisible();
+
+    const menu = other.getByRole("dialog", { name: `More for @${username}` });
+    const open = async () => {
+        await main.getByRole("button", { name: `More for @${username}` }).click();
+        await menu.getByRole("button", { name: "Add to list…" }).click();
+    };
+    await open();
+
+    const lists = menu.getByRole("group", { name: "Lists" });
+    const status = lists.getByRole("status");
+    const box = lists.getByRole("checkbox", { name: title, exact: true });
+    await expect(status).toContainText("Couldn't load your lists.");
+    await expect(box).toBeHidden();
+
+    failing = false;
+    await status.getByRole("button", { name: "Retry" }).click();
+
+    await expect(box).toBeVisible();
+    await expect(menu).toBeVisible();
+    await expect(status).toBeFocused();
+    await expect(status).toBeEmpty();
+
+    await other.keyboard.press("Escape");
+    failing = true;
+    await open();
+
+    await expect(status).toContainText("Couldn't load your lists.");
+    await expect(box).toBeVisible();
+});
+
 test("a profile's menu can't add to a list until the viewer follows the account", async ({ page, browser }) => {
     const { username } = await author(page);
     const other = await viewer(browser);

@@ -11,6 +11,7 @@ import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu/mod.ts";
+import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
 import { ListMembership, type ListMembershipApi } from "./list-membership.svelte.ts";
 import { listError, MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
@@ -31,7 +32,6 @@ const id = $props.id();
 
 const rows: { lists?: HTMLElement; mute?: HTMLElement; block?: HTMLElement } = {};
 let view = $state<"menu" | "lists" | "mute" | "block">("menu");
-let backButton: HTMLElement | undefined;
 let notifications = $state(true);
 let seconds = $state(0);
 
@@ -69,12 +69,6 @@ const openLists = (): void => {
 
     void membership.load();
     view = "lists";
-};
-
-const retry = (): void => {
-    // The button goes while it loads, and focus would go with it.
-    backButton?.focus();
-    void membership?.load();
 };
 
 const toggle = (list: List): void => {
@@ -171,41 +165,44 @@ const focusFirst = (panel: HTMLElement): void => {
             <div class="profile-menu__panel" role="group" aria-labelledby="{id}-title"
                 {@attach focusFirst}>
                 <p class="profile-menu__title" id="{id}-title">Lists</p>
-                <div class="profile-menu__body" aria-live="polite">
-                    {#if membership === undefined || membership.phase === "loading"}
-                        <p class="profile-menu__text">Loading lists…</p>
-                    {:else if membership.phase === "failed"}
-                        <p class="profile-menu__text">Couldn't load your lists.</p>
-                        <div class="profile-menu__actions">
-                            <Button variant="ghost" data-keep-open onclick={retry}>Retry</Button>
-                        </div>
-                    {:else if membership.lists.length === 0}
-                        <p class="profile-menu__text">You have no lists yet.</p>
-                        <a href="/lists">Make one on the Lists page</a>
-                    {:else}
-                        <div class="profile-menu__lists">
-                            {#each membership.lists as list (list.id)}
-                                <Checkbox
-                                    checked={membership.has(list.id)}
-                                    onChange={() => toggle(list)}
-                                    onclick={(event) => {
-                                        // A change on its way would leave the box out of step with the lists.
-                                        if (membership?.pending(list.id)) event.preventDefault();
-                                    }}
-                                >
-                                    <span class="profile-menu__list-title">{list.title}</span>
-                                </Checkbox>
-                            {/each}
-                        </div>
-                    {/if}
-                </div>
+                {#if membership !== undefined}
+                    <!-- Not a grid item of the panel, so the empty region adds no gap. -->
+                    <div>
+                        <LoadState
+                            task={membership.task}
+                            loading="Loading lists…"
+                            failed="Couldn't load your lists."
+                            data-keep-open
+                        />
+                        {#if membership.task.status === "ready" || membership.lists.length > 0}
+                            <div class="profile-menu__body">
+                                {#if membership.lists.length === 0}
+                                    <p class="profile-menu__text">You have no lists yet.</p>
+                                    <a href="/lists">Make one on the Lists page</a>
+                                {:else}
+                                    <div class="profile-menu__lists">
+                                        {#each membership.lists as list (list.id)}
+                                            <Checkbox
+                                                checked={membership.has(list.id)}
+                                                onChange={() => toggle(list)}
+                                                onclick={(event) => {
+                                                    // A change on its way would leave the box out of step with the lists.
+                                                    if (membership?.pending(list.id)) event.preventDefault();
+                                                }}
+                                            >
+                                                <span class="profile-menu__list-title">{list.title}</span>
+                                            </Checkbox>
+                                        {/each}
+                                    </div>
+                                {/if}
+                            </div>
+                        {/if}
+                    </div>
+                {/if}
                 <div class="profile-menu__actions">
                     <Button
                         variant="ghost"
                         data-keep-open
-                        {@attach (button: HTMLElement) => {
-                            backButton = button;
-                        }}
                         onclick={() => back("lists")}
                     >
                         Back
