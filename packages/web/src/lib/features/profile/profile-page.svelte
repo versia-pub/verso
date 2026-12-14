@@ -16,7 +16,15 @@ import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
 import { plainNameOf } from "./account-text.ts";
 import { backdropOf, hiddenBackdrops } from "./backdrop.ts";
-import { acctOf, loadProfile, phaseMessage, phaseOf, type Problem } from "./profile.ts";
+import {
+    acctOf,
+    loadProfile,
+    phaseMessage,
+    phaseOf,
+    type Problem,
+    shownIdOf,
+    showsEarly,
+} from "./profile.ts";
 import ProfileBackground from "./profile-background.svelte";
 import ProfileChips from "./profile-chips.svelte";
 import ProfileCounts from "./profile-counts.svelte";
@@ -60,9 +68,17 @@ let revealedId = $state<string>();
 // The store the account is in, which changes with the viewer's account.
 let source: typeof app.store;
 
-const phase = $derived(phaseOf(wanted, loaded, problem));
+// The account in the store, which shows while the lookup refreshes it.
+const cachedId = $derived.by(() => {
+    const found = app.store?.accountByAcct(wanted);
+    if (found === undefined || app.store === undefined) return undefined;
+
+    return showsEarly(found, app.store.relationship(found.id) !== undefined) ? found.id : undefined;
+});
+const shownId = $derived(shownIdOf(wanted, loaded, cachedId));
+const phase = $derived(phaseOf(wanted, loaded, problem, cachedId !== undefined));
 const account = $derived(
-    phase === "ready" && loaded !== undefined ? app.store?.account(loaded.id) : undefined,
+    phase === "ready" && shownId !== undefined ? app.store?.account(shownId) : undefined,
 );
 const accountId = $derived(account?.id);
 const relationship = $derived(account && app.store?.relationship(account.id));
@@ -159,12 +175,18 @@ $effect(() => {
     }
 
     loadProfile(client, store.store, acct, untrack(() => app.session.signedIn), controller.signal)
-        .then((id) => {
+        .then((found) => {
+            // The account shows without the relationship, which leaves its buttons off.
+            found?.relationships.catch(() => {
+                if (!controller.signal.aborted) {
+                    app.toasts.show("Couldn't load your relationship with this account.", "error");
+                }
+            });
             if (controller.signal.aborted) return;
 
-            if (id === undefined) problem = { acct, kind: "missing" };
+            if (found === undefined) problem = { acct, kind: "missing" };
             else {
-                loaded = { acct, id };
+                loaded = { acct, id: found.id };
                 problem = undefined;
             }
         })

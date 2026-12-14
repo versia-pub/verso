@@ -13,7 +13,7 @@ import type {
     Status,
 } from "../api/mod.ts";
 import type { Feed } from "./feed.ts";
-import { accountKey, feedKey, groupKey, relationshipKey, statusKey } from "./keys.ts";
+import { accountKey, ACCOUNTS_KEY, feedKey, groupKey, relationshipKey, statusKey } from "./keys.ts";
 import type { Store } from "./store.ts";
 
 /** A feed that updates what reads it. */
@@ -118,6 +118,12 @@ export class StoreState {
     account(id: string): Account | undefined {
         this.#track(accountKey(id))();
         return this.store.account(id);
+    }
+
+    /** The account with the address `acct`, updating the reader when one is added or renamed. */
+    accountByAcct(acct: string): Account | undefined {
+        this.#track(ACCOUNTS_KEY)();
+        return this.store.accountByAcct(acct);
     }
 
     /** The relationship with the account, updating the reader when it changes. */

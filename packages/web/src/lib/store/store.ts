@@ -18,7 +18,15 @@ import type {
 } from "../api/mod.ts";
 import { type Cursors, Feed } from "./feed.ts";
 import { groupCursors, groupKeyOf, joinGroup } from "./groups.ts";
-import { accountKey, feedKey, groupKey, relationshipKey, statusIdOf, statusKey } from "./keys.ts";
+import {
+    accountKey,
+    ACCOUNTS_KEY,
+    feedKey,
+    groupKey,
+    relationshipKey,
+    statusIdOf,
+    statusKey,
+} from "./keys.ts";
 
 /** A full quote with its status given by id. */
 type StoredQuote = { readonly state: Quote["state"]; readonly quoted_status: string | null };
@@ -71,6 +79,7 @@ export class Store {
         if (stored === undefined || !same(stored, account)) {
             this.#accounts.set(account.id, account);
             this.#pending.add(accountKey(account.id));
+            if (stored?.acct !== account.acct) this.#pending.add(ACCOUNTS_KEY);
         }
 
         return account.id;
@@ -228,6 +237,20 @@ export class Store {
     /** The account as the server sent it. */
     account(id: string): Account | undefined {
         return this.#accounts.get(id);
+    }
+
+    /**
+     * The account with the address `acct`, ignoring case, as the server sent it. It scans the
+     * accounts, which the store never evicts, so a caller should run it per navigation, not per render.
+     */
+    accountByAcct(acct: string): Account | undefined {
+        const wanted = acct.toLowerCase();
+
+        for (const account of this.#accounts.values()) {
+            if (account.acct.toLowerCase() === wanted) return account;
+        }
+
+        return undefined;
     }
 
     /** The relationship with the account `id`, as the server sent it. */

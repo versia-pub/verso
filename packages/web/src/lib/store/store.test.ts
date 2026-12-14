@@ -9,6 +9,7 @@ import {
     status,
 } from "../api/testing.ts";
 import { GROUPED_TYPES } from "./groups.ts";
+import { ACCOUNTS_KEY } from "./keys.ts";
 import { Store } from "./store.ts";
 
 const alice = serverAccount;
@@ -703,4 +704,37 @@ Deno.test("an existing feed is found by name, and none is made for an unknown na
     assertStrictEquals(store.existingFeed("home"), feed);
     assertEquals(store.existingFeed("local"), undefined);
     assertEquals(store.existingFeed("local"), undefined);
+});
+
+Deno.test("an account is found by its acct, whatever the case", () => {
+    const store = new Store();
+    const remote = { ...serverAccount, id: "3", username: "carol", acct: "Carol@C.example" };
+    store.addAccount(alice);
+    store.addAccount(remote);
+
+    assertEquals(store.accountByAcct("carol@c.example"), remote);
+    assertEquals(store.accountByAcct("CAROL@c.EXAMPLE"), remote);
+    assertEquals(store.accountByAcct(alice.acct.toUpperCase()), alice);
+});
+
+Deno.test("an account is not found by an acct with another domain or none stored", () => {
+    const store = new Store();
+    store.addAccount({ ...serverAccount, id: "3", acct: "carol@c.example" });
+
+    assertEquals(store.accountByAcct("carol"), undefined);
+    assertEquals(store.accountByAcct("carol@d.example"), undefined);
+    assertEquals(new Store().accountByAcct("carol@c.example"), undefined);
+});
+
+Deno.test("the accounts key fires when an account is added or renamed, not when it only changes", () => {
+    const store = new Store();
+    const seen = counted(store, ACCOUNTS_KEY);
+
+    store.addAccount(alice);
+    store.addAccount(alice);
+    store.addAccount({ ...alice, display_name: "Alice B" });
+    assertEquals(seen.count, 1);
+
+    store.addAccount({ ...alice, acct: "alice@a.example" });
+    assertEquals(seen.count, 2);
 });

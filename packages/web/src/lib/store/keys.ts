@@ -11,6 +11,9 @@ export const statusKey = (id: string): string => `${STATUS}${id}`;
 /** The key of the account with `id`. */
 export const accountKey = (id: string): string => `account:${id}`;
 
+/** The key of the set of accounts, which changes when an account is added or changes its acct. */
+export const ACCOUNTS_KEY = "accounts";
+
 /** The key of the relationship with the account `id`. */
 export const relationshipKey = (id: string): string => `relationship:${id}`;
 
