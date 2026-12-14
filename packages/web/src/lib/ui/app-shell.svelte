@@ -155,6 +155,21 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         }
     }
 
+    /* Over a picture the nav needs a surface, drawn around it so its content stays put. */
+    .app-shell:has(:global(.page-backdrop)) :global(.side-nav) {
+        isolation: isolate;
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: calc(-1 * var(--space-3));
+            z-index: -1;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--surface);
+        }
+    }
+
     .app-shell__aside {
         position: sticky;
         top: var(--space-5);

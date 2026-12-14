@@ -2,7 +2,10 @@
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import { tick, untrack } from "svelte";
 import { goto } from "$app/navigation";
+import { StoredState } from "../../session/stored.svelte.ts";
+import { deviceStore } from "../../session/stored.ts";
 import { useApp } from "../../ui/app-context.ts";
+import Backdrop from "../../ui/backdrop.svelte";
 import { everyMinute } from "../../ui/every-minute.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
@@ -12,7 +15,9 @@ import "../../ui/status/status-html.css";
 import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
 import { plainNameOf } from "./account-text.ts";
+import { backdropOf, hiddenBackdrops } from "./backdrop.ts";
 import { acctOf, loadProfile, phaseMessage, phaseOf, type Problem } from "./profile.ts";
+import ProfileBackground from "./profile-background.svelte";
 import ProfileChips from "./profile-chips.svelte";
 import ProfileCounts from "./profile-counts.svelte";
 import ProfileFeed from "./profile-feed.svelte";
@@ -37,6 +42,8 @@ type Props = {
 let { acct: param, tab, side }: Props = $props();
 
 const app = useApp();
+
+const hiddenBackgrounds = new StoredState(hiddenBackdrops(deviceStore()));
 
 const wanted = $derived(acctOf(param));
 const access = $derived(readState(app));
@@ -67,6 +74,17 @@ const view = $derived(
         revealed: revealedId === account.id,
     }),
 );
+// With storage blocked, deviceStore throws on every call, so the flag reads as not hidden.
+const hidden = $derived.by(() => {
+    try {
+        return hiddenBackgrounds.current;
+    } catch {
+        return false;
+    }
+});
+const backdrop = $derived(
+    account && backdropOf(account, { hidden, shown: view === "shown" }),
+);
 const moved = $derived(account && movedTo(account));
 const noteShown = $derived(
     view === "shown" && account !== undefined && !own &&
@@ -89,6 +107,14 @@ const message = $derived.by(() => {
 
     return phaseMessage(phase);
 });
+
+const toggleBackgrounds = (): void => {
+    try {
+        hiddenBackgrounds.current = !hidden;
+    } catch {
+        app.toasts.show("Couldn't keep your choice on this device.", "error");
+    }
+};
 
 // The button goes away with the notice, so focus moves to the profile it showed.
 const reveal = async (id: string): Promise<void> => {
@@ -154,6 +180,10 @@ $effect(() => {
     <title>{account === undefined ? "Profile" : `${plainName} (@${account.acct})`} - Verso</title>
 </svelte:head>
 
+{#if backdrop !== undefined}
+    <Backdrop src={backdrop} />
+{/if}
+
 <Sheet title={plainName} hideTitle flush>
     {#if account !== undefined}
         <ProfileHeader
@@ -163,6 +193,7 @@ $effect(() => {
             onaddnote={() => (adding = true)}
             canFollow={view !== "suspended"}
             dimmed={moved !== undefined}
+            background={backdrop}
         />
         {#if moved !== undefined}
             <ProfileMoved {account} {moved} />
@@ -198,6 +229,7 @@ $effect(() => {
                 <ProfileChips {account} {now} />
                 <ProfileFields {account} />
                 <ProfileCounts {account} {own} />
+                <ProfileBackground {account} {hidden} ontoggle={toggleBackgrounds} />
                 {#if side === undefined}
                     <LinkTabs label="Profile sections" tabs={links} current={tabHref(param, tab)} />
                 {:else}

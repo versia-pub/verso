@@ -12,6 +12,28 @@ const flagLookups = async (page: Page, flag: "suspended" | "limited"): Promise<v
     });
 };
 
+// A 1x1 PNG, served for the background the lookup names.
+const backgroundImage = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4tvIfAAUGAo7QwaiTAAAAAElFTkSuQmCC",
+    "base64",
+);
+
+const backgroundUrl = "https://media.test/background.png";
+
+/** Makes the lookup of accounts give a background, as no client of the API can set one yet. */
+const giveBackground = async (page: Page, more: Record<string, unknown> = {}): Promise<void> => {
+    await page.route(
+        /^https:\/\/media\.test\//,
+        (route) => route.fulfill({ body: backgroundImage, contentType: "image/png" }),
+    );
+    await page.route("**/api/v1/accounts/lookup*", async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+
+        await route.fulfill({ response, json: { ...json, background: backgroundUrl, ...more } });
+    });
+};
+
 test("a suspended account shows its header and says so in place of the profile", async ({ page, browser }) => {
     const { username, name, bio } = await author(page);
     const other = await viewer(browser);
@@ -92,4 +114,141 @@ test("an account that moved links to its new account and keeps its own profile",
     await expect(main.getByText(bio)).toBeVisible();
     await expect(main.getByRole("list", { name: "Counts" })).toBeVisible();
     await expect(main.getByRole("navigation", { name: "Profile sections" })).toBeVisible();
+});
+
+test("a background shows behind the app until the viewer hides it, and the choice stays", async ({ page, browser }) => {
+    const { username, name } = await author(page);
+    const other = await viewer(browser);
+    await giveBackground(other);
+    await other.setViewportSize({ width: 1280, height: 800 });
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    const backdrop = other.locator("img.page-backdrop");
+    await expect(backdrop).toBeVisible();
+    await expect(backdrop).toHaveAttribute("src", backgroundUrl);
+    await expect(backdrop).toHaveCSS("position", "fixed");
+    // Only the shell's own boxes are above the image beside the nav, which a covered image fails.
+    const stack = await other.evaluate(() =>
+        document.elementsFromPoint(10, 300).map((element) =>
+            element.matches(".page-backdrop")
+                ? "backdrop"
+                : element.matches(".app-shell")
+                ? "shell"
+                : element.tagName
+        )
+    );
+    expect(stack).toEqual(["shell", "BODY", "backdrop", "HTML"]);
+    await expect(main.getByText(`Background by ${name}`)).toBeVisible();
+
+    await main.getByRole("button", { name: "Hide backgrounds" }).click();
+
+    await expect(backdrop).toHaveCount(0);
+    await expect(main.getByText("Background by")).toHaveCount(0);
+    await expect(main.getByRole("button", { name: "Show backgrounds" })).toBeFocused();
+
+    await other.reload();
+
+    await expect(main.getByRole("button", { name: "Show backgrounds" })).toBeVisible();
+    await expect(backdrop).toHaveCount(0);
+
+    await main.getByRole("button", { name: "Show backgrounds" }).click();
+
+    await expect(backdrop).toBeVisible();
+    await expect(main.getByRole("button", { name: "Hide backgrounds" })).toBeFocused();
+});
+
+test("on a phone the background fills the header band of an account with no header", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+    await giveBackground(other);
+    await other.setViewportSize({ width: 390, height: 844 });
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await expect(main.locator(".profile-header__image--background")).toBeVisible();
+    await expect(main.locator(".profile-header__image--background"))
+        .toHaveAttribute("src", backgroundUrl);
+    await expect(other.locator("img.page-backdrop")).toBeHidden();
+    await expect(main.getByText("Background by")).toBeVisible();
+
+    await main.getByRole("button", { name: "Hide backgrounds" }).click();
+
+    await expect(main.locator(".profile-header__image--background")).toHaveCount(0);
+});
+
+test("an account with no background shows no credit line", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await expect(main.getByRole("list", { name: "Counts" })).toBeVisible();
+    await expect(other.locator("img.page-backdrop")).toHaveCount(0);
+    await expect(main.getByText("Background by")).toHaveCount(0);
+    await expect(main.getByRole("button", { name: /backgrounds$/ })).toHaveCount(0);
+});
+
+test("a limited profile shows no background until it is shown anyway", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+    await giveBackground(other, { limited: true });
+    await other.setViewportSize({ width: 1280, height: 800 });
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await expect(main.getByRole("button", { name: "Show anyway" })).toBeVisible();
+    await expect(other.locator("img.page-backdrop")).toHaveCount(0);
+    await expect(main.getByText("Background by")).toHaveCount(0);
+
+    await main.getByRole("button", { name: "Show anyway" }).click();
+
+    await expect(other.locator("img.page-backdrop")).toBeVisible();
+    await expect(main.getByText("Background by")).toBeVisible();
+});
+
+test("on a phone an account with its own header keeps it over the background", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+    const header = "https://media.test/header.png";
+    await giveBackground(other, { header, header_static: header });
+    await other.setViewportSize({ width: 390, height: 844 });
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await expect(main.locator(".profile-header__image")).toHaveAttribute("src", header);
+    await expect(main.locator(".profile-header__image--background")).toHaveCount(0);
+    await expect(main.getByText("Background by")).toBeVisible();
+});
+
+test("a device that won't keep the choice says so and keeps the background", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+    await giveBackground(other);
+    await other.addInitScript(() => {
+        Storage.prototype.setItem = new Proxy(Storage.prototype.setItem, {
+            apply: (target, self, args: [string, string]) => {
+                if (args[0] === "verso.hide-backgrounds") {
+                    throw new DOMException("Full", "QuotaExceededError");
+                }
+
+                return Reflect.apply(target, self, args);
+            },
+        });
+    });
+    await other.setViewportSize({ width: 1280, height: 800 });
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await main.getByRole("button", { name: "Hide backgrounds" }).click();
+
+    await expect(other.getByText("Couldn't keep your choice on this device.")).toBeVisible();
+    await expect(other.locator("img.page-backdrop")).toBeVisible();
+    await expect(main.getByRole("button", { name: "Hide backgrounds" })).toBeVisible();
 });

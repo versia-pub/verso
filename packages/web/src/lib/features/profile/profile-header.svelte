@@ -23,10 +23,19 @@ type Props = {
     canFollow?: boolean;
     /** Whether the banner and avatar are dimmed, for an account that moved. */
     dimmed?: boolean;
+    /** The background to show in the band on phones, for an account with no header of its own. */
+    background?: string;
 };
 
-let { account, relationship, canAddNote = false, onaddnote, canFollow = true, dimmed = false }:
-    Props = $props();
+let {
+    account,
+    relationship,
+    canAddNote = false,
+    onaddnote,
+    canFollow = true,
+    dimmed = false,
+    background,
+}: Props = $props();
 
 const app = useApp();
 
@@ -44,6 +53,9 @@ const local = $derived(!account.acct.includes("@"));
                 <source media="(prefers-reduced-motion: reduce)" srcset={account.header_static} />
                 <img class="profile-header__image" src={account.header} alt="" />
             </picture>
+        {:else if background !== undefined}
+            <img class="profile-header__image profile-header__image--background" src={background}
+                alt="" loading="lazy" />
         {/if}
     </div>
     <div class="profile-header__bar">
@@ -108,6 +120,11 @@ const local = $derived(!account.acct.includes("@"));
         width: 100%;
         height: 100%;
         object-fit: cover;
+    }
+
+    /* Wide screens show the background behind the app, so only phones show it here. */
+    .profile-header__image--background {
+        display: none;
     }
 
     .profile-header.profile-header--dimmed {
@@ -203,6 +220,10 @@ const local = $derived(!account.acct.includes("@"));
         /* The sheet runs to the window's edges, so the image does too. */
         .profile-header__banner {
             border-radius: 0;
+        }
+
+        .profile-header__image--background {
+            display: block;
         }
     }
 }
