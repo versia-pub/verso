@@ -107,7 +107,9 @@ const cycles = (): string[][] => {
     return found;
 };
 
-const found = cycles();
+// Test fixtures may form a cycle on purpose, to test code that loads modules.
+const isFixture = (file: string) => /(^|\/)testing\/fixture-[^/]+\.ts$/.test(file);
+const found = cycles().filter((group) => !group.every(isFixture));
 
 if (found.length > 0) {
     const report = found.map((group) =>
