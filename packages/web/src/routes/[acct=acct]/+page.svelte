@@ -1,5 +1,6 @@
 <script lang="ts">
-import StubPage from "../../lib/ui/stub-page.svelte";
+import { page } from "$app/state";
+import ProfilePage from "../../lib/features/profile/profile-page.svelte";
 </script>
 
-<StubPage title="Profile" />
+<ProfilePage acct={page.params.acct ?? ""} />

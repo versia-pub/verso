@@ -1,0 +1,183 @@
+<script lang="ts">
+import type { Account, Relationship } from "../../api/mod.ts";
+import { useApp } from "../../ui/app-context.ts";
+import Avatar from "../../ui/avatar.svelte";
+import Button from "../../ui/button.svelte";
+import EmojiText from "../../ui/status/emoji-text.svelte";
+import { splitAcct } from "../../ui/status/handle.ts";
+import { domainOf, instanceIconOf } from "../status/app-status.ts";
+import { hasOwnHeader, nameOf } from "./account-text.ts";
+import FollowButton from "./follow-button.svelte";
+import ProfileBadges from "./profile-badges.svelte";
+
+type Props = {
+    account: Account;
+    /** The viewer's relationship with the account, which a signed-out viewer has none of. */
+    relationship?: Relationship;
+};
+
+let { account, relationship }: Props = $props();
+
+const app = useApp();
+
+const own = $derived(account.id === app.session.currentId);
+const handle = $derived(splitAcct(account.acct, domainOf(app)));
+const instanceIcon = $derived(instanceIconOf(app));
+const local = $derived(!account.acct.includes("@"));
+</script>
+
+<header class="profile-header">
+    <div class="profile-header__banner"
+        class:profile-header__banner--plain={!hasOwnHeader(account)}>
+        {#if hasOwnHeader(account)}
+            <picture>
+                <source media="(prefers-reduced-motion: reduce)" srcset={account.header_static} />
+                <img class="profile-header__image" src={account.header} alt="" />
+            </picture>
+        {/if}
+    </div>
+    <div class="profile-header__bar">
+        <div class="profile-header__avatar">
+            <Avatar name={nameOf(account)} src={account.avatar_static} />
+        </div>
+        {#if own}
+            <Button variant="soft" href="/settings">Edit profile</Button>
+        {:else if relationship !== undefined && app.relationships !== undefined}
+            <FollowButton {account} {relationship} />
+        {/if}
+    </div>
+    <div class="profile-header__identity">
+        <!-- The page's heading, in the sheet, has the name without its emojis. -->
+        <p class="profile-header__name" dir="auto" aria-hidden="true">
+            <EmojiText text={nameOf(account)} emojis={account.emojis} />
+        </p>
+        <p class="profile-header__handle">
+            <bdi class="profile-header__user">@{handle.user}</bdi>
+            <span class="profile-header__domain">
+                <span class="visually-hidden">@</span>
+                {#if local && instanceIcon !== undefined}
+                    <img class="profile-header__icon" src={instanceIcon} alt="" />
+                {/if}
+                <bdi>{handle.domain}</bdi>
+            </span>
+        </p>
+    </div>
+    <ProfileBadges {account} followsYou={relationship?.followed_by ?? false} />
+</header>
+
+<style>
+@layer components {
+    .profile-header {
+        --avatar-ring: 4px;
+
+        display: grid;
+        gap: var(--space-3);
+    }
+
+    /* The header image is as wide as the sheet, and runs up through the sheet's top padding. */
+    .profile-header__banner {
+        aspect-ratio: 3 / 1;
+        min-height: 6rem;
+        margin-block-start: calc(var(--space-2) * -1);
+        overflow: hidden;
+        border-start-start-radius: calc(var(--radius-lg) - 1px);
+        border-start-end-radius: calc(var(--radius-lg) - 1px);
+        background: var(--soft);
+
+        &.profile-header__banner--plain {
+            background: linear-gradient(135deg, var(--accent-soft), var(--accent-strong));
+        }
+    }
+
+    .profile-header__image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Starts at the banner's edge, with the avatar half over it and the button under it. */
+    .profile-header__bar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin-block-start: calc(var(--space-3) * -1);
+        padding: var(--space-2) var(--post-inset) 0;
+    }
+
+    .profile-header__avatar {
+        --avatar-size: 6rem;
+
+        flex: none;
+        margin-block-start: calc(-1 * (var(--avatar-size) / 2 + var(--avatar-ring) +
+            var(--space-2)));
+        padding: var(--avatar-ring);
+        border-radius: calc(var(--radius-md) + var(--avatar-ring));
+        background: var(--surface);
+    }
+
+    .profile-header__identity {
+        padding-inline: var(--post-inset);
+    }
+
+    .profile-header__name {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: var(--text-2xl);
+        font-weight: 700;
+        letter-spacing: var(--tracking-heading);
+        line-height: var(--leading-tight);
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+        white-space: pre-line;
+    }
+
+    .profile-header__handle {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) 0.375rem;
+        margin: var(--space-1) 0 0;
+        color: var(--muted);
+        font-size: var(--text-md);
+    }
+
+    .profile-header__user {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-header__domain {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-width: 0;
+        padding: 1px 0.375rem;
+        border-radius: var(--radius-xs);
+        background: var(--soft);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-header__icon {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        object-fit: cover;
+    }
+
+    @media (width < 43.75em) {
+        .profile-header__avatar {
+            --avatar-size: 5rem;
+        }
+
+        /* The sheet runs to the window's edges, so the image does too. */
+        .profile-header__banner {
+            border-radius: 0;
+        }
+    }
+}
+</style>

@@ -1,0 +1,151 @@
+<script lang="ts">
+import { untrack } from "svelte";
+import { useApp } from "../../ui/app-context.ts";
+import { everyMinute } from "../../ui/every-minute.ts";
+import ListNotice from "../../ui/list-notice.svelte";
+import Sheet from "../../ui/sheet.svelte";
+import { statusHtml } from "../../ui/status/html.ts";
+import "../../ui/status/status-html.css";
+import { readState } from "../timeline/access.ts";
+import { plainNameOf } from "./account-text.ts";
+import { acctOf, loadProfile, phaseMessage, phaseOf, type Problem } from "./profile.ts";
+import ProfileChips from "./profile-chips.svelte";
+import ProfileCounts from "./profile-counts.svelte";
+import ProfileFields from "./profile-fields.svelte";
+import ProfileHeader from "./profile-header.svelte";
+
+type Props = {
+    /** The route's account, like `@alice` or `@bob@b.example`. */
+    acct: string;
+};
+
+let { acct: param }: Props = $props();
+
+const app = useApp();
+
+const wanted = $derived(acctOf(param));
+const access = $derived(readState(app));
+let loaded = $state.raw<{ acct: string; id: string }>();
+let problem = $state.raw<Problem>();
+let attempt = $state(0);
+let now = $state(new Date());
+let notice = $state<HTMLElement>();
+// The store the account is in, which changes with the viewer's account.
+let source: typeof app.store;
+
+const phase = $derived(phaseOf(wanted, loaded, problem));
+const account = $derived(
+    phase === "ready" && loaded !== undefined ? app.store?.account(loaded.id) : undefined,
+);
+const relationship = $derived(account && app.store?.relationship(account.id));
+const plainName = $derived(account === undefined ? "Profile" : plainNameOf(account));
+
+const message = $derived.by(() => {
+    if (access === "waiting") return "Loading profile…";
+    if (access === "failed") return "Couldn't load the profile.";
+    if (access === "login") return "Log in to see profiles.";
+
+    return phaseMessage(phase);
+});
+
+// The button goes away with the problem, so focus moves to what says it is loading.
+const retry = (): void => {
+    attempt++;
+    notice?.focus();
+};
+
+$effect(() => everyMinute((time) => (now = time)));
+
+// Loads the account when the page opens, and again for another account or after a retry.
+$effect(() => {
+    const { client, store } = app;
+    const acct = wanted;
+    void attempt;
+    if (access !== "ready" || client === undefined || store === undefined) return;
+
+    const controller = new AbortController();
+    if (source !== store || untrack(() => loaded?.acct) !== acct) {
+        source = store;
+        loaded = undefined;
+        problem = undefined;
+    }
+
+    loadProfile(client, store.store, acct, untrack(() => app.session.signedIn), controller.signal)
+        .then((id) => {
+            if (controller.signal.aborted) return;
+
+            if (id === undefined) problem = { acct, kind: "missing" };
+            else {
+                loaded = { acct, id };
+                problem = undefined;
+            }
+        })
+        .catch(() => {
+            if (!controller.signal.aborted) problem = { acct, kind: "failed" };
+        });
+
+    return () => controller.abort();
+});
+</script>
+
+<svelte:head>
+    <title>{account === undefined ? "Profile" : `${plainName} (@${account.acct})`} - Verso</title>
+</svelte:head>
+
+<Sheet title={plainName} hideTitle flush>
+    {#if account !== undefined}
+        <ProfileHeader {account} {relationship} />
+        <div class="profile-page__body">
+            {#if account.note.trim() !== ""}
+                <div class="profile-page__bio status-html" dir="auto">
+                    {@html statusHtml({ content: account.note, emojis: account.emojis })}
+                </div>
+            {/if}
+            <ProfileChips {account} {now} />
+            <ProfileFields {account} />
+            <ProfileCounts {account} own={account.id === app.session.currentId} />
+        </div>
+    {/if}
+    <div class="profile-page__status" role="status" tabindex="-1" bind:this={notice}>
+        {#if message !== undefined}
+            <p class="profile-page__message">{message}</p>
+        {:else if access === "ready" && phase === "failed"}
+            <div class="profile-page__notice">
+                <ListNotice message="Couldn't load the profile." action="Retry" onaction={retry} />
+            </div>
+        {/if}
+    </div>
+</Sheet>
+
+<style>
+@layer components {
+    /* The sheet has no side padding, so what the header doesn't cover brings its own. */
+    .profile-page__body {
+        display: grid;
+        gap: var(--space-4);
+        margin-block-start: var(--space-3);
+        padding-inline: var(--post-inset);
+    }
+
+    .profile-page__bio {
+        font-size: var(--text-base);
+        overflow-wrap: anywhere;
+    }
+
+    /* Focused only from script, after Retry, to say it is loading. */
+    .profile-page__status:focus {
+        outline: none;
+    }
+
+    .profile-page__message,
+    .profile-page__notice {
+        margin: 0;
+        padding-inline: var(--post-inset);
+        color: var(--muted);
+    }
+
+    .profile-page__message {
+        padding-block: var(--space-4);
+    }
+}
+</style>
