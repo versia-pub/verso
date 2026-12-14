@@ -16,6 +16,7 @@ import ProfileCounts from "./profile-counts.svelte";
 import ProfileFeed from "./profile-feed.svelte";
 import ProfileFields from "./profile-fields.svelte";
 import ProfileHeader from "./profile-header.svelte";
+import ProfileNote from "./profile-note.svelte";
 import { type ProfileTab, profileTabs } from "./sources.ts";
 import { TAB_LABELS, tabHref } from "./tabs.ts";
 
@@ -37,6 +38,8 @@ let problem = $state.raw<Problem>();
 let attempt = $state(0);
 let now = $state(new Date());
 let notice = $state<HTMLElement>();
+// Whether the viewer chose "Add note" for an account that has none.
+let adding = $state(false);
 // The store the account is in, which changes with the viewer's account.
 let source: typeof app.store;
 
@@ -44,7 +47,13 @@ const phase = $derived(phaseOf(wanted, loaded, problem));
 const account = $derived(
     phase === "ready" && loaded !== undefined ? app.store?.account(loaded.id) : undefined,
 );
+const accountId = $derived(account?.id);
 const relationship = $derived(account && app.store?.relationship(account.id));
+const noteShown = $derived(
+    account !== undefined && account.id !== app.session.currentId &&
+        relationship !== undefined && app.relationships !== undefined &&
+        (adding || relationship.note !== ""),
+);
 const tabs = $derived(account === undefined ? [] : profileTabs(account));
 const links = $derived(
     tabs.map((name) => ({ href: tabHref(param, name), label: TAB_LABELS[name] })),
@@ -64,6 +73,12 @@ const retry = (): void => {
     attempt++;
     notice?.focus();
 };
+
+// Keyed on the id, since the account object changes with every update to it.
+$effect(() => {
+    void accountId;
+    adding = false;
+});
 
 $effect(() => everyMinute((time) => (now = time)));
 
@@ -112,12 +127,27 @@ $effect(() => {
 
 <Sheet title={plainName} hideTitle flush>
     {#if account !== undefined}
-        <ProfileHeader {account} {relationship} />
+        <ProfileHeader
+            {account}
+            {relationship}
+            canAddNote={!noteShown}
+            onaddnote={() => (adding = true)}
+        />
         <div class="profile-page__body">
             {#if account.note.trim() !== ""}
                 <div class="profile-page__bio status-html" dir="auto">
                     {@html statusHtml({ content: account.note, emojis: account.emojis })}
                 </div>
+            {/if}
+            {#if noteShown && relationship !== undefined}
+                {#key account.id}
+                    <ProfileNote
+                        {account}
+                        {relationship}
+                        autofocus={adding}
+                        onempty={() => (adding = false)}
+                    />
+                {/key}
             {/if}
             <ProfileChips {account} {now} />
             <ProfileFields {account} />

@@ -1,0 +1,133 @@
+<script lang="ts">
+import Lock from "@lucide/svelte/icons/lock";
+import { untrack } from "svelte";
+import type { Account, Relationship } from "../../api/mod.ts";
+import { useApp } from "../../ui/app-context.ts";
+
+type Props = {
+    account: Pick<Account, "id">;
+    relationship: Relationship;
+    /** Puts the cursor in the field when it appears. */
+    autofocus?: boolean;
+    /** Called once an emptied note is saved, so the page can hide the field. */
+    onempty?: () => void;
+};
+
+let { account, relationship, autofocus = false, onempty }: Props = $props();
+
+const app = useApp();
+const id = $props.id();
+
+let draft = $state(untrack(() => relationship.note));
+let saved = $state(false);
+let timer: ReturnType<typeof setTimeout> | undefined;
+// Not state: they only decide whether a later change of the stored note is copied into the draft.
+let focused = false;
+let failed = false;
+let saving = false;
+
+// A refused save puts the stored note back, and the draft stays so the next blur tries again.
+$effect(() => {
+    const note = relationship.note;
+    if (!focused && !saving && !failed) draft = note;
+});
+
+$effect(() => () => clearTimeout(timer));
+
+const save = async (): Promise<void> => {
+    focused = false;
+    if (saving) return;
+
+    const sent = draft.trim() === "" ? "" : draft;
+    if (sent === relationship.note) {
+        if (sent === "") onempty?.();
+        return;
+    }
+
+    failed = false;
+    saving = true;
+
+    try {
+        await app.relationships?.note(account.id, sent);
+    } catch {
+        failed = true;
+        app.toasts.show("Couldn't save your note. Try again.", "error");
+        return;
+    } finally {
+        saving = false;
+    }
+
+    saved = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => (saved = false), 2000);
+    if (sent === "") onempty?.();
+    else if (!focused) await save();
+};
+
+const focus = (field: HTMLTextAreaElement): void => {
+    if (autofocus) field.focus();
+};
+</script>
+
+<div class="profile-note">
+    <div class="profile-note__head">
+        <label class="profile-note__label" for="{id}-note">
+            <Lock size={14} aria-hidden="true" />
+            Note, only you see it
+        </label>
+        <span class="profile-note__saved" role="status">{saved ? "Saved" : ""}</span>
+    </div>
+    <textarea
+        id="{id}-note"
+        class="profile-note__input"
+        rows="1"
+        maxlength="2000"
+        dir="auto"
+        placeholder="Add a note"
+        bind:value={draft}
+        onfocus={() => (focused = true)}
+        onblur={save}
+        {@attach focus}
+    ></textarea>
+</div>
+
+<style>
+@layer components {
+    .profile-note {
+        display: grid;
+        gap: var(--space-1);
+    }
+
+    .profile-note__head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        color: var(--muted);
+        font-size: var(--text-meta);
+    }
+
+    .profile-note__label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        font-weight: 600;
+    }
+
+    .profile-note__input {
+        box-sizing: border-box;
+        /* Padding keeps the focus ring off the text, and the margin keeps the text in line with the bio. */
+        inline-size: calc(100% + 2 * var(--space-2));
+        margin-inline: calc(-1 * var(--space-2));
+        padding: var(--space-1) var(--space-2);
+        border: 0;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: var(--text-base);
+        field-sizing: content;
+        resize: none;
+        overflow-wrap: anywhere;
+    }
+}
+</style>

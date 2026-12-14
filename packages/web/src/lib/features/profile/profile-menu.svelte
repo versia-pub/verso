@@ -1,21 +1,26 @@
 <script lang="ts">
 import Ban from "@lucide/svelte/icons/ban";
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
+import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import VolumeX from "@lucide/svelte/icons/volume-x";
 import { tick } from "svelte";
 import type { Account, Relationship } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "../../ui/menu/mod.ts";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu/mod.ts";
 import { MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
 
 type Props = {
     account: Pick<Account, "id" | "acct">;
     relationship: Relationship;
+    /** Whether to offer "Add note". */
+    canAddNote?: boolean;
+    /** Called when the viewer chooses "Add note". */
+    onaddnote?: () => void;
 };
 
-let { account, relationship }: Props = $props();
+let { account, relationship, canAddNote = false, onaddnote }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
@@ -67,6 +72,13 @@ const focusFirst = (panel: HTMLElement): void => {
         onbeforetoggle={onBeforeToggle}
     >
         {#if view === "menu"}
+            {#if canAddNote}
+                <MenuItem onclick={() => onaddnote?.()}>
+                    <NotebookPen size={20} aria-hidden="true" />
+                    Add note
+                </MenuItem>
+                <MenuSeparator />
+            {/if}
             <MenuItem
                 {@attach (row: HTMLElement) => {
                     rows.mute = row;

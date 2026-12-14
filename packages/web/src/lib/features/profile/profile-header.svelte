@@ -15,9 +15,13 @@ type Props = {
     account: Account;
     /** The viewer's relationship with the account, which a signed-out viewer has none of. */
     relationship?: Relationship;
+    /** Whether the menu offers "Add note", which it doesn't while the note field is shown. */
+    canAddNote?: boolean;
+    /** Called when the viewer chooses to add a note. */
+    onaddnote?: () => void;
 };
 
-let { account, relationship }: Props = $props();
+let { account, relationship, canAddNote = false, onaddnote }: Props = $props();
 
 const app = useApp();
 
@@ -46,7 +50,7 @@ const local = $derived(!account.acct.includes("@"));
         {:else if relationship !== undefined && app.relationships !== undefined}
             <div class="profile-header__actions">
                 <FollowButton {account} {relationship} />
-                <ProfileMenu {account} {relationship} />
+                <ProfileMenu {account} {relationship} {canAddNote} {onaddnote} />
             </div>
         {/if}
     </div>

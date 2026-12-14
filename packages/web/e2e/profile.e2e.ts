@@ -108,6 +108,111 @@ test("muting from a profile's menu takes the options and shows a Muted badge", a
     await expect(main.getByText("Muted", { exact: true })).toBeHidden();
 });
 
+test("a note on a profile is added from the menu, saved on blur and kept", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    const field = main.getByLabel("Note, only you see it");
+    await expect(field).toBeHidden();
+
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+    await other.getByRole("dialog", { name: `More for @${username}` }).getByRole("button", {
+        name: "Add note",
+    }).click();
+    await expect(field).toBeFocused();
+
+    const text = "Met at the conf\nlikes Rust 🦀";
+    await field.fill(text);
+
+    const request = other.waitForRequest((sent) =>
+        sent.method() === "POST" &&
+        /^\/api\/v1\/accounts\/[^/]+\/note$/.test(new URL(sent.url()).pathname)
+    );
+    await other.keyboard.press("Tab");
+
+    expect((await request).postDataJSON()).toEqual({ comment: text });
+    await expect(main.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+
+    await other.reload();
+    await expect(field).toHaveValue(text);
+
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+    await expect(
+        other.getByRole("dialog", { name: `More for @${username}` }).getByRole("button", {
+            name: "Add note",
+        }),
+    ).toBeHidden();
+});
+
+test("a refused note keeps the text and the next blur sends it again", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const notePath = /\/api\/v1\/accounts\/[^/]+\/note$/;
+    await other.route(notePath, (route) => route.fulfill({ status: 500, body: "{}" }));
+
+    const main = other.getByRole("main");
+    const field = main.getByLabel("Note, only you see it");
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+    await other.getByRole("dialog", { name: `More for @${username}` }).getByRole("button", {
+        name: "Add note",
+    }).click();
+    await field.fill("Try me");
+    await other.keyboard.press("Tab");
+
+    await expect(other.getByText("Couldn't save your note. Try again.")).toBeVisible();
+    await expect(field).toHaveValue("Try me");
+
+    await other.unroute(notePath);
+    await field.focus();
+
+    const request = other.waitForRequest((sent) =>
+        sent.method() === "POST" && notePath.test(new URL(sent.url()).pathname)
+    );
+    await other.keyboard.press("Tab");
+
+    expect((await request).postDataJSON()).toEqual({ comment: "Try me" });
+    await expect(main.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+});
+
+test("emptying a note saves it empty and hides the field", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    const field = main.getByLabel("Note, only you see it");
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+    await other.getByRole("dialog", { name: `More for @${username}` }).getByRole("button", {
+        name: "Add note",
+    }).click();
+    await field.fill("Remember this");
+    await other.keyboard.press("Tab");
+    await expect(main.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+
+    await field.focus();
+    await field.fill("");
+
+    const request = other.waitForRequest((sent) =>
+        sent.method() === "POST" &&
+        /^\/api\/v1\/accounts\/[^/]+\/note$/.test(new URL(sent.url()).pathname)
+    );
+    await other.keyboard.press("Tab");
+
+    expect((await request).postDataJSON()).toEqual({ comment: "" });
+    await expect(field).toBeHidden();
+
+    await other.reload();
+    await expect(main.getByText(`@${username}`, { exact: true })).toBeVisible();
+    await expect(field).toBeHidden();
+});
+
 test("blocking from a profile's menu asks first", async ({ page, browser }) => {
     const { username } = await author(page);
     const other = await viewer(browser);
