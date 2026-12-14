@@ -116,8 +116,10 @@ $effect(() => everyMinute((time) => (now = time)));
         }
     }
 
+    /* A sheet without side padding sets `--timeline-message-inset`. */
     .timeline__message {
         margin: 0;
+        padding-inline: var(--timeline-message-inset, 0);
         color: var(--muted);
     }
 }

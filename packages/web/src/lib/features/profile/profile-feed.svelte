@@ -54,6 +54,11 @@ $effect(() => {
 
 {#if feed !== undefined}
     {#key feed}
-        <Timeline {feed} {pinned} emptyText={TAB_EMPTY[tab]} />
+        <Timeline
+    {feed}
+    {pinned}
+    emptyText={TAB_EMPTY[tab]}
+    --timeline-message-inset="var(--post-inset)"
+/>
     {/key}
 {/if}
