@@ -93,6 +93,11 @@ test("every seed runs against the real server, twice, and makes what the menu pr
     expect((await cast.member("custom")).account.emojis).toHaveLength(1);
     expect((await cast.member("emoji")).account.display_name).toContain("👩🏽‍💻");
 
+    const plain = await cast.member("plain");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/@${plain.username}`);
+    await expect(page.locator("img.page-backdrop")).toBeVisible();
+
     // What the second instance posts reaches the viewer when it is delivered.
     await expect.poll(async () => {
         const remotePosts: Status[] = [];
