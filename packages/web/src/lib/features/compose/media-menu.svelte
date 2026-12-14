@@ -3,6 +3,7 @@ import Captions from "@lucide/svelte/icons/captions";
 import Crosshair from "@lucide/svelte/icons/crosshair";
 import Eye from "@lucide/svelte/icons/eye";
 import Trash2 from "@lucide/svelte/icons/trash-2";
+import { MenuItem, MenuSeparator } from "../../ui/menu/mod.ts";
 import PopoverMenu from "../../ui/popover-menu.svelte";
 import type { MediaDialogKind } from "./media-labels.ts";
 import { nextIndex } from "./roving.ts";
@@ -54,10 +55,8 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
 </script>
 
 {#snippet item(action: MediaDialogKind | "remove", text: string, first = false)}
-    <button
-    type="button"
-    class="media-menu__item"
-    class:media-menu__item--danger={action === "remove"}
+    <MenuItem
+    danger={action === "remove"}
     role="menuitem"
     tabindex={first ? 0 : -1}
     onclick={() => onChoose(action)}
@@ -72,7 +71,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
             <Trash2 size={20} aria-hidden="true" />
         {/if}
         {text}
-    </button>
+    </MenuItem>
 {/snippet}
 
 <PopoverMenu
@@ -96,47 +95,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         {@render item("focus", "Set focus point")}
         {@render item("preview", "Preview")}
     {/if}
-    <hr class="media-menu__rule" />
+    <MenuSeparator />
     {@render item("remove", "Remove")}
 </PopoverMenu>
-
-<style>
-@layer components {
-    .media-menu__item {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        width: 100%;
-        min-height: var(--size-target);
-        padding: var(--space-2) var(--space-3);
-        border: 0;
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--text);
-        font-weight: 600;
-        text-align: start;
-        cursor: pointer;
-        transition: background-color var(--duration-fast) var(--ease-out);
-
-        & :global(svg) {
-            flex: none;
-        }
-
-        &.media-menu__item--danger {
-            color: var(--danger);
-        }
-    }
-
-    .media-menu__rule {
-        margin: var(--space-1) var(--space-3);
-        border: 0;
-        border-block-start: 1px solid var(--border);
-    }
-
-    @media (hover: hover) {
-        .media-menu__item:hover {
-            background: var(--soft);
-        }
-    }
-}
-</style>

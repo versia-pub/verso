@@ -23,7 +23,8 @@ const closeOnPick = (popover: HTMLElement): () => void => {
     const onclick = (event: Event): void => {
         if (
             event.target instanceof Element &&
-            event.target.closest('a, button:not([aria-disabled="true"])') !== null
+            event.target.closest('a, button:not([aria-disabled="true"])') !== null &&
+            event.target.closest("[data-keep-open]") === null
         ) {
             popover.hidePopover();
         }

@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from "svelte/elements";
 import type { Session } from "../session/state.svelte.ts";
 import Avatar from "./avatar.svelte";
+import { MenuItem } from "./menu/mod.ts";
 
 type Props = HTMLAttributes<HTMLUListElement> & { session: Session };
 
@@ -14,9 +15,7 @@ const returnTo = (): string => location.pathname + location.search;
 <ul {...rest} class="account-actions">
     {#each others as other (other.id)}
         <li>
-            <button
-                type="button"
-                class="account-actions__item"
+            <MenuItem
                 aria-disabled={session.pending}
                 onclick={() => {
                     if (!session.pending) session.switchTo(other.id);
@@ -24,42 +23,37 @@ const returnTo = (): string => location.pathname + location.search;
             >
                 <Avatar name={other.acct} size={28} />
                 Switch to @{other.acct}
-            </button>
+            </MenuItem>
         </li>
     {/each}
 
     {#if session.currentId !== undefined}
         {@const id = session.currentId}
         <li>
-            <button
-                type="button"
-                class="account-actions__item"
+            <MenuItem
                 onclick={() => session.login(returnTo())}
             >
                 Add account
-            </button>
+            </MenuItem>
         </li>
         <li>
-            <button
-                type="button"
-                class="account-actions__item account-actions__item--danger"
+            <MenuItem
+                danger
                 aria-disabled={session.pending}
                 onclick={() => {
                     if (!session.pending) session.logout(id);
                 }}
             >
                 Log out
-            </button>
+            </MenuItem>
         </li>
     {:else}
         <li>
-            <button
-                type="button"
-                class="account-actions__item"
+            <MenuItem
                 onclick={() => session.login(returnTo())}
             >
                 Log in
-            </button>
+            </MenuItem>
         </li>
     {/if}
 </ul>
@@ -72,38 +66,6 @@ const returnTo = (): string => location.pathname + location.search;
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-
-    .account-actions__item {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        width: 100%;
-        min-height: var(--size-target);
-        padding: 0 var(--space-3);
-        border: 0;
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--text);
-        font-weight: 600;
-        text-align: start;
-        cursor: pointer;
-        transition: background-color var(--duration-fast) var(--ease-out);
-    }
-
-    .account-actions__item--danger {
-        color: var(--danger);
-    }
-
-    .account-actions__item[aria-disabled="true"] {
-        color: var(--muted);
-        cursor: default;
-    }
-
-    @media (hover: hover) {
-        .account-actions__item:not([aria-disabled="true"]):hover {
-            background: var(--soft);
-        }
     }
 }
 </style>
