@@ -49,6 +49,12 @@ export class FeedState {
         return this.#feed.done;
     }
 
+    /** Whether a load of the newest page has ever finished, failed or not. */
+    get settled(): boolean {
+        this.#track();
+        return this.#feed.settled;
+    }
+
     /** The message of the last failure, until the next load starts. */
     get error(): string | undefined {
         this.#track();

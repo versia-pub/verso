@@ -438,3 +438,81 @@ test.describe("a missing profile", () => {
             .toBeVisible();
     });
 });
+
+test("a profile shows no posts until its pinned post is loaded", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const token = await tokenOf(page);
+    const tag = crypto.randomUUID().slice(0, 8);
+    const other = await viewer(browser);
+    const pinned = await post(page, token, `Pinned ${tag}`);
+    await post(page, token, `Plain ${tag}`);
+    const pin = await page.request.post(`/api/v1/statuses/${pinned.id}/pin`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(pin.ok(), await pin.text()).toBe(true);
+    const release = Promise.withResolvers<void>();
+    await other.route(/\/api\/v1\/accounts\/[^/]+\/statuses\?.*pinned=true/, async (route) => {
+        await release.promise;
+        await route.continue();
+    });
+    const plain = other.waitForResponse((response) => {
+        const url = response.url();
+
+        return /\/api\/v1\/accounts\/[^/]+\/statuses\?/.test(url) && !url.includes("pinned=true");
+    });
+
+    await other.goto(`/@${username}`);
+    await plain;
+
+    const main = other.getByRole("main");
+    const posts = main.getByRole("article");
+    await expect(posts).toHaveCount(0);
+    await expect(main.getByText("Loading posts…")).toBeVisible();
+
+    release.resolve();
+
+    await expect(posts).toHaveCount(2);
+    await expect(posts.first()).toContainText(`Pinned ${tag}`);
+    await expect(posts.first().getByText("Pinned", { exact: true })).toBeVisible();
+});
+
+test("a failed pinned load shows a notice above the posts, and Retry brings the pinned post back", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const token = await tokenOf(page);
+    const tag = crypto.randomUUID().slice(0, 8);
+    const other = await viewer(browser);
+    const pinned = await post(page, token, `Pinned ${tag}`);
+    await post(page, token, `Plain ${tag}`);
+    const pin = await page.request.post(`/api/v1/statuses/${pinned.id}/pin`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(pin.ok(), await pin.text()).toBe(true);
+    const failing = /\/api\/v1\/accounts\/[^/]+\/statuses\?.*pinned=true/;
+    await other.route(failing, (route) => route.fulfill({ status: 500, body: "{}" }));
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    const posts = main.getByRole("article");
+    const notice = main.getByRole("alert").filter({ hasText: "Couldn't load pinned posts." });
+    await expect(notice).toBeVisible();
+    await expect(posts.filter({ hasText: `Plain ${tag}` })).toBeVisible();
+    await expect(main.getByText("Pinned", { exact: true })).toHaveCount(0);
+
+    await other.unroute(failing);
+    const release = Promise.withResolvers<void>();
+    await other.route(failing, async (route) => {
+        await release.promise;
+        await route.continue();
+    });
+    await notice.getByRole("button", { name: "Retry" }).click();
+
+    await expect(notice).toBeVisible();
+    await expect(posts.filter({ hasText: `Plain ${tag}` })).toBeVisible();
+
+    release.resolve();
+
+    await expect(notice).toHaveCount(0);
+    await expect(posts.first()).toContainText(`Pinned ${tag}`);
+    await expect(posts.first().getByText("Pinned", { exact: true })).toBeVisible();
+});

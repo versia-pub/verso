@@ -16,6 +16,43 @@ Deno.test("loading the newest page replaces what is shown and clears what is inc
     assertEquals(feed.loading, false);
 });
 
+Deno.test("a feed is settled after its first load, whether it failed or not", async () => {
+    let fail = true;
+    const { feed } = feedOf(() =>
+        fail ? Promise.reject(new Error("Instance is down")) : Promise.resolve(["1"])
+    );
+
+    assertEquals(feed.settled, false);
+
+    await feed.loadNewest();
+
+    assertEquals(feed.settled, true);
+
+    fail = false;
+    await feed.loadNewest();
+
+    assertEquals(feed.settled, true);
+});
+
+Deno.test("a feed is not settled by a load that a later one replaced", async () => {
+    const first = Promise.withResolvers<string[]>();
+    const second = Promise.withResolvers<string[]>();
+    const pages = [first.promise, second.promise];
+    const { feed } = feedOf(() => pages.shift() ?? Promise.resolve([]));
+
+    const one = feed.loadNewest();
+    const two = feed.loadNewest();
+    first.resolve(["1"]);
+    await one;
+
+    assertEquals(feed.settled, false);
+
+    second.resolve(["2"]);
+    await two;
+
+    assertEquals(feed.settled, true);
+});
+
 Deno.test("loading an older page asks from the last id and skips ids already shown", async () => {
     const queries: PageQuery[] = [];
     const pages = [["3", "2"], ["2", "1"], []];

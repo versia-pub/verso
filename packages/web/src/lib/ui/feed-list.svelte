@@ -32,6 +32,8 @@ type Props = {
     paged?: boolean;
     /** Called with the ids of what a live update brought, as they are shown. */
     onreveal?: (ids: readonly string[]) => void;
+    /** Shows the loading message in place of the list while true. */
+    waiting?: boolean;
     /** The list, for focus. */
     list?: HTMLElement;
     /** What shows when the list is empty, for focus. */
@@ -55,6 +57,7 @@ let {
     scroller,
     paged = true,
     onreveal,
+    waiting = false,
     list = $bindable(),
     emptyElement = $bindable(),
     atTop = $bindable(false),
@@ -68,7 +71,9 @@ let scrollY = $state(0);
 let scrollTop = $state(0);
 
 const isEmpty = $derived(feed.ids.length === 0);
-const firstLoad = $derived(isEmpty && (feed.loading || !asked));
+const firstLoad = $derived(
+    feed.error === undefined && (waiting || (isEmpty && (feed.loading || !asked))),
+);
 const retry = $derived(isEmpty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
 const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
 // Nothing moves under the viewer when the list is isEmpty or they're at the top, so they go straight in.
@@ -99,7 +104,7 @@ const reveal = (): void => {
 };
 
 $effect(() => {
-    if (feed.incoming.length > 0 && straightIn) reveal();
+    if (feed.incoming.length > 0 && straightIn && !firstLoad) reveal();
 });
 
 const showIncoming = async (): Promise<void> => {
@@ -126,7 +131,7 @@ const watchTop = (element: HTMLElement) => {
 
 <svelte:window bind:scrollY />
 
-<div class="feed-list" aria-busy={feed.loading}>
+<div class="feed-list" aria-busy={feed.loading || waiting}>
     <div class="feed-list__incoming" aria-live="polite">
         {#if feed.incoming.length > 0 && !straightIn}
             <button
@@ -161,7 +166,7 @@ const watchTop = (element: HTMLElement) => {
 
     {#if feed.error !== undefined}
         <ListNotice message={text.error} action="Retry" onaction={retry} alert />
-    {:else if !isEmpty && paged}
+    {:else if !isEmpty && paged && !firstLoad}
         {#if feed.done}
             <ListEnd children={end} />
         {:else}

@@ -1,10 +1,12 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { everyMinute } from "../../ui/every-minute.ts";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
+import ListNotice from "../../ui/list-notice.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
@@ -49,6 +51,8 @@ const statuses = $derived.by(() => {
 
     return statusesOf(feed.ids).filter(({ id }) => !pins.has(id));
 });
+// Pins that load late would push the posts down, so nothing shows until they settle.
+const pinnedSettled = $derived(pinned === undefined || pinned.settled);
 const joins = $derived(joinsAbove(statuses));
 
 // The transition that ends a grow-in. Without `interpolate-size`, height doesn't transition.
@@ -60,6 +64,25 @@ const reveal = (ids: readonly string[]): void => {
     for (const id of ids) revealed.add(id);
 };
 
+// Keeps the notice up while a retry runs, as a load clears the error it shows.
+let retrying = $state(false);
+let notice: HTMLElement | undefined = $state();
+let list: HTMLElement | undefined = $state();
+
+const retryPinned = async (): Promise<void> => {
+    if (pinned === undefined) return;
+
+    retrying = true;
+    await pinned.loadNewest();
+
+    const hadFocus = notice?.contains(document.activeElement) ?? false;
+    retrying = false;
+    if (!hadFocus || pinned.error !== undefined) return;
+
+    await tick();
+    list?.focus({ preventScroll: true });
+};
+
 $effect(() => everyMinute((time) => (now = time)));
 </script>
 
@@ -69,8 +92,21 @@ $effect(() => everyMinute((time) => (now = time)));
     {/if}
 {/snippet}
 
+{#if pinned !== undefined && (pinned.error !== undefined || retrying)}
+    <div class="timeline__notice" bind:this={notice}>
+    <ListNotice
+        message="Couldn't load pinned posts."
+        action="Retry"
+        onaction={retryPinned}
+        alert
+    />
+</div>
+{/if}
+
 <FeedList
     {feed}
+    bind:list
+    waiting={!pinnedSettled}
     text={TEXT}
     onreveal={reveal}
     end={original === undefined ? undefined : originalEnd}
@@ -132,9 +168,13 @@ $effect(() => everyMinute((time) => (now = time)));
     }
 
     /* A sheet without side padding sets `--timeline-message-inset`. */
+    .timeline__notice,
+    .timeline__message {
+        padding-inline: var(--timeline-message-inset, 0);
+    }
+
     .timeline__message {
         margin: 0;
-        padding-inline: var(--timeline-message-inset, 0);
         color: var(--muted);
     }
 }

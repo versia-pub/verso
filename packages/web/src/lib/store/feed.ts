@@ -47,6 +47,7 @@ export class Feed {
     #stale = false;
     /** Whether the newest page has ever been loaded. */
     #loaded = false;
+    #settled = false;
     /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
     #epoch = 0;
     #newest: Promise<void> | undefined;
@@ -83,6 +84,11 @@ export class Feed {
     /** Whether there is no older page. */
     get done(): boolean {
         return this.#done;
+    }
+
+    /** Whether a load of the newest page has ever finished, failed or not. */
+    get settled(): boolean {
+        return this.#settled;
     }
 
     /** The message of the last failure, until the next load starts. */
@@ -135,6 +141,7 @@ export class Feed {
             this.#error = messageOf(error);
         }
 
+        this.#settled = true;
         this.#loading = false;
         this.changed();
     }
