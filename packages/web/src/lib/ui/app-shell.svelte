@@ -155,7 +155,8 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         }
     }
 
-    /* Over a picture the nav needs a surface, drawn around it so its content stays put. */
+    /* Over a picture the nav needs a surface, drawn around it so its content stays put. It fades
+       with the picture. */
     .app-shell:has(:global(.page-backdrop)) :global(.side-nav) {
         isolation: isolate;
 
@@ -167,7 +168,13 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
             background: var(--surface);
+            opacity: 0;
+            transition: opacity var(--duration-base) var(--ease-out);
         }
+    }
+
+    .app-shell:has(:global(.page-backdrop--loaded)) :global(.side-nav)::before {
+        opacity: 1;
     }
 
     .app-shell__aside {

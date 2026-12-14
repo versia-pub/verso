@@ -203,7 +203,10 @@ $effect(() => {
 </svelte:head>
 
 {#if backdrop !== undefined}
-    <Backdrop src={backdrop} />
+    <!-- A new image fades in after it loads, so another account's replaces it instead of reusing it. -->
+    {#key backdrop}
+        <Backdrop src={backdrop} />
+    {/key}
 {/if}
 
 <Sheet title={plainName} hideTitle flush>
