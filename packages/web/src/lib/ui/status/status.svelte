@@ -3,6 +3,7 @@ import Pin from "@lucide/svelte/icons/pin";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Status, StatusReaction } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
+import { avatarKey } from "../avatar-key.ts";
 import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
 import { quotedStatus } from "./quote.ts";
@@ -96,10 +97,14 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
         class:status__layout--join-above={joinAbove}
         class:status__layout--join-below={joinBelow}
     >
-        <Avatar
-            name={shown.account.display_name || shown.account.username}
-            src={shown.account.avatar_static}
-        />
+        <!-- The name links to the profile too, which is the way for a keyboard and a screen reader. -->
+        <a class="status__avatar" href="/@{shown.account.acct}" tabindex="-1" aria-hidden="true">
+            <Avatar
+                name={shown.account.display_name || shown.account.username}
+                src={shown.account.avatar_static}
+                data-avatar={avatarKey(shown.account.acct)}
+            />
+        </a>
         <div class="status__main">
             <StatusHeader
                 account={shown.account}
@@ -193,6 +198,12 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
     }
 
     /* The header sits beside the avatar and everything else spans the full width under them. */
+    .status__avatar {
+        display: flex;
+        flex: none;
+        align-self: flex-start;
+    }
+
     .status__layout--focal {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);

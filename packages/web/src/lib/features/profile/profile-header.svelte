@@ -2,6 +2,7 @@
 import type { Account, Relationship } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
+import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { originalUrl } from "../../ui/original.ts";
@@ -70,7 +71,8 @@ const local = $derived(!account.acct.includes("@"));
     </div>
     <div class="profile-header__bar">
         <div class="profile-header__avatar">
-            <Avatar name={nameOf(account)} src={account.avatar_static} />
+            <Avatar name={nameOf(account)} src={account.avatar_static}
+                data-avatar-header={avatarKey(account.acct)} />
         </div>
         {#if own}
             <Button variant="soft" href="/settings">Edit profile</Button>

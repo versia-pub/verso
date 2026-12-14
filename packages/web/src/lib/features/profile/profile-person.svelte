@@ -2,6 +2,7 @@
 import type { Account } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
+import { avatarKey } from "../../ui/avatar-key.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
 import { plainText } from "../compose/plain-text.ts";
@@ -24,7 +25,8 @@ const bio = $derived(plainText(account.note));
 </script>
 
 <div class="profile-person">
-    <Avatar name={plainNameOf(account)} src={account.avatar} />
+    <Avatar name={plainNameOf(account)} src={account.avatar}
+        data-avatar={avatarKey(account.acct)} />
     <div class="profile-person__text">
         <a class="profile-person__name" href="/@{account.acct}">
             <EmojiText text={nameOf(account)} emojis={account.emojis} />

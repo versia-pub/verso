@@ -1,6 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
 import Avatar from "../../ui/avatar.svelte";
+import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
@@ -80,7 +81,8 @@ const answer = async (accept: boolean): Promise<void> => {
     <div class="notification-request__body">
         <div class="notification-request__who">
             <span class="notification-request__avatar">
-                <Avatar name={who.name} src={who.avatar} />
+                <Avatar name={who.name} src={who.avatar}
+                    data-avatar={who.url === undefined || who.acct === "" ? undefined : avatarKey(who.acct)} />
                 {#if !compact && icon !== undefined}
                     <span class="notification-request__badge">
                         <NotificationIcon {icon} variant="badge" />

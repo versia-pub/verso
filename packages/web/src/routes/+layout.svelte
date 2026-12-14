@@ -3,13 +3,13 @@ import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "@fontsource-variable/onest";
 import "../lib/ui/tokens.css";
 import "../lib/ui/base.css";
-import "../lib/ui/post-transition.css";
+import "../lib/ui/view-transition.css";
 import type { Snippet } from "svelte";
 import { onNavigate } from "$app/navigation";
 import { page } from "$app/state";
 import { createClient, type Instance } from "../lib/api/mod.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
-import { transitionPost } from "../lib/app/post-transition-dom.ts";
+import { transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
 import NotificationsPanel from "../lib/features/notifications/notifications-panel.svelte";
@@ -23,7 +23,7 @@ import { ToastsState } from "../lib/ui/toasts.svelte.ts";
 
 let { children }: { children: Snippet } = $props();
 
-onNavigate(transitionPost);
+onNavigate(transitionNavigation);
 
 const session = createSession(browserContext());
 let instance = $state.raw<Instance>();

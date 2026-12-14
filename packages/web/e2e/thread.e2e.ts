@@ -42,7 +42,7 @@ test("a link to a post opens its page", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Explore" }).first().click();
     await page.getByRole("article").filter({ hasText: texts[2] }).getByRole("link", {
-        name: /ago|now|\d/,
+        name: /, posted /,
     }).first().click();
 
     await expect(page).toHaveURL(new RegExp(`/${ids[2]}$`));
@@ -105,7 +105,7 @@ const scrollY = (page: Page): Promise<number> => page.evaluate(() => globalThis.
 const openFromExplore = async (page: Page, text: string, id: string): Promise<void> => {
     await page.goto("/explore/local");
     await page.getByRole("article").filter({ hasText: text }).getByRole("link", {
-        name: /ago|now|\d/,
+        name: /, posted /,
     }).first().click();
 
     await expect(page).toHaveURL(new RegExp(`/${id}$`));
@@ -197,7 +197,7 @@ test("a post opened from inside a thread keeps its place when its ancestors come
     const release = await holdContext(page);
 
     await page.getByRole("article").filter({ hasText: texts[1] }).getByRole("link", {
-        name: /ago|now|\d/,
+        name: /, posted /,
     }).first().click();
 
     await expect(page).toHaveURL(new RegExp(`/${ids[1]}$`));
@@ -212,7 +212,7 @@ test("a post gone back to before the next one loads keeps its place too", async 
     const release = await holdContext(page);
 
     await page.getByRole("article").filter({ hasText: texts[2] }).getByRole("link", {
-        name: /ago|now|\d/,
+        name: /, posted /,
     }).first().click();
     await expect(page).toHaveURL(new RegExp(`/${ids[2]}$`));
     await expect(page.getByRole("article")).toHaveCount(1);

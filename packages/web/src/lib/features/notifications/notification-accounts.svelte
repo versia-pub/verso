@@ -1,5 +1,6 @@
 <script lang="ts">
 import Avatar from "../../ui/avatar.svelte";
+import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
@@ -57,7 +58,8 @@ const showMore = async (): Promise<void> => {
     <ul class="notification-accounts__list">
         {#each listed as person (person.id)}
             <li class="notification-accounts__item">
-                <Avatar name={person.name} src={person.avatar} size={30} />
+                <Avatar name={person.name} src={person.avatar} size={30}
+                    data-avatar={person.url === undefined || person.acct === "" ? undefined : avatarKey(person.acct)} />
                 <span class="notification-accounts__who">
                     {#if person.url === undefined}
                         <span class="notification-accounts__name">

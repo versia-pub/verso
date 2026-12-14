@@ -87,7 +87,7 @@ const posts = async (
 };
 
 const open = (page: Page, text: string) =>
-    page.getByRole("article").filter({ hasText: text }).getByRole("link", { name: /ago|now|\d/ })
+    page.getByRole("article").filter({ hasText: text }).getByRole("link", { name: /, posted / })
         .first().click();
 
 test("opening a post from Explore moves it to the top of its page, and going back moves it again", async ({ page }) => {
@@ -152,13 +152,13 @@ test("a post and its boost on screen: the one clicked travels", async ({ page })
     const original = rows.filter({ hasNotText: "boosted" });
     const boosted = rows.filter({ hasText: "boosted" });
 
-    await boosted.getByRole("link", { name: /ago|now|\d/ }).first().click();
+    await boosted.getByRole("link", { name: /, posted / }).first().click();
     await expect(page).toHaveURL(new RegExp(`/${ids[0]}$`));
     await settled(page);
     await page.goBack();
     await expect(rows).toHaveCount(2);
     await settled(page);
-    await original.getByRole("link", { name: /ago|now|\d/ }).first().click();
+    await original.getByRole("link", { name: /, posted / }).first().click();
     await expect(page).toHaveURL(new RegExp(`/${ids[0]}$`));
     await settled(page);
 

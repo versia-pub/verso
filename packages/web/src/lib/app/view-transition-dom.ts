@@ -1,13 +1,13 @@
 /**
- * Moves a post from its row to its place on the page it opens, or back, with a view transition.
+ * Moves a post, or an account's avatar, from its row to its place on the page it opens, or back,
+ * with a view transition.
  * @module
  */
 import { tick } from "svelte";
 import { prefersReducedMotion } from "svelte/motion";
-import { type Move, travellingPost } from "./post-transition.ts";
+import { type Move, type Travel, travelling } from "./view-transition.ts";
 
-const POST = "post";
-// The bars that the post passes under are named too, so they paint over it.
+// The bars that the travelling element passes under are named too, so they paint over it.
 const BARS = { ".top-bar": "top-bar", ".tab-bar": "tab-bar", ".app-shell__fab": "new-post" };
 
 /** Takes the names off the elements of the transition in progress. */
@@ -30,6 +30,38 @@ const rowOf = (id: string, from?: EventTarget | null): HTMLElement | undefined =
     return rows.find((row) => from instanceof Node && row.contains(from)) ?? rows[0];
 };
 
+// What a row of people or statuses is, which an avatar and the link clicked in it share.
+const ROW = "article, li, .profile-person, .notification-request";
+
+/**
+ * The avatar of the account with `key`. A profile's header is the one on screen or none, since the
+ * feed under it shows the same account's avatars. Otherwise it is an avatar on screen in the row
+ * `from` is in, or else the first.
+ */
+const avatarOf = (key: string, from?: EventTarget | null): HTMLElement | undefined => {
+    const quoted = CSS.escape(key);
+    const header = document.querySelector<HTMLElement>(`main [data-avatar-header="${quoted}"]`);
+    if (header !== null) return onScreen(header) ? header : undefined;
+
+    const avatars = [...document.querySelectorAll<HTMLElement>(`main [data-avatar="${quoted}"]`)]
+        .filter(onScreen);
+
+    return avatars.find((avatar) => {
+        const row = avatar.closest(ROW);
+
+        return from instanceof Node && row !== null && row.contains(from);
+    }) ?? avatars[0];
+};
+
+/** The element that travels, and the name it has in the transition. */
+const elementOf = (
+    travel: Travel,
+    from?: EventTarget | null,
+): [HTMLElement | undefined, string] =>
+    "post" in travel
+        ? [rowOf(travel.post, from), "post"]
+        : [avatarOf(travel.avatar, from), "avatar"];
+
 // Skipped transitions reject with these. Anything else is a real error.
 const report = (error: unknown): void => {
     const skipped = error instanceof DOMException &&
@@ -37,16 +69,16 @@ const report = (error: unknown): void => {
     if (!skipped) reportError(error);
 };
 
-/** An `onNavigate` callback that runs the transition of a post, when the navigation has one. */
-export const transitionPost = (
+/** An `onNavigate` callback that runs the transition of what travels, when the navigation has one. */
+export const transitionNavigation = (
     navigation: Move & { complete: Promise<void>; event?: Event },
 ): Promise<void> | undefined => {
     releaseOlder?.();
     releaseOlder = undefined;
 
-    const id = travellingPost(navigation);
+    const travel = travelling(navigation);
     if (
-        id === undefined || !("startViewTransition" in document) || document.hidden ||
+        travel === undefined || !("startViewTransition" in document) || document.hidden ||
         prefersReducedMotion.current
     ) return;
 
@@ -66,7 +98,8 @@ export const transitionPost = (
     };
 
     clearNames = clear;
-    name(rowOf(id, navigation.event?.target), POST);
+    const [element, as] = elementOf(travel, navigation.event?.target);
+    name(element, as);
     for (const [selector, as] of Object.entries(BARS)) {
         name(document.querySelector<HTMLElement>(selector), as);
     }
@@ -84,7 +117,7 @@ export const transitionPost = (
                 return;
             }
 
-            if (clearNames === clear) name(rowOf(id), POST);
+            if (clearNames === clear) name(elementOf(travel)[0], as);
         });
 
         for (const promise of [transition.ready, transition.updateCallbackDone]) {

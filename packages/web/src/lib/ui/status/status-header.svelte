@@ -29,10 +29,11 @@ const handle = $derived(splitAcct(account.acct, domain));
 </script>
 
 <header class="status-header" class:status-header--stacked={stacked}>
-    <span id={nameId}
+    <a id={nameId}
         class="status-header__name"
         class:status-header__name--stacked={stacked}
-        title={name}><EmojiText text={name} emojis={account.emojis} /></span>
+        href="/@{account.acct}"
+        title={name}><EmojiText text={name} emojis={account.emojis} /></a>
     <span class="status-header__handle"
         class:status-header__handle--stacked={stacked}
         title="@{handle.user}@{handle.domain}">@{handle.user}</span>
@@ -78,7 +79,13 @@ const handle = $derived(splitAcct(account.acct, domain));
         font-size: var(--text-base);
         font-weight: 600;
         text-overflow: ellipsis;
+        text-decoration: none;
         white-space: nowrap;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
 
         /* The author in full: the name wraps, even where it has no spaces. */
         &.status-header__name--stacked {

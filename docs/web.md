@@ -27,8 +27,10 @@ a tab bar instead. Which nav entries a visitor sees depends on their permissions
 are bundled, so the browser requests nothing from other sites.
 
 Opening a post's page, or leaving it, moves the post between its row and the page with a view
-transition, which [`post-transition-dom.ts`](../packages/web/src/lib/app/post-transition-dom.ts)
-runs from `onNavigate`. It does nothing under reduced motion or without the API.
+transition. Opening a profile moves the account's avatar from its row to the profile header, and
+going back moves it again.
+[`view-transition-dom.ts`](../packages/web/src/lib/app/view-transition-dom.ts) runs both from
+`onNavigate`. It does nothing under reduced motion or without the API.
 
 `deno task build-web` builds it into `packages/web/build`, and the Nix package puts that build into
 the binary. A web node reads it into memory at startup, in [`app/http/web.ts`](../app/http/web.ts).

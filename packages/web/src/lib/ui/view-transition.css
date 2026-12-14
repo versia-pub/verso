@@ -1,10 +1,10 @@
-/* The pseudo-elements of the transition in app/post-transition-dom.ts. */
+/* The pseudo-elements of the transition in app/view-transition-dom.ts. */
 @layer base {
     ::view-transition {
         pointer-events: none;
     }
 
-    /* The page crossfades while the post travels. The bars stay where they are. */
+    /* The page crossfades while the post or avatar travels. The bars stay where they are. */
     ::view-transition-old(root),
     ::view-transition-new(root),
     ::view-transition-old(top-bar),
@@ -43,5 +43,24 @@
     :root:dir(rtl)::view-transition-old(post),
     :root:dir(rtl)::view-transition-new(post) {
         object-position: top right;
+    }
+
+    ::view-transition-group(avatar) {
+        animation-duration: var(--duration-travel);
+        animation-timing-function: var(--ease-out);
+    }
+
+    /* The corners keep the avatar's radius as the box grows, and both pictures fill the box. */
+    ::view-transition-image-pair(avatar) {
+        border-radius: var(--radius-md);
+        overflow: clip;
+    }
+
+    ::view-transition-old(avatar),
+    ::view-transition-new(avatar) {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        animation-duration: var(--duration-travel);
     }
 }
