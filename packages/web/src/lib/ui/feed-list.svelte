@@ -40,6 +40,8 @@ type Props = {
     atTop?: boolean;
     /** What an empty list says. */
     empty: Snippet;
+    /** What ends the list, in place of "You're all caught up.", and shows under an empty list. */
+    end?: Snippet;
     /** The rows, as list items. */
     children: Snippet;
 };
@@ -57,6 +59,7 @@ let {
     emptyElement = $bindable(),
     atTop = $bindable(false),
     empty: emptyContent,
+    end,
     children,
 }: Props = $props();
 
@@ -148,6 +151,7 @@ const watchTop = (element: HTMLElement) => {
     {:else if isEmpty && feed.error === undefined}
         <div class="feed-list__empty" tabindex="-1" bind:this={emptyElement}>
             {@render emptyContent()}
+            {#if end}<p class="feed-list__message feed-list__message--end">{@render end()}</p>{/if}
         </div>
     {:else if !isEmpty}
         <ol class="feed-list__list" tabindex="-1" bind:this={list}>
@@ -159,7 +163,7 @@ const watchTop = (element: HTMLElement) => {
         <ListNotice message={text.error} action="Retry" onaction={retry} alert />
     {:else if !isEmpty && paged}
         {#if feed.done}
-            <ListEnd />
+            <ListEnd children={end} />
         {:else}
             <ListMore
                 onload={() => void feed.loadOlder()}
@@ -239,6 +243,11 @@ const watchTop = (element: HTMLElement) => {
     .feed-list__message {
         margin: 0;
         color: var(--muted);
+    }
+
+    .feed-list__message--end {
+        margin-block-start: var(--space-2);
+        padding-inline: var(--timeline-message-inset, 0);
     }
 
     @media (width < 43.75em) {

@@ -4,6 +4,7 @@ import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import Button from "../../ui/button.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
+import { originalUrl } from "../../ui/original.ts";
 import { splitAcct } from "../../ui/status/handle.ts";
 import { domainOf, instanceIconOf } from "../status/app-status.ts";
 import { hasOwnHeader, nameOf } from "./account-text.ts";
@@ -42,8 +43,17 @@ const app = useApp();
 const own = $derived(account.id === app.session.currentId);
 const handle = $derived(splitAcct(account.acct, domainOf(app)));
 const instanceIcon = $derived(instanceIconOf(app));
+const original = $derived(originalUrl(account.url, location.origin));
 const local = $derived(!account.acct.includes("@"));
 </script>
+
+{#snippet domain()}
+    <span class="visually-hidden">@</span>
+    {#if local && instanceIcon !== undefined}
+        <img class="profile-header__icon" src={instanceIcon} alt="" />
+    {/if}
+    <bdi>{handle.domain}</bdi>
+{/snippet}
 
 <header class="profile-header" class:profile-header--dimmed={dimmed}>
     <div class="profile-header__banner"
@@ -78,13 +88,15 @@ const local = $derived(!account.acct.includes("@"));
         </p>
         <p class="profile-header__handle">
             <bdi class="profile-header__user">@{handle.user}</bdi>
-            <span class="profile-header__domain">
-                <span class="visually-hidden">@</span>
-                {#if local && instanceIcon !== undefined}
-                    <img class="profile-header__icon" src={instanceIcon} alt="" />
-                {/if}
-                <bdi>{handle.domain}</bdi>
-            </span>
+            {#if original !== undefined}
+                <a class="profile-header__domain" href={original} target="_blank"
+                    rel="noopener noreferrer">
+                    {@render domain()}
+                    <span class="visually-hidden"> (original profile)</span>
+                </a>
+            {:else}
+                <span class="profile-header__domain">{@render domain()}</span>
+            {/if}
         </p>
     </div>
     <ProfileBadges {account} followsYou={relationship?.followed_by ?? false}
@@ -202,6 +214,17 @@ const local = $derived(!account.acct.includes("@"));
         font-size: var(--text-xs);
         font-weight: 600;
         overflow-wrap: anywhere;
+    }
+
+    a.profile-header__domain {
+        color: inherit;
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration-style: solid;
+        }
     }
 
     .profile-header__icon {

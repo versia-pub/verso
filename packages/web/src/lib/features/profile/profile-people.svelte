@@ -5,6 +5,8 @@ import { useApp } from "../../ui/app-context.ts";
 import ListEnd from "../../ui/list-end.svelte";
 import ListMore from "../../ui/list-more.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
+import ListOriginal from "../../ui/list-original.svelte";
+import { originalUrl } from "../../ui/original.ts";
 import { plainNameOf } from "./account-text.ts";
 import { FollowList } from "./follow-list.svelte.ts";
 import ProfilePerson from "./profile-person.svelte";
@@ -39,6 +41,7 @@ const TEXT: Record<FollowSide, { loading: string; empty: string; hidden: string;
 const id = $derived(account.id);
 const hidden = $derived(account.hide_collections === true && id !== app.session.currentId);
 const text = $derived(TEXT[side]);
+const original = $derived(originalUrl(account.url, location.origin));
 
 const list = $derived.by(() => {
     const { client, store, session } = app;
@@ -68,6 +71,12 @@ $effect(() => {
 });
 </script>
 
+{#snippet originalEnd()}
+    {#if original !== undefined}
+        <ListOriginal text="Some people may be missing." href={original} />
+    {/if}
+{/snippet}
+
 <div class="profile-people" aria-busy={list?.loading}>
     {#if hidden}
         <p class="profile-people__message">{plainNameOf(account)} {text.hidden}</p>
@@ -75,6 +84,11 @@ $effect(() => {
         <p class="profile-people__message">{text.loading}</p>
     {:else if list !== undefined && ids.length === 0 && list.done}
         <p class="profile-people__message">{text.empty}</p>
+        {#if original !== undefined}
+            <p class="profile-people__message profile-people__message--end">
+                <ListOriginal text="Some people may be missing." href={original} />
+            </p>
+        {/if}
     {:else if ids.length > 0}
         <ul class="profile-people__list">
             {#each ids as personId (personId)}
@@ -98,7 +112,7 @@ $effect(() => {
             </div>
         {:else if ids.length > 0}
             {#if list.done}
-                <ListEnd />
+                <ListEnd children={original === undefined ? undefined : originalEnd} />
             {:else}
                 <ListMore
                     onload={() => void list.loadMore()}
@@ -127,6 +141,11 @@ $effect(() => {
         margin: 0;
         padding: var(--space-4) var(--post-inset);
         color: var(--muted);
+    }
+
+    .profile-people__message--end {
+        margin-block-start: var(--space-2);
+        padding-block-start: 0;
     }
 
     .profile-people__notice {

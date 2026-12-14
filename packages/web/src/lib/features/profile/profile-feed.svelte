@@ -2,6 +2,7 @@
 import { untrack } from "svelte";
 import type { Account } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
+import { originalUrl } from "../../ui/original.ts";
 import Timeline from "../timeline/timeline.svelte";
 import {
     feedName,
@@ -57,6 +58,7 @@ $effect(() => {
         <Timeline
     {feed}
     {pinned}
+    original={originalUrl(account.url, location.origin)}
     emptyText={TAB_EMPTY[tab]}
     --timeline-message-inset="var(--post-inset)"
 />

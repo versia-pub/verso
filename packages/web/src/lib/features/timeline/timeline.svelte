@@ -5,6 +5,7 @@ import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { everyMinute } from "../../ui/every-minute.ts";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
+import ListOriginal from "../../ui/list-original.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import ThreadStatus from "../status/thread-status.svelte";
@@ -15,6 +16,8 @@ type Props = {
     emptyText?: string;
     /** Statuses shown first, each with a pinned line, and left out of `feed`. Not loaded here. */
     pinned?: FeedState;
+    /** The original page of the account whose posts these are, when it is on another server. */
+    original?: string;
 };
 
 const TEXT: FeedListText = {
@@ -29,6 +32,7 @@ let {
     feed,
     emptyText = "Nothing here yet. Posts from people you follow will show up.",
     pinned,
+    original,
 }: Props = $props();
 
 const app = useApp();
@@ -59,7 +63,18 @@ const reveal = (ids: readonly string[]): void => {
 $effect(() => everyMinute((time) => (now = time)));
 </script>
 
-<FeedList {feed} text={TEXT} onreveal={reveal}>
+{#snippet originalEnd()}
+    {#if original !== undefined}
+        <ListOriginal text="Older posts may be missing." href={original} />
+    {/if}
+{/snippet}
+
+<FeedList
+    {feed}
+    text={TEXT}
+    onreveal={reveal}
+    end={original === undefined ? undefined : originalEnd}
+>
     {#snippet empty()}
         <p class="timeline__message">{emptyText}</p>
     {/snippet}

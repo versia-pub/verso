@@ -1,6 +1,7 @@
 <script lang="ts">
 import Ban from "@lucide/svelte/icons/ban";
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
+import ExternalLink from "@lucide/svelte/icons/external-link";
 import ListPlus from "@lucide/svelte/icons/list-plus";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import VolumeX from "@lucide/svelte/icons/volume-x";
@@ -10,11 +11,12 @@ import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu/mod.ts";
+import { originalUrl } from "../../ui/original.ts";
 import { ListMembership, type ListMembershipApi } from "./list-membership.svelte.ts";
 import { listError, MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
 
 type Props = {
-    account: Pick<Account, "id" | "acct">;
+    account: Pick<Account, "id" | "acct" | "url">;
     relationship: Relationship;
     /** Whether to offer "Add note". */
     canAddNote?: boolean;
@@ -43,6 +45,7 @@ const listApi = (client: Client): ListMembershipApi => ({
 const membership = $derived(
     app.client === undefined ? undefined : new ListMembership(listApi(app.client), account.id),
 );
+const original = $derived(originalUrl(account.url, location.origin));
 const name = $derived(`@${account.acct}`);
 const label = $derived(`More for ${name}`);
 const items = $derived(profileMenu(relationship, name));
@@ -102,6 +105,13 @@ const focusFirst = (panel: HTMLElement): void => {
         onbeforetoggle={onBeforeToggle}
     >
         {#if view === "menu"}
+            {#if original !== undefined}
+                <MenuItem href={original} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink size={20} aria-hidden="true" />
+                    Open original
+                </MenuItem>
+                <MenuSeparator />
+            {/if}
             {#if canAddNote}
                 <MenuItem onclick={() => onaddnote?.()}>
                     <NotebookPen size={20} aria-hidden="true" />

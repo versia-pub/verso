@@ -4,6 +4,8 @@ import type { HTMLAttributes } from "svelte/elements";
 import { findMenu } from "./menu-context.ts";
 
 type Props = HTMLAttributes<HTMLElement> & {
+    target?: string;
+    rel?: string;
     /** Colours it as something that can't be undone. */
     danger?: boolean;
     /** Makes it a link, for something that goes to a page. */
