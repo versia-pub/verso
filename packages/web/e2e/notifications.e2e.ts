@@ -63,7 +63,7 @@ test("the tabs follow the route and Mentions lists only mentions", async ({ page
         "page",
     );
     await expect(page.getByText("hi there")).toBeVisible();
-    await expect(page.getByText(/favourited your post/i)).toHaveCount(0);
+    await expect(page.getByText(/liked your post/i)).toHaveCount(0);
 });
 
 test("the account list of a group opens and closes while its button keeps focus", async ({ page, browser }) => {

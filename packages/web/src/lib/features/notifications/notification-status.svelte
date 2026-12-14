@@ -55,6 +55,7 @@ const toggle = $derived(toggleOf(app));
 
     /* The 44px target reaches 6px above the 32px buttons, 2px past the gap, so it stays off the text. */
     .notification-status__actions {
+        justify-self: stretch;
         margin-block-start: 0.125rem;
     }
 }

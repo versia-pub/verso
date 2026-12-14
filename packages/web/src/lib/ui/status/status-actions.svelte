@@ -2,7 +2,7 @@
 import Bookmark from "@lucide/svelte/icons/bookmark";
 import MessageCircle from "@lucide/svelte/icons/message-circle";
 import Repeat from "@lucide/svelte/icons/repeat";
-import Star from "@lucide/svelte/icons/star";
+import Heart from "@lucide/svelte/icons/heart";
 import type { Status } from "../../api/mod.ts";
 import { actionLabel, compactCount } from "./labels.ts";
 
@@ -18,12 +18,9 @@ type Props = {
     onbookmark?: () => void;
     /** Whether the counts show beside the icons. Off where the post lists them itself. */
     counts?: boolean;
-    /** Starts the first box at the left edge, not pulled out to line its icon up with the text. */
-    flush?: boolean;
 };
 
-let { status, onreply, onfavourite, onboost, onbookmark, counts = true, flush = false }: Props =
-    $props();
+let { status, onreply, onfavourite, onboost, onbookmark, counts = true }: Props = $props();
 
 const author = $derived(status.account.display_name || status.account.username);
 
@@ -46,7 +43,7 @@ const turnsOn =
     {/if}
 {/snippet}
 
-<div class="status-actions" class:status-actions--flush={flush}>
+<div class="status-actions">
     <button
         type="button"
         class="status-actions__action"
@@ -54,12 +51,12 @@ const turnsOn =
         disabled={onreply === undefined}
         onclick={onreply}
     >
-        <MessageCircle size={18} aria-hidden="true" />
+        <MessageCircle size={20} aria-hidden="true" />
         {@render count(status.replies_count)}
     </button>
     <button
         type="button"
-        class="status-actions__action"
+        class="status-actions__action status-actions__action--tint"
         aria-label={actionLabel(`Boost post by ${author}`, status.reblogs_count, "boost", "boosts")}
         aria-pressed={status.reblogged ?? false}
         disabled={onboost === undefined}
@@ -67,7 +64,7 @@ const turnsOn =
     >
             {#key boosted}
                 <span class="status-actions__icon" class:status-actions__icon--boost={boosted > 0}>
-                    <Repeat size={18} aria-hidden="true" />
+                    <Repeat size={20} aria-hidden="true" />
                 </span>
             {/key}
             {@render count(status.reblogs_count)}
@@ -75,7 +72,7 @@ const turnsOn =
     <button
         type="button"
         class="status-actions__action status-actions__action--fill"
-        aria-label={actionLabel(`Favourite post by ${author}`, status.favourites_count, "favourite", "favourites")}
+        aria-label={actionLabel(`Like post by ${author}`, status.favourites_count, "like", "likes")}
         aria-pressed={status.favourited ?? false}
         disabled={onfavourite === undefined}
         onclick={turnsOn(status.favourited, () => favourited++, onfavourite)}
@@ -86,7 +83,7 @@ const turnsOn =
                     class="status-actions__icon"
                     class:status-actions__icon--favourite={favourited > 0}
                 >
-                    <Star size={18} aria-hidden="true" />
+                    <Heart size={20} aria-hidden="true" />
                 </span>
                 <!-- Outside the popping span, so the dots don't take its scale. -->
                 {#if favourited > 0}
@@ -102,7 +99,7 @@ const turnsOn =
     </button>
     <button
         type="button"
-        class="status-actions__action status-actions__action--fill"
+        class="status-actions__action status-actions__action--fill status-actions__action--end"
         aria-label="Bookmark post by {author}"
         aria-pressed={status.bookmarked ?? false}
         disabled={onbookmark === undefined}
@@ -113,7 +110,7 @@ const turnsOn =
                     class="status-actions__icon"
                     class:status-actions__icon--bookmark={bookmarked > 0}
                 >
-                    <Bookmark size={18} aria-hidden="true" />
+                    <Bookmark size={20} aria-hidden="true" />
                 </span>
             {/key}
         </button>
@@ -122,51 +119,74 @@ const turnsOn =
 <style>
 @layer components {
     .status-actions {
-        display: grid;
-        --status-actions-width: 3.5rem;
-
-        /* Equal boxes with room for a two-digit count, so posts line up with each other. */
-        grid-auto-columns: var(--status-actions-width);
-        grid-auto-flow: column;
-        gap: 0.125rem;
-        /* Lines the first (18px, countless) icon up with the text above it. */
-        margin-inline-start: calc((18px - var(--status-actions-width)) / 2);
-
-        &.status-actions--flush {
-            margin-inline-start: 0;
-        }
+        container-type: inline-size;
+        display: flex;
+        align-items: center;
     }
 
     .status-actions__action {
+        /* How far each hover box reaches past its button. */
+        --status-actions-bleed: var(--space-2);
+
         position: relative;
+        isolation: isolate;
         display: inline-flex;
         align-items: center;
-        justify-content: center;
         gap: var(--space-1);
         min-height: 2rem;
-        padding: 0 var(--space-2);
+        padding: 0;
         border: 0;
-        border-radius: var(--radius-md);
         background: transparent;
         color: var(--muted);
         font-size: var(--text-sm);
         font-weight: 600;
         text-decoration: none;
         cursor: pointer;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
+        transition: scale var(--duration-press) var(--ease-out);
 
-        /* The 44px target, around a smaller hover box that keeps clear of the text above. */
+        /* The hover box reaches past the button, so the icon lines up with the text above. */
+        &::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset-block: 0;
+            inset-inline: calc(-1 * var(--status-actions-bleed));
+            border-radius: var(--radius-pill);
+            transition: background-color var(--duration-fast) var(--ease-out);
+        }
+
+        /* A 44px-tall target as wide as the hover box, so neighbouring targets don't overlap. */
         &::after {
             content: "";
             position: absolute;
-            inset: calc((var(--size-target) - 100%) / -2) 0;
+            inset-block: min(0px, calc((var(--size-target) - 100%) / -2));
+            inset-inline: calc(-1 * var(--status-actions-bleed));
         }
 
-        /* Above the next button's hover fill. */
+        /* Above the next button's hover box, with the ring around that box. */
         &:focus-visible {
             z-index: 1;
+            outline: none;
+        }
+
+        &:focus-visible::before {
+            outline: 3px solid var(--focus-ring);
+            outline-offset: 2px;
+        }
+
+        /* Room for three 1.2K counts in a 320px phone's row or the notifications panel. */
+        @container (width < 15rem) {
+            --status-actions-bleed: var(--space-1);
+        }
+
+        /* Two bleeds apart, so neighbouring hover boxes meet without overlapping. */
+        &:not(:last-child) {
+            margin-inline-end: calc(2 * var(--status-actions-bleed));
+        }
+
+        /* Saving for later stands apart from what the post says to others. */
+        &.status-actions__action--end {
+            margin-inline-start: auto;
         }
 
         &:not(:disabled):active {
@@ -180,7 +200,7 @@ const turnsOn =
             opacity: 0.5;
         }
 
-        &[aria-pressed="true"] {
+        &[aria-pressed="true"]:not(:disabled) {
             color: var(--link);
 
             & :global(svg) {
@@ -190,6 +210,11 @@ const turnsOn =
 
         &.status-actions__action--fill[aria-pressed="true"] :global(svg) {
             fill: currentColor;
+        }
+
+        /* An icon with no filled form shows it is on with its hover box instead. */
+        &.status-actions__action--tint[aria-pressed="true"]:not(:disabled)::before {
+            background: color-mix(in srgb, var(--link) 14%, transparent);
         }
     }
 
@@ -277,12 +302,18 @@ const turnsOn =
 
     .status-actions__count {
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 
     @media (hover: hover) {
         .status-actions__action:hover:not(:disabled) {
-            background: var(--soft);
-            color: var(--text);
+            &:not([aria-pressed="true"]) {
+                color: var(--text);
+            }
+
+            &::before {
+                background: var(--soft);
+            }
         }
     }
 }

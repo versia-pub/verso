@@ -62,7 +62,7 @@ test("the opened post shows its audience and counts under its text, and its repl
     await expect(focal.locator("time")).toHaveCount(1);
     await expect(focal.getByRole("link", { name: /posted/ })).toHaveCount(0);
 
-    await focal.getByRole("button", { name: /^Favourite post/ }).click();
+    await focal.getByRole("button", { name: /^Like post/ }).click();
 
     await expect(focal.getByText("1 like")).toBeVisible();
     await expect(page.getByRole("article").filter({ hasText: texts[2] }).getByText("Public"))

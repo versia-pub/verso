@@ -156,7 +156,7 @@ test.describe("on a phone", () => {
 
 test.describe("actions", () => {
     const actions = [
-        { name: "Favourite", on: ", 1 favourite" },
+        { name: "Like", on: ", 1 like" },
         { name: "Boost", on: ", 1 boost" },
         { name: "Bookmark", on: "" },
     ];
@@ -194,7 +194,7 @@ test.describe("actions", () => {
         // The browser logs a failed request itself, and the app logs nothing.
         test.use({ ignoredConsoleErrors: [/status of 500/] });
 
-        test("rolls back a favourite the server refuses and shows a toast", async ({ page }) => {
+        test("rolls back a like the server refuses and shows a toast", async ({ page }) => {
             await logIn(page, newUsername("fail"));
             const text = newText("rollback");
             await post(page, await tokenOf(page), text);
@@ -204,12 +204,12 @@ test.describe("actions", () => {
                 (route) => route.fulfill({ status: 500 }),
             );
             const button = page.getByRole("article").filter({ hasText: text })
-                .getByRole("button", { name: /^Favourite/ });
+                .getByRole("button", { name: /^Like/ });
 
             await button.click();
 
             await expect(page.getByRole("alert")).toContainText(
-                "Couldn't favourite this post. Try again.",
+                "Couldn't like this post. Try again.",
             );
             await expect(button).toHaveAttribute("aria-pressed", "false");
         });
@@ -267,7 +267,7 @@ test("shows the local feed and welcome box to a signed-out visitor", async ({ pa
     await expect(visitor.getByRole("main").getByRole("button", { name: "Log in" })).toHaveCount(0);
     await expect(visitor.locator("header.side-nav").getByRole("button", { name: "Log in" }))
         .toBeVisible();
-    for (const name of [/^Favourite/, /^Boost/, /^Bookmark/]) {
+    for (const name of [/^Like/, /^Boost/, /^Bookmark/]) {
         await expect(article.getByRole("button", { name })).toBeDisabled();
     }
 

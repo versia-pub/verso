@@ -61,10 +61,10 @@ test.describe("the panel beside the page", () => {
             new RegExp(mention.id),
         );
 
-        const favourite = row.getByRole("button", { name: /^Favourite/ });
-        await favourite.click();
+        const like = row.getByRole("button", { name: /^Like/ });
+        await like.click();
 
-        await expect(favourite).toHaveAttribute("aria-pressed", "true");
+        await expect(like).toHaveAttribute("aria-pressed", "true");
 
         await row.getByRole("button", { name: /^Reply/ }).click();
 

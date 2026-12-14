@@ -55,8 +55,8 @@ Deno.test("a reaction is named by its emoji and count, with colons around a cust
 });
 
 Deno.test("a failed action says what it couldn't do, to turn it on or off", () => {
-    assertEquals(actionError("favourite", false), "Couldn't favourite this post. Try again.");
-    assertEquals(actionError("favourite", true), "Couldn't remove your favourite. Try again.");
+    assertEquals(actionError("favourite", false), "Couldn't like this post. Try again.");
+    assertEquals(actionError("favourite", true), "Couldn't remove your like. Try again.");
     assertEquals(actionError("boost", false), "Couldn't boost this post. Try again.");
     assertEquals(actionError("boost", true), "Couldn't undo your boost. Try again.");
     assertEquals(actionError("bookmark", false), "Couldn't bookmark this post. Try again.");

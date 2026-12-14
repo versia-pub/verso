@@ -53,7 +53,7 @@ export const reactionLabel = (reaction: Pick<StatusReaction, "name" | "count" | 
     `${reaction.url === undefined ? reaction.name : `:${reaction.name}:`} ${reaction.count}`;
 
 const actionErrors: Record<StatusAction, readonly [make: string, undo: string]> = {
-    favourite: ["favourite this post", "remove your favourite"],
+    favourite: ["like this post", "remove your like"],
     boost: ["boost this post", "undo your boost"],
     bookmark: ["bookmark this post", "remove your bookmark"],
 };

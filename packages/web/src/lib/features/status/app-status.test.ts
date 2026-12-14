@@ -77,7 +77,7 @@ Deno.test("a refused action says which way it was going", async () => {
     await new Promise((resolve) => setTimeout(resolve));
 
     assertEquals(shown.length, 2);
-    assertEquals(shown[0], "error: Couldn't remove your favourite. Try again.");
+    assertEquals(shown[0], "error: Couldn't remove your like. Try again.");
     assertEquals(shown[1], "error: Couldn't bookmark this post. Try again.");
 });
 

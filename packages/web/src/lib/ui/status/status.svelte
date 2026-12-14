@@ -137,7 +137,6 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                 {onboost}
                 {onbookmark}
                 counts={!focal}
-                flush={focal}
             />
         </div>
     </div>
