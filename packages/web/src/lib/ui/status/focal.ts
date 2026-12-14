@@ -34,10 +34,11 @@ type Counted = readonly [value: number, one: string, other: string];
 
 /** The counts under a post. A count of nothing is left out. */
 export const stats = (
-    status: Pick<Status, "reblogs_count" | "favourites_count" | "quotes_count">,
+    status: Pick<Status, "replies_count" | "reblogs_count" | "favourites_count" | "quotes_count">,
     locale?: string,
 ): Stat[] => {
     const counted: Counted[] = [
+        [status.replies_count, "reply", "replies"],
         [status.reblogs_count, "boost", "boosts"],
         [status.favourites_count, "like", "likes"],
         [status.quotes_count ?? 0, "quote", "quotes"],

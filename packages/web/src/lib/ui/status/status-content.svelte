@@ -138,6 +138,7 @@ const html = $derived(statusHtml(status));
     }
 
     .status-content__text {
+        font-size: var(--status-text, inherit);
         overflow-wrap: anywhere;
     }
 }

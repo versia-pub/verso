@@ -69,6 +69,8 @@
         --post-inset: 1.25rem;
         --post-gap: 0.875rem;
         --post-avatar: 44px;
+        /* The text of the post its page is about. */
+        --post-focal-text: var(--text-xl);
         --size-top-bar: 3.375rem;
         --size-tab-bar: 4rem;
 
@@ -91,6 +93,7 @@
         :root {
             --post-inset: 1rem;
             --post-avatar: 40px;
+            --post-focal-text: 1.125rem;
         }
     }
 

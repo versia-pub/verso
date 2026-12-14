@@ -23,12 +23,25 @@ Deno.test("the line under a post has its time and audience, and Edited only for 
 
 Deno.test("the counts name one in the singular, shorten big ones and leave out nothing", () => {
     assertEquals(
-        stats({ reblogs_count: 1, favourites_count: 1200, quotes_count: 0 }, "en-US"),
-        [{ count: "1", label: "boost" }, { count: "1.2K", label: "likes" }],
+        stats(
+            { replies_count: 1, reblogs_count: 1, favourites_count: 1200, quotes_count: 0 },
+            "en-US",
+        ),
+        [
+            { count: "1", label: "reply" },
+            { count: "1", label: "boost" },
+            { count: "1.2K", label: "likes" },
+        ],
     );
-    assertEquals(stats({ reblogs_count: 0, favourites_count: 0, quotes_count: undefined }), []);
     assertEquals(
-        stats({ reblogs_count: 0, favourites_count: 0, quotes_count: 3 }, "en-US"),
-        [{ count: "3", label: "quotes" }],
+        stats({ replies_count: 0, reblogs_count: 0, favourites_count: 0, quotes_count: undefined }),
+        [],
+    );
+    assertEquals(
+        stats(
+            { replies_count: 3, reblogs_count: 0, favourites_count: 0, quotes_count: 3 },
+            "en-US",
+        ),
+        [{ count: "3", label: "replies" }, { count: "3", label: "quotes" }],
     );
 });

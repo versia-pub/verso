@@ -11,7 +11,7 @@ type Props = HTMLAttributes<HTMLElement> & {
     quiet?: boolean;
     /** Hides the heading from sight, for a page whose own content names it. */
     hideTitle?: boolean;
-    /** Takes away the side padding, for rows that run to the sheet's edges. */
+    /** Takes away the padding that rows running to the sheet's edges bring themselves. */
     flush?: boolean;
     children: Snippet;
 };
@@ -108,6 +108,7 @@ let { title, level = 1, quiet = false, hideTitle = false, flush = false, childre
     /* After the phone rule, which sets the inset again. */
     .sheet--flush {
         --sheet-inset: 0px;
+        padding-block-start: var(--space-2);
     }
 }
 </style>

@@ -33,8 +33,12 @@ const handle = $derived(splitAcct(account.acct, domain));
         class="status-header__name"
         class:status-header__name--stacked={stacked}
         title={name}><EmojiText text={name} emojis={account.emojis} /></span>
-    <span class="status-header__handle" title="@{handle.user}@{handle.domain}">@{handle.user}</span>
-    <span class="status-header__domain" title="@{handle.user}@{handle.domain}">
+    <span class="status-header__handle"
+        class:status-header__handle--stacked={stacked}
+        title="@{handle.user}@{handle.domain}">@{handle.user}</span>
+    <span class="status-header__domain"
+        class:status-header__domain--stacked={stacked}
+        title="@{handle.user}@{handle.domain}">
         {#if instanceIcon !== undefined && !account.acct.includes("@")}
             <img class="status-header__icon" src={instanceIcon} alt="" />
         {/if}
@@ -59,14 +63,16 @@ const handle = $derived(splitAcct(account.acct, domain));
         /* The name takes a line of its own, with the handle and domain under it. */
         &.status-header--stacked {
             flex-wrap: wrap;
-            row-gap: var(--space-1);
+            row-gap: 0;
         }
     }
 
+    /* Shrinks first, but not below 8ch or its own width if that is less: the automatic minimum of a
+       clipped item is the smaller of its content and its width. */
     .status-header__name {
-        flex: 0 100 auto;
-        min-width: 0;
-        overflow: hidden;
+        flex: 0 10000 max-content;
+        width: 8ch;
+        overflow: clip;
         color: var(--text);
         font-family: var(--font-display);
         font-size: var(--text-base);
@@ -74,29 +80,44 @@ const handle = $derived(splitAcct(account.acct, domain));
         text-overflow: ellipsis;
         white-space: nowrap;
 
+        /* The author in full: the name wraps, even where it has no spaces. */
         &.status-header__name--stacked {
             flex-basis: 100%;
+            width: auto;
+            min-width: 0;
+            overflow: visible;
+            font-size: var(--text-xl);
+            overflow-wrap: anywhere;
+            white-space: normal;
         }
     }
 
     .status-header__handle,
     .status-header__domain {
-        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    /* Never shrinks, so the name gives way first; only a long handle is cut. */
+    /* After the name is at its least, the handle shrinks, to 3ch, before the domain. */
     .status-header__handle {
-        flex: none;
+        flex: 0 100 auto;
+        min-width: 3ch;
         max-width: 12ch;
+
+        &.status-header__handle--stacked {
+            min-width: 0;
+            max-width: none;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
     }
 
-    /* Like the handle, only a long domain is cut. */
+    /* Like the handle, only a long domain is cut, and last. */
     .status-header__domain {
         display: flex;
-        flex: none;
+        flex: 0 1 auto;
+        min-width: 3ch;
         max-width: 14ch;
         align-items: center;
         gap: 0.25rem;
@@ -105,6 +126,13 @@ const handle = $derived(splitAcct(account.acct, domain));
         background: var(--soft);
         font-size: var(--text-xs);
         font-weight: 600;
+
+        &.status-header__domain--stacked {
+            min-width: 0;
+            max-width: none;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
     }
 
     .status-header__domain-text {

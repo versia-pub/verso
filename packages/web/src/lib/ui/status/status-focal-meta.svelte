@@ -38,7 +38,6 @@ const counts = $derived(stats(status));
     .status-focal-meta {
         display: grid;
         gap: var(--space-2);
-        padding-block-start: var(--space-1);
         color: var(--muted);
         font-size: var(--text-meta);
     }

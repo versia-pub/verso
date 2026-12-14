@@ -104,7 +104,8 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                 stacked={focal}
             />
             {#if shown.in_reply_to_account_id !== null || parentGone}
-                <p class="status__reply">
+                <!-- The line up to the post it replies to says so already, but only by sight. -->
+                <p class="status__reply" class:visually-hidden={joinAbove && !parentGone}>
                     {replyLine(shown.mentions, shown.in_reply_to_account_id, domain, parentGone)}
                 </p>
             {/if}
@@ -126,10 +127,10 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                     <StatusCard card={shown.card} />
                 {/if}
             </StatusContent>
+            <StatusReactions reactions={shown.reactions ?? []} {onreact} />
             {#if focal}
                 <StatusFocalMeta status={shown} />
             {/if}
-            <StatusReactions reactions={shown.reactions ?? []} {onreact} />
             <StatusActions
                 status={shown}
                 {onreply}
@@ -188,8 +189,8 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         column-gap: var(--post-gap);
-        row-gap: var(--space-1);
-        font-size: var(--text-lg);
+        row-gap: var(--space-2);
+        --status-text: var(--post-focal-text);
     }
 
     .status__layout--focal > .status__main {

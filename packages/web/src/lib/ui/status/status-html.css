@@ -12,6 +12,11 @@
             color: var(--link);
         }
 
+        /* Other instances mark hashtags as mentions too, and those keep the underline of a link. */
+        & a.mention:not(.hashtag, :hover, :focus-visible) {
+            text-decoration: none;
+        }
+
         & .emoji {
             height: 1.2em;
             vertical-align: -0.25em;
