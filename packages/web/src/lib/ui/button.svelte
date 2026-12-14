@@ -3,7 +3,7 @@ import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 
 type Props = HTMLAttributes<HTMLElement> & {
-    variant?: "accent" | "soft" | "ghost";
+    variant?: "accent" | "soft" | "ghost" | "danger";
     /** Makes it a link, for something that goes to a page. */
     href?: string;
     children: Snippet;
@@ -60,6 +60,12 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
         border: 1px solid var(--border);
         background: var(--soft);
         color: var(--text);
+    }
+
+    /* `--surface` is the light end of the danger colour in dark mode and the dark end in light mode. */
+    .button--danger {
+        background: var(--danger);
+        color: var(--surface);
     }
 
     .button--ghost {

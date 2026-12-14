@@ -75,6 +75,69 @@ test("following and unfollowing from a profile updates the button and the count"
     await expect(main.getByRole("link", { name: "0 Followers" })).toBeVisible();
 });
 
+test("muting from a profile's menu takes the options and shows a Muted badge", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+
+    const menu = other.getByRole("dialog", { name: `More for @${username}` });
+    await menu.getByRole("button", { name: `Mute @${username}…` }).click();
+    await expect(menu.getByRole("checkbox", { name: "Hide notifications too" })).toBeFocused();
+    await expect(menu.getByRole("checkbox", { name: "Hide notifications too" })).toBeChecked();
+    await menu.getByRole("checkbox", { name: "Hide notifications too" }).uncheck();
+    await menu.getByLabel("Duration").selectOption({ label: "1 day" });
+
+    const request = other.waitForRequest((sent) =>
+        sent.method() === "POST" &&
+        /^\/api\/v1\/accounts\/[^/]+\/mute$/.test(new URL(sent.url()).pathname)
+    );
+    await menu.getByRole("button", { name: "Mute", exact: true }).click();
+
+    expect((await request).postDataJSON()).toEqual({ notifications: false, duration: 86400 });
+    await expect(main.getByText("Muted", { exact: true })).toBeVisible();
+    await expect(menu).toBeHidden();
+
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+    await expect(menu.getByRole("button", { name: `Unmute @${username}` })).toBeVisible();
+    await expect(menu.getByRole("group")).toBeHidden();
+    await menu.getByRole("button", { name: `Unmute @${username}` }).click();
+    await expect(main.getByText("Muted", { exact: true })).toBeHidden();
+});
+
+test("blocking from a profile's menu asks first", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    const menu = other.getByRole("dialog", { name: `More for @${username}` });
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+    await menu.getByRole("button", { name: `Block @${username}…` }).click();
+    await menu.getByRole("button", { name: "Cancel" }).click();
+    await expect(menu.getByRole("button", { name: `Block @${username}…` })).toBeFocused();
+    await expect(main.getByRole("button", { name: `Follow @${username}` })).toBeVisible();
+
+    await menu.getByRole("button", { name: `Block @${username}…` }).click();
+
+    const request = other.waitForRequest((sent) =>
+        sent.method() === "POST" &&
+        /^\/api\/v1\/accounts\/[^/]+\/block$/.test(new URL(sent.url()).pathname)
+    );
+    await menu.getByRole("button", { name: "Block", exact: true }).click();
+    await request;
+    await expect(main.getByRole("button", { name: `Unblock @${username}`, exact: true }))
+        .toBeVisible();
+
+    await main.getByRole("button", { name: `More for @${username}` }).click();
+    await menu.getByRole("button", { name: `Unblock @${username}` }).click();
+    await expect(main.getByRole("button", { name: `Follow @${username}` })).toBeVisible();
+});
+
 test("your own profile has an edit button instead of a follow button", async ({ page }) => {
     const { username } = await author(page);
 

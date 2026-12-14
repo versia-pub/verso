@@ -9,6 +9,7 @@ import { domainOf, instanceIconOf } from "../status/app-status.ts";
 import { hasOwnHeader, nameOf } from "./account-text.ts";
 import FollowButton from "./follow-button.svelte";
 import ProfileBadges from "./profile-badges.svelte";
+import ProfileMenu from "./profile-menu.svelte";
 
 type Props = {
     account: Account;
@@ -43,7 +44,10 @@ const local = $derived(!account.acct.includes("@"));
         {#if own}
             <Button variant="soft" href="/settings">Edit profile</Button>
         {:else if relationship !== undefined && app.relationships !== undefined}
-            <FollowButton {account} {relationship} />
+            <div class="profile-header__actions">
+                <FollowButton {account} {relationship} />
+                <ProfileMenu {account} {relationship} />
+            </div>
         {/if}
     </div>
     <div class="profile-header__identity">
@@ -62,7 +66,8 @@ const local = $derived(!account.acct.includes("@"));
             </span>
         </p>
     </div>
-    <ProfileBadges {account} followsYou={relationship?.followed_by ?? false} />
+    <ProfileBadges {account} followsYou={relationship?.followed_by ?? false}
+        muted={relationship?.muting ?? false} />
 </header>
 
 <style>
@@ -104,6 +109,11 @@ const local = $derived(!account.acct.includes("@"));
         gap: var(--space-3);
         margin-block-start: calc(var(--space-3) * -1);
         padding: var(--space-2) var(--post-inset) 0;
+    }
+
+    .profile-header__actions {
+        display: flex;
+        gap: var(--space-2);
     }
 
     .profile-header__avatar {
