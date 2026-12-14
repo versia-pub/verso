@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Status } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
-import { emojifyHtml } from "./emoji.ts";
+import { statusHtml } from "./html.ts";
 import "./status-html.css";
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
 
 let { status, lines }: Props = $props();
 
-const html = $derived(emojifyHtml(status.content, status.emojis));
+const html = $derived(statusHtml(status));
 
 // Links in clipped text stay out of the tab order; the status's own link is the keyboard path.
 const unfocusLinks = (text: HTMLElement): void => {

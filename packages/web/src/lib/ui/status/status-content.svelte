@@ -3,7 +3,7 @@ import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
-import { emojifyHtml } from "./emoji.ts";
+import { statusHtml } from "./html.ts";
 import "./status-html.css";
 
 type Props = {
@@ -18,7 +18,7 @@ const id = $props.id();
 let open = $state(false);
 
 const warned = $derived(status.spoiler_text !== "");
-const html = $derived(emojifyHtml(status.content, status.emojis));
+const html = $derived(statusHtml(status));
 </script>
 
 <div class="status-content">
