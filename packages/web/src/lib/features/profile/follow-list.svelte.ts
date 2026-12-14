@@ -3,21 +3,13 @@
  * @module
  */
 import type { Account, PageQuery, Relationship } from "../../api/mod.ts";
-import { messageOf } from "../../errors.ts";
 import { LoadTask } from "../../load/task.svelte.ts";
+import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import type { Store } from "../../store/store.ts";
-
-/** A page of accounts, like the client's `Page`. */
-export type FollowPage = {
-    readonly items: readonly Account[];
-    /** Whether there is an older page. */
-    readonly hasNext: boolean;
-    next(): Promise<FollowPage | undefined>;
-};
 
 /** What a `FollowList` works with. */
 export type FollowListApi = {
-    readonly list: (query: PageQuery) => Promise<FollowPage>;
+    readonly list: (query: PageQuery) => Promise<Page<Account>>;
     /** The viewer's relationships with accounts. Absent when signed out. */
     readonly relationships?: (ids: readonly string[]) => Promise<readonly Relationship[]>;
     readonly store: Store;
@@ -26,8 +18,9 @@ export type FollowListApi = {
 /** One side of an account's follows. */
 export class FollowList {
     readonly #api: FollowListApi;
-    #page: FollowPage | undefined;
-    #loading: Promise<void> | undefined;
+    readonly #list: PagedList<Account>;
+    #running = $state.raw<Promise<void>>();
+    readonly #ids: readonly string[];
     /** The listed ids whose relationships haven't been fetched. */
     readonly #unrelated = new Set<string>();
 
@@ -37,16 +30,18 @@ export class FollowList {
      */
     readonly relationships: LoadTask | undefined;
 
-    /** The ids of the listed accounts, in the order the server gives them. */
-    ids = $state.raw<readonly string[]>([]);
-    loading = $state(false);
-    /** Whether there is no older page. */
-    done = $state(false);
-    /** The message of the last failed load, until the next load. */
-    error = $state.raw<string | undefined>(undefined);
-
     constructor(api: FollowListApi) {
         this.#api = api;
+        this.#list = new PagedList(() => api.list({}), (accounts) => {
+            for (const account of accounts) {
+                api.store.addAccount(account);
+                this.#unrelated.add(account.id);
+            }
+
+            return accounts;
+        });
+
+        this.#ids = $derived(this.#list.items.map(({ id }) => id));
 
         const { relationships } = api;
         this.relationships = relationships === undefined
@@ -54,41 +49,40 @@ export class FollowList {
             : new LoadTask(() => this.#fetchRelationships(relationships));
     }
 
+    /** The ids of the listed accounts, in the order the server gives them. */
+    get ids(): readonly string[] {
+        return this.#ids;
+    }
+
+    /** Whether a page, and the relationships of its accounts, are loading. */
+    get loading(): boolean {
+        return this.#running !== undefined;
+    }
+
+    /** Whether there is no older page. */
+    get done(): boolean {
+        return this.#list.done;
+    }
+
+    /** The message of the last failed load, until the next load. */
+    get error(): string | undefined {
+        return this.#list.error;
+    }
+
     /** Adds the next page, or the first. A call while one loads joins it. */
     loadMore(): Promise<void> {
         if (this.done) return Promise.resolve();
-        if (this.#loading !== undefined) return this.#loading;
 
-        this.error = undefined;
-        this.loading = true;
-        this.#loading = this.#load().finally(() => {
-            this.#loading = undefined;
-            this.loading = false;
+        this.#running ??= this.#load().finally(() => {
+            this.#running = undefined;
         });
 
-        return this.#loading;
+        return this.#running;
     }
 
     async #load(): Promise<void> {
-        try {
-            const page = this.#page === undefined
-                ? await this.#api.list({})
-                : await this.#page.next();
-
-            if (page === undefined) {
-                this.done = true;
-                return;
-            }
-
-            for (const account of page.items) this.#api.store.addAccount(account);
-            this.ids = [...new Set([...this.ids, ...page.items.map(({ id }) => id)])];
-            this.#page = page;
-            this.done = !page.hasNext;
-
-            await this.#relate(page.items);
-        } catch (error) {
-            this.error = messageOf(error);
-        }
+        await this.#list.loadMore();
+        if (this.error === undefined) await this.#relate();
     }
 
     async #fetchRelationships(
@@ -101,11 +95,9 @@ export class FollowList {
         for (const id of ids) this.#unrelated.delete(id);
     }
 
-    async #relate(items: readonly Account[]): Promise<void> {
+    async #relate(): Promise<void> {
         const task = this.relationships;
         if (task === undefined) return;
-
-        for (const { id } of items) this.#unrelated.add(id);
 
         // A run joins one in flight, which may not have the new ids.
         do await task.run(); while (this.#unrelated.size > 0 && task.status !== "failed");

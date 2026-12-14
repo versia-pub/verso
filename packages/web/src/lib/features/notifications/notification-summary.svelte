@@ -1,5 +1,6 @@
 <script lang="ts">
-import type { NotificationGroup, Status } from "../../api/mod.ts";
+import type { Account, NotificationGroup, Status } from "../../api/mod.ts";
+import type { Page } from "../../load/paged-list.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { collapse } from "../../ui/motion.ts";
@@ -10,7 +11,6 @@ import NotificationSentence from "./notification-sentence.svelte";
 import NotificationStack from "./notification-stack.svelte";
 import NotificationStatus from "./notification-status.svelte";
 import NotificationTime from "./notification-time.svelte";
-import type { FollowRequestPage } from "./requests.ts";
 import { accountCount, excerptLabel, type IconKey, type Person } from "./row.ts";
 import type { Summary } from "./summary.ts";
 
@@ -28,7 +28,7 @@ type Props = {
     /** What the ages are measured against. */
     now: Date;
     /** Gets the first page of the accounts of a group. */
-    loadAccounts: (groupKey: string) => Promise<FollowRequestPage>;
+    loadAccounts: (groupKey: string) => Promise<Page<Account>>;
 };
 
 let { group, status, said, icon, person, unread, post, now, loadAccounts }: Props = $props();

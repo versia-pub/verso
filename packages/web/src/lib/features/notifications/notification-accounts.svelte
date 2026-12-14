@@ -1,10 +1,11 @@
 <script lang="ts">
+import type { Account } from "../../api/mod.ts";
+import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
-import type { FollowRequestPage } from "./requests.ts";
 import { hasMore, mergePeople, type Person, personOf } from "./row.ts";
 
 type Props = {
@@ -14,44 +15,19 @@ type Props = {
     count: number;
     groupKey: string;
     /** Gets the first page of the group's accounts. */
-    loadAccounts: (groupKey: string) => Promise<FollowRequestPage>;
+    loadAccounts: (groupKey: string) => Promise<Page<Account>>;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
 };
 
 let { people, count, groupKey, loadAccounts, domain }: Props = $props();
 
-let loaded = $state.raw<readonly Person[]>([]);
-let page = $state.raw<FollowRequestPage>();
-let exhausted = $state(false);
-let loading = $state(false);
-let failed = $state(false);
+const list = new PagedList<Account>(() => loadAccounts(groupKey));
 
-const listed = $derived(mergePeople(people, loaded));
-const more = $derived(!exhausted && hasMore(count, listed.length, page));
-
-const showMore = async (): Promise<void> => {
-    loading = true;
-    failed = false;
-
-    try {
-        const next = page === undefined ? await loadAccounts(groupKey) : await page.next();
-
-        if (next === undefined) {
-            exhausted = true;
-        } else {
-            page = next;
-            loaded = mergePeople(
-                loaded,
-                next.items.map((account) => personOf(account.id, account)),
-            );
-        }
-    } catch {
-        failed = true;
-    } finally {
-        loading = false;
-    }
-};
+const listed = $derived(
+    mergePeople(people, list.items.map((account) => personOf(account.id, account))),
+);
+const more = $derived(hasMore(count, listed.length, list.started, list.done));
 </script>
 
 <div class="notification-accounts">
@@ -77,16 +53,16 @@ const showMore = async (): Promise<void> => {
         {/each}
     </ul>
 
-    {#if failed}
+    {#if list.error !== undefined}
         <div class="notification-accounts__error" role="alert">
             <p class="notification-accounts__message">Couldn't load the accounts.</p>
-            <Button variant="soft" onclick={() => void showMore()}>Retry</Button>
+            <Button variant="soft" onclick={() => void list.loadMore()}>Retry</Button>
         </div>
     {:else if more}
-        <Button variant="soft" aria-disabled={loading} onclick={() => {
-            if (!loading) void showMore();
+        <Button variant="soft" aria-disabled={list.loading} onclick={() => {
+            if (!list.loading) void list.loadMore();
         }}>
-            {loading ? "Loading…" : "Show more"}
+            {list.loading ? "Loading…" : "Show more"}
         </Button>
     {/if}
 </div>

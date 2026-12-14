@@ -142,10 +142,10 @@ Deno.test("labels count the accounts and the others", () => {
 });
 
 Deno.test("more accounts remain while some are unlisted, then while the page has a next", () => {
-    assertEquals(hasMore(14, 3, undefined), true);
-    assertEquals(hasMore(3, 3, undefined), false);
-    assertEquals(hasMore(14, 3, { hasNext: true }), true);
-    assertEquals(hasMore(14, 14, { hasNext: false }), false);
+    assertEquals(hasMore(14, 3, false, false), true);
+    assertEquals(hasMore(3, 3, false, false), false);
+    assertEquals(hasMore(14, 3, true, false), true);
+    assertEquals(hasMore(14, 14, true, true), false);
 });
 
 Deno.test("a person is named by display name, then username, then handle, then Someone", () => {

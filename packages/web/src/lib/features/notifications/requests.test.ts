@@ -4,18 +4,24 @@ import { groupResults, notification, notificationGroup } from "../../api/testing
 import { account } from "../../../../../client-api/testing.ts";
 import { settle } from "../../live/testing.ts";
 import { Store } from "../../store/store.ts";
-import { type FollowRequestPage, FollowRequests, type RequestsContext } from "./requests.ts";
+import type { Page } from "../../load/paged-list.svelte.ts";
+import { importRunes } from "../../testing/runes.ts";
+import type { RequestsContext } from "./requests.ts";
+
+const { FollowRequests } = await importRunes<typeof import("./requests.ts")>(
+    import.meta.resolve("./requests.ts"),
+);
 
 const accountOf = (id: string): Account => ({ ...account, id, username: `user${id}` });
 
 /** A page of the accounts `ids`, followed by `rest` if there are any. */
-const pageOf = (ids: string[], rest: FollowRequestPage | undefined): FollowRequestPage => ({
+const pageOf = (ids: string[], rest: Page<Account> | undefined): Page<Account> => ({
     items: ids.map(accountOf),
     hasNext: rest !== undefined,
     next: () => Promise.resolve(rest),
 });
 
-type Options = { first?: FollowRequestPage; count?: number; withFeed?: boolean };
+type Options = { first?: Page<Account>; count?: number; withFeed?: boolean };
 
 /** A `FollowRequests` over fakes, with a notifications feed of three follow request groups. */
 const setup = async (
@@ -27,7 +33,7 @@ const setup = async (
     const answers = {
         authorize: (_id: string): Promise<unknown> => Promise.resolve({}),
         reject: (_id: string): Promise<unknown> => Promise.resolve({}),
-        list: (): Promise<FollowRequestPage> => Promise.resolve(first),
+        list: (): Promise<Page<Account>> => Promise.resolve(first),
     };
     const feed = store.groupFeed(
         "notifications",
@@ -107,7 +113,7 @@ Deno.test("loadMore loads the first page, then each older one, until there is no
 
 Deno.test("loadMore while one loads joins it", async () => {
     const { requests, calls, answers } = await setup({ first: pageOf(["1"], undefined) });
-    const list = Promise.withResolvers<FollowRequestPage>();
+    const list = Promise.withResolvers<Page<Account>>();
     answers.list = () => list.promise;
 
     const first = requests.loadMore();
@@ -319,7 +325,7 @@ Deno.test("a page that loads while a request is answered doesn't list it again",
         first: pageOf(["1", "2"], undefined),
         count: 2,
     });
-    const list = Promise.withResolvers<FollowRequestPage>();
+    const list = Promise.withResolvers<Page<Account>>();
     answers.list = () => list.promise;
 
     const loaded = requests.loadMore();
@@ -387,7 +393,7 @@ Deno.test("loadMore adds each loaded account to the store", async () => {
 
 Deno.test("loadMore when done calls neither list nor next", async () => {
     const calls = { next: 0 };
-    const first: FollowRequestPage = {
+    const first: Page<Account> = {
         items: [accountOf("1")],
         hasNext: false,
         next: () => {

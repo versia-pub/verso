@@ -175,12 +175,13 @@ export const newNotificationsLabel = (count: number): string =>
 export const othersLabel = (count: number): string =>
     `${count} ${count === 1 ? "other" : "others"}`;
 
-/** Whether there are accounts left to load, given the page last loaded, if one was. */
+/** Whether accounts are left to load: before the first page while some are unlisted, then until done. */
 export const hasMore = (
     count: number,
     listed: number,
-    page: { readonly hasNext: boolean } | undefined,
-): boolean => page === undefined ? count > listed : page.hasNext;
+    started: boolean,
+    done: boolean,
+): boolean => started ? !done : count > listed;
 
 /** A piece of a row's sentence: an account's name, plain text, or how many others there are. */
 export type Piece =

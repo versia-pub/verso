@@ -1,11 +1,13 @@
 <script lang="ts">
+import type { Account } from "../../api/mod.ts";
+import type { Page } from "../../load/paged-list.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { domainOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import NotificationRequest from "./notification-request.svelte";
 import NotificationSentence from "./notification-sentence.svelte";
 import NotificationSummary from "./notification-summary.svelte";
-import type { FollowRequestPage, FollowRequests } from "./requests.ts";
+import type { FollowRequests } from "./requests.ts";
 import { type Person, personOf, rowKind, typeIcon } from "./row.ts";
 import { repliesToViewer, summary } from "./summary.ts";
 import { isUnread } from "./unread.ts";
@@ -25,7 +27,7 @@ type Props = {
     /** Answers the follow requests. */
     requests: FollowRequests;
     /** Gets the first page of the accounts of a group. */
-    loadAccounts: (groupKey: string) => Promise<FollowRequestPage>;
+    loadAccounts: (groupKey: string) => Promise<Page<Account>>;
     /** Called after a follow request in the row is answered, in place of focusing its outcome. */
     onanswered?: () => void;
 };

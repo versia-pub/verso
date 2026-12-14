@@ -3,7 +3,7 @@ import type { Account, PageQuery, Relationship } from "../../api/mod.ts";
 import { account } from "../../../../../client-api/testing.ts";
 import { Store } from "../../store/store.ts";
 import { importRunes } from "../../testing/runes.ts";
-import type { FollowPage } from "./follow-list.svelte.ts";
+import type { Page } from "../../load/paged-list.svelte.ts";
 
 const { FollowList } = await importRunes<typeof import("./follow-list.svelte.ts")>(
     import.meta.resolve("./follow-list.svelte.ts"),
@@ -12,14 +12,14 @@ const { FollowList } = await importRunes<typeof import("./follow-list.svelte.ts"
 const accountOf = (id: string): Account => ({ ...account, id, username: `user${id}` });
 
 /** A page of the accounts `ids`, followed by `rest` if there is one. */
-const pageOf = (ids: string[], rest?: FollowPage): FollowPage => ({
+const pageOf = (ids: string[], rest?: Page<Account>): Page<Account> => ({
     items: ids.map(accountOf),
     hasNext: rest !== undefined,
     next: () => Promise.resolve(rest),
 });
 
 type Options = {
-    first?: FollowPage;
+    first?: Page<Account>;
     relationships?: (ids: readonly string[]) => Promise<readonly Relationship[]>;
 };
 
@@ -89,7 +89,7 @@ Deno.test("a page with no next is the end, and loading again asks for nothing", 
 
 Deno.test("loadMore after the list is done fetches nothing", async () => {
     let nexts = 0;
-    const last: FollowPage = {
+    const last: Page<Account> = {
         items: [accountOf("2")],
         hasNext: false,
         next: () => {

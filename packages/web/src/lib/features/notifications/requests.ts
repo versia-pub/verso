@@ -3,21 +3,13 @@
  * @module
  */
 import type { Account, Notification, PageQuery } from "../../api/mod.ts";
-import { messageOf } from "../../errors.ts";
+import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
 import type { Store } from "../../store/store.ts";
 
-/** A page of follow requests, like the client's `Page`. */
-export type FollowRequestPage = {
-    readonly items: readonly Account[];
-    /** Whether there is an older page. */
-    readonly hasNext: boolean;
-    next(): Promise<FollowRequestPage | undefined>;
-};
-
 /** What `FollowRequests` works with. */
 export type RequestsContext = {
-    readonly list: (query: PageQuery) => Promise<FollowRequestPage>;
+    readonly list: (query: PageQuery) => Promise<Page<Account>>;
     readonly authorize: (id: string) => Promise<unknown>;
     readonly reject: (id: string) => Promise<unknown>;
     readonly store: Store;
@@ -41,12 +33,8 @@ export type Outcome = "accepted" | "declined";
 /** The follow requests of the viewer's account. Every change calls `onChange`. */
 export class FollowRequests {
     readonly #context: RequestsContext;
-    #ids: readonly string[] = [];
+    readonly #list: PagedList<Account>;
     #count: number;
-    #page: FollowRequestPage | undefined;
-    #loading: Promise<void> | undefined;
-    #done = false;
-    #error: string | undefined;
     readonly #pending = new Set<string>();
     readonly #outcomes = new Map<string, Outcome>();
     /** The answer each held request waits on, which a new request from the account cancels. */
@@ -57,25 +45,35 @@ export class FollowRequests {
     constructor(context: RequestsContext) {
         this.#context = context;
         this.#count = context.count;
+        this.#list = new PagedList(() => context.list({}), (accounts) => {
+            // A request answered while this page loaded may still be in it.
+            const fresh = accounts.filter(({ id }) => !this.#outcomes.has(id));
+            for (const account of fresh) {
+                context.store.addAccount(account);
+                this.#counted.add(account.id);
+            }
+
+            return fresh;
+        });
     }
 
     /** The ids of the requesting accounts, in the order the server gives them, answered ones until their hold ends. */
     get ids(): readonly string[] {
-        return this.#ids;
+        return this.#list.items.map(({ id }) => id);
     }
 
     get loading(): boolean {
-        return this.#loading !== undefined;
+        return this.#list.loading;
     }
 
     /** Whether there is no older page. */
     get done(): boolean {
-        return this.#done;
+        return this.#list.done;
     }
 
     /** The message of the last failed load, until the next load. */
     get error(): string | undefined {
-        return this.#error;
+        return this.#list.error;
     }
 
     /** How many requests there are, listed or not. */
@@ -95,40 +93,12 @@ export class FollowRequests {
 
     /** Adds the next page, or the first. A call while one loads joins it. */
     loadMore(): Promise<void> {
-        if (this.#done) return Promise.resolve();
-        if (this.#loading !== undefined) return this.#loading;
+        if (this.#list.done || this.#list.loading) return this.#list.loadMore();
 
-        this.#error = undefined;
-        this.#loading = this.#loadMore().finally(() => {
-            this.#loading = undefined;
-            this.#context.onChange();
-        });
+        const loading = this.#list.loadMore().finally(() => this.#context.onChange());
         this.#context.onChange();
 
-        return this.#loading;
-    }
-
-    async #loadMore(): Promise<void> {
-        try {
-            const page = this.#page === undefined
-                ? await this.#context.list({})
-                : await this.#page.next();
-
-            if (page === undefined) {
-                this.#done = true;
-                return;
-            }
-
-            // A request answered while this page loaded may still be in it.
-            const fresh = page.items.filter(({ id }) => !this.#outcomes.has(id));
-            for (const account of fresh) this.#context.store.addAccount(account);
-            for (const { id } of fresh) this.#counted.add(id);
-            this.#ids = [...new Set([...this.#ids, ...fresh.map(({ id }) => id)])];
-            this.#page = page;
-            this.#done = !page.hasNext;
-        } catch (error) {
-            this.#error = messageOf(error);
-        }
+        return loading;
     }
 
     /** Accepts the request of `id`. Rejects if the server refuses, leaving `error` alone. */
@@ -177,7 +147,7 @@ export class FollowRequests {
         this.#context.feed?.remove(keys);
         if (this.#holds.get(id) === hold) {
             this.#holds.delete(id);
-            this.#ids = this.#ids.filter((other) => other !== id);
+            this.#list.items = this.#list.items.filter((other) => other.id !== id);
         }
 
         this.#context.onChange();
@@ -209,9 +179,11 @@ export class FollowRequests {
 
         this.#counted.add(account.id);
         this.#count++;
-        if (this.#page !== undefined) {
+        if (this.#list.started) {
             this.#context.store.addAccount(account);
-            if (!this.#ids.includes(account.id)) this.#ids = [...this.#ids, account.id];
+            if (!this.#list.items.some(({ id }) => id === account.id)) {
+                this.#list.items = [...this.#list.items, account];
+            }
         }
 
         this.#context.onChange();

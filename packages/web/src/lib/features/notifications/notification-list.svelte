@@ -1,6 +1,8 @@
 <script lang="ts">
 import { tick, untrack } from "svelte";
 import type { TransitionConfig } from "svelte/transition";
+import type { Account } from "../../api/mod.ts";
+import type { Page } from "../../load/paged-list.svelte.ts";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
@@ -10,7 +12,7 @@ import { collapse, grow } from "../../ui/motion.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { type Empty, EMPTY_ALL } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
-import type { FollowRequestPage, FollowRequests } from "./requests.ts";
+import type { FollowRequests } from "./requests.ts";
 import { newestShownId, newNotificationsLabel } from "./row.ts";
 
 type Props = {
@@ -22,7 +24,7 @@ type Props = {
     /** Answers the follow requests. */
     requests: FollowRequests;
     /** Gets the first page of the accounts of a group. */
-    loadAccounts: (groupKey: string) => Promise<FollowRequestPage>;
+    loadAccounts: (groupKey: string) => Promise<Page<Account>>;
     /** Whether `marker` has been loaded. */
     markerLoaded: boolean;
     /**

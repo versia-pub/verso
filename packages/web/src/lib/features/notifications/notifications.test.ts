@@ -3,7 +3,11 @@ import { groupResults, notification, notificationGroup } from "../../api/testing
 import { account } from "../../../../../client-api/testing.ts";
 import { settle } from "../../live/testing.ts";
 import { Store } from "../../store/store.ts";
-import { Notifications } from "./notifications.ts";
+import { importRunes } from "../../testing/runes.ts";
+
+const { Notifications } = await importRunes<typeof import("./notifications.ts")>(
+    import.meta.resolve("./notifications.ts"),
+);
 
 /** A `Notifications` over fakes, with how many markers and counts were asked for and changes made. */
 const setup = (count: () => Promise<number> = () => Promise.resolve(2)) => {
