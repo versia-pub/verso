@@ -1,6 +1,6 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-import { untrack } from "svelte";
+import { tick, untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { useApp } from "../../ui/app-context.ts";
 import { everyMinute } from "../../ui/every-minute.ts";
@@ -9,6 +9,7 @@ import ListNotice from "../../ui/list-notice.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import { statusHtml } from "../../ui/status/html.ts";
 import "../../ui/status/status-html.css";
+import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
 import { plainNameOf } from "./account-text.ts";
 import { acctOf, loadProfile, phaseMessage, phaseOf, type Problem } from "./profile.ts";
@@ -17,8 +18,10 @@ import ProfileCounts from "./profile-counts.svelte";
 import ProfileFeed from "./profile-feed.svelte";
 import ProfileFields from "./profile-fields.svelte";
 import ProfileHeader from "./profile-header.svelte";
+import ProfileMoved from "./profile-moved.svelte";
 import ProfileNote from "./profile-note.svelte";
 import ProfilePeople from "./profile-people.svelte";
+import { movedTo, profileState } from "./profile-state.ts";
 import { type ProfileTab, profileTabs } from "./sources.ts";
 import { type FollowSide, SIDE_LABELS, sideHref, SIDES, TAB_LABELS, tabHref } from "./tabs.ts";
 
@@ -42,8 +45,11 @@ let problem = $state.raw<Problem>();
 let attempt = $state(0);
 let now = $state(new Date());
 let notice = $state<HTMLElement>();
+let body = $state<HTMLElement>();
 // Whether the viewer chose "Add note" for an account that has none.
 let adding = $state(false);
+// The account whose limited profile the viewer chose to show anyway.
+let revealedId = $state<string>();
 // The store the account is in, which changes with the viewer's account.
 let source: typeof app.store;
 
@@ -53,8 +59,17 @@ const account = $derived(
 );
 const accountId = $derived(account?.id);
 const relationship = $derived(account && app.store?.relationship(account.id));
+const own = $derived(account !== undefined && account.id === app.session.currentId);
+const view = $derived(
+    account === undefined ? "shown" : profileState(account, {
+        own,
+        following: relationship?.following === true,
+        revealed: revealedId === account.id,
+    }),
+);
+const moved = $derived(account && movedTo(account));
 const noteShown = $derived(
-    account !== undefined && account.id !== app.session.currentId &&
+    view === "shown" && account !== undefined && !own &&
         relationship !== undefined && app.relationships !== undefined &&
         (adding || relationship.note !== ""),
 );
@@ -75,6 +90,13 @@ const message = $derived.by(() => {
     return phaseMessage(phase);
 });
 
+// The button goes away with the notice, so focus moves to the profile it showed.
+const reveal = async (id: string): Promise<void> => {
+    revealedId = id;
+    await tick();
+    body?.focus();
+};
+
 // The button goes away with the problem, so focus moves to what says it is loading.
 const retry = (): void => {
     attempt++;
@@ -83,7 +105,7 @@ const retry = (): void => {
 
 // Keyed on the id, since the account object changes with every update to it.
 $effect(() => {
-    void accountId;
+    if (accountId !== revealedId) revealedId = undefined;
     adding = false;
 });
 
@@ -91,7 +113,7 @@ $effect(() => everyMinute((time) => (now = time)));
 
 // An account that hides its media has no media tab, so its address shows the posts.
 $effect(() => {
-    if (account !== undefined && !tabs.includes(tab)) {
+    if (account !== undefined && view === "shown" && !tabs.includes(tab)) {
         void goto(tabHref(param, "posts"), { replaceState: true });
     }
 });
@@ -137,43 +159,61 @@ $effect(() => {
         <ProfileHeader
             {account}
             {relationship}
-            canAddNote={!noteShown}
+            canAddNote={view === "shown" && !noteShown}
             onaddnote={() => (adding = true)}
+            canFollow={view !== "suspended"}
+            dimmed={moved !== undefined}
         />
-        <div class="profile-page__body">
-            {#if account.note.trim() !== ""}
-                <div class="profile-page__bio status-html" dir="auto">
-                    {@html statusHtml({ content: account.note, emojis: account.emojis })}
-                </div>
+        {#if moved !== undefined}
+            <ProfileMoved {account} {moved} />
+        {/if}
+        {#if view === "suspended"}
+            <p class="profile-page__message">This account is suspended.</p>
+        {:else if view === "limited"}
+            <div class="profile-page__notice">
+                <ListNotice
+                    message="This profile has been hidden by the moderators of {domainOf(app)}."
+                    action="Show anyway"
+                    onaction={() => void reveal(account.id)}
+                />
+            </div>
+        {:else}
+            <div class="profile-page__body" role="region" aria-label="Profile" tabindex="-1"
+                bind:this={body}>
+                {#if account.note.trim() !== ""}
+                    <div class="profile-page__bio status-html" dir="auto">
+                        {@html statusHtml({ content: account.note, emojis: account.emojis })}
+                    </div>
+                {/if}
+                {#if noteShown && relationship !== undefined}
+                    {#key account.id}
+                        <ProfileNote
+                            {account}
+                            {relationship}
+                            autofocus={adding}
+                            onempty={() => (adding = false)}
+                        />
+                    {/key}
+                {/if}
+                <ProfileChips {account} {now} />
+                <ProfileFields {account} />
+                <ProfileCounts {account} {own} />
+                {#if side === undefined}
+                    <LinkTabs label="Profile sections" tabs={links} current={tabHref(param, tab)} />
+                {:else}
+                    <div class="profile-page__lists">
+                        <a class="profile-page__back" href={tabHref(param, "posts")}>
+                            <ArrowLeft size={18} aria-hidden="true" />Posts
+                        </a>
+                        <LinkTabs label="Follow lists" tabs={sides} current={sideHref(param, side)} />
+                    </div>
+                {/if}
+            </div>
+            {#if side !== undefined}
+                <ProfilePeople {account} {side} />
+            {:else if tabs.includes(tab)}
+                <ProfileFeed {account} {tab} />
             {/if}
-            {#if noteShown && relationship !== undefined}
-                {#key account.id}
-                    <ProfileNote
-                        {account}
-                        {relationship}
-                        autofocus={adding}
-                        onempty={() => (adding = false)}
-                    />
-                {/key}
-            {/if}
-            <ProfileChips {account} {now} />
-            <ProfileFields {account} />
-            <ProfileCounts {account} own={account.id === app.session.currentId} />
-            {#if side === undefined}
-                <LinkTabs label="Profile sections" tabs={links} current={tabHref(param, tab)} />
-            {:else}
-                <div class="profile-page__lists">
-                    <a class="profile-page__back" href={tabHref(param, "posts")}>
-                        <ArrowLeft size={18} aria-hidden="true" />Posts
-                    </a>
-                    <LinkTabs label="Follow lists" tabs={sides} current={sideHref(param, side)} />
-                </div>
-            {/if}
-        </div>
-        {#if side !== undefined}
-            <ProfilePeople {account} {side} />
-        {:else if tabs.includes(tab)}
-            <ProfileFeed {account} {tab} />
         {/if}
     {/if}
     <div class="profile-page__status" role="status" tabindex="-1" bind:this={notice}>
@@ -195,6 +235,10 @@ $effect(() => {
         gap: var(--space-4);
         margin-block-start: var(--space-3);
         padding-inline: var(--post-inset);
+    }
+
+    .profile-page__body:focus {
+        outline: none;
     }
 
     .profile-page__bio {

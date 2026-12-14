@@ -4,13 +4,15 @@
  */
 import { ApiError, type Client } from "../../api/mod.ts";
 import type { Store } from "../../store/store.ts";
+import { movedTo } from "./profile-state.ts";
 
 /** The account to look up for the path param of a profile page, like `@bob@b.example`. */
 export const acctOf = (param: string): string => param.replace(/^@/, "");
 
 /**
- * Gets the account `acct` into `store`, with the viewer's relationship to it when `signed`. Gives
- * its id, or undefined when the server has no such account for the viewer.
+ * Gets the account `acct` into `store`, with the viewer's relationship to it, and to the account
+ * it moved to, when `signed`. Gives its id, or undefined when the server has no such account for
+ * the viewer.
  */
 export const loadProfile = async (
     client: Pick<Client, "accounts">,
@@ -28,7 +30,10 @@ export const loadProfile = async (
     if (account === undefined) return undefined;
 
     const id = store.addAccount(account);
-    if (signed) store.addRelationships(await accounts.relationships([id], { signal }));
+    if (signed) {
+        const ids = [id, movedTo(account)?.id].filter((other) => other !== undefined);
+        store.addRelationships(await accounts.relationships(ids, { signal }));
+    }
 
     return id;
 };

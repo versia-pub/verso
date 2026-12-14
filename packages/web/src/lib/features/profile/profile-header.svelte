@@ -19,9 +19,14 @@ type Props = {
     canAddNote?: boolean;
     /** Called when the viewer chooses to add a note. */
     onaddnote?: () => void;
+    /** Whether the header has a follow button, which a suspended account has none of. */
+    canFollow?: boolean;
+    /** Whether the banner and avatar are dimmed, for an account that moved. */
+    dimmed?: boolean;
 };
 
-let { account, relationship, canAddNote = false, onaddnote }: Props = $props();
+let { account, relationship, canAddNote = false, onaddnote, canFollow = true, dimmed = false }:
+    Props = $props();
 
 const app = useApp();
 
@@ -31,7 +36,7 @@ const instanceIcon = $derived(instanceIconOf(app));
 const local = $derived(!account.acct.includes("@"));
 </script>
 
-<header class="profile-header">
+<header class="profile-header" class:profile-header--dimmed={dimmed}>
     <div class="profile-header__banner"
         class:profile-header__banner--plain={!hasOwnHeader(account)}>
         {#if hasOwnHeader(account)}
@@ -49,7 +54,7 @@ const local = $derived(!account.acct.includes("@"));
             <Button variant="soft" href="/settings">Edit profile</Button>
         {:else if relationship !== undefined && app.relationships !== undefined}
             <div class="profile-header__actions">
-                <FollowButton {account} {relationship} />
+                {#if canFollow}<FollowButton {account} {relationship} />{/if}
                 <ProfileMenu {account} {relationship} {canAddNote} {onaddnote} />
             </div>
         {/if}
@@ -103,6 +108,13 @@ const local = $derived(!account.acct.includes("@"));
         width: 100%;
         height: 100%;
         object-fit: cover;
+    }
+
+    .profile-header.profile-header--dimmed {
+        & .profile-header__banner,
+        & .profile-header__avatar :global(.avatar) {
+            opacity: 0.5;
+        }
     }
 
     /* Starts at the banner's edge, with the avatar half over it and the button under it. */

@@ -48,6 +48,16 @@ Deno.test("a profile puts the account and, when signed in, the relationship in t
     assertEquals(store.relationship("5")?.following, true);
 });
 
+Deno.test("a profile of an account that moved asks for the relationship to both accounts", async () => {
+    const store = new Store();
+    const moved = { ...account, id: "6", acct: "bob" };
+    const { client, calls } = clientOf(() => Promise.resolve({ ...account, id: "5", moved }));
+
+    await loadProfile(client, store, "alice", true);
+
+    assertEquals(calls, ["lookup alice", "relationships 5,6"]);
+});
+
 Deno.test("a signed-out profile asks for no relationship", async () => {
     const store = new Store();
     const { client, calls } = clientOf(() => Promise.resolve({ ...account, id: "5" }));

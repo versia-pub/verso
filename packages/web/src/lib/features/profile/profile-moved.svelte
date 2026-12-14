@@ -1,0 +1,39 @@
+<script lang="ts">
+import type { Account } from "../../api/mod.ts";
+import EmojiText from "../../ui/status/emoji-text.svelte";
+import { nameOf } from "./account-text.ts";
+import ProfilePerson from "./profile-person.svelte";
+
+type Props = {
+    /** The account that moved. */
+    account: Account;
+    /** The account it moved to. */
+    moved: Account;
+};
+
+let { account, moved }: Props = $props();
+</script>
+
+<section class="profile-moved" aria-labelledby="profile-moved-text">
+    <p class="profile-moved__text" id="profile-moved-text" dir="auto">
+        <EmojiText text={nameOf(account)} emojis={account.emojis} /> has moved to a new account:
+    </p>
+    <ProfilePerson account={moved} />
+</section>
+
+<style>
+@layer components {
+    .profile-moved {
+        margin-block-start: var(--space-3);
+        border-block: 1px solid var(--border);
+        background: var(--soft);
+    }
+
+    .profile-moved__text {
+        margin: 0;
+        padding: var(--space-3) var(--post-inset) 0;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+    }
+}
+</style>
