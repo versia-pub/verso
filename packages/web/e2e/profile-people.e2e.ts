@@ -113,3 +113,33 @@ test("a signed-out visitor sees the rows with no follow buttons", async ({ page,
 
     await context.close();
 });
+
+test("a list whose follow buttons fail to load says so, and retries", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const fan = await member(browser, "fan");
+    await followAs(fan.page, fan.token, username);
+    const other = await viewer(browser);
+
+    let failing = true;
+    await other.route(
+        (url) => url.pathname === "/api/v1/accounts/relationships",
+        (route) =>
+            failing ? route.fulfill({ status: 500, json: { error: "Down" } }) : route.fallback(),
+    );
+
+    await other.goto(`/@${username}/followers`);
+
+    const main = other.getByRole("main");
+    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}@` });
+    const status = main.getByRole("status").filter({ hasText: "Couldn't load follow buttons." });
+    await expect(row.getByRole("link", { name: fan.username })).toBeVisible();
+    await expect(status).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Follow/ })).toHaveCount(0);
+
+    failing = false;
+    await status.getByRole("button", { name: "Retry" }).click();
+
+    await expect(row.getByRole("button", { name: `Follow @${fan.username}` })).toBeVisible();
+    await expect(status).toHaveCount(0);
+    await expect(main.getByRole("list", { name: "Followers" })).toBeFocused();
+});

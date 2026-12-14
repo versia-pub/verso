@@ -4,6 +4,7 @@
  */
 import type { Account, PageQuery, Relationship } from "../../api/mod.ts";
 import { messageOf } from "../../errors.ts";
+import { LoadTask } from "../../load/task.svelte.ts";
 import type { Store } from "../../store/store.ts";
 
 /** A page of accounts, like the client's `Page`. */
@@ -27,6 +28,14 @@ export class FollowList {
     readonly #api: FollowListApi;
     #page: FollowPage | undefined;
     #loading: Promise<void> | undefined;
+    /** The listed ids whose relationships haven't been fetched. */
+    readonly #unrelated = new Set<string>();
+
+    /**
+     * Fetches the relationships of the listed accounts that lack them, and shows whether that
+     * failed. Undefined when the api has no relationships call. Run it again to retry.
+     */
+    readonly relationships: LoadTask | undefined;
 
     /** The ids of the listed accounts, in the order the server gives them. */
     ids = $state.raw<readonly string[]>([]);
@@ -38,6 +47,11 @@ export class FollowList {
 
     constructor(api: FollowListApi) {
         this.#api = api;
+
+        const { relationships } = api;
+        this.relationships = relationships === undefined
+            ? undefined
+            : new LoadTask(() => this.#fetchRelationships(relationships));
     }
 
     /** Adds the next page, or the first. A call while one loads joins it. */
@@ -77,15 +91,23 @@ export class FollowList {
         }
     }
 
-    async #relate(items: readonly Account[]): Promise<void> {
-        if (this.#api.relationships === undefined || items.length === 0) return;
+    async #fetchRelationships(
+        fetch: (ids: readonly string[]) => Promise<readonly Relationship[]>,
+    ): Promise<void> {
+        const ids = [...this.#unrelated];
+        if (ids.length === 0) return;
 
-        try {
-            this.#api.store.addRelationships(
-                await this.#api.relationships(items.map(({ id }) => id)),
-            );
-        } catch {
-            // The rows stay listed and show no follow button.
-        }
+        this.#api.store.addRelationships(await fetch(ids));
+        for (const id of ids) this.#unrelated.delete(id);
+    }
+
+    async #relate(items: readonly Account[]): Promise<void> {
+        const task = this.relationships;
+        if (task === undefined) return;
+
+        for (const { id } of items) this.#unrelated.add(id);
+
+        // A run joins one in flight, which may not have the new ids.
+        do await task.run(); while (this.#unrelated.size > 0 && task.status !== "failed");
     }
 }

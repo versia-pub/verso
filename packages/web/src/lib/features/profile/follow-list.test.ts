@@ -212,6 +212,24 @@ Deno.test("relationships are fetched for each page when the api has them", async
     assertEquals(store.relationship("3")?.following, true);
 });
 
+Deno.test("running the task again with every row related fetches nothing", async () => {
+    let asked = 0;
+    const { list } = setup({
+        first: pageOf(["1"]),
+        relationships: (ids) => {
+            asked++;
+
+            return Promise.resolve(ids.map((id) => ({ id }) as Relationship));
+        },
+    });
+    await list.loadMore();
+
+    await list.relationships?.run();
+
+    assertEquals(asked, 1);
+    assertEquals(list.relationships?.status, "ready");
+});
+
 Deno.test("no relationships are fetched without the call or for an empty page", async () => {
     let asked = 0;
     const empty = setup({
@@ -233,7 +251,7 @@ Deno.test("no relationships are fetched without the call or for an empty page", 
     assertEquals(signedOut.list.ids, ["1"]);
 });
 
-Deno.test("a failed relationships fetch still lists the accounts", async () => {
+Deno.test("a failed relationships fetch lists the accounts and shows in the task", async () => {
     const { list } = setup({
         first: pageOf(["1"]),
         relationships: () => Promise.reject(new Error("down")),
@@ -243,4 +261,64 @@ Deno.test("a failed relationships fetch still lists the accounts", async () => {
 
     assertEquals(list.ids, ["1"]);
     assertEquals(list.error, undefined);
+    assertEquals(list.relationships?.status, "failed");
+});
+
+Deno.test("running the task again fetches only the ids that failed", async () => {
+    const asked: (readonly string[])[] = [];
+    let fail = false;
+    const { list, store } = setup({
+        first: pageOf(["1"], pageOf(["2"])),
+        relationships: (ids) => {
+            asked.push(ids);
+            if (fail) return Promise.reject(new Error("down"));
+
+            return Promise.resolve(ids.map((id) => ({ id, following: true }) as Relationship));
+        },
+    });
+
+    await list.loadMore();
+
+    fail = true;
+    await list.loadMore();
+
+    assertEquals(list.relationships?.status, "failed");
+
+    fail = false;
+    await list.relationships?.run();
+
+    assertEquals(asked, [["1"], ["2"], ["2"]]);
+    assertEquals(list.relationships?.status, "ready");
+    assertEquals(store.relationship("2")?.following, true);
+});
+
+Deno.test("a page loaded while a retry is in flight is related too", async () => {
+    const held = Promise.withResolvers<void>();
+    const asked: (readonly string[])[] = [];
+    const { list, store } = setup({
+        first: pageOf(["1"], pageOf(["2"])),
+        relationships: async (ids) => {
+            asked.push(ids);
+            if (asked.length === 1) throw new Error("down");
+            if (asked.length === 2) await held.promise;
+
+            return ids.map((id) => ({ id, following: true }) as Relationship);
+        },
+    });
+    await list.loadMore();
+
+    const retry = list.relationships?.run();
+    const more = list.loadMore();
+    held.resolve();
+    await Promise.all([retry, more]);
+
+    assertEquals(asked, [["1"], ["1"], ["2"]]);
+    assertEquals(store.relationship("1")?.following, true);
+    assertEquals(store.relationship("2")?.following, true);
+});
+
+Deno.test("without a relationships call the list has no task", () => {
+    const { list } = setup();
+
+    assertEquals(list.relationships, undefined);
 });

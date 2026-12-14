@@ -6,6 +6,7 @@ import ListEnd from "../../ui/list-end.svelte";
 import ListMore from "../../ui/list-more.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
+import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
 import { plainNameOf } from "./account-text.ts";
 import { FollowList } from "./follow-list.svelte.ts";
@@ -21,27 +22,34 @@ let { account, side }: Props = $props();
 
 const app = useApp();
 
-const TEXT: Record<FollowSide, { loading: string; empty: string; hidden: string; error: string }> =
-    {
-        followers: {
-            loading: "Loading followers…",
-            empty: "No followers yet.",
-            hidden: "hides who follows them.",
-            error: "Couldn't load followers.",
-        },
-        following: {
-            loading: "Loading follows…",
-            empty: "Not following anyone yet.",
-            hidden: "hides who they follow.",
-            error: "Couldn't load follows.",
-        },
-    };
+const TEXT: Record<
+    FollowSide,
+    { label: string; loading: string; empty: string; hidden: string; error: string }
+> = {
+    followers: {
+        label: "Followers",
+        loading: "Loading followers…",
+        empty: "No followers yet.",
+        hidden: "hides who follows them.",
+        error: "Couldn't load followers.",
+    },
+    following: {
+        label: "Follows",
+        loading: "Loading follows…",
+        empty: "Not following anyone yet.",
+        hidden: "hides who they follow.",
+        error: "Couldn't load follows.",
+    },
+};
 
 // Keyed on the id, since the account object changes with every update to it.
 const id = $derived(account.id);
 const hidden = $derived(account.hide_collections === true && id !== app.session.currentId);
 const text = $derived(TEXT[side]);
 const original = $derived(originalUrl(account.url, location.origin));
+
+let people = $state<HTMLElement>();
+let notice = $state<HTMLElement>();
 
 const list = $derived.by(() => {
     const { client, store, session } = app;
@@ -64,6 +72,23 @@ const firstLoad = $derived(
     list !== undefined && ids.length === 0 && !list.done && list.error === undefined,
 );
 const more = $derived(list !== undefined && !list.loading && list.error === undefined);
+
+// Shown from a failure until a load succeeds, so the first load shows no loading text.
+const relationships = $derived(list?.relationships);
+const relating = $derived(
+    relationships === undefined || relationships.error === undefined
+        ? "ready"
+        : relationships.status,
+);
+
+const retryRelationships = async (): Promise<void> => {
+    await relationships?.run();
+
+    // The notice empties once they load, so focus moves on to the rows.
+    if (relationships?.status === "ready" && notice?.contains(document.activeElement)) {
+        people?.focus({ preventScroll: true });
+    }
+};
 
 // The first page, when there is a list. The rest comes from the button or the end of the page.
 $effect(() => {
@@ -90,7 +115,20 @@ $effect(() => {
             </p>
         {/if}
     {:else if ids.length > 0}
-        <ul class="profile-people__list">
+        {#if relationships !== undefined}
+            <div
+                class={["profile-people__relationships", relating !== "ready" && "profile-people__relationships--shown"]}
+                bind:this={notice}
+            >
+                <LoadState
+                    status={relating}
+                    onretry={() => void retryRelationships()}
+                    loading="Loading follow buttons…"
+                    failed="Couldn't load follow buttons."
+                />
+            </div>
+        {/if}
+        <ul class="profile-people__list" aria-label={text.label} tabindex="-1" bind:this={people}>
             {#each ids as personId (personId)}
                 {@const person = app.store?.account(personId)}
                 {#if person !== undefined}
@@ -146,6 +184,14 @@ $effect(() => {
     .profile-people__message--end {
         margin-block-start: var(--space-2);
         padding-block-start: 0;
+    }
+
+    .profile-people__relationships {
+        padding-inline: var(--post-inset);
+
+        &.profile-people__relationships--shown {
+            padding-block: var(--space-2);
+        }
     }
 
     .profile-people__notice {
