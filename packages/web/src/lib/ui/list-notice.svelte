@@ -5,17 +5,16 @@ type Props = {
     message: string;
     /** The label of the button. */
     action: string;
-    onaction: () => void;
     /** Whether a screen reader is told as soon as it shows. */
     alert?: boolean;
-};
+} & ({ onaction: () => void; href?: never } | { href: string; onaction?: never });
 
-let { message, action, onaction, alert = false }: Props = $props();
+let { message, action, onaction, href, alert = false }: Props = $props();
 </script>
 
 <div class="list-notice" role={alert ? "alert" : undefined}>
     <p class="list-notice__message">{message}</p>
-    <Button variant="soft" onclick={onaction}>{action}</Button>
+    <Button variant="soft" onclick={onaction} {href}>{action}</Button>
 </div>
 
 <style>

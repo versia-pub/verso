@@ -2,7 +2,7 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { ApiError, type Client } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
 import { Store } from "../../store/store.ts";
-import { loadThread, threadIds } from "./thread.ts";
+import { loadThread, phaseMessage, phaseOf, shownThread, type Thread } from "./thread.ts";
 
 const apiError = (code: number): ApiError =>
     new ApiError(code, "error", undefined, undefined, undefined, undefined);
@@ -32,8 +32,30 @@ Deno.test("a thread keeps the server's order and puts every post in the store", 
     const thread = await loadThread(client, store, "2");
 
     assertEquals(thread, { ancestors: ["1"], focal: "2", descendants: ["3", "4"] });
-    assertEquals(thread && threadIds(thread), ["1", "2", "3", "4"]);
     assertEquals(store.status("4")?.id, "4");
+});
+
+Deno.test("both requests of a thread stop when the load is aborted", async () => {
+    const { signal } = new AbortController();
+    const signals: unknown[] = [];
+    const client = {
+        statuses: {
+            get: (_id: string, options: unknown) => {
+                signals.push(options);
+
+                return Promise.resolve(status({ id: "2" }));
+            },
+            context: (_id: string, options: unknown) => {
+                signals.push(options);
+
+                return Promise.resolve({ ancestors: [], descendants: [] });
+            },
+        },
+    } as unknown as Pick<Client, "statuses">;
+
+    await loadThread(client, new Store(), "2", signal);
+
+    assertEquals(signals, [{ signal }, { signal }]);
 });
 
 Deno.test("a status the viewer can't see gives no thread", async () => {
@@ -52,4 +74,57 @@ Deno.test("other failures are thrown", async () => {
     );
 
     await assertRejects(() => loadThread(client, new Store(), "9"), ApiError);
+});
+
+const loaded: Thread = { ancestors: ["1"], focal: "2", descendants: ["3"] };
+
+Deno.test("a cached status is shown alone until its thread is loaded", () => {
+    assertEquals(shownThread("2", undefined, true), { ancestors: [], focal: "2", descendants: [] });
+    assertEquals(shownThread("2", loaded, true), loaded);
+    assertEquals(shownThread("2", loaded, false), loaded);
+    assertEquals(shownThread("2", undefined, false), undefined);
+});
+
+Deno.test("a thread loaded for another id is never shown under the new id", () => {
+    assertEquals(shownThread("5", loaded, false), undefined);
+    assertEquals(shownThread("5", loaded, true), { ancestors: [], focal: "5", descendants: [] });
+});
+
+Deno.test("a page waits for the post, or for the replies when the post is cached", () => {
+    assertEquals(phaseOf("2", undefined, false, undefined), "post-loading");
+    assertEquals(phaseOf("2", undefined, true, undefined), "replies-loading");
+    assertEquals(phaseOf("5", loaded, true, undefined), "replies-loading");
+});
+
+Deno.test("a loaded page is ready, with or without ancestors and replies", () => {
+    assertEquals(phaseOf("2", loaded, true, undefined), "ready");
+    assertEquals(
+        phaseOf("2", { ancestors: [], focal: "2", descendants: [] }, false, undefined),
+        "ready",
+    );
+});
+
+Deno.test("a status the server doesn't have is missing even when it is cached", () => {
+    assertEquals(phaseOf("2", undefined, true, { id: "2", kind: "missing" }), "missing");
+    assertEquals(phaseOf("2", undefined, false, { id: "2", kind: "missing" }), "missing");
+    assertEquals(phaseOf("2", loaded, true, { id: "2", kind: "missing" }), "missing");
+});
+
+Deno.test("a failed first load keeps a cached post and reports the replies", () => {
+    assertEquals(phaseOf("2", undefined, true, { id: "2", kind: "failed" }), "replies-failed");
+    assertEquals(phaseOf("2", undefined, false, { id: "2", kind: "failed" }), "post-failed");
+});
+
+Deno.test("a page says what it waits for or that the post is missing, and leaves failures to their notice", () => {
+    assertEquals(phaseMessage("post-loading"), "Loading post…");
+    assertEquals(phaseMessage("replies-loading"), "Loading replies…");
+    assertEquals(phaseMessage("missing"), "This post doesn't exist, or you can't see it.");
+    assertEquals(phaseMessage("post-failed"), undefined);
+    assertEquals(phaseMessage("replies-failed"), undefined);
+    assertEquals(phaseMessage("ready"), undefined);
+});
+
+Deno.test("a problem found for the previous id doesn't follow the page to the next", () => {
+    assertEquals(phaseOf("5", undefined, true, { id: "2", kind: "failed" }), "replies-loading");
+    assertEquals(phaseOf("5", undefined, false, { id: "2", kind: "missing" }), "post-loading");
 });

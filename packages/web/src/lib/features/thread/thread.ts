@@ -41,9 +41,57 @@ export const loadThread = async (
     }
 };
 
-/** The ids of a thread's posts in reading order. */
-export const threadIds = (thread: Thread): string[] => [
-    ...thread.ancestors,
-    thread.focal,
-    ...thread.descendants,
-];
+/** What went wrong loading the thread of a status. */
+export type Problem = {
+    readonly id: string;
+    /** Missing: the server has no such status for the viewer. Failed: the request failed. */
+    readonly kind: "missing" | "failed";
+};
+
+/** What a post's page shows, which also says whether the replies are still on their way. */
+export type Phase =
+    | "missing"
+    | "post-loading"
+    | "post-failed"
+    | "replies-loading"
+    | "replies-failed"
+    | "ready";
+
+/**
+ * The posts to show for `id`: its loaded thread, else the cached status alone, else nothing.
+ * A thread loaded for another id is never shown.
+ */
+export const shownThread = (
+    id: string,
+    loaded: Thread | undefined,
+    cached: boolean,
+): Thread | undefined => {
+    if (loaded?.focal === id) return loaded;
+
+    return cached ? { ancestors: [], focal: id, descendants: [] } : undefined;
+};
+
+/** What the page says in `phase`, when it isn't a problem with a way to retry. */
+export const phaseMessage = (phase: Phase): string | undefined => {
+    if (phase === "post-loading") return "Loading post…";
+    if (phase === "replies-loading") return "Loading replies…";
+    if (phase === "missing") return "This post doesn't exist, or you can't see it.";
+
+    return undefined;
+};
+
+/** The state of the page of `id`. A problem found for another id is ignored. */
+export const phaseOf = (
+    id: string,
+    loaded: Thread | undefined,
+    cached: boolean,
+    problem: Problem | undefined,
+): Phase => {
+    const found = problem?.id === id ? problem.kind : undefined;
+    if (found === "missing") return "missing";
+    if (loaded?.focal === id) return "ready";
+
+    if (found === "failed") return cached ? "replies-failed" : "post-failed";
+
+    return cached ? "replies-loading" : "post-loading";
+};
