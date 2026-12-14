@@ -1,35 +1,6 @@
-import type { Browser, Page, Response } from "@playwright/test";
+import type { Response } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
-
-/** Logs in as a new account with a filled-in profile, and gives its username and what it says. */
-const author = async (page: Page) => {
-    const username = newUsername("profile");
-    const tag = crypto.randomUUID().slice(0, 8);
-    await logIn(page, username);
-
-    const update = await page.request.patch("/api/v1/accounts/update_credentials", {
-        headers: { Authorization: `Bearer ${await tokenOf(page)}` },
-        data: {
-            display_name: `Ada ${tag}`,
-            note: `Bio ${tag}`,
-            fields_attributes: [{ name: "Site", value: "https://example.com" }],
-            pronouns: { en: "she/her" },
-            location: "Utrecht",
-            timezone: "Europe/Amsterdam",
-        },
-    });
-    expect(update.ok(), await update.text()).toBe(true);
-
-    return { username, name: `Ada ${tag}`, bio: `Bio ${tag}` };
-};
-
-/** A page signed in as a new account, who is not the author. */
-const viewer = async (browser: Browser): Promise<Page> => {
-    const page = await (await browser.newContext()).newPage();
-    await logIn(page, newUsername("viewer"));
-
-    return page;
-};
+import { author, viewer } from "./profile-fixtures.ts";
 
 test("a profile shows the name, handle, bio, chips, a field and counts", async ({ page, browser }) => {
     const { username, name, bio } = await author(page);

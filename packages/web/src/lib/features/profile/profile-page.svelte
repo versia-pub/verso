@@ -1,4 +1,5 @@
 <script lang="ts">
+import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { useApp } from "../../ui/app-context.ts";
@@ -17,17 +18,20 @@ import ProfileFeed from "./profile-feed.svelte";
 import ProfileFields from "./profile-fields.svelte";
 import ProfileHeader from "./profile-header.svelte";
 import ProfileNote from "./profile-note.svelte";
+import ProfilePeople from "./profile-people.svelte";
 import { type ProfileTab, profileTabs } from "./sources.ts";
-import { TAB_LABELS, tabHref } from "./tabs.ts";
+import { type FollowSide, SIDE_LABELS, sideHref, SIDES, TAB_LABELS, tabHref } from "./tabs.ts";
 
 type Props = {
     /** The route's account, like `@alice` or `@bob@b.example`. */
     acct: string;
     /** The tab to show. */
     tab: ProfileTab;
+    /** The follow list to show in place of the tab's statuses. */
+    side?: FollowSide;
 };
 
-let { acct: param, tab }: Props = $props();
+let { acct: param, tab, side }: Props = $props();
 
 const app = useApp();
 
@@ -57,6 +61,9 @@ const noteShown = $derived(
 const tabs = $derived(account === undefined ? [] : profileTabs(account));
 const links = $derived(
     tabs.map((name) => ({ href: tabHref(param, name), label: TAB_LABELS[name] })),
+);
+const sides = $derived(
+    SIDES.map((name) => ({ href: sideHref(param, name), label: SIDE_LABELS[name] })),
 );
 const plainName = $derived(account === undefined ? "Profile" : plainNameOf(account));
 
@@ -152,9 +159,20 @@ $effect(() => {
             <ProfileChips {account} {now} />
             <ProfileFields {account} />
             <ProfileCounts {account} own={account.id === app.session.currentId} />
-            <LinkTabs label="Profile sections" tabs={links} current={tabHref(param, tab)} />
+            {#if side === undefined}
+                <LinkTabs label="Profile sections" tabs={links} current={tabHref(param, tab)} />
+            {:else}
+                <div class="profile-page__lists">
+                    <a class="profile-page__back" href={tabHref(param, "posts")}>
+                        <ArrowLeft size={18} aria-hidden="true" />Posts
+                    </a>
+                    <LinkTabs label="Follow lists" tabs={sides} current={sideHref(param, side)} />
+                </div>
+            {/if}
         </div>
-        {#if tabs.includes(tab)}
+        {#if side !== undefined}
+            <ProfilePeople {account} {side} />
+        {:else if tabs.includes(tab)}
             <ProfileFeed {account} {tab} />
         {/if}
     {/if}
@@ -182,6 +200,30 @@ $effect(() => {
     .profile-page__bio {
         font-size: var(--text-base);
         overflow-wrap: anywhere;
+    }
+
+    /* The way back to the posts, beside the follow list tabs, which wrap under it when narrow. */
+    .profile-page__lists {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        column-gap: var(--space-3);
+    }
+
+    .profile-page__back {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 2.75rem;
+        padding-inline: 0.875rem;
+        border-radius: var(--radius-md);
+        color: var(--muted);
+        font-weight: 600;
+        text-decoration: none;
+
+        &:hover {
+            color: var(--text);
+        }
     }
 
     /* Focused only from script, after Retry, to say it is loading. */

@@ -1,0 +1,115 @@
+import { expect, test, tokenOf } from "./fixtures.ts";
+import { author, followAs, member, viewer } from "./profile-fixtures.ts";
+
+test("the counts open the follow lists, which keep the header and follow from their rows", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const token = await tokenOf(page);
+    const fan = await member(browser, "fan");
+    const pal = await member(browser, "pal");
+    await followAs(fan.page, fan.token, username);
+    await followAs(page, token, pal.username);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await main.getByRole("link", { name: "1 Followers" }).click();
+
+    await expect(other).toHaveURL(`/@${username}/followers`);
+    await expect(main.locator(".profile-header__name")).toBeVisible();
+    const lists = main.getByRole("navigation", { name: "Follow lists" });
+    await expect(lists.getByRole("link", { name: "Followers" })).toHaveAttribute(
+        "aria-current",
+        "page",
+    );
+
+    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}@` });
+    await expect(row.getByRole("link", { name: fan.username })).toHaveAttribute(
+        "href",
+        `/@${fan.username}`,
+    );
+    await row.getByRole("button", { name: `Follow @${fan.username}` }).click();
+    await expect(row.getByRole("button", { name: /^Following @/ })).toBeVisible();
+
+    await lists.getByRole("link", { name: "Following" }).click();
+
+    await expect(other).toHaveURL(`/@${username}/following`);
+    await expect(main.getByRole("link", { name: pal.username })).toBeVisible();
+    await expect(main.getByRole("link", { name: fan.username })).toHaveCount(0);
+
+    await main.getByRole("link", { name: "Posts", exact: true }).click();
+
+    await expect(other).toHaveURL(`/@${username}`);
+    await expect(main.getByRole("navigation", { name: "Profile sections" })).toBeVisible();
+});
+
+test("a list with more than a page loads the rest and ends", async ({ page, browser, baseURL }) => {
+    test.setTimeout(180_000);
+    if (baseURL === undefined) throw new Error("There is no base URL");
+
+    const { createSignIn } = await import("../src/lib/dev/sign-in.ts");
+    const { username } = await author(page);
+    const context = await browser.newContext();
+    const signIn = createSignIn({
+        origin: baseURL,
+        visit: async (url) => (await context.request.get(url.href)).url(),
+    });
+    // The server pages by 40.
+    const count = 41;
+    const tokens = await Promise.all(
+        Array.from(
+            { length: count },
+            (_, i) => signIn(`crowd${i}_${crypto.randomUUID().slice(0, 8)}`),
+        ),
+    );
+    for (const token of tokens) await followAs(page, token, username);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}/followers`);
+
+    const main = other.getByRole("main");
+    const rows = main.getByRole("listitem").filter({ has: other.locator(".profile-person") });
+    await expect(rows.nth(39)).toBeVisible();
+    await rows.nth(39).scrollIntoViewIfNeeded();
+    await expect(rows).toHaveCount(count);
+    await expect(main.getByText("You're all caught up.")).toBeVisible();
+
+    await context.close();
+});
+
+test("an account that hides its lists says so to others, and shows them to itself", async ({ page, browser }) => {
+    const { username, name } = await author(page);
+    const hide = await page.request.patch("/api/v1/accounts/update_credentials", {
+        headers: { Authorization: `Bearer ${await tokenOf(page)}` },
+        data: { hide_collections: true },
+    });
+    expect(hide.ok(), await hide.text()).toBe(true);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}/followers`);
+
+    const main = other.getByRole("main");
+    await expect(main.getByText(`${name} hides who follows them.`)).toBeVisible();
+    await other.goto(`/@${username}/following`);
+    await expect(main.getByText(`${name} hides who they follow.`)).toBeVisible();
+
+    await page.goto(`/@${username}/followers`);
+
+    await expect(page.getByRole("main").getByText("No followers yet.")).toBeVisible();
+});
+
+test("a signed-out visitor sees the rows with no follow buttons", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const fan = await member(browser, "fan");
+    await followAs(fan.page, fan.token, username);
+    const context = await browser.newContext();
+    const visitor = await context.newPage();
+
+    await visitor.goto(`/@${username}/followers`);
+
+    const main = visitor.getByRole("main");
+    await expect(main.getByRole("link", { name: fan.username })).toBeVisible();
+    await expect(main.getByRole("button", { name: /^Follow/ })).toHaveCount(0);
+
+    await context.close();
+});

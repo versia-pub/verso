@@ -1,0 +1,101 @@
+<script lang="ts">
+import type { Account } from "../../api/mod.ts";
+import { useApp } from "../../ui/app-context.ts";
+import Avatar from "../../ui/avatar.svelte";
+import EmojiText from "../../ui/status/emoji-text.svelte";
+import { handleOf } from "../../ui/status/handle.ts";
+import { plainText } from "../compose/plain-text.ts";
+import { domainOf } from "../status/app-status.ts";
+import { nameOf, plainNameOf } from "./account-text.ts";
+import FollowButton from "./follow-button.svelte";
+
+type Props = {
+    account: Account;
+};
+
+let { account }: Props = $props();
+
+const app = useApp();
+
+const relationship = $derived(
+    app.session.currentId === account.id ? undefined : app.store?.relationship(account.id),
+);
+const bio = $derived(plainText(account.note));
+</script>
+
+<div class="profile-person">
+    <Avatar name={plainNameOf(account)} src={account.avatar} />
+    <div class="profile-person__text">
+        <a class="profile-person__name" href="/@{account.acct}">
+            <EmojiText text={nameOf(account)} emojis={account.emojis} />
+        </a>
+        <span class="profile-person__handle">{handleOf(account.acct, domainOf(app))}</span>
+        {#if bio !== ""}<span class="profile-person__bio" dir="auto">{bio}</span>{/if}
+    </div>
+    {#if relationship !== undefined}
+        <div class="profile-person__action">
+            <FollowButton {account} {relationship} />
+        </div>
+    {/if}
+</div>
+
+<style>
+@layer components {
+    /* The name's link covers the row, so the avatar and the text open the profile too. */
+    .profile-person {
+        --size-avatar: var(--post-avatar);
+
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: var(--post-gap);
+        padding: 0.875rem var(--post-inset);
+
+        &:hover .profile-person__name {
+            text-decoration: underline;
+        }
+    }
+
+    .profile-person__text {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .profile-person__name {
+        color: var(--text);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        text-decoration: none;
+
+        &::after {
+            position: absolute;
+            inset: 0;
+            content: "";
+        }
+
+        &:focus-visible {
+            outline: none;
+        }
+
+        &:focus-visible::after {
+            outline: 3px solid var(--focus-ring);
+            outline-offset: -3px;
+        }
+    }
+
+    .profile-person__handle,
+    .profile-person__bio {
+        overflow: hidden;
+        color: var(--muted);
+        font-size: var(--text-meta);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .profile-person__action {
+        position: relative;
+        flex: none;
+    }
+}
+</style>

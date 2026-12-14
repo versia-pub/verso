@@ -1,5 +1,5 @@
 /**
- * The tabs of a profile and where each is in the address and the route tree.
+ * The tabs of a profile and its follow lists, and where each is in the address and the route tree.
  * @module
  */
 import type { ProfileTab } from "./sources.ts";
@@ -35,3 +35,22 @@ export const tabOfRoute = (routeId: string | null): ProfileTab => {
 
     return "posts";
 };
+
+/** The two lists of the accounts that follow an account and that it follows. */
+export type FollowSide = "followers" | "following";
+
+/** The label of each follow list. */
+export const SIDE_LABELS: Record<FollowSide, string> = {
+    followers: "Followers",
+    following: "Following",
+};
+
+/** The follow lists, in the order they are shown. */
+export const SIDES: readonly FollowSide[] = ["followers", "following"];
+
+/** The path of a follow list of the account `acct`, as the route has it. */
+export const sideHref = (acct: string, side: FollowSide): string => `/${acct}/${side}`;
+
+/** The follow list at a route id, if it is one. */
+export const sideOfRoute = (routeId: string | null): FollowSide | undefined =>
+    SIDES.find((side) => routeId?.endsWith(`/${side}`));
