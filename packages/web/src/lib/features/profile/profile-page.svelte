@@ -1,7 +1,9 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import { goto } from "$app/navigation";
 import { useApp } from "../../ui/app-context.ts";
 import { everyMinute } from "../../ui/every-minute.ts";
+import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import { statusHtml } from "../../ui/status/html.ts";
@@ -11,15 +13,20 @@ import { plainNameOf } from "./account-text.ts";
 import { acctOf, loadProfile, phaseMessage, phaseOf, type Problem } from "./profile.ts";
 import ProfileChips from "./profile-chips.svelte";
 import ProfileCounts from "./profile-counts.svelte";
+import ProfileFeed from "./profile-feed.svelte";
 import ProfileFields from "./profile-fields.svelte";
 import ProfileHeader from "./profile-header.svelte";
+import { type ProfileTab, profileTabs } from "./sources.ts";
+import { TAB_LABELS, tabHref } from "./tabs.ts";
 
 type Props = {
     /** The route's account, like `@alice` or `@bob@b.example`. */
     acct: string;
+    /** The tab to show. */
+    tab: ProfileTab;
 };
 
-let { acct: param }: Props = $props();
+let { acct: param, tab }: Props = $props();
 
 const app = useApp();
 
@@ -38,6 +45,10 @@ const account = $derived(
     phase === "ready" && loaded !== undefined ? app.store?.account(loaded.id) : undefined,
 );
 const relationship = $derived(account && app.store?.relationship(account.id));
+const tabs = $derived(account === undefined ? [] : profileTabs(account));
+const links = $derived(
+    tabs.map((name) => ({ href: tabHref(param, name), label: TAB_LABELS[name] })),
+);
 const plainName = $derived(account === undefined ? "Profile" : plainNameOf(account));
 
 const message = $derived.by(() => {
@@ -55,6 +66,13 @@ const retry = (): void => {
 };
 
 $effect(() => everyMinute((time) => (now = time)));
+
+// An account that hides its media has no media tab, so its address shows the posts.
+$effect(() => {
+    if (account !== undefined && !tabs.includes(tab)) {
+        void goto(tabHref(param, "posts"), { replaceState: true });
+    }
+});
 
 // Loads the account when the page opens, and again for another account or after a retry.
 $effect(() => {
@@ -104,7 +122,11 @@ $effect(() => {
             <ProfileChips {account} {now} />
             <ProfileFields {account} />
             <ProfileCounts {account} own={account.id === app.session.currentId} />
+            <LinkTabs label="Profile sections" tabs={links} current={tabHref(param, tab)} />
         </div>
+        {#if tabs.includes(tab)}
+            <ProfileFeed {account} {tab} />
+        {/if}
     {/if}
     <div class="profile-page__status" role="status" tabindex="-1" bind:this={notice}>
         {#if message !== undefined}

@@ -47,6 +47,14 @@ export const pinnedLoader = (
     return async (query) => (await accounts.statuses(id, { ...query, pinned: true })).items;
 };
 
-/** What to do when a tab opens. A feed isn't streamed, so a loaded one gets what it missed. */
-export const openFeed = (feed: Pick<Feed, "ids" | "catchUp" | "loadNewest">): Promise<void> =>
-    feed.ids.length > 0 ? feed.catchUp() : feed.loadNewest();
+/**
+ * What to do when a tab opens. A feed isn't streamed, so a loaded one gets what it missed. One
+ * that is loading is left alone, so a list that loads its empty feed as it shows doesn't ask twice.
+ */
+export const openFeed = (
+    feed: Pick<Feed, "ids" | "loading" | "catchUp" | "loadNewest">,
+): Promise<void> => {
+    if (feed.loading) return Promise.resolve();
+
+    return feed.ids.length > 0 ? feed.catchUp() : feed.loadNewest();
+};

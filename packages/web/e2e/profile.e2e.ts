@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { expect, logIn, newUsername, test, tokenOf } from "./fixtures.ts";
+import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
 
 /** Logs in as a new account with a filled-in profile, and gives its username and what it says. */
 const author = async (page: Page) => {
@@ -102,6 +102,101 @@ test("a signed-out visitor sees the profile with no follow button", async ({ pag
     await expect(main.getByRole("link", { name: "Edit profile" })).toHaveCount(0);
 
     await context.close();
+});
+
+test("a profile shows its pinned post first, once, and the tabs keep the header", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const token = await tokenOf(page);
+    const tag = crypto.randomUUID().slice(0, 8);
+    const other = await viewer(browser);
+    // Posts leaves out replies to others only, as Mastodon does, so the reply is to the viewer.
+    const theirs = await post(other, await tokenOf(other), `Theirs ${tag}`);
+    const pinned = await post(page, token, `Pinned ${tag}`);
+    await post(page, token, `Plain ${tag}`);
+    await post(page, token, `Reply ${tag}`, { in_reply_to_id: theirs.id });
+    const pin = await page.request.post(`/api/v1/statuses/${pinned.id}/pin`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(pin.ok(), await pin.text()).toBe(true);
+    const loads: string[] = [];
+    other.on("request", (request) => {
+        const url = new URL(request.url());
+        if (/^\/api\/v1\/accounts\/[^/]+\/statuses$/.test(url.pathname)) loads.push(url.search);
+    });
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    const posts = main.getByRole("article");
+    await expect(posts).toHaveCount(2);
+    const firstPages = loads.filter((search) => !search.includes("max_id"));
+    expect(firstPages.filter((search) => search.includes("pinned=true"))).toHaveLength(1);
+    expect(firstPages.filter((search) => !search.includes("pinned=true"))).toHaveLength(1);
+    await expect(posts.first()).toContainText(`Pinned ${tag}`);
+    await expect(posts.first().getByText("Pinned", { exact: true })).toBeVisible();
+    await expect(posts.last()).toContainText(`Plain ${tag}`);
+    await expect(main.getByText("Pinned", { exact: true })).toHaveCount(1);
+    await expect(main.getByText(`Reply ${tag}`)).toHaveCount(0);
+
+    const nav = main.getByRole("navigation", { name: "Profile sections" });
+    await expect(nav.getByRole("link", { name: "Posts", exact: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+    );
+    await expect(nav.getByRole("link", { name: "Media" })).toHaveAttribute(
+        "href",
+        `/@${username}/media`,
+    );
+
+    const name = main.locator(".profile-header__name");
+    await name.evaluate((element) => element.setAttribute("data-kept", ""));
+
+    await nav.getByRole("link", { name: "Posts & replies" }).click();
+
+    await expect(other).toHaveURL(`/@${username}/with_replies`);
+    await expect(nav.getByRole("link", { name: "Posts & replies" })).toHaveAttribute(
+        "aria-current",
+        "page",
+    );
+    await expect(main.getByText(`Reply ${tag}`)).toBeVisible();
+    await expect(main.getByText("Pinned", { exact: true })).toHaveCount(0);
+    await expect(main.locator(".profile-header__name[data-kept]")).toBeVisible();
+    await expect(main.getByText("Loading profile…")).toHaveCount(0);
+
+    await nav.getByRole("link", { name: "Posts", exact: true }).click();
+
+    await expect(other).toHaveURL(`/@${username}`);
+    await expect(posts).toHaveCount(2);
+    await expect(posts.first()).toContainText(`Pinned ${tag}`);
+    await expect(main.getByText(`Reply ${tag}`)).toHaveCount(0);
+});
+
+test("a profile's own tab address opens that tab, and an empty tab says so", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}/media`);
+
+    const main = other.getByRole("main");
+    await expect(main.getByText("No media yet.")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Media" })).toHaveAttribute("aria-current", "page");
+});
+
+test("an account that hides its media has no media tab, and its address shows the posts", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const update = await page.request.patch("/api/v1/profile", {
+        headers: { Authorization: `Bearer ${await tokenOf(page)}` },
+        data: { show_media: false },
+    });
+    expect(update.ok(), await update.text()).toBe(true);
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}/media`);
+
+    const main = other.getByRole("main");
+    await expect(other).toHaveURL(`/@${username}`);
+    await expect(main.getByRole("link", { name: "Posts & replies" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Media" })).toHaveCount(0);
 });
 
 test.describe("a missing profile", () => {

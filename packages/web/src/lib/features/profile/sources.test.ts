@@ -98,8 +98,9 @@ Deno.test("the pinned posts are asked for with pinned", async () => {
 
 Deno.test("opening a tab loads a feed without ids and catches up one with ids", async () => {
     const calls: string[] = [];
-    const feed = (ids: readonly string[]) => ({
+    const feed = (ids: readonly string[], loading = false) => ({
         ids,
+        loading,
         catchUp: () => Promise.resolve(void calls.push("catchUp")),
         loadNewest: () => Promise.resolve(void calls.push("loadNewest")),
     });
@@ -108,4 +109,19 @@ Deno.test("opening a tab loads a feed without ids and catches up one with ids", 
     await openFeed(feed(["1"]));
 
     assertEquals(calls, ["loadNewest", "catchUp"]);
+});
+
+Deno.test("opening a tab that is loading asks for nothing", async () => {
+    const calls: string[] = [];
+    const feed = (ids: readonly string[]) => ({
+        ids,
+        loading: true,
+        catchUp: () => Promise.resolve(void calls.push("catchUp")),
+        loadNewest: () => Promise.resolve(void calls.push("loadNewest")),
+    });
+
+    await openFeed(feed([]));
+    await openFeed(feed(["1"]));
+
+    assertEquals(calls, []);
 });
