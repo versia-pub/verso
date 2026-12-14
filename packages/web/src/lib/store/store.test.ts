@@ -1,7 +1,13 @@
 import { assertEquals, assertNotStrictEquals, assertStrictEquals, assertThrows } from "@std/assert";
 import type { PageQuery } from "../api/mod.ts";
 import { account as serverAccount } from "../../../../client-api/testing.ts";
-import { groupResults, notification, notificationGroup, status } from "../api/testing.ts";
+import {
+    groupResults,
+    notification,
+    notificationGroup,
+    relationship,
+    status,
+} from "../api/testing.ts";
 import { GROUPED_TYPES } from "./groups.ts";
 import { Store } from "./store.ts";
 
@@ -656,4 +662,36 @@ Deno.test("removing a status with a boost marks the boost missing too", () => {
     store.removeStatus("11");
 
     assertEquals([store.missing("11"), store.missing("12")], [true, true]);
+});
+
+Deno.test("a stored relationship is read back, and one never stored is undefined", () => {
+    const store = new Store();
+
+    store.addRelationship(relationship({ id: "2", following: true }));
+
+    assertEquals(store.relationship("2")?.following, true);
+    assertEquals(store.relationship("3"), undefined);
+});
+
+Deno.test("storing a relationship tells its listeners only when it differs", () => {
+    const store = new Store();
+    const seen = counted(store, "relationship:2");
+
+    store.addRelationship(relationship());
+    store.addRelationship(relationship());
+    store.addRelationship(relationship({ following: true }));
+
+    assertEquals(seen.count, 2);
+});
+
+Deno.test("storing relationships tells the listeners of those that differ, once each", () => {
+    const store = new Store();
+    store.addRelationship(relationship({ id: "2" }));
+    const same = counted(store, "relationship:2");
+    const changed = counted(store, "relationship:3");
+
+    store.addRelationships([relationship({ id: "2" }), relationship({ id: "3", muting: true })]);
+
+    assertEquals([same.count, changed.count], [0, 1]);
+    assertEquals(store.relationship("3")?.muting, true);
 });

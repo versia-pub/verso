@@ -11,6 +11,9 @@ export const statusKey = (id: string): string => `${STATUS}${id}`;
 /** The key of the account with `id`. */
 export const accountKey = (id: string): string => `account:${id}`;
 
+/** The key of the relationship with the account `id`. */
+export const relationshipKey = (id: string): string => `relationship:${id}`;
+
 /** The key of the notification group with `key`. */
 export const groupKey = (key: string): string => `group:${key}`;
 

@@ -61,6 +61,9 @@ provideApp({
     get actions() {
         return runtime.current?.actions;
     },
+    get relationships() {
+        return runtime.current?.relationships;
+    },
     get lookup() {
         return runtime.current?.lookup;
     },

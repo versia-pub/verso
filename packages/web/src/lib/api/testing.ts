@@ -4,6 +4,7 @@ import type {
     MediaAttachment,
     Notification,
     NotificationGroup,
+    Relationship,
     Status,
 } from "./mod.ts";
 import { account } from "../../../../client-api/testing.ts";
@@ -107,5 +108,26 @@ export const mediaAttachment = (fields: Partial<MediaAttachment> = {}): MediaAtt
     meta: null,
     description: null,
     blurhash: null,
+    ...fields,
+});
+
+/** A relationship with nobody, as a server sends it, for tests. */
+export const relationship = (fields: Partial<Relationship> = {}): Relationship => ({
+    id: "2",
+    following: false,
+    showing_reblogs: true,
+    notifying: false,
+    languages: null,
+    followed_by: false,
+    blocking: false,
+    blocked_by: false,
+    muting: false,
+    muting_notifications: false,
+    muting_expires_at: null,
+    requested: false,
+    requested_by: false,
+    domain_blocking: false,
+    endorsed: false,
+    note: "",
     ...fields,
 });

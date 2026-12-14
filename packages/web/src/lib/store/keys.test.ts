@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { accountKey, feedKey, groupKey, statusIdOf, statusKey } from "./keys.ts";
+import { accountKey, feedKey, groupKey, relationshipKey, statusIdOf, statusKey } from "./keys.ts";
 
 Deno.test("each builder gives the key the store listens to", () => {
     const keys = [
@@ -7,9 +7,10 @@ Deno.test("each builder gives the key the store listens to", () => {
         accountKey("2"),
         groupKey("3"),
         feedKey("home"),
+        relationshipKey("4"),
     ];
 
-    assertEquals(keys, ["status:1", "account:2", "group:3", "feed:home"]);
+    assertEquals(keys, ["status:1", "account:2", "group:3", "feed:home", "relationship:4"]);
 });
 
 Deno.test("statusIdOf gives the id of a status key", () => {

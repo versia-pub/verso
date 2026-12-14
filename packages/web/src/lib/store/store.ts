@@ -1,6 +1,6 @@
 /**
- * A cache of one signed-in account's statuses, accounts and notification groups, each held once,
- * and the feeds that list them. It is thrown away when the account changes.
+ * A cache of one signed-in account's statuses, accounts, relationships and notification groups,
+ * each held once, and the feeds that list them. It is thrown away when the account changes.
  * @module
  */
 import type {
@@ -12,12 +12,13 @@ import type {
     PageQuery,
     PartialAccountWithAvatar,
     Quote,
+    Relationship,
     ShallowQuote,
     Status,
 } from "../api/mod.ts";
 import { type Cursors, Feed } from "./feed.ts";
 import { groupCursors, groupKeyOf, joinGroup } from "./groups.ts";
-import { accountKey, feedKey, groupKey, statusIdOf, statusKey } from "./keys.ts";
+import { accountKey, feedKey, groupKey, relationshipKey, statusIdOf, statusKey } from "./keys.ts";
 
 /** A full quote with its status given by id. */
 type StoredQuote = { readonly state: Quote["state"]; readonly quoted_status: string | null };
@@ -33,7 +34,8 @@ type StoredStatus = Omit<Status, "account" | "reblog" | "quote"> & {
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The keys to listen to are `status:<id>`, `account:<id>`, `group:<group_key>` and `feed:<name>`.
+ * The keys to listen to are `status:<id>`, `account:<id>`, `relationship:<id>`,
+ * `group:<group_key>` and `feed:<name>`.
  * A status or group changes with the accounts and statuses it holds.
  */
 export class Store {
@@ -43,6 +45,8 @@ export class Store {
     readonly #accounts = new Map<string, Account>();
     /** The accounts that only a group's avatars are known of. */
     readonly #partialAccounts = new Map<string, PartialAccountWithAvatar>();
+    /** The viewer's relationships, by the id of the other account. */
+    readonly #relationships = new Map<string, Relationship>();
     readonly #groups = new Map<string, NotificationGroup>();
     /** The rebuilt objects, by key, until something they hold changes. */
     readonly #statusObjects = new Map<string, Status>();
@@ -70,6 +74,26 @@ export class Store {
         }
 
         return account.id;
+    }
+
+    /** Stores `relationship`, and tells its listeners if it differs from the stored one. */
+    addRelationship(relationship: Relationship): void {
+        this.#batch(() => this.#addRelationship(relationship));
+    }
+
+    /** Stores each of `relationships`, telling the listeners of those that differ. */
+    addRelationships(relationships: readonly Relationship[]): void {
+        this.#batch(() => {
+            for (const relationship of relationships) this.#addRelationship(relationship);
+        });
+    }
+
+    #addRelationship(relationship: Relationship): void {
+        const stored = this.#relationships.get(relationship.id);
+        if (stored !== undefined && same(stored, relationship)) return;
+
+        this.#relationships.set(relationship.id, relationship);
+        this.#pending.add(relationshipKey(relationship.id));
     }
 
     /** Stores `status` with its account, boosted status and quoted status, and gives its id. */
@@ -204,6 +228,11 @@ export class Store {
     /** The account as the server sent it. */
     account(id: string): Account | undefined {
         return this.#accounts.get(id);
+    }
+
+    /** The relationship with the account `id`, as the server sent it. */
+    relationship(id: string): Relationship | undefined {
+        return this.#relationships.get(id);
     }
 
     /** The account as far as it is known: in full if it is stored so, else just its avatar. */

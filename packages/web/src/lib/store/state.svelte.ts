@@ -9,10 +9,11 @@ import type {
     NotificationGroup,
     PageQuery,
     PartialAccountWithAvatar,
+    Relationship,
     Status,
 } from "../api/mod.ts";
 import type { Feed } from "./feed.ts";
-import { accountKey, feedKey, groupKey, statusKey } from "./keys.ts";
+import { accountKey, feedKey, groupKey, relationshipKey, statusKey } from "./keys.ts";
 import type { Store } from "./store.ts";
 
 /** A feed that updates what reads it. */
@@ -117,6 +118,12 @@ export class StoreState {
     account(id: string): Account | undefined {
         this.#track(accountKey(id))();
         return this.store.account(id);
+    }
+
+    /** The relationship with the account, updating the reader when it changes. */
+    relationship(id: string): Relationship | undefined {
+        this.#track(relationshipKey(id))();
+        return this.store.relationship(id);
     }
 
     /** The account as far as it is known, updating the reader when it changes. */

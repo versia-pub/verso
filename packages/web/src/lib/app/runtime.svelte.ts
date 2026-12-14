@@ -12,6 +12,7 @@ import type { LiveState } from "../live/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
 import type { StatusLookup } from "../store/lookup.ts";
+import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 
 /** What runs for an account. A signed-out visitor has no live, actions or notifications. */
@@ -21,6 +22,7 @@ export type Services = {
     readonly lookup: StatusLookup;
     readonly live?: LiveState;
     readonly actions?: StatusActions;
+    readonly relationships?: RelationshipActions;
     readonly notifications?: NotificationsState;
 };
 
@@ -78,6 +80,7 @@ const runAccount = (
             store: account.store,
             live: account.live,
             actions: account.actions,
+            relationships: account.relationships,
             lookup: account.lookup,
             notifications,
         },

@@ -6,6 +6,7 @@ import { FakeStream, settle } from "../live/testing.ts";
 import { addAccount, type StoredAccount, switchTo } from "../session/accounts.ts";
 import { testContext } from "../session/testing.ts";
 import { StatusActions } from "../store/actions.ts";
+import { RelationshipActions } from "../store/relationship-actions.ts";
 import { StatusLookup } from "../store/lookup.ts";
 import { Store } from "../store/store.ts";
 import { importRunes } from "../testing/runes.ts";
@@ -161,6 +162,7 @@ const world = (options: Options = {}): World => {
                 () => Promise.resolve(groupResults()),
             ),
             actions: new StatusActions(store.store, client.statuses),
+            relationships: new RelationshipActions(store.store, client.accounts),
             lookup: new StatusLookup(
                 store.store,
                 (ids) => client.statuses.getMany(ids),

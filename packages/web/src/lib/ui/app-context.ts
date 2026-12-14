@@ -9,6 +9,7 @@ import type { LiveState } from "../live/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
 import type { StatusLookup } from "../store/lookup.ts";
+import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 import type { ToastsState } from "./toasts.svelte.ts";
 
@@ -27,6 +28,8 @@ export type App = {
     readonly notifications: NotificationsState | undefined;
     /** What the current account may do to a status, once the account is checked. */
     readonly actions: StatusActions | undefined;
+    /** What the current account may do to another account's relationship, once it is checked. */
+    readonly relationships: RelationshipActions | undefined;
     /** Fetches the statuses the store lacks, once the account is checked or for a signed-out visitor. */
     readonly lookup: StatusLookup | undefined;
     /** What went wrong, as the shell's banner shows it. */
