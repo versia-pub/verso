@@ -1,4 +1,5 @@
 <script lang="ts">
+import Pin from "@lucide/svelte/icons/pin";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Status, StatusReaction } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
@@ -11,6 +12,7 @@ import StatusCard from "./status-card.svelte";
 import StatusFocalMeta from "./status-focal-meta.svelte";
 import StatusContent from "./status-content.svelte";
 import StatusHeader from "./status-header.svelte";
+import StatusLine from "./status-line.svelte";
 import StatusMedia from "./status-media.svelte";
 import StatusPoll from "./status-poll.svelte";
 import StatusQuote from "./status-quote.svelte";
@@ -39,6 +41,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     viewerId?: string;
     /** Whether the boost line is shown, for a boost. Off when the caller shows it above. */
     boostLine?: boolean;
+    /** Whether a line says it is pinned to its author's profile. A boost has no such line. */
+    pinned?: boolean;
     /** Whether a line runs up from the avatar to the status above. */
     joinAbove?: boolean;
     /** Whether a line runs down from the avatar to the status below. */
@@ -61,6 +65,7 @@ let {
     onreact,
     viewerId,
     boostLine = true,
+    pinned = false,
     joinAbove = false,
     joinBelow = false,
     parentGone = false,
@@ -79,12 +84,14 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
 <article {...rest} class="status" class:status--focal={focal} aria-labelledby={nameId}>
     {#if boostedBy !== undefined}
         <StatusBoost booster={boostedBy} {viewerId} />
+    {:else if pinned}
+        <StatusLine icon={Pin}>Pinned</StatusLine>
     {/if}
 
     <div
         class="status__layout"
         data-post={shown.id}
-        class:status__layout--boost={boostedBy !== undefined}
+        class:status__layout--boost={boostedBy !== undefined || pinned}
         class:status__layout--focal={focal}
         class:status__layout--join-above={joinAbove}
         class:status__layout--join-below={joinBelow}

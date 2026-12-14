@@ -13,6 +13,8 @@ type Props = {
     feed: FeedState;
     /** What an empty feed says. */
     emptyText?: string;
+    /** Statuses shown first, each with a pinned line, and left out of `feed`. Not loaded here. */
+    pinned?: FeedState;
 };
 
 const TEXT: FeedListText = {
@@ -23,8 +25,11 @@ const TEXT: FeedListText = {
     incoming: newPostsLabel,
 };
 
-let { feed, emptyText = "Nothing here yet. Posts from people you follow will show up." }: Props =
-    $props();
+let {
+    feed,
+    emptyText = "Nothing here yet. Posts from people you follow will show up.",
+    pinned,
+}: Props = $props();
 
 const app = useApp();
 
@@ -32,7 +37,14 @@ let now = $state(new Date());
 // The posts a live update revealed, which are the only ones that grow in.
 const revealed = new SvelteSet<string>();
 
-const statuses = $derived(feed.ids.flatMap((id) => app.store?.status(id) ?? []));
+const statusesOf = (ids: readonly string[]) => ids.flatMap((id) => app.store?.status(id) ?? []);
+
+const pinnedStatuses = $derived(pinned === undefined ? [] : statusesOf(pinned.ids));
+const statuses = $derived.by(() => {
+    const pins = new Set(pinnedStatuses.map(({ id }) => id));
+
+    return statusesOf(feed.ids).filter(({ id }) => !pins.has(id));
+});
 const joins = $derived(joinsAbove(statuses));
 
 // The transition that ends a grow-in. Without `interpolate-size`, height doesn't transition.
@@ -52,6 +64,11 @@ $effect(() => everyMinute((time) => (now = time)));
         <p class="timeline__message">{emptyText}</p>
     {/snippet}
 
+    {#each pinnedStatuses as status (status.id)}
+        <li class="timeline__item">
+            <ThreadStatus {status} showParent={false} pinned {now} />
+        </li>
+    {/each}
     {#each statuses as status, i (status.id)}
         <!-- Dropping the class once grown frees the post from the clip. -->
         <li
