@@ -44,7 +44,7 @@ $effect(() => {
 // Opens from the boost line the reply gives up, less the padding it gains, so the reply only
 // moves down.
 const arrive = (node: HTMLElement): TransitionConfig => {
-    const line = node.querySelector<HTMLElement>(":scope > .status-boost");
+    const line = node.querySelector<HTMLElement>(":scope > .status-line");
 
     return collapse(node, {
         from: line === null
