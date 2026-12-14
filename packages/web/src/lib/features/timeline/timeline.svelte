@@ -1,11 +1,11 @@
 <script lang="ts">
-import { tick } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { everyMinute } from "../../ui/every-minute.ts";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
+import { keepFocus } from "../../ui/keep-focus.ts";
 import ListNotice from "../../ui/list-notice.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
@@ -66,7 +66,6 @@ const reveal = (ids: readonly string[]): void => {
 
 // Keeps the notice up while a retry runs, as a load clears the error it shows.
 let retrying = $state(false);
-let notice: HTMLElement | undefined = $state();
 let list: HTMLElement | undefined = $state();
 
 const retryPinned = async (): Promise<void> => {
@@ -74,13 +73,7 @@ const retryPinned = async (): Promise<void> => {
 
     retrying = true;
     await pinned.loadNewest();
-
-    const hadFocus = notice?.contains(document.activeElement) ?? false;
     retrying = false;
-    if (!hadFocus || pinned.error !== undefined) return;
-
-    await tick();
-    list?.focus({ preventScroll: true });
 };
 
 $effect(() => everyMinute((time) => (now = time)));
@@ -93,7 +86,7 @@ $effect(() => everyMinute((time) => (now = time)));
 {/snippet}
 
 {#if pinned !== undefined && (pinned.error !== undefined || retrying)}
-    <div class="timeline__notice" bind:this={notice}>
+    <div class="timeline__notice" {@attach keepFocus(() => list)}>
     <ListNotice
         message="Couldn't load pinned posts."
         action="Retry"

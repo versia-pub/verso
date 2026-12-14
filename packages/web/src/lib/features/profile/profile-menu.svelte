@@ -5,11 +5,11 @@ import ExternalLink from "@lucide/svelte/icons/external-link";
 import ListPlus from "@lucide/svelte/icons/list-plus";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import VolumeX from "@lucide/svelte/icons/volume-x";
-import { tick } from "svelte";
 import type { Account, Client, List, Relationship } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
+import { keepFocus } from "../../ui/keep-focus.ts";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu/mod.ts";
 import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
@@ -75,10 +75,8 @@ const toggle = (list: List): void => {
     run(membership?.toggle(list.id), listError(!membership?.has(list.id), name, list.title));
 };
 
-const back = async (from: "lists" | "mute" | "block"): Promise<void> => {
+const back = (): void => {
     view = "menu";
-    await tick();
-    rows[from]?.focus();
 };
 
 // A panel starts with focus on its first control.
@@ -163,7 +161,8 @@ const focusFirst = (panel: HTMLElement): void => {
             </MenuItem>
         {:else if view === "lists"}
             <div class="profile-menu__panel" role="group" aria-labelledby="{id}-title"
-                {@attach focusFirst}>
+                {@attach focusFirst}
+                {@attach keepFocus(() => rows.lists)}>
                 <p class="profile-menu__title" id="{id}-title">Lists</p>
                 {#if membership !== undefined}
                     <!-- Not a grid item of the panel, so the empty region adds no gap. -->
@@ -203,7 +202,7 @@ const focusFirst = (panel: HTMLElement): void => {
                     <Button
                         variant="ghost"
                         data-keep-open
-                        onclick={() => back("lists")}
+                        onclick={back}
                     >
                         Back
                     </Button>
@@ -211,7 +210,8 @@ const focusFirst = (panel: HTMLElement): void => {
             </div>
         {:else if view === "mute"}
             <div class="profile-menu__panel" role="group" aria-labelledby="{id}-title"
-                {@attach focusFirst}>
+                {@attach focusFirst}
+                {@attach keepFocus(() => rows.mute)}>
                 <p class="profile-menu__title" id="{id}-title">Mute {name}?</p>
                 <p class="profile-menu__text">You won't see their posts. They won't know.</p>
                 <Checkbox checked={notifications} onChange={(value) => notifications = value}>
@@ -226,7 +226,7 @@ const focusFirst = (panel: HTMLElement): void => {
                     </select>
                 </div>
                 <div class="profile-menu__actions">
-                    <Button variant="ghost" data-keep-open onclick={() => back("mute")}>
+                    <Button variant="ghost" data-keep-open onclick={back}>
                         Cancel
                     </Button>
                     <Button
@@ -243,14 +243,15 @@ const focusFirst = (panel: HTMLElement): void => {
             </div>
         {:else}
             <div class="profile-menu__panel" role="group" aria-labelledby="{id}-title"
-                {@attach focusFirst}>
+                {@attach focusFirst}
+                {@attach keepFocus(() => rows.block)}>
                 <p class="profile-menu__title" id="{id}-title">Block {name}?</p>
                 <p class="profile-menu__text">
                     They won't be able to follow you or see your posts, and you'll stop following each
                     other.
                 </p>
                 <div class="profile-menu__actions">
-                    <Button variant="ghost" data-keep-open onclick={() => back("block")}>
+                    <Button variant="ghost" data-keep-open onclick={back}>
                         Cancel
                     </Button>
                     <Button

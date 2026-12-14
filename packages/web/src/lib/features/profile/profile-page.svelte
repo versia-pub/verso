@@ -1,12 +1,13 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-import { tick, untrack } from "svelte";
+import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { StoredState } from "../../session/stored.svelte.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
 import { everyMinute } from "../../ui/every-minute.ts";
+import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
 import Sheet from "../../ui/sheet.svelte";
@@ -132,11 +133,8 @@ const toggleBackgrounds = (): void => {
     }
 };
 
-// The button goes away with the notice, so focus moves to the profile it showed.
-const reveal = async (id: string): Promise<void> => {
+const reveal = (id: string): void => {
     revealedId = id;
-    await tick();
-    body?.focus();
 };
 
 // The button goes away with the problem, so focus moves to what says it is loading.
@@ -226,11 +224,11 @@ $effect(() => {
         {#if view === "suspended"}
             <p class="profile-page__message">This account is suspended.</p>
         {:else if view === "limited"}
-            <div class="profile-page__notice">
+            <div class="profile-page__notice" {@attach keepFocus(() => body)}>
                 <ListNotice
                     message="This profile has been hidden by the moderators of {domainOf(app)}."
                     action="Show anyway"
-                    onaction={() => void reveal(account.id)}
+                    onaction={() => reveal(account.id)}
                 />
             </div>
         {:else}

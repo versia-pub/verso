@@ -1,8 +1,8 @@
 <script lang="ts">
-import { tick } from "svelte";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
+import { keepFocus } from "../../ui/keep-focus.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
 import NotificationIcon from "./notification-icon.svelte";
@@ -66,14 +66,7 @@ const answer = async (accept: boolean): Promise<void> => {
         return;
     }
 
-    if (onanswered !== undefined) {
-        onanswered();
-        return;
-    }
-
-    // The buttons are replaced by the outcome, so focus would fall to the page.
-    await tick();
-    outcomeText?.focus();
+    onanswered?.();
 };
 </script>
 
@@ -106,7 +99,10 @@ const answer = async (accept: boolean): Promise<void> => {
             </div>
         </div>
         {#if outcome === undefined}
-            <div class="notification-request__actions">
+            <div
+                class="notification-request__actions"
+                {@attach onanswered === undefined ? keepFocus(() => outcomeText) : undefined}
+            >
                 <Button
                     variant="soft"
                     aria-label="Accept follow request from {who.name}"
