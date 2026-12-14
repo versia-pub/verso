@@ -54,7 +54,14 @@ Deno.test("a profile's tabs show the profile, not a status", async () => {
     await using test = await open();
     const profile = (await test.request("/@alice")).body;
 
-    for (const path of ["/@alice/with_replies", "/@alice/media"]) {
+    for (
+        const path of [
+            "/@alice/with_replies",
+            "/@alice/media",
+            "/@alice/followers",
+            "/@alice/following",
+        ]
+    ) {
         const response = await test.request(path);
 
         assertEquals(response.status, 200, path);

@@ -28,8 +28,8 @@ export const viewsFor = (settings: FrontSettings): readonly ViewRoute[] => [
         path: "/",
         render: (ctx) => frontView(ctx, settings),
     },
-    // The profile's tabs show the profile, and come before `/:id`, which they'd match.
-    ...["", "/with_replies", "/media"].map((tab): ViewRoute => ({
+    // The profile's tabs and follow lists show the profile, before `/:id`, which they'd match.
+    ...["", "/with_replies", "/media", "/followers", "/following"].map((tab): ViewRoute => ({
         path: `/:acct{@[^/]+}${tab}`,
         permission: "read:account",
         render: (ctx, params) => profileView(ctx, params.acct ?? ""),
