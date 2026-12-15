@@ -2,6 +2,7 @@
 import Check from "@lucide/svelte/icons/check";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import TriangleExclamationPoint from "@lucide/svelte/icons/triangle-exclamation-point";
+import { Menu } from "../../ui/menu/mod.ts";
 import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
 import { objectPosition } from "./focus.ts";
@@ -24,40 +25,11 @@ type Props = {
 
 let { item, upload, index = 0, onChoose, onMove }: Props = $props();
 
-const id = $props.id();
-const menuId = `${id}-menu`;
-const anchor = `--tile-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
-
-let button = $state<HTMLButtonElement>();
-let open = $state(false);
-// Light dismissal closes the menu before the click that would toggle it, which then reopens it.
-// So a press that began on an open menu doesn't toggle it, until that press is over.
-let wasOpen = false;
-
 const described = $derived(item !== undefined && item.description.trim() !== "");
 const previewable = $derived(item !== undefined && showsPreview(item.type, item.previewUrl));
 const label = $derived(
     item === undefined ? "" : `${capitalised(mediaNoun(item.type))} ${index + 1}`,
 );
-
-const rememberOpen = (): void => {
-    wasOpen = open;
-    if (!open) return;
-
-    const done = new AbortController();
-    const forget = (): void => {
-        done.abort();
-        // The click follows the release in the same task.
-        setTimeout(() => (wasOpen = false), 0);
-    };
-    addEventListener("pointerup", forget, { capture: true, signal: done.signal });
-    addEventListener("pointercancel", forget, { capture: true, signal: done.signal });
-};
-
-const toggleMenu = (): void => {
-    if (wasOpen) wasOpen = false;
-    else document.getElementById(menuId)?.togglePopover();
-};
 
 // Alt and an arrow key move the tile, to the other side in a right-to-left page.
 const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void => {
@@ -71,52 +43,47 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
 
 {#if item !== undefined}
     <div class="media-tile">
-    <button
-        bind:this={button}
-        type="button"
-        class="media-tile__button"
-        aria-label="{label}{described ? '' : ', no description'}"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-        style:anchor-name={anchor}
-        onpointerdowncapture={rememberOpen}
-        onclick={toggleMenu}
-        onkeydown={onKeyDown}
-    >
-            {#if previewable}
-                <img
-                    class="media-tile__image"
-                    src={item.previewUrl}
-                    alt=""
-                    draggable="false"
-                    style:object-position={objectPosition(item.focus)}
+    <Menu>
+            {#snippet children(trigger)}
+                <button
+                    {...trigger}
+                    type="button"
+                    class="media-tile__button"
+                    aria-label="{label}{described ? '' : ', no description'}"
+                    aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+                    onkeydown={onKeyDown}
+                >
+                    {#if previewable}
+                        <img
+                            class="media-tile__image"
+                            src={item.previewUrl}
+                            alt=""
+                            draggable="false"
+                            style:object-position={objectPosition(item.focus)}
+                        />
+                    {:else}
+                        <span class="media-tile__icon"><MediaIcon type={item.type} size={32} /></span>
+                    {/if}
+                    <span
+                        class="media-tile__badge"
+                        class:media-tile__badge--missing={!described}
+                        aria-hidden="true"
+                    >
+                        {#if described}
+                            ALT <Check size={14} />
+                        {:else}
+                            <TriangleExclamationPoint size={14} /> No alt
+                        {/if}
+                    </span>
+                </button>
+                <MediaMenu
+                    {label}
+                    {described}
+                    {previewable}
+                    onChoose={(action) => onChoose?.(action)}
                 />
-            {:else}
-                <span class="media-tile__icon"><MediaIcon type={item.type} size={32} /></span>
-            {/if}
-            <span
-                class="media-tile__badge"
-                class:media-tile__badge--missing={!described}
-                aria-hidden="true"
-            >
-                {#if described}
-                    ALT <Check size={14} />
-                {:else}
-                    <TriangleExclamationPoint size={14} /> No alt
-                {/if}
-            </span>
-        </button>
-    <MediaMenu
-        id={menuId}
-        {anchor}
-        {label}
-        {described}
-        {previewable}
-        onChoose={(action) => onChoose?.(action)}
-        returnFocus={() => button?.focus()}
-        onToggle={(next) => (open = next)}
-    />
+            {/snippet}
+        </Menu>
 </div>
 {:else if upload !== undefined}
     <div class="media-tile media-tile--pending">

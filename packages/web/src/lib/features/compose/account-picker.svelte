@@ -1,9 +1,8 @@
 <script lang="ts">
-import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import type { Session } from "../../session/state.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
-import PopoverMenu from "../../ui/popover-menu.svelte";
+import { Menu, MenuContent, MenuItem } from "../../ui/menu/mod.ts";
 
 type Props = {
     session: Session;
@@ -17,64 +16,42 @@ type Props = {
 
 let { session, value, onChange, disabled = false }: Props = $props();
 
-const id = $props.id();
-const menuId = `${id}-menu`;
-const anchor = `--account-picker-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
-
 const acct = $derived(session.accounts.find((account) => account.id === value)?.acct ?? "");
 
 // Only the current account's details are known, so the others show a letter.
 const avatarOf = (accountId: string): string | undefined =>
     accountId === session.currentId ? session.account?.avatar_static : undefined;
-
-const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): void => {
-    if (event.newState !== "open") return;
-
-    event.currentTarget.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
-};
 </script>
 
 {#if session.accounts.length > 1}
-    <button
-    type="button"
-    class="account-picker__button"
-    popovertarget={menuId}
-    aria-label="Posting as @{acct}, change account"
-    {disabled}
-    style:anchor-name={anchor}
->
-    <Avatar name={acct} src={avatarOf(value)} size={32} />
-    <span class="account-picker__acct visually-hidden-narrow">@{acct}</span>
-    <ChevronDown size={16} aria-hidden="true" />
-</button>
+    <Menu>
+        {#snippet children(trigger)}
+            <button
+                {...trigger}
+                type="button"
+                class="account-picker__button"
+                aria-label="Posting as @{acct}, change account"
+                {disabled}
+            >
+                <Avatar name={acct} src={avatarOf(value)} size={32} />
+                <span class="account-picker__acct visually-hidden-narrow">@{acct}</span>
+                <ChevronDown size={16} aria-hidden="true" />
+            </button>
 
-    <PopoverMenu
-    id={menuId}
-    {anchor}
-    placement="below"
-    aria-label="Post as"
-    style="position-try-fallbacks: flip-inline"
-    ontoggle={focusSelected}
->
-    <ul class="account-picker__list">
-            {#each session.accounts as account (account.id)}
-                <li>
-                    <button
-                        type="button"
-                        class="account-picker__item"
-                        aria-current={account.id === value ? "true" : undefined}
-                        onclick={() => onChange(account.id)}
-                    >
+            <MenuContent
+                placement="below"
+                aria-label="Post as"
+                style="position-try-fallbacks: flip-inline"
+            >
+                {#each session.accounts as account (account.id)}
+                    <MenuItem checked={account.id === value} onclick={() => onChange(account.id)}>
                         <Avatar name={account.acct} src={avatarOf(account.id)} size={28} />
                         <span class="account-picker__name">@{account.acct}</span>
-                        {#if account.id === value}
-                            <Check size={18} aria-hidden="true" />
-                        {/if}
-                    </button>
-                </li>
-            {/each}
-        </ul>
-</PopoverMenu>
+                    </MenuItem>
+                {/each}
+            </MenuContent>
+        {/snippet}
+    </Menu>
 {:else}
     <span class="account-picker__static">
     <Avatar name={acct} src={avatarOf(value)} size={32} />
@@ -122,38 +99,8 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
         text-overflow: ellipsis;
     }
 
-    .account-picker__list {
-        display: grid;
-        gap: var(--space-1);
-    }
-
-    .account-picker__item {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        width: 100%;
-        min-height: var(--size-target);
-        padding: var(--space-2) var(--space-3);
-        border-radius: var(--radius-md);
-        color: var(--text);
-        text-align: start;
-        transition: background-color var(--duration-fast) var(--ease-out);
-
-        &[aria-current="true"] {
-            background: var(--accent-soft);
-        }
-
-        & .account-picker__name {
-            flex: 1;
-        }
-    }
-
     @media (hover: hover) {
         .account-picker__button:not(:disabled):hover {
-            background: var(--soft);
-        }
-
-        .account-picker__item:not([aria-current="true"]):hover {
             background: var(--soft);
         }
     }

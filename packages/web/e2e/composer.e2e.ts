@@ -100,6 +100,77 @@ test("replies to another user's status with their mention filled in", async ({ p
     expect(context.descendants[0].content).toContain(created.account.acct.split("@")[0]);
 });
 
+test("the visibility menu moves focus by arrow keys, picks and returns focus to its button", async ({ page }) => {
+    await start(page, "visibility");
+    const composer = await openComposer(page);
+    const menu = page.getByRole("menu", { name: "Visibility" });
+    await composer.getByRole("textbox", { name: "Write a post" }).fill("hello");
+
+    await composer.getByRole("button", { name: "Visibility: Public" }).click();
+
+    await expect(composer.getByRole("button", { name: "Visibility: Public" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+    );
+    await expect(menu.getByRole("menuitemradio", { name: /^Public/ })).toBeFocused();
+    await expect(menu.getByRole("menuitemradio", { name: /^Public/ })).toBeChecked();
+
+    await page.keyboard.press("ArrowUp");
+    await expect(menu.getByRole("menuitemradio", { name: /^Mentioned people only/ })).toBeFocused();
+
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeHidden();
+    const unlisted = composer.getByRole("button", { name: "Visibility: Unlisted" });
+    await expect(unlisted).toBeFocused();
+
+    await unlisted.click();
+    await expect(menu.getByRole("menuitemradio", { name: /^Unlisted/ })).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(composer).toBeVisible();
+    await expect(unlisted).toBeFocused();
+
+    await unlisted.click();
+    await expect(menu.getByRole("menuitemradio", { name: /^Unlisted/ })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(menu).toBeHidden();
+    await expect(composer.getByRole("button", { name: "Post", exact: true })).toBeFocused();
+});
+
+test("the account picker focuses the current account and switches by keyboard", async ({ page }) => {
+    const first = await start(page, "picker-first");
+    const second = newUsername("picker-second");
+    await accountMenu(page, first).click();
+    await page.getByRole("button", { name: "Add account" }).click();
+    await finishLogin(page, second);
+    const composer = await openComposer(page);
+    const button = composer.getByRole("button", { name: `Posting as @${second}, change account` });
+    const menu = page.getByRole("menu", { name: "Post as" });
+
+    await button.click();
+
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(menu.getByRole("menuitemradio", { name: `@${second}` })).toBeFocused();
+
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitemradio", { name: `@${first}` })).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(menu).toBeHidden();
+    const switched = composer.getByRole("button", {
+        name: `Posting as @${first}, change account`,
+    });
+    await expect(switched).toBeFocused();
+
+    await switched.click();
+    const current = menu.getByRole("menuitemradio", { name: `@${first}` });
+    await expect(current).toBeFocused();
+    await expect(current).toBeChecked();
+});
+
 test("keeps the draft when the composer is closed", async ({ page }) => {
     await start(page, "draft");
     let composer = await openComposer(page);

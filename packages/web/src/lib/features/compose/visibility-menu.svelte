@@ -1,14 +1,12 @@
 <script lang="ts">
 import AtSign from "@lucide/svelte/icons/at-sign";
-import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Globe from "@lucide/svelte/icons/globe";
 import Lock from "@lucide/svelte/icons/lock";
 import LockOpen from "@lucide/svelte/icons/lock-open";
 import type { Component } from "svelte";
 import type { Visibility } from "../../api/mod.ts";
-import PopoverMenu from "../../ui/popover-menu.svelte";
-import { nextIndex } from "../../ui/roving.ts";
+import { Menu, MenuContent, MenuItem } from "../../ui/menu/mod.ts";
 
 type Props = {
     value: Visibility;
@@ -16,10 +14,6 @@ type Props = {
 };
 
 let { value, onChange }: Props = $props();
-
-const id = $props.id();
-const menuId = `${id}-menu`;
-const anchor = `--visibility-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 
 const options: readonly {
     value: Visibility;
@@ -44,72 +38,34 @@ const options: readonly {
 ];
 
 const current = $derived(options.find((option) => option.value === value) ?? options[0]);
-
-const items = (menu: HTMLElement): HTMLElement[] => [
-    ...menu.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
-];
-
-const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void => {
-    const menu = event.currentTarget;
-    const buttons = items(menu);
-    const index = buttons.indexOf(document.activeElement as HTMLElement);
-    const next = nextIndex(index, buttons.length, event.key, "vertical");
-
-    if (event.key === "Tab") {
-        menu.hidePopover();
-    } else if (next !== undefined) {
-        event.preventDefault();
-        buttons[next].focus();
-    }
-};
 </script>
 
-<button
-    type="button"
-    class="visibility-menu__button"
-    popovertarget={menuId}
-    aria-haspopup="menu"
-    aria-label="Visibility: {current.label}"
-    style:anchor-name={anchor}
->
-    <current.icon size={18} aria-hidden="true" />
-    <span class="visually-hidden-narrow">{current.label}</span>
-    <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
-</button>
+<Menu>
+    {#snippet children(trigger)}
+        <button
+            {...trigger}
+            type="button"
+            class="visibility-menu__button"
+            aria-label="Visibility: {current.label}"
+        >
+            <current.icon size={18} aria-hidden="true" />
+            <span class="visually-hidden-narrow">{current.label}</span>
+            <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
+        </button>
 
-<PopoverMenu
-    id={menuId}
-    {anchor}
-    placement="below"
-    role="menu"
-    aria-label="Visibility"
-    onkeydown={onKeyDown}
-    ontoggle={(event) => {
-            if (event.newState === "open") {
-                items(event.currentTarget).find((item) => item.ariaChecked === "true")?.focus();
-            }
-        }}
->
-        {#each options as option (option.value)}
-            <button
-                type="button"
-                class="visibility-menu__item"
-                role="menuitemradio"
-                aria-checked={option.value === value}
-                tabindex={option.value === value ? 0 : -1}
-                onclick={() => onChange(option.value)}
-            >
-                <option.icon class="visibility-menu__icon" size={20} aria-hidden="true" />
-                <span class="visibility-menu__text">
-                    <span class="visibility-menu__label">{option.label}</span>
-                    <span class="visibility-menu__description">{option.description}</span>
-                </span>
-                {#if option.value === value}
-                    <Check class="visibility-menu__icon" size={20} aria-hidden="true" />
-                {/if}
-            </button>
-        {/each}
-    </PopoverMenu>
+        <MenuContent placement="below" aria-label="Visibility">
+            {#each options as option (option.value)}
+                <MenuItem checked={option.value === value} onclick={() => onChange(option.value)}>
+                    <option.icon size={20} aria-hidden="true" />
+                    <span class="visibility-menu__text">
+                        <span class="visibility-menu__label">{option.label}</span>
+                        <span class="visibility-menu__description">{option.description}</span>
+                    </span>
+                </MenuItem>
+            {/each}
+        </MenuContent>
+    {/snippet}
+</Menu>
 
 <style>
 @layer components {
@@ -156,36 +112,10 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         }
     }
 
-    .visibility-menu__item {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--space-3);
-        width: 100%;
-        min-height: var(--size-target);
-        padding: var(--space-2) var(--space-3);
-        border-radius: var(--radius-md);
-        color: var(--text);
-        text-align: start;
-        transition: background-color var(--duration-fast) var(--ease-out);
-
-        & + & {
-            margin-block-start: var(--space-1);
-        }
-
-        &[aria-checked="true"] {
-            background: var(--accent-soft);
-        }
-    }
-
-    /* Lines the icons up with the label's first line. */
-    .visibility-menu__item :global(.visibility-menu__icon) {
-        flex: none;
-        margin-block-start: 2px;
-    }
-
     .visibility-menu__text {
         display: grid;
         flex: 1;
+        font-weight: 400;
         text-wrap: pretty;
     }
 
@@ -201,10 +131,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
     @media (hover: hover) {
         .visibility-menu__button:hover {
             filter: brightness(0.96);
-        }
-
-        .visibility-menu__item:not([aria-checked="true"]):hover {
-            background: var(--soft);
         }
     }
 }

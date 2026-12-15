@@ -4,7 +4,7 @@ import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
-import PopoverMenu from "../../ui/popover-menu.svelte";
+import { Menu, MenuContent } from "../../ui/menu/mod.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { normaliseMarkdown } from "./editor/markdown.ts";
 import { Languages } from "./languages.svelte.ts";
@@ -22,8 +22,6 @@ let { composer, emojiAnchor, onEmoji }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
-const menuId = `${id}-menu`;
-const anchor = `--more-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 
 const draft = $derived(composer.draft);
 
@@ -31,7 +29,6 @@ const draft = $derived(composer.draft);
 export const focus = (): void => button?.focus();
 
 let button = $state<HTMLButtonElement>();
-let open = $state(false);
 let earliest = $state("");
 
 const current = $derived(draft.language ?? "");
@@ -45,8 +42,7 @@ const languages = new Languages({
 });
 
 const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => {
-    open = event.newState === "open";
-    if (!open) return;
+    if (event.newState !== "open") return;
 
     earliest = toLocalInput(new Date(Date.now() + SCHEDULE_LEAD_MS).toISOString());
     event.currentTarget.querySelector<HTMLElement>("input, select")?.focus();
@@ -54,92 +50,92 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
 };
 </script>
 
-<Button
-    variant="icon"
-    class="more-menu__button"
-    {@attach (node) => void (button = node)}
-    popovertarget={composer.posting ? undefined : menuId}
-    aria-haspopup="dialog"
-    aria-expanded={open}
-    aria-label="More options"
-    aria-disabled={composer.posting}
-    style="--more-anchor: {anchor}; --more-emoji-anchor: {emojiAnchor}"
->
-    <Ellipsis size={20} aria-hidden="true" />
-</Button>
-
-<PopoverMenu
-    id={menuId}
-    {anchor}
-    placement="above"
-    role="dialog"
-    aria-label="More options"
-    style="--popover-width: 20rem"
-    ontoggle={onToggle}
->
-    <div class="more-menu">
-        <div class="more-menu__field">
-            <label class="more-menu__label" for="{id}-schedule">Schedule for</label>
-            <input
-                id="{id}-schedule"
-                class="more-menu__input"
-                type="datetime-local"
-                min={earliest}
-                value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
-                disabled={composer.posting}
-                onchange={(event) =>
-                composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
-            />
-        </div>
-        <div class="more-menu__field">
-            <label class="more-menu__label" for="{id}-language">Language</label>
-            <select
-                id="{id}-language"
-                class="more-menu__input"
-                disabled={composer.posting}
-                onchange={(event) =>
-                composer.change({ language: event.currentTarget.value || null })}
+<Menu role="dialog">
+    {#snippet children(trigger)}
+        <span class="more-menu__anchor" style:--more-emoji-anchor={emojiAnchor}>
+            <Button
+                variant="icon"
+                {...trigger}
+                {@attach (node) => void (button = node)}
+                popovertarget={composer.posting ? undefined : trigger.popovertarget}
+                aria-label="More options"
+                aria-disabled={composer.posting}
             >
-                <option value="" selected={current === ""}>{languages.defaultLabel}</option>
-                {#if languages.choices.suggested.length > 0}
-                    <optgroup label="Suggested">
-                        {#each languages.choices.suggested as { code, name } (code)}
-                            <option value={code} selected={code === current}>{name}</option>
-                        {/each}
-                    </optgroup>
-                {/if}
-                {#if languages.choices.others.length > 0}
-                    <optgroup label="All languages">
-                        {#each languages.choices.others as { code, name } (code)}
-                            <option value={code} selected={code === current}>{name}</option>
-                        {/each}
-                    </optgroup>
-                {/if}
-            </select>
-        </div>
-        <button
-            type="button"
-            class="more-menu__emoji"
-            aria-disabled={composer.posting || composer.emoji.catalog === undefined}
-            onclick={() => {
-                if (!composer.posting && composer.emoji.catalog !== undefined) onEmoji();
-            }}
+                <Ellipsis size={20} aria-hidden="true" />
+            </Button>
+        </span>
+
+        <MenuContent
+            placement="above"
+            aria-label="More options"
+            style="--popover-width: 20rem"
+            ontoggle={onToggle}
         >
-            <SmilePlus size={20} aria-hidden="true" />
-            Emoji
-        </button>
-        <Checkbox
-            checked={draft.markdownMode}
-            disabled={composer.posting}
-            onChange={(markdownMode) =>
-            composer.change(
-                markdownMode ? { markdownMode } : { markdownMode, text: normaliseMarkdown(draft.text) },
-            )}
-        >
-            Write in Markdown
-        </Checkbox>
-    </div>
-</PopoverMenu>
+            <div class="more-menu">
+                <div class="more-menu__field">
+                    <label class="more-menu__label" for="{id}-schedule">Schedule for</label>
+                    <input
+                        id="{id}-schedule"
+                        class="more-menu__input"
+                        type="datetime-local"
+                        min={earliest}
+                        value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
+                        disabled={composer.posting}
+                        onchange={(event) =>
+                        composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
+                    />
+                </div>
+                <div class="more-menu__field">
+                    <label class="more-menu__label" for="{id}-language">Language</label>
+                    <select
+                        id="{id}-language"
+                        class="more-menu__input"
+                        disabled={composer.posting}
+                        onchange={(event) =>
+                        composer.change({ language: event.currentTarget.value || null })}
+                    >
+                        <option value="" selected={current === ""}>{languages.defaultLabel}</option>
+                        {#if languages.choices.suggested.length > 0}
+                            <optgroup label="Suggested">
+                                {#each languages.choices.suggested as { code, name } (code)}
+                                    <option value={code} selected={code === current}>{name}</option>
+                                {/each}
+                            </optgroup>
+                        {/if}
+                        {#if languages.choices.others.length > 0}
+                            <optgroup label="All languages">
+                                {#each languages.choices.others as { code, name } (code)}
+                                    <option value={code} selected={code === current}>{name}</option>
+                                {/each}
+                            </optgroup>
+                        {/if}
+                    </select>
+                </div>
+                <button
+                    type="button"
+                    class="more-menu__emoji"
+                    aria-disabled={composer.posting || composer.emoji.catalog === undefined}
+                    onclick={() => {
+                        if (!composer.posting && composer.emoji.catalog !== undefined) onEmoji();
+                    }}
+                >
+                    <SmilePlus size={20} aria-hidden="true" />
+                    Emoji
+                </button>
+                <Checkbox
+                    checked={draft.markdownMode}
+                    disabled={composer.posting}
+                    onChange={(markdownMode) =>
+                    composer.change(
+                        markdownMode ? { markdownMode } : { markdownMode, text: normaliseMarkdown(draft.text) },
+                    )}
+                >
+                    Write in Markdown
+                </Checkbox>
+            </div>
+        </MenuContent>
+    {/snippet}
+</Menu>
 
 <style>
 @layer components {
@@ -198,14 +194,14 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         }
     }
 
-    :global(.more-menu__button) {
-        anchor-name: var(--more-anchor);
+    .more-menu__anchor {
+        display: flex;
     }
 
     /* The footer hides its Emoji button here, so the emoji picker opens beside this one. */
     @media (width < 22.5em) {
-        :global(.more-menu__button) {
-            anchor-name: var(--more-anchor), var(--more-emoji-anchor);
+        .more-menu__anchor {
+            anchor-name: var(--more-emoji-anchor);
         }
     }
 }

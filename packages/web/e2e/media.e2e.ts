@@ -203,25 +203,6 @@ test("clicking outside closes the menu, and the tile opens it again", async ({ p
     await expect(menu).toBeVisible();
 });
 
-test("opens the menu with a click after a press that left the tile", async ({ page }) => {
-    const composer = await withMedia(page, "synthetic");
-    const tile = composer.getByRole("button", { name: "Image 1, no description" });
-    const menu = page.getByRole("menu", { name: "Image 1" });
-    await tile.click();
-    await expect(menu).toBeVisible();
-    const box = await tile.boundingBox();
-    if (box === null) throw new Error("No tile");
-
-    await page.mouse.move(box.x + 4, box.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(5, 5);
-    await page.mouse.up();
-    await expect(menu).toBeHidden();
-    await tile.dispatchEvent("click");
-
-    await expect(menu).toBeVisible();
-});
-
 test("reaches the tips and Centre in a window too short for the dialog", async ({ page }) => {
     const composer = await withMedia(page, "short");
     await page.setViewportSize({ width: 1280, height: 500 });

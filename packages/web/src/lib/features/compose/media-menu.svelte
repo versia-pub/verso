@@ -3,16 +3,10 @@ import Captions from "@lucide/svelte/icons/captions";
 import Crosshair from "@lucide/svelte/icons/crosshair";
 import Eye from "@lucide/svelte/icons/eye";
 import Trash2 from "@lucide/svelte/icons/trash-2";
-import { MenuItem, MenuSeparator } from "../../ui/menu/mod.ts";
-import PopoverMenu from "../../ui/popover-menu.svelte";
+import { MenuContent, MenuItem, MenuSeparator } from "../../ui/menu/mod.ts";
 import type { MediaDialogKind } from "./media-labels.ts";
-import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
-    /** The id of the menu, which its tile opens. */
-    id: string;
-    /** The `anchor-name` of that tile's button. */
-    anchor: string;
     /** Names the media it is for, like "Image 2". */
     label: string;
     /** Whether the media has a description. */
@@ -20,47 +14,13 @@ type Props = {
     /** Whether the media shows a preview image, which the focus point and the preview need. */
     previewable: boolean;
     onChoose: (action: MediaDialogKind | "remove") => void;
-    /** Puts focus back on the tile's button, which the menu leaves for the next tab stop. */
-    returnFocus: () => void;
-    /** Called when the menu opens or closes. */
-    onToggle: (open: boolean) => void;
 };
 
-let { id, anchor, label, described, previewable, onChoose, returnFocus, onToggle }: Props =
-    $props();
-
-const items = (menu: HTMLElement): HTMLElement[] => [
-    ...menu.querySelectorAll<HTMLElement>("[role=menuitem]"),
-];
-
-const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void => {
-    const menu = event.currentTarget;
-    const buttons = items(menu);
-    const next = nextIndex(
-        buttons.indexOf(document.activeElement as HTMLElement),
-        buttons.length,
-        event.key,
-        "vertical",
-    );
-
-    if (event.key === "Tab" || event.key === "Escape") {
-        // Safari doesn't focus a clicked button, so it can't be trusted to restore focus to it.
-        returnFocus();
-        if (event.key === "Tab") menu.hidePopover();
-    } else if (next !== undefined) {
-        event.preventDefault();
-        buttons[next].focus();
-    }
-};
+let { label, described, previewable, onChoose }: Props = $props();
 </script>
 
-{#snippet item(action: MediaDialogKind | "remove", text: string, first = false)}
-    <MenuItem
-    danger={action === "remove"}
-    role="menuitem"
-    tabindex={first ? 0 : -1}
-    onclick={() => onChoose(action)}
->
+{#snippet item(action: MediaDialogKind | "remove", text: string)}
+    <MenuItem danger={action === "remove"} onclick={() => onChoose(action)}>
         {#if action === "description"}
             <Captions size={20} aria-hidden="true" />
         {:else if action === "focus"}
@@ -74,27 +34,12 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
     </MenuItem>
 {/snippet}
 
-<PopoverMenu
-    {id}
-    {anchor}
-    placement="below"
-    sheet
-    role="menu"
-    aria-label={label}
-    style="--popover-width: 14rem"
-    data-no-drag
-    onkeydown={onKeyDown}
-    ontoggle={(event) => {
-        const open = event.newState === "open";
-        onToggle(open);
-        if (open) items(event.currentTarget)[0]?.focus();
-    }}
->
-    {@render item("description", described ? "Edit description" : "Add description", true)}
+<MenuContent placement="below" sheet aria-label={label} style="--popover-width: 14rem" data-no-drag>
+    {@render item("description", described ? "Edit description" : "Add description")}
     {#if previewable}
         {@render item("focus", "Set focus point")}
         {@render item("preview", "Preview")}
     {/if}
     <MenuSeparator />
     {@render item("remove", "Remove")}
-</PopoverMenu>
+</MenuContent>
