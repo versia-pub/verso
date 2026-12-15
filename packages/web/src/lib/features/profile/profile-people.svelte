@@ -155,12 +155,6 @@ $effect(() => {
 
 <style>
 @layer components {
-    .profile-people__list {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
     .profile-people__item {
         border-top: 1px solid var(--border);
     }

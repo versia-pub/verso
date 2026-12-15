@@ -168,9 +168,6 @@ const animate = (video: HTMLVideoElement): void => {
         grid-template: 1fr 1fr / 1fr 1fr;
         gap: var(--status-media-gap);
         aspect-ratio: 16 / 9;
-        margin: 0;
-        padding: 0;
-        list-style: none;
         scale: 1;
         transition:
             filter var(--duration-spring) var(--ease-out),
@@ -216,14 +213,12 @@ const animate = (video: HTMLVideoElement): void => {
         inset-inline-start: var(--space-2);
         z-index: 1;
         padding: 0.125rem 0.375rem;
-        border: 0;
         border-radius: var(--radius-xs);
         background: rgb(18 10 23 / 0.78);
         color: #fff;
         font: inherit;
         font-size: var(--text-2xs);
         font-weight: 700;
-        cursor: pointer;
 
         /* A 44px target around the smaller badge. */
         &::after {
@@ -333,11 +328,8 @@ const animate = (video: HTMLVideoElement): void => {
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 0;
-        border: 0;
         background: color-mix(in srgb, var(--surface) 55%, transparent);
         color: var(--text);
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         @media (hover: hover) {

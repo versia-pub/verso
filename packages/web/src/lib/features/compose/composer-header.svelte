@@ -112,23 +112,14 @@ export const focusDrafts = (): void => draftsPill?.focus();
         width: var(--size-target);
         height: var(--size-target);
         margin-inline-start: auto;
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:not([aria-disabled="true"]):active {
             scale: var(--scale-press);
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 

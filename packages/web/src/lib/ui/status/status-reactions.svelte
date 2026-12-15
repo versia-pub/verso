@@ -60,10 +60,9 @@ let { reactions, onreact }: Props = $props();
         color: var(--text);
         font-size: var(--text-sm);
         font-weight: 600;
-        cursor: pointer;
 
         &:disabled {
-            cursor: default;
+            opacity: 1;
         }
 
         &.status-reactions__reaction--me {

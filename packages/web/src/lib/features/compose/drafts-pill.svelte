@@ -55,7 +55,6 @@ export const focus = (): void => button?.focus();
         color: var(--text);
         font-weight: 600;
         white-space: nowrap;
-        cursor: pointer;
         transition:
             filter var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -71,11 +70,6 @@ export const focus = (): void => button?.focus();
             @media (forced-colors: active) {
                 border-color: Highlight;
             }
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 

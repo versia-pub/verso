@@ -116,12 +116,9 @@ const wheel: Attachment<HTMLElement> = (node) => {
         flex: 1 0 2rem;
         place-items: center;
         block-size: 2rem;
-        padding: 0;
         border: 1px solid transparent;
         border-radius: var(--radius-sm);
-        background: transparent;
         color: var(--muted);
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-current="true"] {

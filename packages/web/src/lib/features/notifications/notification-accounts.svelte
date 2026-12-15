@@ -80,8 +80,6 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         display: grid;
         justify-self: stretch;
         margin: 0 0 var(--space-2);
-        padding: 0;
-        list-style: none;
     }
 
     .notification-accounts__item {

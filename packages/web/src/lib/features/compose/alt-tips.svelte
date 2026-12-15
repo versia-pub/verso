@@ -51,8 +51,8 @@ let folded = $state(false);
     .alt-tips__list {
         display: grid;
         gap: var(--space-2);
-        margin: 0;
         padding-inline-start: var(--space-4);
+        list-style: disc;
     }
 
     .alt-tips__summary {

@@ -158,12 +158,9 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         /* Pulls the icon back to the text edge, so the hover fill hangs outside it. */
         margin-inline-start: calc(-1 * var(--space-3));
         padding-inline: var(--space-3) var(--space-4);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         font-weight: 600;
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -180,9 +177,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
 
     .drafts-panel__list {
         display: grid;
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .drafts-panel__item {
@@ -203,12 +197,9 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         min-height: var(--size-target);
         margin-inline-start: calc(-1 * var(--space-3));
         padding: var(--space-3);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         text-align: start;
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -221,22 +212,15 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
             scale: var(--scale-press);
         }
 
-        &[aria-disabled="true"] {
-            cursor: default;
-        }
-
         &[aria-busy="true"] {
             background: var(--accent-soft);
+            opacity: 1;
 
             /* Forced colors drop the background, so the outline shows the state there. */
             @media (forced-colors: active) {
                 outline: 2px solid Highlight;
                 outline-offset: -2px;
             }
-        }
-
-        &[aria-disabled="true"]:not([aria-busy="true"]) {
-            opacity: var(--opacity-disabled);
         }
     }
 
@@ -266,23 +250,14 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         justify-content: center;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--muted);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:not([aria-disabled="true"]):active {
             scale: var(--scale-press);
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 

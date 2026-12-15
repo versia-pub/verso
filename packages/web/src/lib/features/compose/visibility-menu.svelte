@@ -125,7 +125,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         background: var(--soft);
         color: var(--text);
         font-weight: 600;
-        cursor: pointer;
         transition:
             filter var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -176,12 +175,9 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         width: 100%;
         min-height: var(--size-target);
         padding: var(--space-2) var(--space-3);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         text-align: start;
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         & + & {

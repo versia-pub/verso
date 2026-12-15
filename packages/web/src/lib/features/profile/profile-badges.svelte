@@ -60,9 +60,7 @@ const any = $derived(
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-2);
-        margin: 0;
         padding: 0 var(--post-inset);
-        list-style: none;
     }
 
     .profile-badges__badge {

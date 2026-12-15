@@ -157,12 +157,9 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         place-items: center;
         width: var(--insert-size);
         height: var(--insert-size);
-        padding: 0;
-        border: 0;
         border-radius: 50%;
         background: var(--soft);
         color: var(--muted);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -184,13 +181,10 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         width: 100%;
         min-height: var(--size-target);
         padding: 0 var(--space-3);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         font: inherit;
         text-align: start;
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         & + & {

@@ -40,15 +40,12 @@ const menu = findMenu();
         width: 100%;
         min-height: var(--size-target);
         padding: var(--space-2) var(--space-3);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         font: inherit;
         font-weight: 600;
         text-align: start;
         text-decoration: none;
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         & :global(svg) {
@@ -57,11 +54,6 @@ const menu = findMenu();
 
         &.menu-item--danger {
             color: var(--danger);
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 

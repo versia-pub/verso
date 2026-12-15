@@ -138,13 +138,11 @@ const onkeydown = (event: KeyboardEvent): void => {
         justify-content: center;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
         border: 1px solid var(--border);
         border-radius: var(--radius-pill);
         background: var(--surface);
         color: var(--text);
         box-shadow: var(--shadow-pop);
-        cursor: pointer;
         -webkit-tap-highlight-color: transparent;
         transition:
             background-color var(--duration-fast) var(--ease-out),
@@ -282,8 +280,8 @@ const onkeydown = (event: KeyboardEvent): void => {
         display: flex;
         flex-direction: column;
         gap: var(--space-1);
-        margin: 0;
         padding-inline-start: var(--space-4);
+        list-style: disc;
         white-space: pre-wrap;
     }
 

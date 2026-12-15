@@ -86,12 +86,8 @@ const current = $derived(currentEntry(entries, pathname));
         justify-content: center;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
-        cursor: pointer;
         --avatar-size: calc(var(--size-target) - var(--space-2));
         anchor-name: --top-bar-menu;
     }
@@ -118,9 +114,6 @@ const current = $derived(currentEntry(entries, pathname));
     .top-bar__list {
         display: grid;
         gap: var(--space-1);
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .top-bar__link {

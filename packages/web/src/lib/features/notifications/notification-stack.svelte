@@ -58,12 +58,7 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
         /* Keeps the target's height but takes only the avatars' height in the layout. */
         margin-block: calc((var(--stack-avatar) + 2 * var(--stack-border) - var(--size-target)) /
             2);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: none;
-        color: inherit;
-        cursor: pointer;
 
         /* Inside the box, so the ring stays off the names below. */
         &:focus-visible {

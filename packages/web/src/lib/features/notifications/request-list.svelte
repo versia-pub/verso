@@ -114,8 +114,6 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
 
     .request-list__list {
         margin: 0 var(--request-list-bleed);
-        padding: 0;
-        list-style: none;
     }
 
     .request-list__list:focus-visible {

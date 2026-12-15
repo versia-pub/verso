@@ -55,11 +55,8 @@ const people = $derived([
         display: flex;
         flex-wrap: wrap;
         gap: 0 var(--space-5);
-        margin: 0;
-        padding: 0;
         color: var(--muted);
         font-size: var(--text-meta);
-        list-style: none;
     }
 
     /* Each is tall enough to press, and the row wraps between them. */

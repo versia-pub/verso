@@ -99,22 +99,14 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
 
     .account-picker__button {
         padding: 0 var(--space-3) 0 var(--space-2);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:not(:disabled):active {
             scale: var(--scale-press);
-        }
-
-        &:disabled {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 
@@ -133,9 +125,6 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
     .account-picker__list {
         display: grid;
         gap: var(--space-1);
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .account-picker__item {
@@ -145,12 +134,9 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
         width: 100%;
         min-height: var(--size-target);
         padding: var(--space-2) var(--space-3);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         text-align: start;
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-current="true"] {

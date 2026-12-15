@@ -174,13 +174,10 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         place-items: center;
         inline-size: var(--size-target);
         block-size: var(--size-target);
-        padding: 0;
         border: 1px solid transparent;
         border-radius: var(--radius-md);
-        background: transparent;
         font-size: 1.25rem;
         line-height: 1;
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -205,13 +202,9 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         place-items: center;
         inline-size: var(--size-target);
         block-size: var(--size-target);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         font-size: 1.25rem;
         line-height: 1;
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-checked="true"] {

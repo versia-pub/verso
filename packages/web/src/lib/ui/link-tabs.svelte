@@ -37,9 +37,6 @@ let { tabs, label, current }: Props = $props();
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .link-tabs__tab {

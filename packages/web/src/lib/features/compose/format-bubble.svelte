@@ -219,12 +219,7 @@ const onFocusOut = (event: FocusEvent): void => {
         place-items: center;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-pressed="true"] {

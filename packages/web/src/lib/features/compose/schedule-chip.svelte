@@ -82,23 +82,13 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
         width: var(--size-target);
         height: var(--size-target);
         margin-block: -1px;
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-pill);
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:not([aria-disabled="true"]):active {
             scale: var(--scale-press);
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 

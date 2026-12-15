@@ -61,6 +61,27 @@
         font: inherit;
     }
 
+    button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    /* Lists with a class are layout, not prose. */
+    :where(ul, ol)[class] {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    :where(button, a)[aria-disabled="true"],
+    button:disabled {
+        opacity: var(--opacity-disabled);
+        cursor: default;
+    }
+
     code,
     pre {
         font-family: var(--font-mono);

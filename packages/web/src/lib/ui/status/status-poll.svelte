@@ -45,9 +45,6 @@ const closing = $derived(pollClosing(poll, now));
     .status-poll__options {
         display: grid;
         gap: 0.375rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .status-poll__option {

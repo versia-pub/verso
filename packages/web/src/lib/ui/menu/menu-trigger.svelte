@@ -35,12 +35,10 @@ const menu = useMenu();
         box-sizing: border-box;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
         border: 1px solid var(--border);
         border-radius: var(--radius-md);
         background: var(--soft);
         color: var(--text);
-        cursor: pointer;
         transition: scale var(--duration-press) var(--ease-out);
 
         &:active {

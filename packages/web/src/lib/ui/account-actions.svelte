@@ -63,9 +63,6 @@ const returnTo = (): string => location.pathname + location.search;
     .account-actions {
         display: grid;
         gap: var(--space-1);
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 }
 </style>

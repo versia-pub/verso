@@ -158,9 +158,6 @@ const title = $derived(instance?.title ?? "Verso");
     .side-nav__list {
         display: grid;
         gap: var(--space-1);
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .side-nav__link {

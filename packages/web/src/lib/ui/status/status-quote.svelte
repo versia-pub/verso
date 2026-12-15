@@ -140,9 +140,6 @@ const media = $derived(quoteMedia(status));
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .status-quote__thumb {

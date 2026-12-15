@@ -119,12 +119,9 @@ export const pickMedia = (): void => {
         justify-content: center;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
         border: 1px solid transparent;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--muted);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -142,11 +139,6 @@ export const pickMedia = (): void => {
             @media (forced-colors: active) {
                 border-color: Highlight;
             }
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 

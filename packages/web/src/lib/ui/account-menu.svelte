@@ -58,7 +58,6 @@ const detail = $derived(
         background: var(--surface);
         color: var(--text);
         text-align: start;
-        cursor: pointer;
         anchor-name: --account-menu;
         transition: background-color var(--duration-fast) var(--ease-out);
     }

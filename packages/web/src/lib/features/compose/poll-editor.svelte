@@ -218,12 +218,8 @@ const removeOption = (index: number): void => {
         justify-content: center;
         inline-size: var(--size-target);
         block-size: var(--size-target);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--muted);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out),
@@ -243,12 +239,10 @@ const removeOption = (index: number): void => {
         padding: 0 var(--space-3);
         border: 1px solid transparent;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         font: inherit;
         font-size: var(--text-meta);
         font-weight: 600;
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);

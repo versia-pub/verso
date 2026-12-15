@@ -59,13 +59,10 @@ const onkeydown = (event: KeyboardEvent): void => {
         align-items: center;
         min-height: 2.75rem;
         padding: 0 0.875rem;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--muted);
         font: inherit;
         font-weight: 600;
-        cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-selected="true"] {

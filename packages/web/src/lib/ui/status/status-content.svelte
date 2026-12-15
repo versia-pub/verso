@@ -88,11 +88,9 @@ const html = $derived(statusHtml(status));
         padding: 0 var(--space-3);
         border: 1px solid var(--border);
         border-radius: var(--radius-pill);
-        background: transparent;
         color: var(--text);
         font-size: var(--text-sm);
         font-weight: 600;
-        cursor: pointer;
         transition:
             border-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);

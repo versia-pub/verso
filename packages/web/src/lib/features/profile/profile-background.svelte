@@ -39,13 +39,9 @@ let { account, hidden, ontoggle }: Props = $props();
     /* Tall enough to press, like the counts above. */
     .profile-background__button {
         padding: var(--space-2) 0;
-        border: 0;
-        background: none;
-        color: inherit;
         font: inherit;
         text-decoration: underline;
         text-underline-offset: 0.15em;
-        cursor: pointer;
     }
 
     @media (hover: hover) {

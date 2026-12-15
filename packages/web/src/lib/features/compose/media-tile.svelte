@@ -164,12 +164,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         inset: 0;
         display: grid;
         place-items: center;
-        padding: 0;
-        border: 0;
         border-radius: inherit;
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
         /* Lets the page scroll under a finger, which only a long press turns into a drag. */
         touch-action: manipulation;
         user-select: none;

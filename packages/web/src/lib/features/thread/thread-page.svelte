@@ -217,12 +217,6 @@ $effect(() => {
 
 <style>
 @layer components {
-    .thread__list {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
     .thread__item {
         border-top: 1px solid var(--border);
 

@@ -44,11 +44,6 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
         &:not(:disabled, [aria-disabled="true"]):active {
             scale: var(--scale-press);
         }
-
-        &[aria-disabled="true"] {
-            opacity: 0.55;
-            cursor: default;
-        }
     }
 
     .button--accent {

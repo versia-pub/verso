@@ -121,10 +121,8 @@ const choose = (event: PointerEvent): void => {
         box-sizing: border-box;
         inline-size: var(--focus-marker-size);
         block-size: var(--focus-marker-size);
-        padding: 0;
         border: 3px solid var(--on-inverse);
         border-radius: var(--radius-pill);
-        background: transparent;
         box-shadow:
             0 0 0 1px color-mix(in srgb, var(--on-accent) 55%, transparent),
             0 2px 8px color-mix(in srgb, var(--on-accent) 70%, transparent),

@@ -182,11 +182,7 @@ const keyOf = (item: PickerItem): string =>
         display: grid;
         place-items: center;
         block-size: var(--emoji-cell);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-sm);
-        background: transparent;
-        cursor: pointer;
 
         &.emoji-grid__cell--active {
             background: var(--accent-soft);

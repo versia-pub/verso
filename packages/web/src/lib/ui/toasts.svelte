@@ -135,12 +135,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         justify-content: center;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
         transition: scale var(--duration-press) var(--ease-out);
 
         &:not(:disabled):active {

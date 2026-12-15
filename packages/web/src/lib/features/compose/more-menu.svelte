@@ -183,17 +183,9 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         gap: var(--space-2);
         min-block-size: var(--size-target);
         padding-inline: var(--space-3);
-        border: 0;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--text);
         font: inherit;
-        cursor: pointer;
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
-        }
 
         @media (width < 22.5em) {
             display: flex;
@@ -214,12 +206,9 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         justify-content: center;
         width: var(--size-target);
         height: var(--size-target);
-        padding: 0;
         border: 1px solid transparent;
         border-radius: var(--radius-md);
-        background: transparent;
         color: var(--muted);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -236,11 +225,6 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
             @media (forced-colors: active) {
                 border-color: Highlight;
             }
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
 
         /* The footer hides its Emoji button here, so the emoji picker opens beside this one. */

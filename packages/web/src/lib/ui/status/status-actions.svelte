@@ -132,14 +132,10 @@ const turnsOn =
         align-items: center;
         gap: var(--space-1);
         min-height: 2rem;
-        padding: 0;
-        border: 0;
-        background: transparent;
         color: var(--muted);
         font-size: var(--text-sm);
         font-weight: 600;
         text-decoration: none;
-        cursor: pointer;
         transition: scale var(--duration-press) var(--ease-out);
 
         /* The hover box reaches past the button, so the icon lines up with the text above. */
@@ -194,8 +190,6 @@ const turnsOn =
         /* Disabled controls are exempt from contrast minimums (WCAG 1.4.3, 1.4.11). */
         &:disabled {
             color: var(--muted);
-            cursor: default;
-            opacity: 0.5;
         }
 
         &[aria-pressed="true"]:not(:disabled) {
