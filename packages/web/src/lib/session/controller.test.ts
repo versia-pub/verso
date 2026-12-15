@@ -184,6 +184,23 @@ Deno.test("logging out of the only account leaves nobody signed in", async () =>
     assertEquals(controller.snapshot.accounts, []);
 });
 
+Deno.test("logging out reports the account gone before its token is revoked", async () => {
+    const context = testContext({ [verify]: credentials("2", "bob"), [revoke]: {} });
+    addAccount(context, alice);
+    addAccount(context, bob);
+    const revokedWhenGone: boolean[] = [];
+    const controller = new SessionController(context, () => {}, (snapshot) => {
+        if (snapshot.currentId === "1") {
+            revokedWhenGone.push(context.seen.some(({ url }) => url.pathname === "/oauth/revoke"));
+        }
+    });
+    await controller.start();
+
+    await controller.logout("2");
+
+    assertEquals(revokedWhenGone[0], false);
+});
+
 Deno.test("a failed revoke is reported, and the account stays forgotten", async () => {
     const context = testContext({
         [verify]: credentials("1", "alice"),

@@ -1,5 +1,9 @@
 import { accountMenu, expect, finishLogin, logIn, newUsername, test } from "./fixtures.ts";
 
+// A WebSocket still connecting when the account logs out can reach the instance after its token is
+// revoked. The app ignores the refusal, but Chrome logs it.
+test.use({ ignoredConsoleErrors: [/streaming' failed: HTTP Authentication failed/] });
+
 test("adds, switches between and logs out of accounts", async ({ page }) => {
     const first = newUsername("first");
     const second = newUsername("second");

@@ -76,7 +76,15 @@ export class SessionController {
 
     /** Signs out of the account `id`. Only a change of current account needs the next one checked. */
     logout(id: string): Promise<void> {
-        return this.#act(() => logout(this.#context, id), false);
+        // The account's connection closes before its token is revoked, or it reconnects and its
+        // catch-up is refused. Effects that follow the session run before the next task.
+        const forgotten = (): Promise<void> => {
+            this.#update(this.#stored());
+
+            return new Promise((resolve) => setTimeout(resolve));
+        };
+
+        return this.#act(() => logout(this.#context, id, forgotten), false);
     }
 
     /** Sends the user to log in, to come back to `returnTo`. */

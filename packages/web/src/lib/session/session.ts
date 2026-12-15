@@ -44,14 +44,19 @@ export const restore = async (context: SessionContext): Promise<CredentialAccoun
 };
 
 /**
- * Forgets the account `id`, then revokes its token. If revoking fails the account stays forgotten
- * and the error is thrown.
+ * Forgets the account `id`, waits for `forgotten`, then revokes its token. If revoking fails the
+ * account stays forgotten and the error is thrown.
  */
-export const logout = async (context: SessionContext, id: string): Promise<void> => {
+export const logout = async (
+    context: SessionContext,
+    id: string,
+    forgotten?: () => Promise<void>,
+): Promise<void> => {
     const stored = listAccounts(context).find((account) => account.id === id);
     if (stored === undefined) throw new Error(`There is no signed-in account ${id}`);
 
     removeAccount(context, id);
+    await forgotten?.();
 
     await clientFor(context).oauth.revoke({ client_id: clientId }, stored.token);
 };
