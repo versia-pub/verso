@@ -16,6 +16,13 @@ import { apply, stateFor, typeText } from "./testing.ts";
 
 const empty = (): EditorState => stateFor("", 1, 1, [suggestPlugin()]);
 
+/** A state of `source` with the cursor at `cursor`, after a transaction so the plugin has looked. */
+const settledAt = (source: string, cursor: number): EditorState => {
+    const state = stateFor(source, cursor, cursor, [suggestPlugin()]);
+
+    return state.apply(state.tr.setSelection(state.selection));
+};
+
 const typed = (text: string, state = empty()): SuggestionMatch | undefined =>
     suggestionAt(typeText(state, text));
 
@@ -170,7 +177,7 @@ Deno.test("there is no match in a code block or in inline code", () => {
 });
 
 Deno.test("there is no match in a link", () => {
-    const state = stateFor("", 1, 1, [suggestPlugin()]);
+    const state = settledAt("", 1);
     const tr = state.tr.insertText("@al", 1).addMark(
         1,
         4,
@@ -203,15 +210,15 @@ Deno.test("a match doesn't reach across a hard break", () => {
 });
 
 Deno.test("a word character after the cursor stops the match", () => {
-    const state = stateFor("@alice", 3, 3, [suggestPlugin()]);
+    const state = settledAt("@alice", 3);
 
     assertEquals(suggestionAt(state), undefined);
-    assertEquals(suggestionAt(stateFor("@alice b", 7, 7, [suggestPlugin()]))?.query, "alice");
-    assertEquals(suggestionAt(stateFor("@alice .", 7, 7, [suggestPlugin()]))?.query, "alice");
+    assertEquals(suggestionAt(settledAt("@alice b", 7))?.query, "alice");
+    assertEquals(suggestionAt(settledAt("@alice .", 7))?.query, "alice");
 });
 
 Deno.test("a match in the middle of a block is found at the cursor", () => {
-    const state = stateFor("a #cat b", 7, 7, [suggestPlugin()]);
+    const state = settledAt("a #cat b", 7);
 
     assertEquals(suggestionAt(state), { kind: "hashtag", query: "cat", from: 3, to: 7 });
 });
@@ -248,7 +255,7 @@ Deno.test("accepting replaces the match with the text and a space after it", () 
 });
 
 Deno.test("accepting before a space moves the cursor past it", () => {
-    const state = stateFor("@al b", 4, 4, [suggestPlugin()]);
+    const state = settledAt("@al b", 4);
     const next = accepted(state, "@alice");
 
     assertEquals(next.doc.textContent, "@alice b");
@@ -266,8 +273,8 @@ Deno.test("accepting an emoji puts it where the shortcode was, with no space aft
 
 Deno.test("accepting a custom emoji spaces it only from a code right after it", () => {
     const alone = accepted(typeText(empty(), ":blo"), ":blob:");
-    const beforeSpace = accepted(stateFor(":blo b", 5, 5, [suggestPlugin()]), ":blob:");
-    const beforeCode = accepted(stateFor(":blo:cat:", 5, 5, [suggestPlugin()]), ":blob:");
+    const beforeSpace = accepted(settledAt(":blo b", 5), ":blob:");
+    const beforeCode = accepted(settledAt(":blo:cat:", 5), ":blob:");
 
     assertEquals(alone.doc.textContent, ":blob:");
     assertEquals(alone.selection.from, 1 + ":blob:".length);
@@ -363,12 +370,9 @@ Deno.test("Enter reaches the popup before the editor's own keys, and leaves the 
     assertEquals(press(typeText(state, " "), "Enter").state.doc.childCount, 2);
 });
 
-const commandsOn = (): EditorState =>
-    stateFor("", 1, 1, [suggestPlugin(undefined, { commands: true })]);
-
 Deno.test("a slash and letters on a line of their own are a command", () => {
     const typedCommand = (text: string): SuggestionMatch | undefined =>
-        suggestionAt(typeText(commandsOn(), text));
+        suggestionAt(typeText(empty(), text));
 
     assertEquals(typedCommand("/"), { kind: "command", query: "", from: 1, to: 2 });
     assertEquals(typedCommand("/he"), { kind: "command", query: "he", from: 1, to: 4 });
@@ -377,7 +381,7 @@ Deno.test("a slash and letters on a line of their own are a command", () => {
 
 Deno.test("a command needs the whole paragraph, with nothing but letters after the slash", () => {
     const typedCommand = (text: string): SuggestionMatch | undefined =>
-        suggestionAt(typeText(commandsOn(), text));
+        suggestionAt(typeText(empty(), text));
 
     assertEquals(typedCommand("a /"), undefined);
     assertEquals(typedCommand("a/b"), undefined);
@@ -387,27 +391,17 @@ Deno.test("a command needs the whole paragraph, with nothing but letters after t
     assertEquals(typedCommand("/a "), undefined);
 });
 
-Deno.test("a command is found only when commands are on", () => {
-    assertEquals(suggestionAt(typeText(empty(), "/he")), undefined);
-    assertEquals(suggestionAt(typeText(stateFor("", 1, 1, composerPlugins()), "/he")), undefined);
-    assertEquals(
-        suggestionAt(typeText(stateFor("", 1, 1, composerPlugins({ commands: true })), "/he"))
-            ?.kind,
-        "command",
-    );
-});
-
 Deno.test("there is no command with the cursor before the end, in a code block or in code", () => {
-    const before = stateFor("/he", 3, 3, [suggestPlugin(undefined, { commands: true })]);
+    const before = settledAt("/he", 3);
 
     assertEquals(suggestionAt(before), undefined);
 
-    const block = typeText(stateFor("", 1, 1, composerPlugins({ commands: true })), "```/he");
+    const block = typeText(stateFor("", 1, 1, composerPlugins()), "```/he");
 
     assertEquals(block.doc.firstChild?.type.name, "code_block");
     assertEquals(suggestionAt(block), undefined);
 
-    const state = commandsOn();
+    const state = empty();
     const code = state.tr.insertText("/he", 1).addMark(1, 4, schema.marks.code.create());
 
     assertEquals(
@@ -417,7 +411,7 @@ Deno.test("there is no command with the cursor before the end, in a code block o
 });
 
 Deno.test("a command in a later paragraph is found there", () => {
-    const state = stateFor("a", 2, 2, [suggestPlugin(undefined, { commands: true })]);
+    const state = settledAt("a", 2);
     const split = state.apply(state.tr.split(2));
 
     assertEquals(suggestionAt(typeText(split, "/co")), {
@@ -429,55 +423,43 @@ Deno.test("a command in a later paragraph is found there", () => {
 });
 
 Deno.test("Escape hides a command until the slash is typed again, and the other kinds still work", () => {
-    const state = typeText(commandsOn(), "/he");
+    const state = typeText(empty(), "/he");
     const { handled, state: next } = press(state, "Escape");
 
     assertEquals(handled, true);
     assertEquals(suggestionAt(next), undefined);
     assertEquals(suggestionAt(typeText(next, "a")), undefined);
 
-    const mention = typeText(commandsOn(), "hi @al");
+    const mention = typeText(empty(), "hi @al");
 
     assertEquals(suggestionAt(mention)?.kind, "mention");
 });
 
-const commandsFor = (source: string, cursor: number): EditorState =>
-    stateFor(source, cursor, cursor, [suggestPlugin(undefined, { commands: true })]);
-
-Deno.test("a command is found from the state a plugin starts with, with no transaction", () => {
-    assertEquals(suggestionAt(commandsFor("/he", 4)), {
-        kind: "command",
-        query: "he",
-        from: 1,
-        to: 4,
-    });
-});
-
 Deno.test("there is no command with the cursor before the end of the paragraph", () => {
-    assertEquals(suggestionAt(commandsFor("/he world", 4)), undefined);
-    assertEquals(suggestionAt(commandsFor("/he", 3)), undefined);
+    assertEquals(suggestionAt(settledAt("/he world", 4)), undefined);
+    assertEquals(suggestionAt(settledAt("/he", 3)), undefined);
 });
 
 Deno.test("there is no command in a heading or a code block", () => {
-    const heading = commandsFor("## /he", 4);
+    const heading = settledAt("## /he", 4);
 
     assertEquals(heading.selection.$from.parent.type, schema.nodes.heading);
     assertEquals(suggestionAt(heading), undefined);
 
-    const code = commandsFor("```\n/he\n```", 4);
+    const code = settledAt("```\n/he\n```", 4);
 
     assertEquals(code.selection.$from.parent.type, schema.nodes.code_block);
     assertEquals(suggestionAt(code), undefined);
 });
 
 Deno.test("there is no command in a paragraph inside a quote or a list item", () => {
-    const quote = commandsFor("> /he", 5);
+    const quote = settledAt("> /he", 5);
 
     assertEquals(quote.selection.$from.parent.textContent, "/he");
     assertEquals(quote.selection.$from.depth, 2);
     assertEquals(suggestionAt(quote), undefined);
 
-    const list = commandsFor("- /he", 6);
+    const list = settledAt("- /he", 6);
 
     assertEquals(list.selection.$from.parent.textContent, "/he");
     assertEquals(list.selection.$from.depth, 3);
@@ -486,7 +468,7 @@ Deno.test("there is no command in a paragraph inside a quote or a list item", ()
 
 Deno.test("content the editor starts with opens nothing until the user edits or moves", () => {
     const state = stateFor("@alice", undefined, undefined, [
-        suggestPlugin(undefined, { quietStart: true }),
+        suggestPlugin(),
     ]);
 
     assertEquals(suggestionAt(state), undefined);
@@ -502,7 +484,7 @@ Deno.test("content the editor starts with opens nothing until the user edits or 
 
 Deno.test("after a quiet start, Escape still dismisses the match", () => {
     const state = typeText(
-        stateFor("@alice", undefined, undefined, [suggestPlugin(undefined, { quietStart: true })]),
+        stateFor("@alice", undefined, undefined, [suggestPlugin()]),
         "x",
     );
 
@@ -516,7 +498,7 @@ Deno.test("after a quiet start, Escape still dismisses the match", () => {
 
 Deno.test("a command in the starting content is held back too", () => {
     const state = stateFor("/he", undefined, undefined, [
-        suggestPlugin(undefined, { commands: true, quietStart: true }),
+        suggestPlugin(),
     ]);
 
     assertEquals(suggestionAt(state), undefined);
@@ -525,7 +507,7 @@ Deno.test("a command in the starting content is held back too", () => {
 
 Deno.test("starting content with no match leaves a typed trigger working", () => {
     const state = stateFor("hello ", 7, 7, [
-        suggestPlugin(undefined, { quietStart: true }),
+        suggestPlugin(),
     ]);
 
     assertEquals(suggestionAt(state), undefined);

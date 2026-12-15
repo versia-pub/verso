@@ -93,7 +93,6 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         bind:view
         bind:editorState
         bind:focused
-        commands
         initial={composer.draft.text}
         locked={composer.posting}
         onChange={(text) => composer.change({ text })}

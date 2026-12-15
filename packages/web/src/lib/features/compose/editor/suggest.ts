@@ -57,14 +57,6 @@ const wordCharacter = /^[\p{L}\p{N}_]/u;
 // A command is the whole paragraph: a slash and the letters of its name so far.
 const commandPattern = /^\/(\p{L}*)$/u;
 
-/** What the plugin looks for besides mentions, hashtags and emoji. */
-export type SuggestOptions = {
-    /** Whether a `/` on a line of its own starts a command. */
-    commands?: boolean;
-    /** Whether a match in the starting content stays hidden until the first edit or caret move. */
-    quietStart?: boolean;
-};
-
 type State = {
     /** The match to show, if any. */
     readonly match?: SuggestionMatch;
@@ -81,7 +73,7 @@ const textAfter = ($cursor: ResolvedPos, length: number): string =>
         Math.min($cursor.parentOffset + length, $cursor.parent.content.size),
     );
 
-const matchAt = (state: EditorState, commands: boolean): SuggestionMatch | undefined => {
+const matchAt = (state: EditorState): SuggestionMatch | undefined => {
     const { selection } = state;
     if (!(selection instanceof TextSelection) || !selection.$cursor) return undefined;
 
@@ -94,7 +86,7 @@ const matchAt = (state: EditorState, commands: boolean): SuggestionMatch | undef
     const before = parent.textBetween(0, parentOffset, undefined, leaf);
     const atEnd = parentOffset === parent.content.size;
     const candidates: [SuggestionKind, RegExp][] =
-        commands && atEnd && $cursor.depth === 1 && parent.type === schema.nodes.paragraph
+        atEnd && $cursor.depth === 1 && parent.type === schema.nodes.paragraph
             ? [["command", commandPattern], ...patterns]
             : [...patterns];
 
@@ -168,21 +160,17 @@ export const acceptSuggestion =
  */
 export const suggestPlugin = (
     onKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean,
-    { commands = false, quietStart = false }: SuggestOptions = {},
 ): Plugin<State> =>
     new Plugin<State>({
         key,
         state: {
-            init: (_config, state) => {
-                const found = matchAt(state, commands);
-
-                return quietStart ? {} : { match: found };
-            },
+            // A match in the starting content stays hidden until the first edit or caret move.
+            init: () => ({}),
             apply: (tr, value, _old, state) => {
                 const dismiss = tr.getMeta(key) === "dismiss";
                 if (!dismiss && !tr.docChanged && !tr.selectionSet) return value;
 
-                const found = matchAt(state, commands);
+                const found = matchAt(state);
                 const kept = value.dismissed === undefined
                     ? undefined
                     : tr.mapping.map(value.dismissed);

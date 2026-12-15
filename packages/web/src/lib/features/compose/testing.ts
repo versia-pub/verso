@@ -71,7 +71,6 @@ export type SetupOptions = {
     readonly accounts?: readonly StoredAccount[];
     readonly current?: string;
     readonly target?: ComposerTarget;
-    readonly askAlt?: boolean;
     /** The instance's answers, by `method path`. */
     readonly routes?: Record<string, Route>;
     /** What the device already holds. */
@@ -102,7 +101,7 @@ export type TestComposer = Disposable & {
 
 /** A composer signed in as `current`. */
 export const composer = async (options: SetupOptions = {}): Promise<TestComposer> => {
-    const { accounts = [alice], target, askAlt, routes = {}, store = memoryStore() } = options;
+    const { accounts = [alice], target, routes = {}, store = memoryStore() } = options;
     const current = options.current ?? accounts[0]?.id ?? "";
     const context = testContext({
         "GET /api/v1/accounts/verify_credentials": credentials(
@@ -133,7 +132,6 @@ export const composer = async (options: SetupOptions = {}): Promise<TestComposer
         setText: (text) => texts.push(text),
         onPosted: (status, accountId) => posted.push({ status, accountId }),
         onScheduled: () => scheduled++,
-        askAlt,
         store,
     });
 

@@ -1,12 +1,11 @@
 import { assert, assertEquals } from "@std/assert";
 import { history, undo } from "prosemirror-history";
-import { AllSelection, TextSelection } from "prosemirror-state";
+import { AllSelection } from "prosemirror-state";
 import {
     afterDeleting,
     blockActive,
     emptyParagraphAt,
     insertBreak,
-    insertRule,
     linkAt,
     markActive,
     removeLink,
@@ -126,21 +125,6 @@ Deno.test("toggling a list kind that the item is in lifts it out", () => {
 Deno.test("toggling the other list kind changes the list in place", () => {
     assertEquals(markdownAfter(stateFor("- a\n- b", 3), toggleList("ordered")), "1. a\n2. b");
     assertEquals(markdownAfter(stateFor("4. a\n5. b", 4), toggleList("bullet")), "- a\n- b");
-});
-
-Deno.test("a rule replaces the empty paragraph and leaves one to type in", () => {
-    const next = apply(stateFor("", 1), insertRule);
-
-    assert(next);
-    assertEquals(next.doc.childCount, 2);
-    assertEquals(next.doc.child(0).type.name, "horizontal_rule");
-    assertEquals(next.doc.child(1).type.name, "paragraph");
-    assert(next.selection instanceof TextSelection);
-    assertEquals(next.selection.$from.parent, next.doc.child(1));
-});
-
-Deno.test("a rule goes between paragraphs when the cursor is in the first", () => {
-    assertEquals(markdownAfter(stateFor("a\n\nb", 2), insertRule)?.includes("---"), true);
 });
 
 Deno.test("a heading made from a paragraph with line breaks turns them into spaces", () => {

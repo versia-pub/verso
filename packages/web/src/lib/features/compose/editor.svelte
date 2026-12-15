@@ -24,8 +24,6 @@ type Props = {
     onFiles?: (files: File[]) => void;
     /** Called on the keys pressed while a suggestion shows. Returns whether it took the key. */
     onSuggestionKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean;
-    /** Whether a `/` on a line of its own offers block commands, and an empty line hints at them. */
-    commands?: boolean;
     /** The editor's view, once it is mounted. */
     view?: EditorView;
     /** The editor's state, which is replaced on every change. */
@@ -42,7 +40,6 @@ let {
     onSubmit,
     onFiles,
     onSuggestionKey,
-    commands = false,
     view = $bindable(),
     editorState = $bindable(),
     focused = $bindable(false),
@@ -50,9 +47,7 @@ let {
 
 const splash = pickSplash();
 
-// Read once with the other props that make the editor, so a change doesn't remake it.
 const plugins = composerPlugins({
-    commands: untrack(() => commands),
     onSubmit: () => onSubmit?.() ?? false,
     onSuggestionKey: (event, match) => onSuggestionKey?.(event, match) ?? false,
 });
@@ -87,17 +82,17 @@ export const setMarkdown = (markdown: string): void => {
     view.updateState(editorState);
 };
 
+const attributes = $derived({
+    role: "textbox",
+    "aria-multiline": "true",
+    "aria-autocomplete": "list",
+    "aria-haspopup": "listbox",
+    "aria-label": label,
+});
+
 // ProseMirror only reads `attributes` when it is given them, so a new label is set again here.
 $effect(() => {
-    view?.setProps({
-        attributes: {
-            role: "textbox",
-            "aria-multiline": "true",
-            "aria-autocomplete": "list",
-            "aria-haspopup": "listbox",
-            "aria-label": label,
-        },
-    });
+    view?.setProps({ attributes });
 });
 
 // Props are read when the editor is made and from its callbacks, so a change doesn't remake it.
@@ -105,13 +100,7 @@ const mount: Attachment<HTMLElement> = (node) => {
     const mounted: EditorView = untrack(() =>
         new EditorView(node, {
             state: create(initial),
-            attributes: {
-                role: "textbox",
-                "aria-multiline": "true",
-                "aria-autocomplete": "list",
-                "aria-haspopup": "listbox",
-                "aria-label": label,
-            },
+            attributes,
             handlePaste: (_view, event) => {
                 // Office ranges carry text/plain beside an image; a browser's "Copy image" adds only text/html.
                 if (event.clipboardData?.types.includes("text/plain")) return false;

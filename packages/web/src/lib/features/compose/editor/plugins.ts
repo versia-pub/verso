@@ -38,11 +38,9 @@ export type ComposerOptions = {
      * whether it took the key.
      */
     onSuggestionKey?: (event: SuggestionKeyEvent, match: SuggestionMatch) => boolean;
-    /** Whether a `/` on a line of its own starts a block command, which an empty line hints at. */
-    commands?: boolean;
 };
 
-/** What an empty line says while block commands are on. */
+/** What an empty line says about block commands. */
 export const commandHint = "Type / for headings, lists, code and more";
 
 /** A rule that gives the text between two delimiters of `length` characters a mark once the closing one is typed. */
@@ -131,8 +129,8 @@ const hintPlugin = (): Plugin => {
 export const composerPlugins = (options: ComposerOptions = {}): Plugin[] => [
     history(),
     inputRules({ rules }),
-    suggestPlugin(options.onSuggestionKey, { commands: options.commands, quietStart: true }),
-    ...(options.commands ? [hintPlugin()] : []),
+    suggestPlugin(options.onSuggestionKey),
+    hintPlugin(),
     keymap({
         "Mod-b": toggleStrong,
         "Mod-i": toggleEm,

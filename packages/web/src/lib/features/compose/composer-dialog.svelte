@@ -52,7 +52,6 @@ let swapped = $state(false);
 
 const composer = new ComposerState({
     app,
-    askAlt: true,
     target: () => target,
     setText: (text) => body?.setMarkdown(text),
     onPosted: (status, accountId) => {

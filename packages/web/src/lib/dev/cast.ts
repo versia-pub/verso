@@ -47,9 +47,6 @@ const profiles = {
 
 export type CastName = keyof typeof profiles;
 
-/** The names of the cast, in the order they are listed. */
-export const castNames = Object.keys(profiles) as readonly CastName[];
-
 /** The people seeds act as. */
 export type Cast = {
     /** The cast member, signed in, with their profile set the first time. */

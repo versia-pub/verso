@@ -180,7 +180,7 @@ Deno.test("mod-enter calls onSubmit and reports whether it was taken", () => {
 });
 
 const { heading, paragraph } = schema.nodes;
-const on = composerPlugins({ commands: true });
+const on = composerPlugins();
 
 /** A state of `blocks`, with the cursor at `cursor`. */
 const stateOf = (blocks: Node[], cursor: number, plugins: Plugin[] = on): EditorState => {
@@ -208,15 +208,14 @@ const hints = (state: EditorState): { from: number; to: number; class?: string }
 const text = paragraph.create(null, schema.text("a"));
 const quote = (...blocks: Node[]): Node => schema.nodes.blockquote.create(null, blocks);
 
-Deno.test("an empty paragraph with the cursor is hinted when commands are on", () => {
+Deno.test("an empty paragraph with the cursor is hinted", () => {
     assertEquals(hints(stateOf([text, paragraph.create()], 4)), [
         { from: 3, to: 5, class: "editor__hint" },
     ]);
     assertEquals(commandHint, "Type / for headings, lists, code and more");
 });
 
-Deno.test("the hint is not shown with commands off, or when the whole document is empty", () => {
-    assertEquals(hints(stateOf([text, paragraph.create()], 4, composerPlugins())), []);
+Deno.test("the hint is not shown when the whole document is empty", () => {
     assertEquals(hints(stateOf([paragraph.create()], 1)), []);
 });
 
@@ -241,7 +240,7 @@ Deno.test("the hint is not shown in an empty paragraph inside a quote or a list"
 });
 
 Deno.test("the hint is not shown while an input method is composing", () => {
-    const plugins = composerPlugins({ commands: true });
+    const plugins = composerPlugins();
     const plugin = plugins.find((found) => found.spec.view !== undefined);
     const state = stateOf([text, paragraph.create()], 4, plugins);
 

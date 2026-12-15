@@ -34,8 +34,6 @@ export type ComposerOptions = {
     readonly onPosted?: (status: Status, accountId: string) => void;
     /** Called when the server has taken a scheduled post. */
     readonly onScheduled?: () => void;
-    /** Whether the composer shows the ask for descriptions that `post` waits on. Defaults to false. */
-    readonly askAlt?: boolean;
     /** Where drafts and emoji choices are kept. Defaults to the device's storage. */
     readonly store?: KeyValueStore;
 };
@@ -303,7 +301,7 @@ export class ComposerState {
         }
         if (this.disabled) return;
 
-        if (this.#options.askAlt && !this.#askedAlt && undescribed(this.draft) > 0) {
+        if (!this.#askedAlt && undescribed(this.draft) > 0) {
             this.#askedAlt = true;
             this.askAlt = true;
 

@@ -40,7 +40,10 @@ const withMissingFiles = async (run: () => Promise<void>): Promise<void> => {
 };
 
 const bobsMedia = (id: string) =>
-    draftMedia(mediaAttachment({ id, url: `https://other.example/${id}.png` }), "2");
+    draftMedia(
+        mediaAttachment({ id, url: `https://other.example/${id}.png`, description: "A photo" }),
+        "2",
+    );
 
 Deno.test("a time that is too soon is said so and nothing is posted", async () => {
     using c = await composer({ routes: { [statuses]: { body: status() } } });
@@ -55,7 +58,6 @@ Deno.test("a time that is too soon is said so and nothing is posted", async () =
 
 Deno.test("media without descriptions is asked about once, and posts the next time", async () => {
     using c = await composer({
-        askAlt: true,
         routes: {
             [statuses]: { body: status({ id: "11" }) },
             "PUT /api/v1/media/m1": { body: mediaAttachment() },
@@ -75,24 +77,6 @@ Deno.test("media without descriptions is asked about once, and posts the next ti
 
     assertEquals(c.state.askAlt, false);
     assertEquals(c.posted.map(({ status }) => status.id), ["11"]);
-});
-
-Deno.test("media without descriptions isn't asked about unless the composer asks", async () => {
-    using c = await composer({
-        routes: {
-            [statuses]: { body: status() },
-            "PUT /api/v1/media/m1": { body: mediaAttachment() },
-        },
-    });
-    c.state.change({
-        text: "Hi",
-        media: [draftMedia(mediaAttachment({ description: null }), "1")],
-    });
-
-    await c.state.post();
-
-    assertEquals(c.state.askAlt, false);
-    assertEquals(c.posted.length, 1);
 });
 
 Deno.test("media from another account that can't be fetched is left out, and counted", async () => {
@@ -199,7 +183,6 @@ Deno.test("a post that is taken refreshes the list of drafts", async () => {
 
 Deno.test("media added after the ask is asked about again on the next post", async () => {
     using c = await composer({
-        askAlt: true,
         routes: {
             "POST /api/v2/media": { body: mediaAttachment({ id: "m2", description: null }) },
         },

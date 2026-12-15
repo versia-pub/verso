@@ -86,16 +86,3 @@ export const summary = (
 
     return { actors, others: Math.max(0, group.notifications_count - actors.length), action };
 };
-
-/** The summary as plain text, with the names of its actors given by `nameOf`. */
-export const summaryText = (
-    { actors, others, action }: Summary,
-    nameOf: (id: string) => string,
-): string => {
-    if (actors.length === 0) return action;
-
-    const names = actors.map(nameOf);
-    if (others === 0) return `${names.join(" and ")} ${action}`;
-
-    return `${names.join(", ")} and ${others} ${others === 1 ? "other" : "others"} ${action}`;
-};

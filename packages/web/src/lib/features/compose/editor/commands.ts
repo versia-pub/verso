@@ -245,15 +245,6 @@ export const insertRuleInto = (tr: Transaction): Transaction => {
     return tr.scrollIntoView();
 };
 
-/** Replaces the selection with a horizontal rule. */
-export const insertRule = (state: EditorState, dispatch?: Dispatch): boolean => {
-    if (dispatch) {
-        dispatch(insertRuleInto(state.tr));
-    }
-
-    return true;
-};
-
 /** Inserts a line break, if the text around the selection can hold one. */
 export const insertBreak = (state: EditorState, dispatch?: Dispatch): boolean => {
     const { $from, $to } = state.selection;

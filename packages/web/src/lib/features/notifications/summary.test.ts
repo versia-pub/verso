@@ -2,18 +2,10 @@ import { assertEquals } from "@std/assert";
 import type { NotificationType } from "../../api/mod.ts";
 import { notificationGroup, status } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
-import { summary, summaryText } from "./summary.ts";
+import { summary } from "./summary.ts";
 
 const VIEWER = "1";
 const OTHER = { ...account, id: "2" };
-
-const names: Record<string, string> = {
-    a: "Sana",
-    b: "Theo",
-    c: "Doe, Jane",
-    d: "Rin 🧑‍🚀 \u{1F1EF}\u{1F1F5}",
-};
-const nameOf = (id: string): string => names[id] ?? id;
 
 const actorTypes: readonly [NotificationType, string][] = [
     ["favourite", "liked your post"],
@@ -104,45 +96,4 @@ Deno.test("others is never negative", () => {
 
     assertEquals(summary(group, undefined, VIEWER).others, 0);
     assertEquals(summary(none, undefined, VIEWER).others, 0);
-});
-
-const text = (count: number, ids: string[], type: NotificationType = "favourite"): string =>
-    summaryText(
-        summary(
-            notificationGroup({ type, notifications_count: count, sample_account_ids: ids }),
-            undefined,
-            VIEWER,
-        ),
-        nameOf,
-    );
-
-Deno.test("summaryText names one account", () => {
-    assertEquals(text(1, ["a"]), "Sana liked your post");
-});
-
-Deno.test("summaryText names two accounts with and", () => {
-    assertEquals(text(2, ["a", "b"]), "Sana and Theo liked your post");
-});
-
-Deno.test("summaryText says 1 other, and others for more", () => {
-    assertEquals(text(3, ["a", "b"]), "Sana, Theo and 1 other liked your post");
-    assertEquals(text(14, ["a", "b"], "reaction"), "Sana, Theo and 12 others reacted to your post");
-    assertEquals(text(1_000_000, ["a", "b"]), "Sana, Theo and 999998 others liked your post");
-});
-
-Deno.test("summaryText with one account and others", () => {
-    assertEquals(text(4, ["a"], "follow"), "Sana and 3 others followed you");
-    assertEquals(text(2, ["a"], "follow"), "Sana and 1 other followed you");
-});
-
-Deno.test("summaryText keeps names with a comma or multi-code-unit text as they are", () => {
-    assertEquals(text(2, ["c", "d"]), "Doe, Jane and Rin 🧑‍🚀 \u{1F1EF}\u{1F1F5} liked your post");
-    assertEquals(
-        text(3, ["c", "d"]),
-        "Doe, Jane, Rin 🧑‍🚀 \u{1F1EF}\u{1F1F5} and 1 other liked your post",
-    );
-});
-
-Deno.test("summaryText gives the sentence of a group with no actors as it is", () => {
-    assertEquals(text(1, ["a"], "severed_relationships"), "You lost some follows or followers");
 });
