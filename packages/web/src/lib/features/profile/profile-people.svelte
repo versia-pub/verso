@@ -6,7 +6,7 @@ import ListFooter from "../../ui/list-footer.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
-import { plainNameOf } from "./account-text.ts";
+import { plainNameOf } from "../../ui/status/name.ts";
 import { FollowList } from "./follow-list.svelte.ts";
 import ProfilePerson from "./profile-person.svelte";
 import type { FollowSide } from "./tabs.ts";

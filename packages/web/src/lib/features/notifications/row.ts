@@ -10,6 +10,7 @@ import type {
     PartialAccountWithAvatar,
     Status,
 } from "../../api/mod.ts";
+import { nameOf } from "../../ui/status/name.ts";
 import { attachmentLabel, replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
 
@@ -125,7 +126,7 @@ export const personOf = (
     if (full !== undefined) {
         return {
             id,
-            name: full.display_name || full.username,
+            name: nameOf(full),
             emojis: full.emojis,
             acct: full.acct,
             url: full.url,

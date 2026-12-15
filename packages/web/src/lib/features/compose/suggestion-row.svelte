@@ -1,5 +1,6 @@
 <script lang="ts">
 import Avatar from "../../ui/avatar.svelte";
+import { nameOf } from "../../ui/status/name.ts";
 import type { Suggestion } from "./suggestions.ts";
 
 type Props = {
@@ -12,12 +13,12 @@ let { suggestion }: Props = $props();
 <div class="suggestion-row">
     {#if suggestion.kind === "account"}
         <Avatar
-            name={suggestion.account.display_name || suggestion.account.username}
+            name={nameOf(suggestion.account)}
             src={suggestion.account.avatar_static}
             size={28}
         />
         <span class="suggestion-row__name">
-            {suggestion.account.display_name || suggestion.account.username}
+            {nameOf(suggestion.account)}
         </span>
         <span class="suggestion-row__detail">@{suggestion.account.acct}</span>
     {:else if suggestion.kind === "hashtag"}

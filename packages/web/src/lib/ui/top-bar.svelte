@@ -6,6 +6,7 @@ import AccountActions from "./account-actions.svelte";
 import Avatar from "./avatar.svelte";
 import NavIcon from "./nav-icon.svelte";
 import PopoverMenu from "./popover-menu.svelte";
+import { nameOf } from "./status/name.ts";
 
 type Props = HTMLAttributes<HTMLElement> & {
     session: Session;
@@ -19,7 +20,7 @@ type Props = HTMLAttributes<HTMLElement> & {
 let { session, entries, title, pathname, ...rest }: Props = $props();
 
 const name = $derived(
-    session.account?.display_name || session.account?.acct || session.current?.acct,
+    session.account === undefined ? session.current?.acct : nameOf(session.account),
 );
 const current = $derived(currentEntry(entries, pathname));
 </script>

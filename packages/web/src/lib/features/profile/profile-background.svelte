@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Account } from "../../api/mod.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { nameOf } from "./account-text.ts";
+import { nameOf } from "../../ui/status/name.ts";
 
 type Props = {
     account: Pick<Account, "background" | "display_name" | "username" | "emojis">;

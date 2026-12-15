@@ -13,9 +13,9 @@ import ListNotice from "../../ui/list-notice.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import { statusHtml } from "../../ui/status/html.ts";
 import "../../ui/status/status-html.css";
+import { plainNameOf } from "../../ui/status/name.ts";
 import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
-import { plainNameOf } from "./account-text.ts";
 import { backdropOf, hiddenBackdrops } from "./backdrop.ts";
 import {
     acctOf,

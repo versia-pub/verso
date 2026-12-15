@@ -2,6 +2,7 @@
 import type { Account } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
+import { nameOf } from "./name.ts";
 import { fullTime, postedLabel, relativeTime } from "./time.ts";
 
 type Props = {
@@ -21,7 +22,7 @@ type Props = {
 
 let { account, domain, url, createdAt, now, nameId, stacked = false }: Props = $props();
 
-const name = $derived(account.display_name || account.username);
+const name = $derived(nameOf(account));
 const handle = $derived(splitAcct(account.acct, domain));
 const remote = $derived(account.acct.includes("@"));
 </script>

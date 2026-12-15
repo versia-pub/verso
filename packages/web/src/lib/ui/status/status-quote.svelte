@@ -3,6 +3,7 @@ import type { Status } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
 import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
+import { nameOf } from "./name.ts";
 import { postPath } from "./post-path.ts";
 import { quoteMedia } from "./quote.ts";
 import StatusClip from "./status-clip.svelte";
@@ -18,7 +19,7 @@ type Props = {
 
 let { status, domain, now }: Props = $props();
 
-const name = $derived(status.account.display_name || status.account.username);
+const name = $derived(nameOf(status.account));
 const handle = $derived(splitAcct(status.account.acct, domain));
 const media = $derived(quoteMedia(status));
 </script>

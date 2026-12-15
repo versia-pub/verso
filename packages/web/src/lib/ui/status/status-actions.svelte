@@ -5,6 +5,7 @@ import Repeat from "@lucide/svelte/icons/repeat";
 import Heart from "@lucide/svelte/icons/heart";
 import type { Status } from "../../api/mod.ts";
 import { actionLabel, compactCount } from "./labels.ts";
+import { nameOf } from "./name.ts";
 
 type Props = {
     status: Status;
@@ -20,7 +21,7 @@ type Props = {
 
 let { status, onreply, onfavourite, onboost, onbookmark }: Props = $props();
 
-const author = $derived(status.account.display_name || status.account.username);
+const author = $derived(nameOf(status.account));
 
 // Counts the clicks that turned each action on, so its icon animation replays.
 let boosted = $state(0);

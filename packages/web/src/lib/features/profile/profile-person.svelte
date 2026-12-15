@@ -5,9 +5,9 @@ import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
+import { nameOf, plainNameOf } from "../../ui/status/name.ts";
 import { plainText } from "../compose/plain-text.ts";
 import { domainOf } from "../status/app-status.ts";
-import { nameOf, plainNameOf } from "./account-text.ts";
 import FollowButton from "./follow-button.svelte";
 
 type Props = {

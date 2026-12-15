@@ -4,6 +4,7 @@ import { tick, untrack } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
+import { nameOf } from "../../ui/status/name.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import MarkdownField from "./markdown-field.svelte";
 import MediaList from "./media-list.svelte";
@@ -113,7 +114,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     }}
 >
     {#if replyTo !== undefined}
-        {@const name = replyTo.account.display_name || replyTo.account.username}
+        {@const name = nameOf(replyTo.account)}
         {@const excerpt = replyExcerpt(replyTo)}
         <div class="composer-body__reply composer-body__excerpt" in:reveal out:conceal>
             <Avatar {name} src={replyTo.account.avatar_static} size={20} />

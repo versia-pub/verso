@@ -2,6 +2,7 @@
 import Repeat from "@lucide/svelte/icons/repeat";
 import type { Account } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
+import { nameOf } from "./name.ts";
 import StatusLine from "./status-line.svelte";
 
 type Props = {
@@ -20,6 +21,6 @@ let { booster, viewerId, id }: Props = $props();
     {#if booster.id === viewerId}
         You boosted
     {:else}
-        <EmojiText text={booster.display_name || booster.username} emojis={booster.emojis} /> boosted
+        <EmojiText text={nameOf(booster)} emojis={booster.emojis} /> boosted
     {/if}
 </StatusLine>

@@ -8,6 +8,7 @@ import { everyMinute } from "../../ui/every-minute.ts";
 import ListNotice from "../../ui/list-notice.svelte";
 import { reveal } from "../../ui/motion.ts";
 import Sheet from "../../ui/sheet.svelte";
+import { nameOf } from "../../ui/status/name.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import ThreadStatus from "../status/thread-status.svelte";
@@ -60,9 +61,7 @@ const roomAbove = $derived(
         (focal?.in_reply_to_id ?? null) !== null,
 );
 const title = $derived(
-    focal === undefined
-        ? "Post"
-        : `Post by ${focal.account.display_name || focal.account.username}`,
+    focal === undefined ? "Post" : `Post by ${nameOf(focal.account)}`,
 );
 
 const message = $derived.by(() => {

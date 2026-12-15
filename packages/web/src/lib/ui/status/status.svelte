@@ -6,6 +6,7 @@ import Avatar from "../avatar.svelte";
 import { avatarKey } from "../avatar-key.ts";
 import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
+import { nameOf } from "./name.ts";
 import { postPath } from "./post-path.ts";
 import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
@@ -101,7 +102,7 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
         <!-- The name links to the profile too, which is the way for a keyboard and a screen reader. -->
         <a class="status__avatar" href="/@{shown.account.acct}" tabindex="-1" aria-hidden="true">
             <Avatar
-                name={shown.account.display_name || shown.account.username}
+                name={nameOf(shown.account)}
                 src={shown.account.avatar_static}
                 data-avatar={avatarKey(shown.account.acct)}
             />
