@@ -4,7 +4,7 @@ import type { EditorView } from "prosemirror-view";
 import { setLink } from "./editor/commands.ts";
 import { makeFormats } from "./formats.ts";
 import LinkField from "./link-field.svelte";
-import { placeNear } from "./placement.ts";
+import { type Anchor, floatNear } from "./placement.ts";
 import { rove } from "../../ui/roving.ts";
 
 type Props = {
@@ -16,19 +16,11 @@ type Props = {
 
 let { view, editorState, focused }: Props = $props();
 
-/** The distance between the selection and the bubble, and the least left to the viewport's edge. */
-const GAP = 8;
-
-let bubble = $state<HTMLElement>();
-let width = $state(0);
-let height = $state(0);
 let within = $state(false);
 let linking = $state(false);
 let invalid = $state(false);
 let address = $state("");
 let roving = $state(0);
-// Counts scrolls and resizes, which move the selection on screen.
-let moved = $state(0);
 
 const formats = makeFormats(() => view, () => openLink());
 
@@ -41,36 +33,19 @@ const visible = $derived(hasSelection && (focused || within));
 
 // The bubble starts at the selection's left edge, so formatting doesn't move it.
 // It sits above the selection, or below it near the top of the viewport.
-const position = $derived.by(() => {
-    void moved;
+const anchor = (): Anchor | undefined => {
     if (!visible || view === undefined || editorState === undefined) return undefined;
 
     const { from, to } = editorState.selection;
     const start = view.coordsAtPos(from);
     const end = view.coordsAtPos(to);
 
-    return placeNear(
-        {
-            left: Math.min(start.left, end.left),
-            top: Math.min(start.top, end.top),
-            bottom: Math.max(start.bottom, end.bottom),
-        },
-        { width, height },
-        { width: innerWidth, height: innerHeight },
-        GAP,
-        "above",
-    );
-});
-
-$effect(() => {
-    if (bubble === undefined) return;
-
-    if (position === undefined) {
-        if (bubble.matches(":popover-open")) bubble.hidePopover();
-    } else if (!bubble.matches(":popover-open")) {
-        bubble.showPopover();
-    }
-});
+    return {
+        left: Math.min(start.left, end.left),
+        top: Math.min(start.top, end.top),
+        bottom: Math.max(start.bottom, end.bottom),
+    };
+};
 
 const openLink = (): void => {
     address = "";
@@ -111,24 +86,20 @@ const keepSelection = (node: HTMLElement): () => void => {
     return () => node.removeEventListener("mousedown", onmousedown);
 };
 
-const onFocusOut = (event: FocusEvent): void => {
-    if (event.relatedTarget instanceof Node && bubble?.contains(event.relatedTarget)) return;
+const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void => {
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) {
+        return;
+    }
 
     within = false;
     linking = false;
 };
 </script>
 
-<svelte:window onscroll={() => moved++} onresize={() => moved++} />
-
 <div
-    bind:this={bubble}
-    bind:clientWidth={width}
-    bind:clientHeight={height}
     class="popover-surface format-bubble"
     popover="manual"
-    style:left={position && `${position.left}px`}
-    style:top={position && `${position.top}px`}
+    {@attach floatNear(anchor, "above", () => view?.dom)}
     {@attach keepSelection}
     onfocusin={() => (within = true)}
     onfocusout={onFocusOut}

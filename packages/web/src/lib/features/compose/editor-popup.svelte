@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 import type { EditorView } from "prosemirror-view";
 import type { Snippet } from "svelte";
-import { placeNear } from "./placement.ts";
+import { type Anchor, floatNear } from "./placement.ts";
 
 type Props = {
     view: EditorView | undefined;
@@ -28,44 +28,14 @@ let { view, to, items, itemKey, active, label, noun, width: listWidth, onpick, o
 
 const id = $props.id();
 const listId = `${id}-list`;
-/** The distance from the cursor, and the least left to the viewport's edge. */
-const GAP = 8;
-
-let list = $state<HTMLElement>();
-let width = $state(0);
-let height = $state(0);
-// Counts scrolls and resizes, which move the cursor on screen.
-let moved = $state(0);
 
 const open = $derived(items.length > 0);
 const announcement = $derived(
     open ? `${items.length} ${items.length === 1 ? noun : `${noun}s`}` : "",
 );
 
-// The size is 0 until the list is shown, so the position is made again once it is measured.
-// The fade in hides that first jump.
-const position = $derived.by(() => {
-    void moved;
-    if (!open || view === undefined || to === undefined) return undefined;
-
-    return placeNear(
-        view.coordsAtPos(to),
-        { width, height },
-        { width: innerWidth, height: innerHeight },
-        GAP,
-        "below",
-    );
-});
-
-$effect(() => {
-    if (list === undefined) return;
-
-    if (position === undefined) {
-        if (list.matches(":popover-open")) list.hidePopover();
-    } else if (!list.matches(":popover-open")) {
-        list.showPopover();
-    }
-});
+const anchor = (): Anchor | undefined =>
+    open && view !== undefined && to !== undefined ? view.coordsAtPos(to) : undefined;
 
 // The editor keeps focus, so it names the row that would be taken while the list shows.
 $effect(() => {
@@ -90,23 +60,17 @@ $effect(() => {
 });
 </script>
 
-<svelte:window onscroll={() => moved++} onresize={() => moved++} />
-
 <span class="visually-hidden" role="status">{announcement}</span>
 <!-- The editor keeps focus, so the list is never focused. -->
 <!-- svelte-ignore a11y_interactive_supports_focus -->
 <div
-    bind:this={list}
-    bind:clientWidth={width}
-    bind:clientHeight={height}
     id={listId}
     class="popover-surface editor-popup"
     role="listbox"
     aria-label={label}
     popover="manual"
     style:--list-width="min({listWidth}, calc(100vw - 2 * var(--space-4)))"
-    style:left={position && `${position.left}px`}
-    style:top={position && `${position.top}px`}
+    {@attach floatNear(anchor, "below", () => view?.dom)}
     onmousedown={(event) => event.preventDefault()}
 >
     {#each items as item, index (itemKey(item))}

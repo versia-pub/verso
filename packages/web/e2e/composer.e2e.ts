@@ -38,6 +38,28 @@ const idOf = async (locator: Locator): Promise<string> => {
     return id ?? "";
 };
 
+/** Waits for fades to end, so a measured box is the final one. */
+const settled = async (page: Page): Promise<void> => {
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+};
+
+const box = async (locator: Locator) => {
+    await settled(locator.page());
+    const rect = await locator.boundingBox();
+    expect(rect).not.toBeNull();
+
+    return rect ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+
+/** The viewport box of the editor's selection. */
+const selectionBox = (page: Page) =>
+    page.evaluate(() => {
+        const { top, bottom, left } = getSelection()?.getRangeAt(0).getBoundingClientRect() ??
+            new DOMRect();
+
+        return { top, bottom, left };
+    });
+
 const homePosts = (page: Page): Locator => page.getByRole("article");
 
 const get = async (page: Page, token: string, path: string) => {
@@ -389,6 +411,122 @@ test("the editor names the open suggestion and command lists, and takes their pi
     await page.keyboard.press("Enter");
 
     await expect(composer.getByRole("group", { name: "Poll" })).toBeVisible();
+});
+
+test("the format bubble keeps its place when it grows and when the editor moves or resizes", async ({ page }) => {
+    await start(page, "grow");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+
+    await editor.click();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Enter");
+    await page.keyboard.type("selected");
+    await page.keyboard.press("Shift+Home");
+    const bubble = page.locator(".format-bubble");
+    await expect(bubble).toBeVisible();
+
+    const offset = async () => {
+        const text = await box(editor.locator("p").last());
+        const rect = await box(bubble);
+
+        return { left: rect.x - text.x, gap: text.y - (rect.y + rect.height) };
+    };
+    const placed = await offset();
+    const keepsPlace = () =>
+        expect.poll(async () => {
+            const { left, gap } = await offset();
+
+            return Math.max(Math.abs(left - placed.left), Math.abs(gap - placed.gap));
+        }).toBeLessThan(1);
+
+    // The dialog is as wide as before, so only its place changes.
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await keepsPlace();
+
+    await page.addStyleTag({ content: ".ProseMirror > p:first-child { min-height: 300px }" });
+    await keepsPlace();
+
+    await bubble.getByRole("button", { name: "Link" }).click();
+    await expect(bubble.getByRole("textbox", { name: "Link address" })).toBeFocused();
+    await keepsPlace();
+});
+
+test("the command list and format bubble follow the text they belong to", async ({ page }) => {
+    await start(page, "float");
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+
+    await editor.click();
+    await page.keyboard.type("/");
+    const commands = page.getByRole("listbox", { name: "Commands" });
+    await expect(commands).toBeVisible();
+    const line = await box(editor.locator("p").first());
+    const list = await box(commands);
+    const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+
+    expect(Math.abs(list.y - (line.y + line.height + 8))).toBeLessThan(2);
+    expect(list.x).toBeGreaterThanOrEqual(8);
+    expect(list.x + list.width).toBeLessThanOrEqual(viewport.width - 8);
+    expect(list.y + list.height).toBeLessThanOrEqual(viewport.height);
+
+    await page.keyboard.press("Backspace");
+    await expect(commands).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 500 });
+    for (let i = 0; i < 2; i++) await page.keyboard.press("Enter");
+    await page.keyboard.type("\u{1F600} first");
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("second \u{1F600}");
+    for (let i = 0; i < 20; i++) await page.keyboard.press("Enter");
+    await page.keyboard.press("Control+Home");
+    for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+End");
+    const bubble = page.getByRole("toolbar", { name: "Format selection" });
+    await expect(bubble).toBeVisible();
+
+    const above = async (): Promise<number> => {
+        const rect = await box(bubble);
+
+        return (await selectionBox(page)).top - (rect.y + rect.height);
+    };
+    const gap = await above();
+    const before = await selectionBox(page);
+    expect(gap).toBeGreaterThan(0);
+    expect(gap).toBeLessThan(16);
+
+    await composer.locator(".composer-body").evaluate((node) => node.scrollBy(0, 30));
+    await expect.poll(async () => (await selectionBox(page)).top).toBeLessThan(before.top);
+    await expect.poll(async () => Math.abs((await above()) - gap)).toBeLessThan(1);
+
+    await page.setViewportSize({ width: 360, height: 500 });
+    await expect.poll(async () => {
+        const { x, width } = await box(bubble);
+
+        return x + width;
+    }).toBeLessThanOrEqual(360 - 8);
+    expect((await box(bubble)).x).toBeGreaterThanOrEqual(8);
+
+    // Scrolled out of view, the selection takes its bubble with it.
+    const popover = page.locator(".format-bubble");
+    const body = composer.locator(".composer-body");
+    await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+    await expect(popover).toHaveCSS("opacity", "0");
+    await expect(popover).toHaveJSProperty("inert", true);
+    await body.evaluate((node) => node.scrollTo(0, 0));
+    await expect(popover).toHaveCSS("opacity", "1");
+    await expect(popover).toHaveJSProperty("inert", false);
+
+    // A selection taller than the window still has its bubble inside it.
+    await page.keyboard.press("ControlOrMeta+a");
+    await expect.poll(async () => {
+        const { y, height } = await box(popover);
+
+        return y >= 8 && y + height <= 500 - 8;
+    }).toBe(true);
+
+    await page.keyboard.press("ArrowRight");
+    await expect(bubble).toBeHidden();
 });
 
 test("posts with a content warning", async ({ page }) => {

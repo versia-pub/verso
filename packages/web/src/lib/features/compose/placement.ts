@@ -1,11 +1,24 @@
+import type { Attachment } from "svelte/attachments";
+
 /** A point or edge pair to place a popover against, in viewport coordinates. */
 export type Anchor = { left: number; top: number; bottom: number };
 
 export type Size = { width: number; height: number };
 
+/** The part of an anchor between `top` and `bottom`, or `undefined` if it is outside them. */
+export const clipAnchor = (
+    anchor: Anchor,
+    { top, bottom }: { top: number; bottom: number },
+): Anchor | undefined =>
+    anchor.bottom <= top || anchor.top >= bottom ? undefined : {
+        left: anchor.left,
+        top: Math.max(anchor.top, top),
+        bottom: Math.min(anchor.bottom, bottom),
+    };
+
 /**
  * Where a fixed popover goes next to an anchor. It starts at the anchor's left edge, stays `gap`
- * inside the viewport, and sits on the preferred side unless that doesn't fit.
+ * inside the viewport, and sits on the preferred side unless only the other one fits.
  */
 export const placeNear = (
     anchor: Anchor,
@@ -19,8 +32,68 @@ export const placeNear = (
     const below = anchor.bottom + gap;
     const aboveFits = above >= gap;
     const belowFits = below + size.height <= viewport.height;
+    // Where neither side fits, it covers the anchor.
+    const lowest = Math.max(gap, viewport.height - size.height - gap);
 
-    if (prefer === "above") return { left, top: aboveFits ? above : below };
+    if (aboveFits && (prefer === "above" || !belowFits)) return { left, top: above };
 
-    return { left, top: !belowFits && aboveFits ? above : below };
+    return { left, top: belowFits ? below : lowest };
+};
+
+/** The distance from the anchor, and the least left to the viewport's edge. */
+const GAP = 8;
+
+/**
+ * Shows a manual popover next to an anchor in the composer's body, and keeps it there while that
+ * scrolls or resizes. It hides without an anchor, or while the anchor is scrolled out of view.
+ */
+export const floatNear = (
+    getAnchor: () => Anchor | undefined,
+    prefer: "above" | "below",
+    getEditor: () => Element | undefined,
+): Attachment<HTMLElement> =>
+(popover) => {
+    const editor = getEditor();
+    const body = editor?.closest(".composer-body");
+
+    const place = (): boolean => {
+        const whole = getAnchor();
+        popover.togglePopover(whole !== undefined);
+        if (whole === undefined) return false;
+
+        const anchor = body ? clipAnchor(whole, body.getBoundingClientRect()) : whole;
+        // `inert` would take focus from a link's address being typed.
+        popover.inert = anchor === undefined && !popover.contains(document.activeElement);
+        popover.style.opacity = anchor === undefined ? "0" : "";
+        popover.style.pointerEvents = anchor === undefined ? "none" : "";
+        if (anchor === undefined) return true;
+
+        const { left, top } = placeNear(
+            anchor,
+            { width: popover.offsetWidth, height: popover.offsetHeight },
+            { width: innerWidth, height: innerHeight },
+            GAP,
+            prefer,
+        );
+        popover.style.left = `${left}px`;
+        popover.style.top = `${top}px`;
+
+        return true;
+    };
+
+    if (!place()) return;
+
+    const observer = new ResizeObserver(place);
+    observer.observe(popover);
+    if (editor !== undefined) observer.observe(editor);
+    if (body) observer.observe(body);
+    addEventListener("resize", place);
+    // The composer's body scrolls inside its dialog, and scroll doesn't bubble.
+    document.addEventListener("scroll", place, { capture: true, passive: true });
+
+    return () => {
+        observer.disconnect();
+        removeEventListener("resize", place);
+        document.removeEventListener("scroll", place, { capture: true });
+    };
 };
