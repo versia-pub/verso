@@ -131,6 +131,72 @@ test("an account that hides its lists says so to others, and shows them to itsel
     await expect(page.getByRole("main").getByText("No followers yet.")).toBeVisible();
 });
 
+test("a row for someone the viewer already follows says Following", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const fan = await member(browser, "fan");
+    await followAs(fan.page, fan.token, username);
+    const other = await member(browser, "viewer");
+    await followAs(other.page, other.token, fan.username);
+
+    await other.page.goto(`/@${username}/followers`);
+
+    const row = other.page.getByRole("main").getByRole("listitem").filter({
+        hasText: `@${fan.username}@`,
+    });
+    await expect(row.getByRole("button", { name: `Following @${fan.username}` })).toBeVisible();
+    await expect(row.getByRole("button", { name: `Follow @${fan.username}`, exact: true }))
+        .toHaveCount(0);
+});
+
+test("the viewer's own row in a follow list has no follow button", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const me = await member(browser, "me");
+    const fan = await member(browser, "fan");
+    await followAs(me.page, me.token, username);
+    await followAs(fan.page, fan.token, username);
+
+    await me.page.goto(`/@${username}/followers`);
+
+    const main = me.page.getByRole("main");
+    const mine = main.getByRole("listitem").filter({ hasText: `@${me.username}@` });
+    const theirs = main.getByRole("listitem").filter({ hasText: `@${fan.username}@` });
+    await expect(theirs.getByRole("button", { name: `Follow @${fan.username}` })).toBeVisible();
+    await expect(mine.getByRole("link", { name: me.username })).toBeVisible();
+    await expect(mine.getByRole("button")).toHaveCount(0);
+});
+
+test("switching tabs while the first list loads shows the second list only", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const token = await tokenOf(page);
+    const fan = await member(browser, "fan");
+    const pal = await member(browser, "pal");
+    await followAs(fan.page, fan.token, username);
+    await followAs(page, token, pal.username);
+    const other = await viewer(browser);
+
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => release = resolve);
+    await other.route("**/api/v1/accounts/*/followers*", async (route) => {
+        await gate;
+        await route.fallback();
+    });
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await main.getByRole("link", { name: "1 Followers" }).click();
+    await main.getByRole("navigation", { name: "Follow lists" }).getByRole("link", {
+        name: "Following",
+    }).click();
+
+    await expect(main.getByRole("link", { name: pal.username })).toBeVisible();
+
+    release();
+
+    await expect(main.getByRole("link", { name: fan.username })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: pal.username })).toBeVisible();
+});
+
 test("a signed-out visitor sees the rows with no follow buttons", async ({ page, browser }) => {
     const { username } = await author(page);
     const fan = await member(browser, "fan");

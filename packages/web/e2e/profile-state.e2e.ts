@@ -73,6 +73,41 @@ test("a limited account shows a notice until the viewer shows it anyway", async 
     await expect(main.getByText(/^This profile has been hidden/)).toHaveCount(0);
 });
 
+test("a limited profile is hidden again when another limited profile is opened after showing one", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const fan = await member(browser, "fan");
+    await followAs(fan.page, fan.token, username);
+    const other = await viewer(browser);
+    await flagLookups(other, "limited");
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await main.getByRole("button", { name: "Show anyway" }).click();
+    await main.getByRole("link", { name: "1 Followers" }).click();
+    await main.getByRole("link", { name: fan.username, exact: true }).click();
+
+    await expect(other).toHaveURL(`/@${fan.username}`);
+    await expect(main.getByText(/^This profile has been hidden/)).toBeVisible();
+    await expect(main.getByRole("list", { name: "Counts" })).toHaveCount(0);
+});
+
+test("following a limited account from its hidden view shows its profile", async ({ page, browser }) => {
+    const { username, bio } = await author(page);
+    const other = await viewer(browser);
+    await flagLookups(other, "limited");
+
+    await other.goto(`/@${username}`);
+
+    const main = other.getByRole("main");
+    await expect(main.getByText(/^This profile has been hidden/)).toBeVisible();
+
+    await main.getByRole("button", { name: `Follow @${username}` }).click();
+
+    await expect(main.getByText(bio)).toBeVisible();
+    await expect(main.getByText(/^This profile has been hidden/)).toHaveCount(0);
+});
+
 test("a limited account the viewer follows shows in full", async ({ page, browser }) => {
     const { username, bio } = await author(page);
     const { page: other, token } = await member(browser, "follower");
