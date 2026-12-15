@@ -17,8 +17,7 @@ Deno.test("a mention reads left to right, so it doesn't set the direction of the
 Deno.test("hashtags, other links and text that looks like a mention keep their own direction", () => {
     const html = '<p><a href="/tags/x" class="mention hashtag" rel="tag">#<span>مرحبا</span></a> ' +
         '<a href="https://a.example/mention">a</a> <a href="/c" class="mentions">c</a> ' +
-        '<a href="/d" data-class="mention">d</a></p>\n' +
-        '<pre><code>&lt;a class="mention"&gt;</code></pre>';
+        '<a href="/d" data-class="mention">d</a></p>';
 
     assertEquals(shown(html), html);
 });
@@ -117,4 +116,14 @@ Deno.test("text that is not a paragraph ends the lead", () => {
 
 Deno.test("right to left text after the mentions ends the lead", () => {
     assertEquals(lead(`<p>${mention("a")} مرحبا ${mention("b")}</p>`), ["a"]);
+});
+
+Deno.test("a code block is a named region in the tab order, and its escaped markup is no mention", () => {
+    const code = '<code>&lt;a class="mention"&gt;</code></pre>';
+
+    assertEquals(
+        shown(`<p>hi</p><pre>${code}<pre class="x">${code}<p>a <prefix></p>`),
+        `<p>hi</p><pre tabindex="0" role="region" aria-label="Code">${code}` +
+            `<pre tabindex="0" role="region" aria-label="Code" class="x">${code}<p>a <prefix></p>`,
+    );
 });
