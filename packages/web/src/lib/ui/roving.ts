@@ -3,6 +3,8 @@
  * @module
  */
 
+import type { Attachment } from "svelte/attachments";
+
 /** Which arrow keys move through a set, by the way the set is laid out. */
 export type Orientation = "horizontal" | "vertical";
 
@@ -31,4 +33,43 @@ export const nextIndex = (
     if (key === "End") return count - 1;
 
     return undefined;
+};
+
+const SWAPPED: Record<string, string> = { ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" };
+
+/**
+ * Moves focus among the `selector` matches inside an element with the arrow, home and end keys.
+ * `onMove` is called with the item focused.
+ */
+export const rove = (
+    selector: string,
+    orientation: Orientation,
+    onMove?: (item: HTMLElement) => void,
+): Attachment<HTMLElement> =>
+(container) => {
+    const onkeydown = (event: KeyboardEvent): void => {
+        if (
+            event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+            event.shiftKey
+        ) {
+            return;
+        }
+
+        const items = [...container.querySelectorAll<HTMLElement>(selector)];
+        const current = items.findIndex((item) => item === event.target);
+        if (current === -1) return;
+
+        const mirrored = getComputedStyle(container).direction === "rtl";
+        const key = mirrored ? SWAPPED[event.key] ?? event.key : event.key;
+        const next = nextIndex(current, items.length, key, orientation);
+        if (next === undefined) return;
+
+        event.preventDefault();
+        items[next].focus();
+        onMove?.(items[next]);
+    };
+
+    container.addEventListener("keydown", onkeydown);
+
+    return () => container.removeEventListener("keydown", onkeydown);
 };

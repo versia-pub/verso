@@ -5,7 +5,7 @@ import { setLink } from "./editor/commands.ts";
 import { makeFormats } from "./formats.ts";
 import LinkField from "./link-field.svelte";
 import { placeNear } from "./placement.ts";
-import { nextIndex } from "../../ui/roving.ts";
+import { rove } from "../../ui/roving.ts";
 
 type Props = {
     view: EditorView | undefined;
@@ -95,21 +95,9 @@ const cancelLink = (): void => {
 };
 
 const onToolbarKey = (event: KeyboardEvent): void => {
-    const buttons = [...(bubble?.querySelectorAll<HTMLElement>(".format-bubble__button") ?? [])];
-    const index = buttons.indexOf(event.target as HTMLElement);
-    const next = index === -1
-        ? undefined
-        : nextIndex(index, buttons.length, event.key, "horizontal");
+    if (event.key !== "Escape") return;
 
-    if (event.key === "Escape") {
-        view?.focus();
-    } else if (next !== undefined) {
-        roving = next;
-        buttons[next].focus();
-    } else {
-        return;
-    }
-
+    view?.focus();
     event.preventDefault();
 };
 
@@ -151,6 +139,7 @@ const onFocusOut = (event: FocusEvent): void => {
         aria-label="Format selection"
         tabindex="-1"
         onkeydown={onToolbarKey}
+        {@attach rove(".format-bubble__button", "horizontal")}
     >
         {#each formats as format, index (format.label)}
             <button
@@ -159,6 +148,7 @@ const onFocusOut = (event: FocusEvent): void => {
                 aria-label={format.label}
                 aria-pressed={editorState !== undefined && format.pressed(editorState)}
                 tabindex={index === roving ? 0 : -1}
+                onfocus={() => (roving = index)}
                 onclick={format.run}
             >
                 <format.icon size={18} aria-hidden="true" />

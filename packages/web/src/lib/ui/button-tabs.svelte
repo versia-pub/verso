@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
-import { nextIndex } from "./roving.ts";
+import { rove } from "./roving.ts";
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "onselect"> & {
     /** `count` is shown after the label when above 0, and a screen reader reads it as pending. */
@@ -16,22 +16,16 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "onselect"> & {
 };
 
 let { tabs, selected, onselect, label, idPrefix, ...rest }: Props = $props();
-
-let buttons = $state<HTMLElement[]>([]);
-
-const onkeydown = (event: KeyboardEvent): void => {
-    const index = tabs.findIndex(({ id }) => id === selected);
-    const next = nextIndex(index, tabs.length, event.key, "horizontal");
-    if (next === undefined) return;
-
-    event.preventDefault();
-    buttons[next]?.focus();
-    onselect(tabs[next].id);
-};
 </script>
 
-<div {...rest} class="button-tabs" role="tablist" aria-label={label} {onkeydown}>
-    {#each tabs as { id, label, count }, index (id)}
+<div
+    {...rest}
+    class="button-tabs"
+    role="tablist"
+    aria-label={label}
+    {@attach rove("[role=tab]", "horizontal", (tab) => tab.click())}
+>
+    {#each tabs as { id, label, count } (id)}
         <button
             type="button"
             role="tab"
@@ -40,7 +34,6 @@ const onkeydown = (event: KeyboardEvent): void => {
             aria-selected={id === selected}
             aria-controls="{idPrefix}-panel"
             tabindex={id === selected ? 0 : -1}
-            bind:this={buttons[index]}
             onclick={() => onselect(id)}
         >{label}{#if count !== undefined && count > 0}<span aria-hidden="true">&nbsp;· {count}</span><span class="visually-hidden">{count} pending</span>{/if}</button>
     {/each}
