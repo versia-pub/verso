@@ -258,3 +258,39 @@ test("describes media in the sheet on a phone, with the tips folded away", async
 
     await expect(tip).toBeVisible();
 });
+
+test("a press that starts in a media dialog and ends on its backdrop keeps it open, and one on the backdrop closes only it", async ({ page }) => {
+    const composer = await withMedia(page, "backdrop");
+    await pick(page, composer, "Image 1, no description", "Add description");
+    const description = page.getByRole("dialog", { name: "Describe image 1" });
+    const field = description.getByRole("textbox", { name: "Description of image 1" });
+    await expect(field).toBeFocused();
+    const inside = await field.boundingBox();
+    if (inside === null) throw new Error("No field");
+
+    await page.mouse.move(inside.x + 10, inside.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+
+    await expect(description).toHaveJSProperty("open", true);
+
+    await page.mouse.click(5, 5);
+
+    await expect(description).toBeHidden();
+    await expect(composer).toHaveJSProperty("open", true);
+});
+
+test("a media dialog on a phone is a sheet on the bottom edge across the width", async ({ page }) => {
+    const composer = await withMedia(page, "sheet");
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await pick(page, composer, "Image 1, no description", "Add description");
+    const description = page.getByRole("dialog", { name: "Describe image 1" });
+
+    await expect.poll(async () => {
+        const box = await description.boundingBox();
+
+        return box === null ? null : [box.x, box.y + box.height, box.width].map(Math.round);
+    }).toEqual([0, 844, 390]);
+});

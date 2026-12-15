@@ -1,0 +1,204 @@
+<script lang="ts">
+import { type Snippet, tick } from "svelte";
+import type { HTMLDialogAttributes } from "svelte/elements";
+
+type Props = Omit<HTMLDialogAttributes, "open" | "onclick" | "onpointerdown"> & {
+    /** Whether it is open. The dialog may close itself while this stays true, and it stays closed. */
+    open: boolean;
+    /** `page` sits near the top and fills a phone. `sheet` is centred and rises from a phone's bottom edge. */
+    kind: "page" | "sheet";
+    /** The dialog element. */
+    element?: HTMLDialogElement;
+    /** Called once it is open and drawn, to put focus where it belongs. */
+    onOpen?: () => void;
+    /** Called for a press on the backdrop. Closes it by default. */
+    onDismiss?: () => void;
+    /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
+    class?: HTMLDialogAttributes["class"];
+    children: Snippet;
+};
+
+let {
+    open,
+    kind,
+    element = $bindable(),
+    onOpen,
+    onDismiss,
+    class: className,
+    children,
+    ...rest
+}: Props = $props();
+
+let pressedBackdrop = false;
+
+$effect(() => {
+    if (element === undefined) return;
+
+    if (open && !element.open) {
+        element.showModal();
+        void tick().then(() => {
+            if (element?.open) onOpen?.();
+        });
+    } else if (!open && element.open) {
+        element.close();
+    }
+});
+</script>
+
+<dialog
+    {...rest}
+    bind:this={element}
+    class={["modal", `modal--${kind}`, className]}
+    onpointerdown={(event) => (pressedBackdrop = event.target === element)}
+    onclick={(event) => {
+        // A click on the backdrop targets the dialog; a drag out from inside doesn't count,
+        // nor does a press in a nested dialog.
+        if (!pressedBackdrop || event.target !== element) return;
+
+        if (onDismiss === undefined) element.close();
+        else onDismiss();
+    }}
+>
+    {@render children()}
+</dialog>
+
+<style>
+@layer components {
+    .modal {
+        /* How far below its place it starts when it opens and ends when it closes. */
+        --modal-rise: 12px;
+        --modal-fall: 8px;
+
+        flex-direction: column;
+        width: min(var(--modal-width), calc(100% - 2 * var(--space-4)));
+        max-width: none;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow-pop);
+        overflow: hidden;
+
+        /*
+         * It stays in the page and the top layer while it fades out. A browser without
+         * `overlay` would show it as a box with no backdrop, so it closes at once there.
+         */
+        @supports (overlay: auto) {
+            opacity: 0;
+            translate: 0 var(--modal-fall);
+            pointer-events: none;
+            transition:
+                opacity var(--duration-exit) var(--ease-out),
+                translate var(--duration-exit) var(--ease-out),
+                display var(--duration-exit) allow-discrete,
+                overlay var(--duration-exit) allow-discrete;
+        }
+
+        &[open] {
+            display: flex;
+            opacity: 1;
+            translate: 0 0;
+            pointer-events: auto;
+            transition:
+                opacity var(--duration-base) var(--ease-out),
+                translate var(--duration-spring) var(--ease-spring);
+        }
+
+        &::backdrop {
+            opacity: 0;
+            backdrop-filter: blur(0);
+            transition:
+                opacity var(--duration-exit) var(--ease-out),
+                backdrop-filter var(--duration-exit) var(--ease-out);
+        }
+
+        &[open]::backdrop {
+            opacity: 1;
+            backdrop-filter: blur(var(--modal-blur));
+            transition:
+                opacity var(--duration-base) var(--ease-out),
+                backdrop-filter var(--duration-base) var(--ease-out);
+        }
+
+        @starting-style {
+            &[open] {
+                opacity: 0;
+                translate: 0 var(--modal-rise);
+            }
+
+            &[open]::backdrop {
+                opacity: 0;
+                backdrop-filter: blur(0);
+            }
+        }
+    }
+
+    .modal--page {
+        /* The gap above and below it, which the consumer sets. */
+        margin: var(--modal-gap) auto auto;
+        max-height: calc(100dvh - 2 * var(--modal-gap));
+
+        &::backdrop {
+            --modal-blur: 8px;
+
+            background: var(--scrim);
+        }
+    }
+
+    .modal--sheet {
+        margin: auto;
+        max-height: calc(100dvh - 2 * var(--space-5));
+
+        &::backdrop {
+            --modal-blur: 0px;
+
+            background: color-mix(in srgb, var(--scrim) 60%, transparent);
+        }
+    }
+
+    @media (width < 43.75em) {
+        .modal {
+            --modal-fall: 25%;
+
+            width: 100%;
+
+            /* It slides up from the bottom edge, with no overshoot that would show a gap. */
+            &[open] {
+                transition:
+                    opacity var(--duration-base) var(--ease-out),
+                    translate var(--duration-spring) var(--ease-out);
+            }
+
+            @starting-style {
+                &[open] {
+                    opacity: 1;
+                    translate: 0 100%;
+                }
+            }
+        }
+
+        /* It covers the page, so the root's stable gutter would leave a strip beside it. */
+        :global(html):has(.modal--page[open]) {
+            scrollbar-gutter: auto;
+        }
+
+        .modal--page {
+            height: 100dvh;
+            max-height: none;
+            margin: 0;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .modal--sheet {
+            max-height: calc(100dvh - var(--space-6));
+            margin: auto 0 0;
+            border-inline: 0;
+            border-block-end: 0;
+            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        }
+    }
+}
+    </style>

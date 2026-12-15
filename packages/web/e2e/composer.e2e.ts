@@ -222,6 +222,73 @@ test("keeps the draft when the composer is closed", async ({ page }) => {
     await expect(composer.getByRole("textbox", { name: "Write a post" })).toHaveText(text);
 });
 
+test("a press that starts in the composer and ends on the backdrop keeps it open, and one on the backdrop closes it", async ({ page }) => {
+    await start(page, "backdrop");
+    const composer = await openComposer(page);
+    const inside = await box(composer.getByRole("textbox", { name: "Write a post" }));
+
+    await page.mouse.move(inside.x + 10, inside.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+
+    await expect(composer).toHaveJSProperty("open", true);
+
+    // A key press clicks its button, even with the pointer down on the backdrop.
+    await page.mouse.down();
+    await composer.getByRole("button", { name: /^Visibility/ }).press("Enter");
+
+    await expect(composer).toHaveJSProperty("open", true);
+
+    await page.mouse.up();
+
+    await expect(composer).toBeHidden();
+});
+
+test("a press on the backdrop doesn't close the composer while it posts", async ({ page }) => {
+    await start(page, "posting");
+    const composer = await openComposer(page);
+    await composer.getByRole("textbox", { name: "Write a post" }).fill(newText("slow"));
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => release = resolve);
+    await page.route("**/api/v1/statuses", async (route) => {
+        await held;
+        await route.continue();
+    });
+    const button = composer.getByRole("button", { name: "Post", exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-busy", "true");
+
+    await page.mouse.click(5, 5);
+
+    await expect(composer).toHaveJSProperty("open", true);
+
+    release();
+    await expect(composer).toBeHidden();
+});
+
+test("going to the drafts list and back keeps the composer open and focuses the Drafts button", async ({ page }) => {
+    await start(page, "drafts");
+    const original = newText("original");
+    await post(page, await tokenOf(page), original);
+    await page.reload();
+    let composer = await openComposer(page);
+    await composer.getByRole("textbox", { name: "Write a post" }).fill(newText("unfinished"));
+    await composer.getByRole("button", { name: "Close" }).click();
+    await expect(composer).toBeHidden();
+    await homePosts(page).filter({ hasText: original }).getByRole("button", { name: /^Reply to/ })
+        .click();
+    composer = page.getByRole("dialog", { name: "Reply" });
+    await expect(composer.getByRole("textbox", { name: "Write a post" })).toBeFocused();
+
+    await composer.getByRole("button", { name: "Drafts, 1" }).click();
+    await composer.getByRole("button", { name: "Back" }).click();
+
+    await expect(composer).toHaveJSProperty("open", true);
+    await expect(composer.getByRole("button", { name: "Drafts, 1" })).toBeFocused();
+    await expect(composer.getByRole("textbox", { name: "Write a post" })).toBeVisible();
+});
+
 test("opens the composer over Home from /compose", async ({ page }) => {
     await start(page, "deeplink");
 

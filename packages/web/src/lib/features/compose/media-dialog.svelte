@@ -1,6 +1,7 @@
 <script lang="ts">
-import { type Snippet, tick } from "svelte";
+import type { Snippet } from "svelte";
 import Button from "../../ui/button.svelte";
+import Modal from "../../ui/modal.svelte";
 
 type Props = {
     /** The title, which names the dialog. */
@@ -43,49 +44,38 @@ let {
 const id = $props.id();
 
 let dialog = $state<HTMLDialogElement>();
-let pressedBackdrop = false;
-
-$effect(() => {
-    if (dialog === undefined) return;
-
-    if (open && !dialog.open) {
-        dialog.showModal();
-        void tick().then(() => onOpen?.());
-    } else if (!open && dialog.open) {
-        dialog.close();
-    }
-});
 </script>
 
-<dialog
-    bind:this={dialog}
-    class="media-dialog"
-    class:media-dialog--split={media !== undefined}
-    style:--media-dialog-width={width}
-    style:--media-dialog-media={mediaWidth}
-    style:--media-dialog-band={band}
+<Modal
+    kind="sheet"
+    bind:element={dialog}
+    {open}
+    {onOpen}
+    style="--modal-width: {width}"
     aria-labelledby="{id}-title"
-    onpointerdown={(event) => (pressedBackdrop = event.target === dialog)}
-    onclick={(event) => {
-        // A click on the backdrop targets the dialog; a drag out from inside doesn't count.
-        if (pressedBackdrop && event.target === dialog) dialog?.close();
-    }}
     onclose={onClose}
 >
-    <header class="media-dialog__header">
-        <h2 class="media-dialog__title" id="{id}-title">{title}</h2>
-        <Button onclick={() => dialog?.close()}>Done</Button>
-        {#if subtitle !== undefined}
-            <p class="media-dialog__subtitle" id={subtitleId}>{subtitle}</p>
+    <div
+        class="media-dialog"
+        class:media-dialog--split={media !== undefined}
+        style:--media-dialog-media={mediaWidth}
+        style:--media-dialog-band={band}
+    >
+        <header class="media-dialog__header">
+            <h2 class="media-dialog__title" id="{id}-title">{title}</h2>
+            <Button onclick={() => dialog?.close()}>Done</Button>
+            {#if subtitle !== undefined}
+                <p class="media-dialog__subtitle" id={subtitleId}>{subtitle}</p>
+            {/if}
+        </header>
+        {#if media !== undefined}
+            <div class="media-dialog__media">{@render media()}</div>
         {/if}
-    </header>
-    {#if media !== undefined}
-        <div class="media-dialog__media">{@render media()}</div>
-    {/if}
-    <div class="media-dialog__body">
-        {@render children()}
+        <div class="media-dialog__body">
+            {@render children()}
+        </div>
     </div>
-</dialog>
+</Modal>
 
 <style>
 @layer components {
@@ -93,57 +83,10 @@ $effect(() => {
         --media-dialog-inset: var(--space-5);
         --media-dialog-pane-min: 26rem;
 
-        inline-size: min(var(--media-dialog-width), calc(100% - 2 * var(--space-4)));
-        max-inline-size: none;
-        max-block-size: calc(100dvh - 2 * var(--space-5));
-        margin: auto;
-        padding: 0;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-xl);
-        background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow-pop);
-        overflow: hidden;
-        opacity: 0;
-        transition:
-            opacity var(--duration-exit) var(--ease-out),
-            display var(--duration-exit) allow-discrete,
-            overlay var(--duration-exit) allow-discrete;
-
-        &::backdrop {
-            background: color-mix(in srgb, var(--scrim) 60%, transparent);
-            opacity: 0;
-            transition:
-                opacity var(--duration-exit) var(--ease-out),
-                display var(--duration-exit) allow-discrete,
-                overlay var(--duration-exit) allow-discrete;
-        }
-
-        &[open] {
-            display: grid;
-            grid-template: "header" auto "body" minmax(0, 1fr) / minmax(0, 1fr);
-            opacity: 1;
-            transition:
-                opacity var(--duration-spring) var(--ease-out),
-                scale var(--duration-spring) var(--ease-spring),
-                translate var(--duration-spring) var(--ease-spring);
-
-            &::backdrop {
-                opacity: 1;
-                transition-duration: var(--duration-base);
-            }
-        }
-
-        @starting-style {
-            &[open] {
-                opacity: 0;
-                scale: 0.98;
-            }
-
-            &[open]::backdrop {
-                opacity: 0;
-            }
-        }
+        display: grid;
+        grid-template: "header" auto "body" minmax(0, 1fr) / minmax(0, 1fr);
+        /* It shrinks to the dialog's height, and the body scrolls. */
+        min-block-size: 0;
     }
 
     .media-dialog__header {
@@ -194,7 +137,7 @@ $effect(() => {
     }
 
     @media (width >= 43.75em) {
-        .media-dialog--split[open] {
+        .media-dialog--split {
             grid-template:
                 "media header" auto
                 "media body" minmax(0, 1fr)
@@ -214,31 +157,12 @@ $effect(() => {
         }
     }
 
-    /* A sheet from the bottom edge, which the thumb reaches. */
     @media (width < 43.75em) {
         .media-dialog {
             --media-dialog-inset: var(--space-4);
-
-            inline-size: 100%;
-            max-block-size: calc(100dvh - var(--space-6));
-            margin: auto 0 0;
-            border-inline: 0;
-            border-block-end: 0;
-            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-
-            &[open] {
-                translate: 0;
-            }
-
-            @starting-style {
-                &[open] {
-                    translate: 0 2rem;
-                    scale: 1;
-                }
-            }
         }
 
-        .media-dialog--split[open] {
+        .media-dialog--split {
             grid-template:
                 "header" auto
                 "media" auto
@@ -251,4 +175,4 @@ $effect(() => {
         }
     }
 }
-    </style>
+</style>

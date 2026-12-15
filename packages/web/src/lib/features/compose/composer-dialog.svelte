@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
 import { type ComposerTarget, useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
+import Modal from "../../ui/modal.svelte";
 import { conceal, reveal, transitionsEnded } from "../../ui/motion.ts";
 import ToastList from "../../ui/toasts.svelte";
 import { showPosted } from "../timeline/posted.ts";
@@ -39,6 +40,8 @@ const wide = new MediaQuery("width >= 43.75em");
 
 let dialog = $state<HTMLDialogElement>();
 let ready = $state(false);
+/** Whether it has been opened. `ready` may fall when a body is replaced, which must not close it. */
+let opened = $state(false);
 let body = $state<ReturnType<typeof ComposerBody>>();
 let tools = $state<ReturnType<typeof ComposerTools>>();
 let more = $state<ReturnType<typeof MoreMenu>>();
@@ -99,18 +102,14 @@ const describe = (): void => {
 };
 
 // Opens once the editor, or the Markdown field, is there to take focus.
+$effect(() => {
+    if (ready) opened = true;
+});
+
+// The bound dialog is gone by the time of the teardown.
 let node: HTMLDialogElement | undefined;
 let finished = false;
 let gone = false;
-
-$effect(() => {
-    if (dialog === undefined || !ready || dialog.open) return;
-
-    node = dialog;
-    dialog.inert = false;
-    dialog.showModal();
-    body?.focus();
-});
 
 // Runs once, from the close event or, if the dialog is removed while open, from its teardown.
 const finish = (reason: "closed" | "removed"): void => {
@@ -159,8 +158,6 @@ $effect(() => {
     composer.reload();
 });
 
-let pressedBackdrop = false;
-
 const close = (): void => {
     if (!composer.posting) dialog?.close();
 };
@@ -193,12 +190,18 @@ const closeDrafts = async (): Promise<void> => {
 
 <svelte:window onpagehide={() => composer.flush()} />
 
-<dialog
-    bind:this={dialog}
-    class="composer-dialog"
-    class:composer-dialog--swapped={swapped}
+<Modal
+    kind="page"
+    bind:element={dialog}
+    open={opened}
+    class={["composer-dialog", swapped && "composer-dialog--swapped"]}
     aria-label={title}
-    style:--composer-editor-extra={extra > 0 ? `${extra}px` : undefined}
+    style={extra > 0 ? `--composer-editor-extra: ${extra}px` : undefined}
+    onOpen={() => {
+        node = dialog;
+        body?.focus();
+    }}
+    onDismiss={close}
     oncancel={(event) => {
         if (composer.posting) event.preventDefault();
     }}
@@ -213,11 +216,6 @@ const closeDrafts = async (): Promise<void> => {
 
         event.preventDefault();
         void closeDrafts();
-    }}
-    onpointerdown={(event) => (pressedBackdrop = event.target === dialog)}
-    onclick={ (event) => {
-        // A click on the backdrop targets the dialog; a drag out from inside doesn't count.
-        if (pressedBackdrop && event.target === dialog) close();
     }}
     onclose={() => finish("closed")}
 >
@@ -291,4 +289,4 @@ const closeDrafts = async (): Promise<void> => {
 
     <!-- The page's own list is behind the dialog. -->
     <ToastList toasts={app.toasts} />
-</dialog>
+</Modal>
