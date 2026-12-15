@@ -16,11 +16,9 @@ type Props = {
     onboost?: () => void;
     /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
     onbookmark?: () => void;
-    /** Whether the counts show beside the icons. Off where the post lists them itself. */
-    counts?: boolean;
 };
 
-let { status, onreply, onfavourite, onboost, onbookmark, counts = true }: Props = $props();
+let { status, onreply, onfavourite, onboost, onbookmark }: Props = $props();
 
 const author = $derived(status.account.display_name || status.account.username);
 
@@ -38,7 +36,7 @@ const turnsOn =
 </script>
 
 {#snippet count(value: number)}
-    {#if counts && value > 0}
+    {#if value > 0}
         <span class="status-actions__count">{compactCount(value)}</span>
     {/if}
 {/snippet}

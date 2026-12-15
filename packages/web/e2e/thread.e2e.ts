@@ -34,6 +34,8 @@ test("a post's page shows what it replies to above it and the replies below, fro
     await expect(rows.nth(0)).toContainText(texts[0]);
     await expect(rows.nth(1)).toContainText(texts[1]);
     await expect(rows.nth(2)).toContainText(texts[2]);
+    // Right under the post it answers, so it names its parent only to a screen reader.
+    await expect(rows.nth(2).locator(".status__reply")).toHaveClass(/visually-hidden/);
 });
 
 test("a link to a post opens its page", async ({ page }) => {
@@ -63,7 +65,7 @@ test.describe("a missing post", () => {
     });
 });
 
-test("the opened post shows its audience and counts under its text, and its replies are rows", async ({ page }) => {
+test("the opened post shows its audience under its text and its counts beside the icons, and its replies are rows", async ({ page }) => {
     const { acct, ids, texts } = await chain(page);
 
     await page.goto(`/@${acct}/${ids[1]}`);
@@ -75,7 +77,9 @@ test("the opened post shows its audience and counts under its text, and its repl
 
     await focal.getByRole("button", { name: /^Like post/ }).click();
 
-    await expect(focal.getByText("1 like")).toBeVisible();
+    await expect(focal.getByRole("button", { name: /^Like post.*, 1 like$/ })).toBeVisible();
+    await expect(focal.getByRole("button", { name: /^Like post/ }).getByText("1", { exact: true }))
+        .toBeVisible();
     await expect(page.getByRole("article").filter({ hasText: texts[2] }).getByText("Public"))
         .toHaveCount(0);
 });

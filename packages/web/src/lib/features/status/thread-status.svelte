@@ -20,6 +20,8 @@ type Props = {
     showParent?: boolean;
     /** Whether it is the post the page is about. */
     focal?: boolean;
+    /** Whether its reply line shows. */
+    replyShown?: boolean;
     /** Whether a line says it is pinned to its author's profile. */
     pinned?: boolean;
 };
@@ -31,6 +33,7 @@ let {
     now,
     showParent = true,
     focal = false,
+    replyShown = true,
     pinned = false,
 }: Props = $props();
 
@@ -87,6 +90,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     {viewerId}
     {parentGone}
     {focal}
+    {replyShown}
     {pinned}
     boostLine={parent === undefined}
     aria-describedby={parent !== undefined && booster !== undefined ? boostId : undefined}

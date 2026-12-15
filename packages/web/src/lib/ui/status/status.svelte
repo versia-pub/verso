@@ -48,8 +48,10 @@ type Props = HTMLAttributes<HTMLElement> & {
     joinBelow?: boolean;
     /** Whether the status it replies to can't be shown, which its reply line says. */
     parentGone?: boolean;
-    /** Whether it is the post its page is about, shown larger with its time, audience and counts. */
+    /** Whether it is the post its page is about, shown larger with its time, audience and quotes. */
     focal?: boolean;
+    /** Whether the reply line shows to sighted readers; a screen reader always hears it. */
+    replyShown?: boolean;
 };
 
 let {
@@ -68,6 +70,7 @@ let {
     joinBelow = false,
     parentGone = false,
     focal = false,
+    replyShown = true,
     ...rest
 }: Props = $props();
 
@@ -114,8 +117,11 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
             />
             {#if shown.in_reply_to_account_id !== null || parentGone}
                 <!-- The line up to the post it replies to says so already, but only by sight. -->
-                <p class="status__reply" class:visually-hidden={joinAbove && !parentGone}>
-                    {replyLine(shown.mentions, shown.in_reply_to_account_id, domain, parentGone)}
+                <p
+                    class="status__reply"
+                    class:visually-hidden={(joinAbove || !replyShown) && !parentGone}
+                >
+                    {replyLine(shown.mentions, shown.in_reply_to_account_id, parentGone)}
                 </p>
             {/if}
             <StatusContent status={shown}>
@@ -146,7 +152,6 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                 {onfavourite}
                 {onboost}
                 {onbookmark}
-                counts={!focal}
             />
         </div>
     </div>

@@ -169,6 +169,7 @@ $effect(() => {
         joinBelow={joins[i + 1] ?? false}
         showParent={false}
         focal={status.id === id}
+        replyShown={status.in_reply_to_id !== id}
         {now}
     />
 </li>

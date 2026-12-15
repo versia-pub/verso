@@ -25,20 +25,20 @@ Deno.test("a count is shortened in the locale it is asked for, even after anothe
     assertEquals(compactCount(1500, "de"), "1500");
 });
 
-Deno.test("the reply line names the mentioned account, with a domain, or falls back", () => {
+Deno.test("the reply line names a local parent as @user, a remote one with its domain, or falls back", () => {
     const mentions = [{ id: "1", acct: "bob" }, { id: "2", acct: "cy@c.example" }];
 
-    assertEquals(replyLine(mentions, "1", "a.example"), "Replying to @bob@a.example");
-    assertEquals(replyLine(mentions, "2", "a.example"), "Replying to @cy@c.example");
-    assertEquals(replyLine(mentions, "3", "a.example"), "Replying to a post");
+    assertEquals(replyLine(mentions, "1"), "Replying to @bob");
+    assertEquals(replyLine(mentions, "2"), "Replying to @cy@c.example");
+    assertEquals(replyLine(mentions, "3"), "Replying to a post");
 });
 
 Deno.test("a reply whose parent is gone says so, whoever it answered", () => {
     const mentions = [{ id: "1", acct: "bob" }];
     const gone = "Replying to a post that's no longer available";
 
-    assertEquals(replyLine(mentions, "1", "a.example", true), gone);
-    assertEquals(replyLine(mentions, null, "a.example", true), gone);
+    assertEquals(replyLine(mentions, "1", true), gone);
+    assertEquals(replyLine(mentions, null, true), gone);
 });
 
 Deno.test("the pill counts the new posts", () => {

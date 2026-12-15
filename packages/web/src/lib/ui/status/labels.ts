@@ -4,7 +4,6 @@
  */
 import type { StatusMention, StatusReaction } from "../../api/mod.ts";
 import type { StatusAction } from "../../store/actions.ts";
-import { handleOf } from "./handle.ts";
 
 const formats = new Map<string | undefined, Intl.NumberFormat>();
 
@@ -30,18 +29,17 @@ export const actionLabel = (
 ): string =>
     value === 0 ? action : `${action}, ${compactCount(value, locale)} ${value === 1 ? one : other}`;
 
-/** Who a status replies to, taken from the accounts it mentions, or that its parent is gone. */
+/** Who a status replies to, by the handle rows show, or that its parent is gone. */
 export const replyLine = (
     mentions: readonly Pick<StatusMention, "id" | "acct">[],
     accountId: string | null,
-    domain: string,
     parentGone = false,
 ): string => {
     if (parentGone) return "Replying to a post that's no longer available";
 
     const acct = mentions.find(({ id }) => id === accountId)?.acct;
 
-    return acct === undefined ? "Replying to a post" : `Replying to ${handleOf(acct, domain)}`;
+    return acct === undefined ? "Replying to a post" : `Replying to @${acct}`;
 };
 
 /** What the pill of posts that arrived says. */
