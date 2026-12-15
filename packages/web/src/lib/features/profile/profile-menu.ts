@@ -34,7 +34,10 @@ export const MUTE_DURATIONS: readonly { readonly label: string; readonly seconds
     { label: "7 days", seconds: 604800 },
 ];
 
-/** The list, mute and block items for `relationship` with the account `handle`, like `@bob`. */
+/**
+ * The list, mute and block items for `relationship` with the account `handle`, like `@bob`.
+ * Labels leave the handle to the menu's own name, so long handles fit; errors name it.
+ */
 export const profileMenu = (
     relationship: Pick<Relationship, "muting" | "blocking" | "following" | "requested">,
     handle: string,
@@ -45,23 +48,23 @@ export const profileMenu = (
     mute: relationship.muting
         ? {
             action: "unmute",
-            label: `Unmute ${handle}`,
+            label: "Unmute",
             error: `Couldn't unmute ${handle}. Try again.`,
         }
         : {
             action: "mute",
-            label: `Mute ${handle}…`,
+            label: "Mute…",
             error: `Couldn't mute ${handle}. Try again.`,
         },
     block: relationship.blocking
         ? {
             action: "unblock",
-            label: `Unblock ${handle}`,
+            label: "Unblock",
             error: `Couldn't unblock ${handle}. Try again.`,
         }
         : {
             action: "block",
-            label: `Block ${handle}…`,
+            label: "Block…",
             error: `Couldn't block ${handle}. Try again.`,
         },
 });

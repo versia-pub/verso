@@ -8,28 +8,28 @@ const menu = (fields: Parameters<typeof relationship>[0]) =>
 Deno.test("with no relationship the items ask before they mute or block", () => {
     const { mute, block } = menu({});
 
-    assertEquals([mute.action, mute.label], ["mute", "Mute @bob…"]);
-    assertEquals([block.action, block.label], ["block", "Block @bob…"]);
+    assertEquals([mute.action, mute.label], ["mute", "Mute…"]);
+    assertEquals([block.action, block.label], ["block", "Block…"]);
 });
 
 Deno.test("a muted account is unmuted at once, and the block item stays as it was", () => {
     const { mute, block } = menu({ muting: true });
 
-    assertEquals([mute.action, mute.label], ["unmute", "Unmute @bob"]);
+    assertEquals([mute.action, mute.label], ["unmute", "Unmute"]);
     assertEquals(block.action, "block");
 });
 
 Deno.test("a blocked account is unblocked at once, and the mute item stays as it was", () => {
     const { mute, block } = menu({ blocking: true });
 
-    assertEquals([block.action, block.label], ["unblock", "Unblock @bob"]);
+    assertEquals([block.action, block.label], ["unblock", "Unblock"]);
     assertEquals(mute.action, "mute");
 });
 
-Deno.test("every label names the account it is for", () => {
+Deno.test("labels leave the handle to the menu's name", () => {
     const { mute, block } = profileMenu(relationship({ muting: true }), "@ann");
 
-    assertEquals([mute.label, block.label], ["Unmute @ann", "Block @ann…"]);
+    assertEquals([mute.label, block.label], ["Unmute", "Block…"]);
 });
 
 Deno.test("each error names the account and what could not be done", () => {

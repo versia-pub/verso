@@ -267,6 +267,13 @@ const focusFirst = (panel: HTMLElement): void => {
 </Menu>
 
 <style>
+/* Registered so the lists' scroll fade can animate it. */
+@property --profile-menu-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
 @layer components {
     .profile-menu__panel {
         display: grid;
@@ -305,9 +312,33 @@ const focusFirst = (panel: HTMLElement): void => {
     }
 
     .profile-menu__lists {
+        --profile-menu-fade-size: var(--space-6);
+
         max-block-size: 16rem;
         overflow: auto;
         overscroll-behavior: contain;
+
+        /* Without overflow the timeline is inactive, so the fade stays at 0 and nothing fades. */
+        @supports (animation-timeline: scroll()) {
+            mask-image: linear-gradient(
+                to bottom,
+                #000 calc(100% - var(--profile-menu-fade)),
+                transparent
+            );
+            animation: profile-menu-fade linear both;
+            animation-timeline: scroll(self);
+        }
+    }
+
+    @keyframes profile-menu-fade {
+        from,
+        90% {
+            --profile-menu-fade: var(--profile-menu-fade-size);
+        }
+
+        to {
+            --profile-menu-fade: 0px;
+        }
     }
 
     .profile-menu__list-title {

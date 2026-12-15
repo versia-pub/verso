@@ -56,7 +56,7 @@ test("muting from a profile's menu takes the options and shows a Muted badge", a
     await main.getByRole("button", { name: `More for @${username}` }).click();
 
     const menu = other.getByRole("dialog", { name: `More for @${username}` });
-    await menu.getByRole("button", { name: `Mute @${username}…` }).click();
+    await menu.getByRole("button", { name: "Mute…" }).click();
     await expect(menu.getByRole("checkbox", { name: "Hide notifications too" })).toBeFocused();
     await expect(menu.getByRole("checkbox", { name: "Hide notifications too" })).toBeChecked();
     await menu.getByRole("checkbox", { name: "Hide notifications too" }).uncheck();
@@ -73,9 +73,9 @@ test("muting from a profile's menu takes the options and shows a Muted badge", a
     await expect(menu).toBeHidden();
 
     await main.getByRole("button", { name: `More for @${username}` }).click();
-    await expect(menu.getByRole("button", { name: `Unmute @${username}` })).toBeVisible();
+    await expect(menu.getByRole("button", { name: "Unmute" })).toBeVisible();
     await expect(menu.getByRole("group")).toBeHidden();
-    await menu.getByRole("button", { name: `Unmute @${username}` }).click();
+    await menu.getByRole("button", { name: "Unmute" }).click();
     await expect(main.getByText("Muted", { exact: true })).toBeHidden();
 });
 
@@ -332,12 +332,12 @@ test("blocking from a profile's menu asks first", async ({ page, browser }) => {
     const main = other.getByRole("main");
     const menu = other.getByRole("dialog", { name: `More for @${username}` });
     await main.getByRole("button", { name: `More for @${username}` }).click();
-    await menu.getByRole("button", { name: `Block @${username}…` }).click();
+    await menu.getByRole("button", { name: "Block…" }).click();
     await menu.getByRole("button", { name: "Cancel" }).click();
-    await expect(menu.getByRole("button", { name: `Block @${username}…` })).toBeFocused();
+    await expect(menu.getByRole("button", { name: "Block…" })).toBeFocused();
     await expect(main.getByRole("button", { name: `Follow @${username}` })).toBeVisible();
 
-    await menu.getByRole("button", { name: `Block @${username}…` }).click();
+    await menu.getByRole("button", { name: "Block…" }).click();
 
     const request = other.waitForRequest((sent) =>
         sent.method() === "POST" &&
@@ -349,7 +349,7 @@ test("blocking from a profile's menu asks first", async ({ page, browser }) => {
         .toBeVisible();
 
     await main.getByRole("button", { name: `More for @${username}` }).click();
-    await menu.getByRole("button", { name: `Unblock @${username}` }).click();
+    await menu.getByRole("button", { name: "Unblock" }).click();
     await expect(main.getByRole("button", { name: `Follow @${username}` })).toBeVisible();
 });
 
