@@ -16,8 +16,6 @@ type Props = {
 let { items, sensitive, href }: Props = $props();
 
 let revealed = $state(false);
-/** The item whose alt text is open, if any. */
-let altOpen = $state<string | undefined>();
 
 const grid = $derived(mediaLayout(items));
 const covered = $derived(sensitive && !revealed);
@@ -102,23 +100,18 @@ const animate = (video: HTMLVideoElement): void => {
                         </a>
                     {/if}
                     {#if item.description && hasPicture(item.type)}
-                        <button
-                            type="button"
-                            class="status-media__alt"
-                            aria-expanded={altOpen === item.id}
-                            onclick={() => (altOpen = altOpen === item.id ? undefined : item.id)}
-                            onkeydown={(event) => {
-                                if (event.key === "Escape" && altOpen === item.id) {
-                                    altOpen = undefined;
-                                    event.stopPropagation();
-                                }
-                            }}
-                        >
-                            ALT
-                        </button>
-                        {#if altOpen === item.id}
-                            <p class="status-media__caption">{item.description}</p>
-                        {/if}
+                        <details>
+                            <summary class="status-media__alt">ALT</summary>
+                            <!-- svelte-ignore a11y_no_noninteractive_tabindex: The keyboard scrolls a long caption, and Safari doesn't focus scrollers. -->
+                            <p
+                                class="status-media__caption"
+                                role="region"
+                                aria-label="Alt text"
+                                tabindex="0"
+                            >
+                                {item.description}
+                            </p>
+                        </details>
                     {/if}
                     {#if grid.more > 0 && index === grid.shown.length - 1}
                         <a class="status-media__more" {href}>
@@ -219,6 +212,12 @@ const animate = (video: HTMLVideoElement): void => {
         font: inherit;
         font-size: var(--text-2xs);
         font-weight: 700;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
 
         /* A 44px target around the smaller badge. */
         &::after {
@@ -227,7 +226,7 @@ const animate = (video: HTMLVideoElement): void => {
             inset: calc((var(--size-target) - 100%) / -2);
         }
 
-        &[aria-expanded="true"] {
+        details[open] > & {
             background: #fff;
             color: rgb(18 10 23);
         }
@@ -250,6 +249,12 @@ const animate = (video: HTMLVideoElement): void => {
         color: #fff;
         font-size: var(--text-sm);
         overflow-wrap: anywhere;
+
+        /* Inside the tile, which clips the ring. */
+        &:focus-visible {
+            outline: 3px solid var(--focus-ring);
+            outline-offset: -3px;
+        }
     }
 
     .status-media__more {
