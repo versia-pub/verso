@@ -3,7 +3,7 @@ import type { ComponentProps } from "svelte";
 import Button from "../button.svelte";
 import { useMenu } from "./menu-context.ts";
 
-type Props = Omit<ComponentProps<typeof Button>, "variant"> & {
+type Props = Omit<ComponentProps<typeof Button>, "variant" | "style"> & {
     variant?: "icon" | "icon-soft";
 };
 
@@ -13,12 +13,10 @@ const menu = useMenu();
 </script>
 
 <Button
-    aria-haspopup={menu.role}
-    aria-expanded={menu.open}
+    {...menu.trigger}
     {...rest}
     {variant}
-    popovertarget={menu.id}
-    style="anchor-name: {menu.anchor}"
+    popovertarget={menu.trigger.popovertarget}
 >
     {@render children()}
 </Button>

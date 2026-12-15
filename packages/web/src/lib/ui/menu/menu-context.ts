@@ -4,9 +4,23 @@
  * @module
  */
 import { getContext, setContext } from "svelte";
+import type { Attachment } from "svelte/attachments";
 
 /** What a menu's content is: a list of items, or a dialog that holds more than items. */
 export type MenuRole = "menu" | "dialog";
+
+/**
+ * What a button needs to open a menu: spread it on the button. The attachment records the button
+ * so the menu can return focus to it.
+ */
+export type MenuTriggerProps = {
+    readonly popovertarget: string;
+    readonly "aria-haspopup": MenuRole;
+    readonly "aria-expanded": boolean;
+    /** Names the button as the anchor the content is positioned against. */
+    readonly style: string;
+    readonly [attachment: symbol]: Attachment<HTMLElement>;
+};
 
 /** The state a `Menu` gives its trigger, content and items. */
 export type MenuState = {
@@ -14,9 +28,12 @@ export type MenuState = {
     readonly id: string;
     /** The `anchor-name` the content is positioned against. */
     readonly anchor: string;
-    readonly open: boolean;
     readonly role: MenuRole;
+    /** The props that make a button open this menu. */
+    readonly trigger: MenuTriggerProps;
     setOpen(open: boolean): void;
+    /** Focuses the trigger, if it is on the page. */
+    focusTrigger(): void;
 };
 
 const key = Symbol("menu");

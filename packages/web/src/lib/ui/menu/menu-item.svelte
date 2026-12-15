@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from "@lucide/svelte/icons/check";
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import { findMenu } from "./menu-context.ts";
@@ -10,24 +11,37 @@ type Props = HTMLAttributes<HTMLElement> & {
     danger?: boolean;
     /** Makes it a link, for something that goes to a page. */
     href?: string;
+    /** Makes it a choice among the items: `true` marks the one picked. */
+    checked?: boolean;
     children: Snippet;
 };
 
-let { danger = false, href, children, class: className, ...rest }: Props = $props();
+let { danger = false, href, checked, children, class: className, ...rest }: Props = $props();
 
 const menu = findMenu();
 </script>
 
 <svelte:element
     this={href === undefined ? "button" : "a"}
-    role={menu?.role === "menu" ? "menuitem" : undefined}
+    role={menu?.role !== "menu" ? undefined : checked === undefined ? "menuitem" : "menuitemradio"}
+    aria-checked={menu?.role === "menu" ? checked : undefined}
+    tabindex={menu?.role === "menu" ? -1 : undefined}
     {...rest}
     data-menu-item=""
     {href}
     type={href === undefined ? "button" : undefined}
-    class={["menu-item", danger && "menu-item--danger", className]}
+    class={[
+        "menu-item",
+        danger && "menu-item--danger",
+        checked !== undefined && "menu-item--choice",
+        checked && "menu-item--checked",
+        className,
+    ]}
 >
     {@render children()}
+    {#if checked}
+        <Check size={20} aria-hidden="true" class="menu-item__check" />
+    {/if}
 </svelte:element>
 
 <style>
@@ -55,10 +69,22 @@ const menu = findMenu();
         &.menu-item--danger {
             color: var(--danger);
         }
+
+        &.menu-item--checked {
+            background: var(--accent-soft);
+        }
+
+        & :global(.menu-item__check) {
+            margin-inline-start: auto;
+        }
+    }
+
+    :global(.menu-item--choice + .menu-item--choice) {
+        margin-block-start: var(--space-1);
     }
 
     @media (hover: hover) {
-        .menu-item:not([aria-disabled="true"]):hover {
+        .menu-item:not([aria-disabled="true"], .menu-item--checked):hover {
             background: var(--soft);
         }
     }
