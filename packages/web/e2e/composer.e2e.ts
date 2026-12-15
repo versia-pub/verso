@@ -278,6 +278,69 @@ test("inserts an emoji from the picker at the cursor", async ({ page }) => {
     await expect(editor).toHaveText("a👍b");
 });
 
+test("the insert menu focuses its first item, returns focus to the editor and inserts a heading", async ({ page }) => {
+    await start(page, "insert");
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+    const menu = page.getByRole("menu", { name: "Insert a block" });
+    await editor.click();
+
+    await composer.getByRole("button", { name: /^Insert a block/ }).click();
+
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem").first()).toBeFocused();
+
+    // The button fades out with its menu unless it stays shown while focus is in the menu.
+    await composer.locator(".insert-button").evaluate((button) =>
+        Promise.all(button.getAnimations().map(({ finished }) => finished))
+    );
+    await expect(menu).toBeVisible();
+
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem").nth(1)).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(composer).toBeVisible();
+    await expect(editor).toBeFocused();
+
+    await composer.getByRole("button", { name: /^Insert a block/ }).click();
+    await menu.getByRole("menuitem", { name: "Heading" }).click();
+    await page.keyboard.type("Title");
+
+    await expect(editor.getByRole("heading", { name: "Title" })).toBeVisible();
+});
+
+test("the skin tone menu closes alone and keeps the emoji picker open", async ({ page }) => {
+    await start(page, "tone");
+    const composer = await openComposer(page);
+    await composer.getByRole("button", { name: "Emoji" }).click();
+    const picker = page.getByRole("dialog", { name: "Emoji" });
+    const menu = page.getByRole("menu", { name: "Skin tone" });
+    const button = picker.getByRole("button", { name: /^Skin tone: / });
+    await expect(picker.getByRole("searchbox", { name: "Search emoji" })).toBeFocused();
+
+    await button.click();
+
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitemradio", { checked: true })).toBeFocused();
+
+    await page.keyboard.press("ArrowRight");
+    await expect(menu.getByRole("menuitemradio").nth(1)).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(picker).toBeVisible();
+
+    await button.click();
+    await menu.getByRole("menuitemradio", { name: "Dark", exact: true }).click();
+
+    await expect(menu).toBeHidden();
+    await expect(picker).toBeVisible();
+    await expect(picker.getByRole("button", { name: "Skin tone: Dark" })).toBeVisible();
+});
+
 test("posts a poll", async ({ page }) => {
     await start(page, "poll");
     const token = await tokenOf(page);

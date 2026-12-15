@@ -1,8 +1,7 @@
 <script lang="ts">
-import PopoverMenu from "../../ui/popover-menu.svelte";
+import { Menu, MenuContent } from "../../ui/menu/mod.ts";
 import type { PickerEmoji } from "./emoji-catalog.ts";
 import { emojiChar, toneHand, toneLabel } from "./picker-view.ts";
-import { nextIndex } from "../../ui/roving.ts";
 import { type SkinTone, skinTones } from "./skin-tone.ts";
 
 type Props = {
@@ -14,34 +13,6 @@ type Props = {
 };
 
 let { emoji, tone, onTone }: Props = $props();
-
-const id = $props.id();
-const menuId = `${id}-tones`;
-const anchor = `--tone-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
-
-let open = $state(false);
-
-const items = (menu: HTMLElement): HTMLElement[] => [
-    ...menu.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
-];
-
-const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void => {
-    const menu = event.currentTarget;
-    const buttons = items(menu);
-    const next = nextIndex(
-        buttons.indexOf(document.activeElement as HTMLElement),
-        buttons.length,
-        event.key,
-        "horizontal",
-    );
-
-    if (event.key === "Tab") {
-        menu.hidePopover();
-    } else if (next !== undefined) {
-        event.preventDefault();
-        buttons[next].focus();
-    }
-};
 </script>
 
 <div class="emoji-preview">
@@ -63,49 +34,41 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         {/if}
     </div>
 
-    <button
-        type="button"
-        class="emoji-preview__tone"
-        popovertarget={menuId}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Skin tone: {toneLabel(tone)}"
-        style:anchor-name={anchor}
-    >
-        <span aria-hidden="true">{toneHand(tone)}</span>
-    </button>
-
-    <PopoverMenu
-        id={menuId}
-        {anchor}
-        placement="above"
-        align="end"
-        role="menu"
-        aria-label="Skin tone"
-        onkeydown={onKeyDown}
-        ontoggle={(event) => {
-            open = event.newState === "open";
-            if (open) {
-                items(event.currentTarget).find((item) => item.ariaChecked === "true")?.focus();
-            }
-        }}
-    >
-        <div class="emoji-preview__tones">
-            {#each skinTones as option (option)}
-                <button
-                    type="button"
-                    class="emoji-preview__option"
-                    role="menuitemradio"
-                    aria-checked={option === tone}
-                    aria-label={toneLabel(option)}
-                    tabindex={option === tone ? 0 : -1}
-                    onclick={() => onTone(option)}
-                >
-                    <span aria-hidden="true">{toneHand(option)}</span>
-                </button>
-            {/each}
-        </div>
-    </PopoverMenu>
+    <Menu>
+        {#snippet children(trigger)}
+            <button
+                {...trigger}
+                type="button"
+                class="emoji-preview__tone"
+                aria-label="Skin tone: {toneLabel(tone)}"
+            >
+                <span aria-hidden="true">{toneHand(tone)}</span>
+            </button>
+            <MenuContent
+                orientation="horizontal"
+                placement="above"
+                align="end"
+                aria-label="Skin tone"
+            >
+                <div class="emoji-preview__tones">
+                    {#each skinTones as option (option)}
+                        <button
+                            type="button"
+                            class="emoji-preview__option"
+                            data-menu-item=""
+                            role="menuitemradio"
+                            aria-checked={option === tone}
+                            aria-label={toneLabel(option)}
+                            tabindex={-1}
+                            onclick={() => onTone(option)}
+                        >
+                            <span aria-hidden="true">{toneHand(option)}</span>
+                        </button>
+                    {/each}
+                </div>
+            </MenuContent>
+        {/snippet}
+    </Menu>
 </div>
 
 <style>

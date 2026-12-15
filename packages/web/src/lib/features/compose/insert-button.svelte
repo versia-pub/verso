@@ -2,11 +2,10 @@
 import Plus from "@lucide/svelte/icons/plus";
 import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
-import PopoverMenu from "../../ui/popover-menu.svelte";
+import { Menu, MenuContent, MenuItem } from "../../ui/menu/mod.ts";
 import { emptyParagraphAt } from "./editor/commands.ts";
 import { insertIcons } from "./insert-icons.ts";
 import type { Insert } from "./inserts.ts";
-import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
     view: EditorView | undefined;
@@ -16,10 +15,6 @@ type Props = {
 };
 
 let { view, editorState, inserts }: Props = $props();
-
-const id = $props.id();
-const menuId = `${id}-menu`;
-const anchor = `--insert-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 
 // Counts the editor's resizes, from its first layout, a font loading or rewrapped text above the button.
 let resized = $state(0);
@@ -32,8 +27,6 @@ $effect(() => {
 
     return () => observer.disconnect();
 });
-// Focus in the open menu, which is in the top layer, doesn't make the button `:focus-within`.
-let open = $state(false);
 
 const line = $derived(editorState && emptyParagraphAt(editorState));
 const shown = $derived(line !== undefined && inserts.length > 0);
@@ -51,24 +44,6 @@ const middle = $derived.by(() => {
     return top - view.dom.getBoundingClientRect().top + height / 2;
 });
 
-const items = (menu: HTMLElement): HTMLElement[] => [
-    ...menu.querySelectorAll<HTMLElement>("[role=menuitem]"),
-];
-
-const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void => {
-    const menu = event.currentTarget;
-    const buttons = items(menu);
-    const index = buttons.indexOf(document.activeElement as HTMLElement);
-    const next = nextIndex(index, buttons.length, event.key, "vertical");
-
-    if (event.key === "Tab") {
-        menu.hidePopover();
-    } else if (next !== undefined) {
-        event.preventDefault();
-        buttons[next].focus();
-    }
-};
-
 // Before the menu closes, so the editor has focus again when it does.
 const pick = (insert: Insert): void => {
     view?.focus();
@@ -80,49 +55,37 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
 </script>
 
 {#if middle !== undefined}
-    <div
-    class="insert-button"
-    class:insert-button--open={open}
-    style:top="{middle}px"
->
-    <button
-        type="button"
-        class="insert-button__button"
-        popovertarget={menuId}
-        aria-haspopup="menu"
-        aria-label="Insert a block: heading, list, quote, code, poll or media"
-        style:anchor-name={anchor}
-        onmousedown={keepFocus}
-    >
-        <Plus aria-hidden="true" />
-    </button>
-    <PopoverMenu
-        id={menuId}
-        {anchor}
-        placement="below"
-        role="menu"
-        aria-label="Insert a block"
-        style="--popover-width: 15rem"
-        onkeydown={onKeyDown}
-        onbeforetoggle={(event) => (open = event.newState === "open")}
-        ontoggle={(event) => {
-                if (event.newState === "open") items(event.currentTarget)[0]?.focus();
-            }}
-    >
-            {#each inserts as insert, index (insert.id)}
-                {@const Icon = insertIcons[insert.id]}
+    <div class="insert-button" style:top="{middle}px">
+    <Menu>
+            {#snippet children(trigger)}
                 <button
+                    {...trigger}
                     type="button"
-                    class="insert-button__item"
-                    role="menuitem"
-                    tabindex={index === 0 ? 0 : -1}
-                    onclickcapture={() => pick(insert)}
+                    class="insert-button__button"
+                    aria-label="Insert a block: heading, list, quote, code, poll or media"
+                    onmousedown={keepFocus}
                 >
-                    <Icon size={20} aria-hidden="true" />
-                    {insert.label}
+                    <Plus aria-hidden="true" />
                 </button>
-            {/each}
-        </PopoverMenu>
+                <MenuContent
+                    placement="below"
+                    aria-label="Insert a block"
+                    style="--popover-width: 15rem"
+                    onkeydown={(event) => {
+                        // The menu has just focused the button, but the cursor belongs in the editor.
+                        if (event.key === "Escape") view?.focus();
+                    }}
+                >
+                    {#each inserts as insert (insert.id)}
+                        {@const Icon = insertIcons[insert.id]}
+                        <MenuItem onclickcapture={() => pick(insert)}>
+                            <Icon size={20} aria-hidden="true" />
+                            {insert.label}
+                        </MenuItem>
+                    {/each}
+                </MenuContent>
+            {/snippet}
+        </Menu>
 </div>
 {/if}
 
@@ -147,7 +110,7 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
     /* Shown by CSS, not state: a button that state removes while focus moves to it loses that focus. */
     :global(:has(.ProseMirror-focused)) > .insert-button,
     .insert-button:focus-within,
-    .insert-button--open {
+    .insert-button:has(:global(:popover-open)) {
         opacity: 1;
         visibility: visible;
     }
@@ -174,29 +137,6 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         height: var(--insert-icon);
     }
 
-    .insert-button__item {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        width: 100%;
-        min-height: var(--size-target);
-        padding: 0 var(--space-3);
-        border-radius: var(--radius-md);
-        color: var(--text);
-        font: inherit;
-        text-align: start;
-        transition: background-color var(--duration-fast) var(--ease-out);
-
-        & + & {
-            margin-block-start: var(--space-1);
-        }
-    }
-
-    .insert-button__item :global(svg) {
-        flex: none;
-        color: var(--muted);
-    }
-
     .insert-button__button:focus-visible {
         background: var(--insert-hover);
         color: var(--text);
@@ -221,10 +161,6 @@ const keepFocus = (event: MouseEvent): void => event.preventDefault();
         .insert-button__button:hover {
             background: var(--insert-hover);
             color: var(--text);
-        }
-
-        .insert-button__item:hover {
-            background: var(--soft);
         }
     }
 }
