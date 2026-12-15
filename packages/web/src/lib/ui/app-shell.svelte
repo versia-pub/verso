@@ -51,7 +51,7 @@ const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
 const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 </script>
 
-<a class="app-shell__skip" href="#main">Skip to content</a>
+<a class="app-shell__skip visually-hidden" href="#main">Skip to content</a>
 
 <div
     {...rest}
@@ -133,13 +133,6 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         padding: var(--space-2) var(--space-4);
         border-radius: var(--radius-md);
         background: var(--surface);
-
-        &:not(:focus) {
-            clip-path: inset(50%);
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-        }
     }
 
     .app-shell__main {

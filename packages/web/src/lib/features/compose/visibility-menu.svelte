@@ -73,7 +73,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
     style:anchor-name={anchor}
 >
     <current.icon size={18} aria-hidden="true" />
-    <span class="visibility-menu__name">{current.label}</span>
+    <span class="visually-hidden-narrow">{current.label}</span>
     <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
 </button>
 
@@ -145,18 +145,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
 
         .visibility-menu__button :global(.visibility-menu__chevron) {
             display: block;
-        }
-
-        .visibility-menu__name {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            margin: -1px;
-            padding: 0;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-            border: 0;
         }
     }
 

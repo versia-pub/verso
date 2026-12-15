@@ -44,7 +44,7 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
     style:anchor-name={anchor}
 >
     <Avatar name={acct} src={avatarOf(value)} size={32} />
-    <span class="account-picker__acct">@{acct}</span>
+    <span class="account-picker__acct visually-hidden-narrow">@{acct}</span>
     <ChevronDown size={16} aria-hidden="true" />
 </button>
 
@@ -166,18 +166,6 @@ const focusSelected = (event: ToggleEvent & { currentTarget: HTMLElement }): voi
     @media (width < 43.75em) {
         .account-picker__button {
             padding-inline: var(--space-2);
-
-            & .account-picker__acct {
-                position: absolute;
-                width: 1px;
-                height: 1px;
-                margin: -1px;
-                padding: 0;
-                overflow: hidden;
-                clip-path: inset(50%);
-                white-space: nowrap;
-                border: 0;
-            }
         }
     }
 }
