@@ -465,6 +465,18 @@ test.describe("on a phone", () => {
 test.describe("on the narrowest phone", () => {
     test.use({ viewport: { width: 320, height: 640 } });
 
+    test("shows the whole insert button beside the first line", async ({ page }) => {
+        await logIn(page, newUsername("clip"));
+        const composer = await openComposer(page);
+        await composer.getByRole("textbox", { name: "Write a post" }).click();
+
+        const button = await composer.getByRole("button", { name: /^Insert a block/ })
+            .boundingBox();
+
+        const body = await composer.locator(".composer-body").boundingBox();
+        expect(button?.y).toBeGreaterThanOrEqual(body?.y ?? Infinity);
+    });
+
     test("inserts an emoji picked from the More menu", async ({ page }) => {
         await logIn(page, newUsername("narrow"));
         const composer = await openComposer(page);

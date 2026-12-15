@@ -252,9 +252,11 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     }
 
     @media (width < 43.75em) {
-        /* iOS zooms into a field under 16px when it takes focus. */
         .composer-body {
+            /* The inserter is taller than the first line, and this box clips what overflows it. */
+            padding-block-start: var(--space-4);
             padding-inline: var(--space-4);
+            /* iOS zooms into a field under 16px when it takes focus. */
             font-size: var(--text-base);
         }
     }
