@@ -1,13 +1,12 @@
 <script lang="ts">
 import Bot from "@lucide/svelte/icons/bot";
-import Lock from "@lucide/svelte/icons/lock";
 import Users from "@lucide/svelte/icons/users";
 import VolumeX from "@lucide/svelte/icons/volume-x";
 import type { Account } from "../../api/mod.ts";
 import { roleColor } from "./account-text.ts";
 
 type Props = {
-    account: Pick<Account, "roles" | "bot" | "group" | "locked">;
+    account: Pick<Account, "roles" | "bot" | "group">;
     /** Whether the account follows the viewer. */
     followsYou: boolean;
     /** Whether the viewer has muted the account. */
@@ -18,14 +17,14 @@ let { account, followsYou, muted }: Props = $props();
 
 const roles = $derived(account.roles ?? []);
 const any = $derived(
-    followsYou || muted || roles.length > 0 || account.bot || account.group || account.locked,
+    followsYou || muted || roles.length > 0 || account.bot || account.group,
 );
 </script>
 
 {#if any}
     <ul class="profile-badges" aria-label="Badges">
         {#if followsYou}
-            <li class="profile-badges__badge profile-badges__badge--follows">Follows you</li>
+            <li class="profile-badges__badge">Follows you</li>
         {/if}
         {#if muted}
             <li class="profile-badges__badge">
@@ -50,11 +49,6 @@ const any = $derived(
             <li class="profile-badges__badge">
                 <Users size={14} aria-hidden="true" />
                 Group
-            </li>
-        {/if}
-        {#if account.locked}
-            <li class="profile-badges__badge profile-badges__badge--icon">
-                <Lock size={14} role="img" aria-label="Locked account" />
             </li>
         {/if}
     </ul>
@@ -83,16 +77,6 @@ const any = $derived(
         font-size: var(--text-sm);
         font-weight: 600;
         overflow-wrap: anywhere;
-
-        &.profile-badges__badge--follows {
-            border-color: transparent;
-            background: var(--accent-soft);
-        }
-
-        &.profile-badges__badge--icon {
-            padding-inline: 0.375rem;
-            color: var(--muted);
-        }
     }
 
     /* A role with no colour of its own has a muted dot. */

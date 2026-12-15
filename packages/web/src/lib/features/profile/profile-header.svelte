@@ -1,4 +1,5 @@
 <script lang="ts">
+import Lock from "@lucide/svelte/icons/lock";
 import type { Account, Relationship } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
@@ -84,9 +85,10 @@ const local = $derived(!account.acct.includes("@"));
         {/if}
     </div>
     <div class="profile-header__identity">
-        <!-- The page's heading, in the sheet, has the name without its emojis. -->
-        <p class="profile-header__name" dir="auto" aria-hidden="true">
-            <EmojiText text={nameOf(account)} emojis={account.emojis} />
+        <!-- The page's heading, in the sheet, has the name without its emojis. The name's own
+            direction is isolated, so the line aligns to the page's start edge, like the handle. -->
+        <p class="profile-header__name" aria-hidden="true">
+            <bdi dir="auto"><EmojiText text={nameOf(account)} emojis={account.emojis} /></bdi>
         </p>
         <p class="profile-header__handle">
             <bdi class="profile-header__user">@{handle.user}</bdi>
@@ -98,6 +100,9 @@ const local = $derived(!account.acct.includes("@"));
                 </a>
             {:else}
                 <span class="profile-header__domain">{@render domain()}</span>
+            {/if}
+            {#if account.locked}
+                <Lock class="profile-header__lock" size={14} role="img" aria-label="Locked account" />
             {/if}
         </p>
     </div>
@@ -229,6 +234,11 @@ const local = $derived(!account.acct.includes("@"));
         &:focus-visible {
             text-decoration-style: solid;
         }
+    }
+
+    .profile-header__handle :global(.profile-header__lock) {
+        flex: none;
+        color: var(--muted);
     }
 
     .profile-header__icon {

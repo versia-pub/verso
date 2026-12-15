@@ -222,7 +222,7 @@ $effect(() => {
             <ProfileMoved {account} {moved} />
         {/if}
         {#if view === "suspended"}
-            <p class="profile-page__message">This account is suspended.</p>
+            <p class="profile-page__suspended">This account is suspended.</p>
         {:else if view === "limited"}
             <div class="profile-page__notice" {@attach keepFocus(() => body)}>
                 <ListNotice
@@ -297,6 +297,7 @@ $effect(() => {
     }
 
     .profile-page__bio {
+        max-inline-size: 65ch;
         font-size: var(--text-base);
         overflow-wrap: anywhere;
     }
@@ -339,6 +340,13 @@ $effect(() => {
 
     .profile-page__message {
         padding-block: var(--space-4);
+    }
+
+    .profile-page__suspended {
+        margin: 0;
+        padding: var(--space-4) var(--post-inset);
+        color: var(--text);
+        font-size: var(--text-lg);
     }
 }
 </style>

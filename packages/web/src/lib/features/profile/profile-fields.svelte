@@ -16,18 +16,19 @@ let { account }: Props = $props();
     <dl class="profile-fields">
         {#each account.fields as field, i (i)}
             {@const verified = field.verified_at !== null}
-            <div class="profile-fields__field" class:profile-fields__field--verified={verified}>
+            <div class="profile-fields__field">
                 <dt class="profile-fields__name" dir="auto">
                     <EmojiText text={field.name} emojis={account.emojis} />
                 </dt>
                 <dd class="profile-fields__value">
-                    {#if verified}
-                        <span class="profile-fields__check" aria-hidden="true"><Check size={16} /></span>
-                        <span class="visually-hidden">Verified link</span>
-                    {/if}
+                    {#if verified}<span class="visually-hidden">Verified link</span>{/if}
                     <div class="profile-fields__html status-html" dir="auto">
                         {@html statusHtml({ content: field.value, emojis: account.emojis })}
                     </div>
+                    <!-- After the value, so verified values keep the column's edge. -->
+                    {#if verified}
+                        <span class="profile-fields__check" aria-hidden="true"><Check size={16} /></span>
+                    {/if}
                 </dd>
             </div>
         {/each}
@@ -38,21 +39,14 @@ let { account }: Props = $props();
 @layer components {
     .profile-fields {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-        gap: var(--space-2);
+        grid-template-columns: fit-content(40%) minmax(0, 1fr);
+        align-items: baseline;
+        gap: var(--space-2) var(--space-4);
         margin: 0;
     }
 
     .profile-fields__field {
-        min-width: 0;
-        padding: var(--space-2) var(--space-3);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-
-        &.profile-fields__field--verified {
-            border-color: var(--accent-strong);
-            background: var(--accent-soft);
-        }
+        display: contents;
     }
 
     .profile-fields__name {
@@ -83,6 +77,17 @@ let { account }: Props = $props();
         align-items: center;
         height: 1lh;
         color: var(--link);
+    }
+
+    @media (width < 43.75em) {
+        .profile-fields {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: var(--space-1);
+        }
+
+        .profile-fields__field:not(:last-child) .profile-fields__value {
+            margin-block-end: var(--space-2);
+        }
     }
 }
 </style>
