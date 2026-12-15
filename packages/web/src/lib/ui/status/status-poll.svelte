@@ -74,7 +74,6 @@ const closing = $derived(pollClosing(poll, now));
 
     .status-poll__percent {
         flex: none;
-        font-variant-numeric: tabular-nums;
         font-weight: 600;
     }
 

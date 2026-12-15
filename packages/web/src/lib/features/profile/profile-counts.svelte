@@ -70,7 +70,6 @@ const people = $derived([
 
     .profile-counts__count {
         color: var(--text);
-        font-variant-numeric: tabular-nums;
         font-weight: 600;
     }
 
