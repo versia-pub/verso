@@ -37,9 +37,14 @@ test("following and unfollowing from a profile updates the button and the count"
     await other.goto(`/@${username}`);
 
     const main = other.getByRole("main");
+    // A second follow or unfollow is ignored while one is being made.
+    const followed = other.waitForResponse((response) =>
+        new URL(response.url()).pathname.endsWith("/follow")
+    );
     await main.getByRole("button", { name: `Follow @${username}` }).click();
     await expect(main.getByRole("button", { name: /^Following @/ })).toBeVisible();
     await expect(main.getByRole("link", { name: "1 Followers" })).toBeVisible();
+    await followed;
 
     await main.getByRole("button", { name: /^Following @/ }).click();
     await expect(main.getByRole("button", { name: `Follow @${username}` })).toBeVisible();

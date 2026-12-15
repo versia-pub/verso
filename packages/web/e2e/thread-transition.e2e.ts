@@ -90,11 +90,13 @@ const open = (page: Page, text: string) =>
     page.getByRole("article").filter({ hasText: text }).getByRole("link", { name: /, posted / })
         .first().click();
 
-test("opening a post from Explore moves it to the top of its page, and going back moves it again", async ({ page }) => {
+test("opening a post from a timeline moves it to the top of its page, and going back moves it again", async ({ page }) => {
     await record(page);
-    const { ids, texts } = await posts(page, 1);
+    // A tag of its own, since other tests' posts in a shared timeline can push this one off screen.
+    const tag = `travel${crypto.randomUUID().slice(0, 8)}`;
+    const { ids, texts } = await posts(page, 1, `#${tag}`);
 
-    await page.goto("/explore");
+    await page.goto(`/tags/${tag}`);
     await open(page, texts[0]);
     await expect(page).toHaveURL(new RegExp(`/${ids[0]}$`));
     await settled(page);
@@ -104,7 +106,7 @@ test("opening a post from Explore moves it to the top of its page, and going bac
     expect(seen[0].groups).toEqual(expect.arrayContaining(travelled));
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/explore\//);
+    await expect(page).toHaveURL(new RegExp(`/tags/${tag}$`));
     await settled(page);
 
     seen = await transitions(page);

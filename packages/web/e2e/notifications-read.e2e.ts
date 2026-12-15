@@ -54,6 +54,12 @@ test("a live notification does not move the marker until the viewer is back at t
     for (let i = 0; i < 8; i++) posts.push(await post(page, token, `Post ${i}`));
     const fresh = await post(page, token, "Liked live");
     await likeAll(browser, posts.map(({ id }) => id));
+    // Notifications are made after the like is answered, and a late one would arrive live at the top.
+    await expect.poll(async () =>
+        (await (await page.request.get("/api/v1/notifications?limit=40", {
+            headers: { Authorization: `Bearer ${token}` },
+        })).json()).length
+    ).toBe(posts.length);
 
     await page.setViewportSize({ width: 500, height: 300 });
     await page.goto("/notifications");
