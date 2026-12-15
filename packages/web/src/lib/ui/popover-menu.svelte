@@ -49,6 +49,11 @@ const closeOnPick = (popover: HTMLElement): () => void => {
 </div>
 
 <style>
+/* For a button too close to the middle of a narrow page to line up with either edge. */
+@position-try --popover-shifted {
+    left: calc(100vw - var(--space-4) - var(--popover-below-width));
+}
+
 @layer components {
     .popover-menu {
         position: fixed;
@@ -103,11 +108,21 @@ const closeOnPick = (popover: HTMLElement): () => void => {
 
     /* A menu below is 18rem wide unless its parent sets `--popover-width`. */
     .popover-menu--below {
+        --popover-below-width: min(
+            var(--popover-width, 18rem),
+            calc(100vw - 2 * var(--space-4))
+        );
+
         top: anchor(bottom);
         left: anchor(left);
-        width: min(var(--popover-width, 18rem), calc(100vw - 2 * var(--space-4)));
+        width: var(--popover-below-width);
         margin: var(--space-1) 0 0;
-        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+        position-try-fallbacks:
+            flip-block,
+            flip-inline,
+            flip-block flip-inline,
+            --popover-shifted,
+            flip-block --popover-shifted;
     }
 
     /* Without anchor positioning: above the side nav's account button, below the top bar. */

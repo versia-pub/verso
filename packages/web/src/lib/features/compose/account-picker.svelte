@@ -38,11 +38,7 @@ const avatarOf = (accountId: string): string | undefined =>
                 <ChevronDown size={16} aria-hidden="true" />
             </button>
 
-            <MenuContent
-                placement="below"
-                aria-label="Post as"
-                style="position-try-fallbacks: flip-inline"
-            >
+            <MenuContent placement="below" aria-label="Post as">
                 {#each session.accounts as account (account.id)}
                     <MenuItem checked={account.id === value} onclick={() => onChange(account.id)}>
                         <Avatar name={account.acct} src={avatarOf(account.id)} size={28} />

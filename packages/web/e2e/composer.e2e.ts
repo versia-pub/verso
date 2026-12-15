@@ -140,6 +140,22 @@ test("the visibility menu moves focus by arrow keys, picks and returns focus to 
     await expect(composer.getByRole("button", { name: "Post", exact: true })).toBeFocused();
 });
 
+test("the footer and header menus stay on a narrow phone's screen", async ({ page }) => {
+    const first = await start(page, "narrow-first");
+    await accountMenu(page, first).click();
+    await page.getByRole("button", { name: "Add account" }).click();
+    await finishLogin(page, newUsername("narrow-second"));
+    await page.setViewportSize({ width: 320, height: 700 });
+    const composer = await openComposer(page);
+
+    await composer.getByRole("button", { name: "Visibility: Public" }).click();
+    await expect(page.getByRole("menu", { name: "Visibility" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+
+    await composer.getByRole("button", { name: /change account$/ }).click();
+    await expect(page.getByRole("menu", { name: "Post as" })).toBeInViewport({ ratio: 1 });
+});
+
 test("the account picker focuses the current account and switches by keyboard", async ({ page }) => {
     const first = await start(page, "picker-first");
     const second = newUsername("picker-second");
