@@ -38,7 +38,7 @@ const closeOnPick = (popover: HTMLElement): () => void => {
 <div
     {...rest}
     {id}
-    class="popover-menu popover-menu--{placement}"
+    class="popover-surface popover-menu popover-menu--{placement}"
     class:popover-menu--sheet={sheet}
     class:popover-menu--end={align === "end"}
     style:position-anchor={anchor}
@@ -56,32 +56,10 @@ const closeOnPick = (popover: HTMLElement): () => void => {
 
 @layer components {
     .popover-menu {
-        position: fixed;
-        inset: auto;
         max-height: calc(100dvh - 2 * var(--space-4));
         padding: var(--space-2);
-        overflow-y: auto;
-        border: 1px solid var(--border);
         /* The items' radius plus this padding, so the corners nest. */
         border-radius: var(--radius-xl);
-        background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow-pop);
-        overscroll-behavior: contain;
-        transition:
-            opacity var(--duration-base) var(--ease-out),
-            display var(--duration-base) allow-discrete,
-            overlay var(--duration-base) allow-discrete;
-
-        &:not(:popover-open) {
-            opacity: 0;
-        }
-
-        @starting-style {
-            &:popover-open {
-                opacity: 0;
-            }
-        }
     }
 
     /* A menu above is as wide as its button unless its parent sets `--popover-width`, and stays on the page. */

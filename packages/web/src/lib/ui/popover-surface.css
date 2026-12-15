@@ -1,0 +1,27 @@
+@layer components {
+    .popover-surface {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow-pop);
+        overscroll-behavior: contain;
+        transition:
+            opacity var(--duration-base) var(--ease-out),
+            display var(--duration-base) allow-discrete,
+            overlay var(--duration-base) allow-discrete;
+
+        &:not(:popover-open) {
+            opacity: 0;
+        }
+
+        @starting-style {
+            &:popover-open {
+                opacity: 0;
+            }
+        }
+    }
+}

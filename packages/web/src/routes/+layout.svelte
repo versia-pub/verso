@@ -3,6 +3,7 @@ import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "@fontsource-variable/onest";
 import "../lib/ui/tokens.css";
 import "../lib/ui/base.css";
+import "../lib/ui/popover-surface.css";
 import "../lib/ui/view-transition.css";
 import type { Snippet } from "svelte";
 import { onNavigate } from "$app/navigation";

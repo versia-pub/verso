@@ -100,7 +100,7 @@ $effect(() => {
     bind:clientWidth={width}
     bind:clientHeight={height}
     id={listId}
-    class="editor-popup"
+    class="popover-surface editor-popup"
     role="listbox"
     aria-label={label}
     popover="manual"
@@ -127,34 +127,11 @@ $effect(() => {
 <style>
 @layer components {
     .editor-popup {
-        position: fixed;
-        inset: auto;
         box-sizing: border-box;
         width: var(--list-width);
         max-height: 16rem;
-        margin: 0;
         padding: var(--space-1);
-        overflow-y: auto;
-        border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow-pop);
-        overscroll-behavior: contain;
-        transition:
-            opacity var(--duration-base) var(--ease-out),
-            display var(--duration-base) allow-discrete,
-            overlay var(--duration-base) allow-discrete;
-
-        &:not(:popover-open) {
-            opacity: 0;
-        }
-
-        @starting-style {
-            &:popover-open {
-                opacity: 0;
-            }
-        }
     }
 
     .editor-popup__option {

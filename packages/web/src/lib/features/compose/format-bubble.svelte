@@ -125,7 +125,7 @@ const onFocusOut = (event: FocusEvent): void => {
     bind:this={bubble}
     bind:clientWidth={width}
     bind:clientHeight={height}
-    class="format-bubble"
+    class="popover-surface format-bubble"
     popover="manual"
     style:left={position && `${position.left}px`}
     style:top={position && `${position.top}px`}
@@ -173,30 +173,12 @@ const onFocusOut = (event: FocusEvent): void => {
         --bubble-bg: var(--on-accent);
         --bubble-text: var(--on-inverse);
 
-        position: fixed;
-        inset: auto;
-        margin: 0;
         padding: var(--space-1);
         border: 1px solid transparent;
         border-radius: var(--radius-lg);
         background: var(--bubble-bg);
         color: var(--bubble-text);
-        box-shadow: var(--shadow-pop);
         overflow: visible;
-        transition:
-            opacity var(--duration-base) var(--ease-out),
-            display var(--duration-base) allow-discrete,
-            overlay var(--duration-base) allow-discrete;
-
-        &:not(:popover-open) {
-            opacity: 0;
-        }
-
-        @starting-style {
-            &:popover-open {
-                opacity: 0;
-            }
-        }
     }
 
     .format-bubble__toolbar {
