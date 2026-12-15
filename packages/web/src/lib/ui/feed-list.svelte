@@ -76,7 +76,7 @@ const firstLoad = $derived(
 );
 const retry = $derived(isEmpty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
 const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
-// Nothing moves under the viewer when the list is isEmpty or they're at the top, so they go straight in.
+// Nothing moves under the viewer when the list is empty or they're at the top, so they go straight in.
 const straightIn = $derived(isEmpty || (scroller ? scrollTop : scrollY) <= TOP);
 
 // Loads the newest page once, if nothing has been loaded yet.
