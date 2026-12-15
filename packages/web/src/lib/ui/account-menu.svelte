@@ -4,8 +4,8 @@ import type { Session } from "../session/state.svelte.ts";
 import AccountActions from "./account-actions.svelte";
 import Avatar from "./avatar.svelte";
 import Button from "./button.svelte";
+import { Menu, MenuContent } from "./menu/mod.ts";
 import NavIcon from "./nav-icon.svelte";
-import PopoverMenu from "./popover-menu.svelte";
 import { nameOf } from "./status/name.ts";
 
 type Props = HTMLAttributes<HTMLDivElement> & { session: Session };
@@ -22,18 +22,22 @@ const detail = $derived(
 
 <div {...rest} class="account-menu">
     {#if session.signedIn}
-        <button type="button" class="account-menu__button" popovertarget="account-menu-popover">
-            <Avatar {name} src={account?.avatar_static} />
-            <span class="account-menu__text">
-                <span class="account-menu__name">{name}</span>
-                <span class="account-menu__acct">{detail}</span>
-            </span>
-            <NavIcon icon="chevrons" size={18} />
-        </button>
+        <Menu>
+            {#snippet children(trigger)}
+                <button {...trigger} type="button" class="account-menu__button">
+                    <Avatar {name} src={account?.avatar_static} />
+                    <span class="account-menu__text">
+                        <span class="account-menu__name">{name}</span>
+                        <span class="account-menu__acct">{detail}</span>
+                    </span>
+                    <NavIcon icon="chevrons" size={18} />
+                </button>
 
-        <PopoverMenu id="account-menu-popover" anchor="--account-menu" placement="above">
-            <AccountActions {session} />
-        </PopoverMenu>
+                <MenuContent placement="above" aria-label="Account">
+                    <AccountActions {session} />
+                </MenuContent>
+            {/snippet}
+        </Menu>
     {:else}
         <Button variant="soft" onclick={() => session.login(location.pathname + location.search)}>
             Log in
@@ -59,7 +63,6 @@ const detail = $derived(
         background: var(--surface);
         color: var(--text);
         text-align: start;
-        anchor-name: --account-menu;
         transition: background-color var(--duration-fast) var(--ease-out);
     }
 
@@ -84,6 +87,10 @@ const detail = $derived(
         white-space: nowrap;
         text-overflow: ellipsis;
         font-size: var(--text-sm);
+    }
+
+    .account-menu__button[aria-expanded="true"] {
+        background: var(--soft);
     }
 
     @media (hover: hover) {

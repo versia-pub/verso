@@ -234,14 +234,14 @@ test("switching accounts loads the open thread again", async ({ page }) => {
     const { id, account } = await post(page, await tokenOf(page), text);
     const second = newUsername("second");
     await accountMenu(page, first).click();
-    await page.getByRole("button", { name: "Add account" }).click();
+    await page.getByRole("menuitem", { name: "Add account" }).click();
     await finishLogin(page, second);
     await page.goto(`/@${account.acct}/${id}`);
     await expect(page.getByRole("article")).toHaveCount(1);
     const release = await holdContext(page);
 
     await accountMenu(page, second).click();
-    await page.getByRole("button", { name: `Switch to @${first}` }).click();
+    await page.getByRole("menuitem", { name: `Switch to @${first}` }).click();
 
     await expect(accountMenu(page, first)).toBeVisible();
     await expect(page.getByText(/^Loading (post|replies)…$/)).toBeVisible();

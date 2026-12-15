@@ -19,6 +19,25 @@ test.describe("on a wide screen", () => {
         expect(nav?.x).toBeLessThan(main?.x ?? 0);
         expect(main?.x).toBeLessThan(aside?.x ?? 0);
     });
+
+    test("opens the side nav's account menu on its first item and closes it on Escape", async ({ page }) => {
+        const button = page.locator("header.side-nav .account-menu__button");
+        const menu = page.getByRole("menu", { name: "Account" });
+
+        await button.click();
+
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+        await expect(menu.getByRole("menuitem", { name: "Add account" })).toBeFocused();
+
+        await page.keyboard.press("ArrowDown");
+
+        await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeFocused();
+
+        await page.keyboard.press("Escape");
+
+        await expect(menu).toBeHidden();
+        await expect(button).toBeFocused();
+    });
 });
 
 test.describe("on a medium screen", () => {
@@ -55,5 +74,28 @@ test.describe("on a phone", () => {
         expect((await tabs.boundingBox())?.y).toBeGreaterThan(600);
         await expect(page.getByRole("main").getByRole("button", { name: "New post" }))
             .toBeVisible();
+    });
+
+    test("moves through the top bar's Menu and marks the current page", async ({ page }) => {
+        const button = page.getByRole("banner").getByRole("button", { name: "Menu" });
+        const menu = page.getByRole("menu", { name: "Menu" });
+
+        await button.click();
+
+        await expect(menu.getByRole("menuitem").first()).toBeFocused();
+
+        await page.keyboard.press("End");
+
+        await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeFocused();
+
+        await menu.getByRole("menuitem", { name: "Settings" }).click();
+
+        await expect(page).toHaveURL(/\/settings$/);
+        await expect(menu).toBeHidden();
+
+        await button.click();
+
+        await expect(menu.getByRole("menuitem", { name: "Settings" }))
+            .toHaveAttribute("aria-current", "page");
     });
 });

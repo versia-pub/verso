@@ -11,18 +11,18 @@ test("adds, switches between and logs out of accounts", async ({ page }) => {
     await logIn(page, first);
 
     await accountMenu(page, first).click();
-    await page.getByRole("button", { name: "Add account" }).click();
+    await page.getByRole("menuitem", { name: "Add account" }).click();
     await finishLogin(page, second);
 
     await accountMenu(page, second).click();
-    await page.getByRole("button", { name: `Switch to @${first}` }).click();
+    await page.getByRole("menuitem", { name: `Switch to @${first}` }).click();
     await expect(accountMenu(page, first)).toBeVisible();
 
     await accountMenu(page, first).click();
-    await page.getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
     await expect(accountMenu(page, second)).toBeVisible();
     await accountMenu(page, second).click();
-    await expect(page.getByRole("button", { name: `Switch to @${first}` })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: `Switch to @${first}` })).toHaveCount(0);
 
     await page.reload();
     await expect(accountMenu(page, second)).toBeVisible();

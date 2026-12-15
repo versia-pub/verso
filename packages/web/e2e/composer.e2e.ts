@@ -67,7 +67,7 @@ test("replies to another user's status with their mention filled in", async ({ p
     const created = await post(page, await tokenOf(page), text);
 
     await accountMenu(page, author).click();
-    await page.getByRole("button", { name: "Add account" }).click();
+    await page.getByRole("menuitem", { name: "Add account" }).click();
     const replier = newUsername("replier");
     await finishLogin(page, replier);
     const token = await tokenOf(page);
@@ -143,7 +143,7 @@ test("the visibility menu moves focus by arrow keys, picks and returns focus to 
 test("the footer and header menus stay on a narrow phone's screen", async ({ page }) => {
     const first = await start(page, "narrow-first");
     await accountMenu(page, first).click();
-    await page.getByRole("button", { name: "Add account" }).click();
+    await page.getByRole("menuitem", { name: "Add account" }).click();
     await finishLogin(page, newUsername("narrow-second"));
     await page.setViewportSize({ width: 320, height: 700 });
     const composer = await openComposer(page);
@@ -160,7 +160,7 @@ test("the account picker focuses the current account and switches by keyboard", 
     const first = await start(page, "picker-first");
     const second = newUsername("picker-second");
     await accountMenu(page, first).click();
-    await page.getByRole("button", { name: "Add account" }).click();
+    await page.getByRole("menuitem", { name: "Add account" }).click();
     await finishLogin(page, second);
     const composer = await openComposer(page);
     const button = composer.getByRole("button", { name: `Posting as @${second}, change account` });

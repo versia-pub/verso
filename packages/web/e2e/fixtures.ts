@@ -56,7 +56,8 @@ export const logIn = async (page: Page, username: string): Promise<void> => {
 
     await side.or(menu).first().waitFor();
     if (await menu.isVisible()) await menu.click();
-    await page.getByRole("button", { name: "Log in" }).filter({ visible: true }).click();
+    const item = page.getByRole("menuitem", { name: "Log in" });
+    await page.getByRole("button", { name: "Log in" }).or(item).filter({ visible: true }).click();
 
     await finishLogin(page, username);
 };

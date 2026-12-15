@@ -74,6 +74,11 @@ const menu = findMenu();
             background: var(--accent-soft);
         }
 
+        &[aria-current="page"] {
+            background: var(--accent-soft);
+            color: var(--current-text);
+        }
+
         & :global(.menu-item__check) {
             margin-inline-start: auto;
         }
@@ -84,7 +89,7 @@ const menu = findMenu();
     }
 
     @media (hover: hover) {
-        .menu-item:not([aria-disabled="true"], .menu-item--checked):hover {
+        .menu-item:not([aria-disabled="true"], [aria-current="page"], .menu-item--checked):hover {
             background: var(--soft);
         }
     }

@@ -5,7 +5,7 @@ import type { HTMLAttributes } from "svelte/elements";
 type Props = HTMLAttributes<HTMLDivElement> & {
     /** The `popovertarget` of the button that opens it. */
     id: string;
-    /** The `anchor-name` of that button, like `--account-menu`. */
+    /** The `anchor-name` of that button. */
     anchor: string;
     /** Which side of the button it opens on, and so how wide it is. */
     placement: "above" | "below";
