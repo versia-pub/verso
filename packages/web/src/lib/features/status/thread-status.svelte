@@ -6,7 +6,7 @@ import { collapse } from "../../ui/motion.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
-import { domainOf, instanceIconOf, replyOf, toggleOf } from "./app-status.ts";
+import { domainOf, replyOf, toggleOf } from "./app-status.ts";
 
 type Props = {
     status: ApiStatus;
@@ -41,7 +41,6 @@ const parent = $derived(parentId === null ? undefined : app.store?.status(parent
 const parentGone = $derived(parentId !== null && (app.store?.missing(parentId) ?? false));
 const booster = $derived(status.reblog === null ? undefined : status.account);
 const domain = $derived(domainOf(app));
-const instanceIcon = $derived(instanceIconOf(app));
 const viewerId = $derived(app.session.currentId);
 const reply = $derived(replyOf(app));
 const toggle = $derived(toggleOf(app));
@@ -71,7 +70,6 @@ const arrive = (node: HTMLElement): TransitionConfig => {
         <Status
             status={parent}
             {domain}
-            {instanceIcon}
             {now}
             {viewerId}
             joinBelow
@@ -85,7 +83,6 @@ const arrive = (node: HTMLElement): TransitionConfig => {
 <Status
     {status}
     {domain}
-    {instanceIcon}
     {now}
     {viewerId}
     {parentGone}

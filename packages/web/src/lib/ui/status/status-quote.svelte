@@ -86,17 +86,18 @@ const media = $derived(quoteMedia(status));
         font-size: var(--text-meta);
     }
 
+    /* Shrinks last, like a row's header, and not below 8ch or its own width if that is less. */
     .status-quote__name {
-        flex: 0 100 auto;
-        min-width: 0;
-        overflow: hidden;
+        flex: 0 1 max-content;
+        width: 8ch;
+        overflow: clip;
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
     .status-quote__handle {
-        flex: 0 1 auto;
+        flex: 0 10000 auto;
         min-width: 0;
         overflow: hidden;
         color: var(--muted);

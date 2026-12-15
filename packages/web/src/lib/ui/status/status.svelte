@@ -24,8 +24,6 @@ type Props = HTMLAttributes<HTMLElement> & {
     status: Status;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
-    /** The instance's icon, shown beside the domain of a local account. */
-    instanceIcon?: string;
     /** What the age of the status is measured against. */
     now?: Date;
     /** Called when the viewer replies to it. The button is off without it. */
@@ -57,7 +55,6 @@ type Props = HTMLAttributes<HTMLElement> & {
 let {
     status,
     domain,
-    instanceIcon,
     now = new Date(),
     onreply,
     onfavourite,
@@ -109,7 +106,6 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
             <StatusHeader
                 account={shown.account}
                 {domain}
-                {instanceIcon}
                 url={shown.url}
                 createdAt={shown.created_at}
                 {now}

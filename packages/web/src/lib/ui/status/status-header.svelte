@@ -8,8 +8,6 @@ type Props = {
     account: Account;
     /** The instance's domain, for a local account. */
     domain: string;
-    /** The instance's icon, shown beside the domain of a local account. */
-    instanceIcon?: string;
     /** The status's web page. */
     url: string;
     /** When the status was posted. */
@@ -21,11 +19,11 @@ type Props = {
     stacked?: boolean;
 };
 
-let { account, domain, instanceIcon, url, createdAt, now, nameId, stacked = false }: Props =
-    $props();
+let { account, domain, url, createdAt, now, nameId, stacked = false }: Props = $props();
 
 const name = $derived(account.display_name || account.username);
 const handle = $derived(splitAcct(account.acct, domain));
+const remote = $derived(account.acct.includes("@"));
 </script>
 
 <header class="status-header" class:status-header--stacked={stacked}>
@@ -37,14 +35,13 @@ const handle = $derived(splitAcct(account.acct, domain));
     <span class="status-header__handle"
         class:status-header__handle--stacked={stacked}
         title="@{handle.user}@{handle.domain}">@{handle.user}</span>
-    <span class="status-header__domain"
-        class:status-header__domain--stacked={stacked}
-        title="@{handle.user}@{handle.domain}">
-        {#if instanceIcon !== undefined && !account.acct.includes("@")}
-            <img class="status-header__icon" src={instanceIcon} alt="" />
-        {/if}
-        <span class="status-header__domain-text">{handle.domain}</span>
-    </span>
+    {#if remote}
+        <span class="status-header__domain"
+            class:status-header__domain--stacked={stacked}
+            title="@{handle.user}@{handle.domain}">
+            <span class="status-header__domain-text">{handle.domain}</span>
+        </span>
+    {/if}
     {#if !stacked}
         <a class="status-header__link" href={url} aria-label={postedLabel(createdAt, now)}>
             <time datetime={createdAt} title={fullTime(createdAt)}>{relativeTime(createdAt, now)}</time>
@@ -68,10 +65,10 @@ const handle = $derived(splitAcct(account.acct, domain));
         }
     }
 
-    /* Shrinks first, but not below 8ch or its own width if that is less: the automatic minimum of a
-       clipped item is the smaller of its content and its width. */
+    /* Shrinks last, after the handle and the domain, but not below 8ch or its own width if that is
+       less: the automatic minimum of a clipped item is the smaller of its content and its width. */
     .status-header__name {
-        flex: 0 10000 max-content;
+        flex: 0 1 max-content;
         width: 8ch;
         overflow: clip;
         color: var(--text);
@@ -106,24 +103,22 @@ const handle = $derived(splitAcct(account.acct, domain));
         white-space: nowrap;
     }
 
-    /* After the name is at its least, the handle shrinks, to 3ch, before the domain. */
+    /* Shrinks first, to nothing, ahead of the domain and the name. */
     .status-header__handle {
-        flex: 0 100 auto;
-        min-width: 3ch;
-        max-width: 12ch;
+        flex: 0 10000 auto;
+        min-width: 0;
 
         &.status-header__handle--stacked {
             min-width: 0;
-            max-width: none;
             overflow-wrap: anywhere;
             white-space: normal;
         }
     }
 
-    /* Like the handle, only a long domain is cut, and last. */
+    /* Shrinks after the handle, to 3ch, and before the name. */
     .status-header__domain {
         display: flex;
-        flex: 0 1 auto;
+        flex: 0 100 auto;
         min-width: 3ch;
         max-width: 14ch;
         align-items: center;
@@ -146,14 +141,6 @@ const handle = $derived(splitAcct(account.acct, domain));
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-    }
-
-    .status-header__icon {
-        flex: none;
-        width: 12px;
-        height: 12px;
-        border-radius: 3px;
-        object-fit: cover;
     }
 
     .status-header__link {
