@@ -3,6 +3,7 @@ import ChartBar from "@lucide/svelte/icons/chart-bar";
 import ImagePlus from "@lucide/svelte/icons/image-plus";
 import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
+import Button from "../../ui/button.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import EmojiPicker from "./emoji-picker.svelte";
 import type { EmojiSuggestion } from "./suggestions.ts";
@@ -58,18 +59,16 @@ export const pickMedia = (): void => {
             event.currentTarget.value = "";
         }}
     />
-    <button
-        type="button"
-        class="composer-tools__button"
+    <Button
+        variant="icon"
         aria-label="Add media"
         aria-disabled={!composer.canAddMedia}
         onclick={pickMedia}
     >
         <ImagePlus size={20} aria-hidden="true" />
-    </button>
-    <button
-        type="button"
-        class="composer-tools__button"
+    </Button>
+    <Button
+        variant="icon"
         aria-label="Poll"
         aria-pressed={draft.poll !== null}
         aria-disabled={draft.poll === null && !composer.canStartPoll}
@@ -78,28 +77,27 @@ export const pickMedia = (): void => {
         }}
     >
         <ChartBar size={20} aria-hidden="true" />
-    </button>
-    <button
-        type="button"
-        class="composer-tools__button"
+    </Button>
+    <Button
+        variant="icon"
         aria-label="Content warning"
         aria-pressed={spoilerShown}
         onclick={onSpoiler}
     >
         <TriangleAlert size={20} aria-hidden="true" />
-    </button>
-    <button
-        type="button"
-        class="composer-tools__button composer-tools__emoji"
+    </Button>
+    <Button
+        variant="icon"
+        class="composer-tools__emoji"
         aria-label="Emoji"
         aria-haspopup="dialog"
         aria-expanded={emojiOpen}
         aria-disabled={emojiOff}
         popovertarget={emojiOff ? undefined : pickerId}
-        style:anchor-name={anchor}
+        style="anchor-name: {anchor}"
     >
         <SmilePlus size={20} aria-hidden="true" />
-    </button>
+    </Button>
     <EmojiPicker bind:this={picker} {composer} id={pickerId} {anchor} bind:open={emojiOpen}
         onPick={onEmoji} />
 </div>
@@ -113,35 +111,6 @@ export const pickMedia = (): void => {
         gap: var(--space-1);
     }
 
-    .composer-tools__button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        border: 1px solid transparent;
-        border-radius: var(--radius-md);
-        color: var(--muted);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:not([aria-disabled="true"]):active {
-            scale: var(--scale-press);
-        }
-
-        &[aria-pressed="true"],
-        &[aria-expanded="true"] {
-            background: var(--accent-soft);
-            color: var(--text);
-
-            /* Forced colors drop the background, so the border shows the state there. */
-            @media (forced-colors: active) {
-                border-color: Highlight;
-            }
-        }
-    }
-
     @media (width < 43.75em) {
         .composer-tools {
             gap: 0;
@@ -150,15 +119,8 @@ export const pickMedia = (): void => {
 
     /* Below this width the More menu has an Emoji item and the footer keeps its room. */
     @media (width < 22.5em) {
-        .composer-tools__emoji {
+        .composer-tools :global(.composer-tools__emoji) {
             display: none;
-        }
-    }
-
-    @media (hover: hover) {
-        .composer-tools__button:not([aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"]):hover {
-            background: var(--soft);
-            color: var(--text);
         }
     }
 }

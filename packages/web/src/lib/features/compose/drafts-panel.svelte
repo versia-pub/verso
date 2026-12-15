@@ -3,6 +3,7 @@ import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
 import { useApp } from "../../ui/app-context.ts";
+import Button from "../../ui/button.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { draftTarget } from "./composer-draft.ts";
 import type { Draft } from "./drafts.ts";
@@ -108,15 +109,15 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
                             {savedAt(draft.updatedAt)}
                         </time>
                     </button>
-                    <button
-                        type="button"
+                    <Button
+                        variant="icon"
                         class="drafts-panel__delete"
                         aria-label="Delete draft: {draftExcerpt(draft, 40)}"
                         aria-disabled={busy !== undefined}
                         onclick={() => void remove(draft, index)}
                     >
                         <Trash2 size={20} aria-hidden="true" />
-                    </button>
+                    </Button>
                 </li>
             {/each}
         </ul>
@@ -243,32 +244,13 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         line-clamp: 2;
     }
 
-    .drafts-panel__delete {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        border-radius: var(--radius-md);
-        color: var(--muted);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:not([aria-disabled="true"]):active {
-            scale: var(--scale-press);
-        }
-    }
-
     @media (hover: hover) {
         .drafts-panel__back:hover,
-        .drafts-panel__pick:not([aria-disabled="true"]):hover,
-        .drafts-panel__delete:not([aria-disabled="true"]):hover {
+        .drafts-panel__pick:not([aria-disabled="true"]):hover {
             background: var(--soft);
         }
 
-        .drafts-panel__delete:not([aria-disabled="true"]):hover {
+        .drafts-panel :global(.drafts-panel__delete):not([aria-disabled="true"]):hover {
             color: var(--danger);
         }
     }

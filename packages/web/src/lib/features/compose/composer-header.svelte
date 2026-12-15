@@ -60,15 +60,15 @@ export const focusDrafts = (): void => draftsPill?.focus();
         <h2 class="composer-header__title">{title}</h2>
         {@render picker()}
         {@render drafts()}
-        <button
-            type="button"
+        <Button
+            variant="icon"
             class="composer-header__close"
             aria-label="Close"
             aria-disabled={composer.posting}
             onclick={onClose}
         >
             <X size={20} aria-hidden="true" />
-        </button>
+        </Button>
     {:else}
         <!-- The negative margin lines the label up with the edge of the content below. -->
         <Button
@@ -105,26 +105,8 @@ export const focusDrafts = (): void => draftsPill?.focus();
         letter-spacing: var(--tracking-heading);
     }
 
-    .composer-header__close {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
+    :global(.composer-header__close) {
         margin-inline-start: auto;
-        border-radius: var(--radius-md);
-        color: var(--text);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:not([aria-disabled="true"]):active {
-            scale: var(--scale-press);
-        }
-    }
-
-    .composer-header__close:focus-visible:not([aria-disabled="true"]) {
-        background: var(--soft);
     }
 
     .composer-header__picker {
@@ -132,12 +114,6 @@ export const focusDrafts = (): void => draftsPill?.focus();
         flex: 1;
         justify-content: center;
         min-width: 0;
-    }
-
-    @media (hover: hover) {
-        .composer-header__close:not([aria-disabled="true"]):hover {
-            background: var(--soft);
-        }
     }
 
     @media (width < 43.75em) {

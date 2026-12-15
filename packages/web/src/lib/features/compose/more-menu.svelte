@@ -2,6 +2,7 @@
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
 import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import { useApp } from "../../ui/app-context.ts";
+import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import PopoverMenu from "../../ui/popover-menu.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
@@ -53,20 +54,19 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
 };
 </script>
 
-<button
-    bind:this={button}
-    type="button"
+<Button
+    variant="icon"
     class="more-menu__button"
+    {@attach (node) => void (button = node)}
     popovertarget={composer.posting ? undefined : menuId}
     aria-haspopup="dialog"
     aria-expanded={open}
     aria-label="More options"
     aria-disabled={composer.posting}
-    style:--more-anchor={anchor}
-    style:--more-emoji-anchor={emojiAnchor}
+    style="--more-anchor: {anchor}; --more-emoji-anchor: {emojiAnchor}"
 >
     <Ellipsis size={20} aria-hidden="true" />
-</button>
+</Button>
 
 <PopoverMenu
     id={menuId}
@@ -198,45 +198,14 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         }
     }
 
-    .more-menu__button {
+    :global(.more-menu__button) {
         anchor-name: var(--more-anchor);
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        border: 1px solid transparent;
-        border-radius: var(--radius-md);
-        color: var(--muted);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:not([aria-disabled="true"]):active {
-            scale: var(--scale-press);
-        }
-
-        &[aria-expanded="true"] {
-            background: var(--accent-soft);
-            color: var(--text);
-
-            /* Forced colors drop the background, so the border shows the state there. */
-            @media (forced-colors: active) {
-                border-color: Highlight;
-            }
-        }
-
-        /* The footer hides its Emoji button here, so the emoji picker opens beside this one. */
-        @media (width < 22.5em) {
-            anchor-name: var(--more-anchor), var(--more-emoji-anchor);
-        }
     }
 
-    @media (hover: hover) {
-        .more-menu__button:not([aria-disabled="true"], [aria-expanded="true"]):hover {
-            background: var(--soft);
-            color: var(--text);
+    /* The footer hides its Emoji button here, so the emoji picker opens beside this one. */
+    @media (width < 22.5em) {
+        :global(.more-menu__button) {
+            anchor-name: var(--more-anchor), var(--more-emoji-anchor);
         }
     }
 }

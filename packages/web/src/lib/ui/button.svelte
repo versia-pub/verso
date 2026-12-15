@@ -1,15 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { HTMLAttributes } from "svelte/elements";
+import type { HTMLButtonAttributes } from "svelte/elements";
 
-type Props = HTMLAttributes<HTMLElement> & {
-    variant?: "accent" | "strong" | "soft" | "ghost" | "danger";
+type Props = HTMLButtonAttributes & {
+    /** `icon` and `icon-soft` are a square with just an icon, which needs an `aria-label`. */
+    variant?: "accent" | "strong" | "soft" | "ghost" | "danger" | "icon" | "icon-soft";
     /** Makes it a link, for something that goes to a page. */
     href?: string;
+    /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
+    class?: HTMLButtonAttributes["class"];
     children: Snippet;
 };
 
-let { variant = "accent", href, children, ...rest }: Props = $props();
+let { variant = "accent", href, children, class: className, ...rest }: Props = $props();
 </script>
 
 <svelte:element
@@ -17,7 +20,7 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
     {...rest}
     {href}
     type={href === undefined ? "button" : undefined}
-    class="button button--{variant}"
+    class={["button", `button--${variant}`, className]}
 >
     {@render children()}
 </svelte:element>
@@ -43,6 +46,10 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
 
         &:not(:disabled, [aria-disabled="true"]):active {
             scale: var(--scale-press);
+        }
+
+        &:is(:disabled, [aria-disabled="true"]) {
+            cursor: default;
         }
     }
 
@@ -80,8 +87,59 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
         }
     }
 
+    .button--icon,
+    .button--icon-soft {
+        box-sizing: border-box;
+        flex: none;
+        width: var(--size-target);
+        height: var(--size-target);
+        padding: 0;
+    }
+
+    .button--icon {
+        border: 1px solid transparent;
+        color: var(--muted);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
+
+        &[aria-pressed="true"],
+        &[aria-expanded="true"] {
+            background: var(--accent-soft);
+            color: var(--text);
+
+            /* Forced colors drop the background, so the border shows the state there. */
+            @media (forced-colors: active) {
+                border-color: Highlight;
+            }
+        }
+    }
+
+    .button--icon-soft {
+        border: 1px solid var(--border);
+        background: var(--soft);
+        color: var(--text);
+
+        &[aria-expanded="true"] {
+            background: var(--accent-soft);
+
+            @media (forced-colors: active) {
+                border-color: Highlight;
+            }
+        }
+    }
+
     @media (hover: hover) {
-        .button:not(.button--ghost, .button--strong, [aria-disabled="true"]):hover {
+        .button:not(.button--ghost, .button--strong, .button--icon, .button--icon-soft, [aria-disabled="true"]):hover {
+            filter: brightness(0.96);
+        }
+
+        .button--icon:not([aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"]):hover {
+            background: var(--soft);
+            color: var(--text);
+        }
+
+        .button--icon-soft:not([aria-disabled="true"], [aria-expanded="true"]):hover {
             filter: brightness(0.96);
         }
 

@@ -4,6 +4,7 @@ import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountActions from "./account-actions.svelte";
 import Avatar from "./avatar.svelte";
+import Button from "./button.svelte";
 import NavIcon from "./nav-icon.svelte";
 import PopoverMenu from "./popover-menu.svelte";
 import { nameOf } from "./status/name.ts";
@@ -26,8 +27,8 @@ const current = $derived(currentEntry(entries, pathname));
 </script>
 
 <header {...rest} class="top-bar">
-    <button
-        type="button"
+    <Button
+        variant="icon"
         class="top-bar__button"
         aria-label="Menu"
         popovertarget="top-bar-popover"
@@ -37,7 +38,7 @@ const current = $derived(currentEntry(entries, pathname));
         {:else}
             <NavIcon icon="menu" size={24} />
         {/if}
-    </button>
+    </Button>
     <p class="top-bar__title">{title}</p>
 
     <PopoverMenu id="top-bar-popover" anchor="--top-bar-menu" placement="below">
@@ -80,14 +81,7 @@ const current = $derived(currentEntry(entries, pathname));
         background: var(--bg);
     }
 
-    .top-bar__button {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        border-radius: var(--radius-md);
+    .top-bar :global(.top-bar__button) {
         color: var(--text);
         --avatar-size: calc(var(--size-target) - var(--space-2));
         anchor-name: --top-bar-menu;
@@ -149,6 +143,11 @@ const current = $derived(currentEntry(entries, pathname));
 
         .top-bar__link[aria-current="page"]:hover {
             background: var(--accent-soft);
+        }
+
+        /* `--soft` hardly shows on the bar's `--bg` in light mode. */
+        .top-bar :global(.top-bar__button.button--icon):not([aria-expanded="true"]):hover {
+            background: var(--border);
         }
     }
 
