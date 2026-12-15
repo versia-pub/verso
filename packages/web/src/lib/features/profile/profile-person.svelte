@@ -32,7 +32,11 @@ const bio = $derived(plainText(account.note));
             <EmojiText text={nameOf(account)} emojis={account.emojis} />
         </a>
         <span class="profile-person__handle">{handleOf(account.acct, domainOf(app))}</span>
-        {#if bio !== ""}<span class="profile-person__bio" dir="auto">{bio}</span>{/if}
+        {#if bio !== ""}
+            <span class="profile-person__bio" dir="auto">
+                <EmojiText text={bio} emojis={account.emojis} />
+            </span>
+        {/if}
     </div>
     {#if relationship !== undefined}
         <div class="profile-person__action">

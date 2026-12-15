@@ -176,3 +176,40 @@ test("a list whose follow buttons fail to load says so, and retries", async ({ p
     await expect(status).toHaveCount(0);
     await expect(main.getByRole("list", { name: "Followers" })).toBeFocused();
 });
+
+test("a row's bio shows its custom emoji as pictures", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const fan = await member(browser, "fan");
+    await followAs(fan.page, fan.token, username);
+    const other = await viewer(browser);
+    // E2E has no admin to make an emoji, so the list names one.
+    await other.route("**/api/v1/accounts/*/followers*", async (route) => {
+        const response = await route.fetch();
+        const json: Record<string, unknown>[] = await response.json();
+        const emoji = {
+            shortcode: "blob",
+            url: "https://media.test/blob.png",
+            static_url: "https://media.test/blob.png",
+            visible_in_picker: true,
+            category: null,
+        };
+
+        await route.fulfill({
+            response,
+            json: json.map((account) => ({
+                ...account,
+                note: "<p>Hi :blob:</p>",
+                emojis: [emoji],
+            })),
+        });
+    });
+
+    await other.goto(`/@${username}/followers`);
+
+    const bio = other.getByRole("main").locator(".profile-person__bio");
+    await expect(bio).toHaveText("Hi");
+    await expect(bio.getByRole("img", { name: ":blob:" })).toHaveAttribute(
+        "src",
+        "https://media.test/blob.png",
+    );
+});
