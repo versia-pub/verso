@@ -11,7 +11,7 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     placement: "above" | "below";
     /** Above only: `end` lines its right edge up with the button's and fits its content. */
     align?: "start" | "end";
-    /** Without anchor positioning, sits at the bottom of the page like a small sheet. */
+    /** Sits at the bottom of the page when no side has room, or without anchor positioning. */
     sheet?: boolean;
     children: Snippet;
 };
@@ -52,6 +52,14 @@ const closeOnPick = (popover: HTMLElement): () => void => {
 /* For a button too close to the middle of a narrow page to line up with either edge. */
 @position-try --popover-shifted {
     left: calc(100vw - var(--space-4) - var(--popover-below-width));
+}
+
+/* For a window too short for either side of the button, which it may cover. */
+@position-try --popover-pinned {
+    top: auto;
+    bottom: var(--space-4);
+    left: min(anchor(left), calc(100vw - var(--space-4) - var(--popover-below-width)));
+    margin: 0;
 }
 
 @layer components {
@@ -101,6 +109,15 @@ const closeOnPick = (popover: HTMLElement): () => void => {
             flip-block flip-inline,
             --popover-shifted,
             flip-block --popover-shifted;
+    }
+
+    /* Its own list, as Chromium tries only the first five. */
+    .popover-menu--sheet {
+        position-try-fallbacks:
+            flip-block,
+            flip-inline,
+            flip-block flip-inline,
+            --popover-pinned;
     }
 
     /* Without anchor positioning: above the side nav's account button, below the top bar. */

@@ -203,6 +203,20 @@ test("clicking outside closes the menu, and the tile opens it again", async ({ p
     await expect(menu).toBeVisible();
 });
 
+test("keeps a tile's menu inside a window too short for either side of it", async ({ page }) => {
+    const composer = await withMedia(page, "short");
+    await page.setViewportSize({ width: 1280, height: 500 });
+
+    await composer.getByRole("button", { name: "Image 2, no description" }).click();
+    const menu = page.getByRole("menu", { name: "Image 2" });
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    if (box === null) throw new Error("No menu");
+
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(500);
+});
+
 test("reaches the tips and Centre in a window too short for the dialog", async ({ page }) => {
     const composer = await withMedia(page, "short");
     await page.setViewportSize({ width: 1280, height: 500 });
