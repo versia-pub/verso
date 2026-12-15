@@ -6,10 +6,9 @@
 import type { EmojiSection, PickerEmoji } from "./emoji-catalog.ts";
 import type { EmojiState } from "./emoji-state.svelte.ts";
 import { type Loaded, PickerLoader } from "./picker-load.ts";
-import { gridMap } from "./picker-nav.ts";
+import { gridMap, moveInGrid } from "./picker-nav.ts";
 import { type PickerRows, pickerRows, searchRows } from "./picker-rows.ts";
 import { withRecentSection } from "./picker-view.ts";
-import { moveInGrid } from "./roving.ts";
 import type { EmojiSuggestion } from "./suggestions.ts";
 
 /** The cell with the cursor: a row's index among the items, and a column in it. */

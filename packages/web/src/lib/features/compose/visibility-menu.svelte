@@ -8,7 +8,7 @@ import LockOpen from "@lucide/svelte/icons/lock-open";
 import type { Component } from "svelte";
 import type { Visibility } from "../../api/mod.ts";
 import PopoverMenu from "../../ui/popover-menu.svelte";
-import { nextIndex } from "./roving.ts";
+import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
     value: Visibility;

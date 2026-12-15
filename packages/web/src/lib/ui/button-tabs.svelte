@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
-import { nextTab } from "./button-tabs.ts";
+import { nextIndex } from "./roving.ts";
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "onselect"> & {
     /** `count` is shown after the label when above 0, and a screen reader reads it as pending. */
@@ -21,7 +21,7 @@ let buttons = $state<HTMLElement[]>([]);
 
 const onkeydown = (event: KeyboardEvent): void => {
     const index = tabs.findIndex(({ id }) => id === selected);
-    const next = nextTab(index, tabs.length, event.key);
+    const next = nextIndex(index, tabs.length, event.key, "horizontal");
     if (next === undefined) return;
 
     event.preventDefault();

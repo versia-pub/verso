@@ -2,7 +2,7 @@
 import PopoverMenu from "../../ui/popover-menu.svelte";
 import type { PickerEmoji } from "./emoji-catalog.ts";
 import { emojiChar, toneHand, toneLabel } from "./picker-view.ts";
-import { nextIndex } from "./roving.ts";
+import { nextIndex } from "../../ui/roving.ts";
 import { type SkinTone, skinTones } from "./skin-tone.ts";
 
 type Props = {

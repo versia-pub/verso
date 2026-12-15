@@ -1,7 +1,6 @@
 import { assertEquals } from "@std/assert";
-import { cellId, gridMap, movesGrid, sectionAt } from "./picker-nav.ts";
+import { cellId, gridMap, moveInGrid, movesGrid, sectionAt } from "./picker-nav.ts";
 import type { PickerItem } from "./picker-rows.ts";
-import { moveInGrid } from "./roving.ts";
 
 const cell = { shortcode: "a", label: "a", text: "a" };
 const items: PickerItem[] = [
@@ -99,4 +98,50 @@ Deno.test("a field with no selection reported moves nothing sideways", () => {
     assertEquals(movesGrid("ArrowLeft", field), false);
     assertEquals(movesGrid("ArrowRight", field), false);
     assertEquals(movesGrid("ArrowDown", field), true);
+});
+
+Deno.test("a grid moves left and right through the cells and wraps onto the next row", () => {
+    const rows = [3, 3, 2];
+
+    assertEquals(moveInGrid(rows, { row: 0, col: 0 }, "ArrowRight"), { row: 0, col: 1 });
+    assertEquals(moveInGrid(rows, { row: 0, col: 2 }, "ArrowRight"), { row: 1, col: 0 });
+    assertEquals(moveInGrid(rows, { row: 1, col: 0 }, "ArrowLeft"), { row: 0, col: 2 });
+    assertEquals(moveInGrid(rows, { row: 1, col: 2 }, "ArrowRight"), { row: 2, col: 0 });
+});
+
+Deno.test("a grid stops at the first and last cell", () => {
+    const rows = [3, 2];
+
+    assertEquals(moveInGrid(rows, { row: 0, col: 0 }, "ArrowLeft"), undefined);
+    assertEquals(moveInGrid(rows, { row: 1, col: 1 }, "ArrowRight"), undefined);
+    assertEquals(moveInGrid(rows, { row: 0, col: 1 }, "ArrowUp"), undefined);
+    assertEquals(moveInGrid(rows, { row: 1, col: 0 }, "ArrowDown"), undefined);
+});
+
+Deno.test("a grid keeps the column up and down, as far as a short row reaches", () => {
+    const rows = [4, 1, 4];
+
+    assertEquals(moveInGrid(rows, { row: 0, col: 3 }, "ArrowDown"), { row: 1, col: 0 });
+    assertEquals(moveInGrid(rows, { row: 1, col: 0 }, "ArrowDown"), { row: 2, col: 0 });
+    assertEquals(moveInGrid(rows, { row: 2, col: 3 }, "ArrowUp"), { row: 1, col: 0 });
+});
+
+Deno.test("a grid takes home and end to the row's ends", () => {
+    const rows = [4, 2];
+
+    assertEquals(moveInGrid(rows, { row: 0, col: 2 }, "Home"), { row: 0, col: 0 });
+    assertEquals(moveInGrid(rows, { row: 1, col: 0 }, "End"), { row: 1, col: 1 });
+});
+
+Deno.test("a grid ignores other keys and an empty grid", () => {
+    assertEquals(moveInGrid([3], { row: 0, col: 0 }, "a"), undefined);
+    assertEquals(moveInGrid([], { row: 0, col: 0 }, "ArrowRight"), undefined);
+    assertEquals(moveInGrid([], { row: 0, col: 0 }, "Home"), undefined);
+});
+
+Deno.test("a grid skips a row with no cells", () => {
+    const rows = [2, 0, 2];
+
+    assertEquals(moveInGrid(rows, { row: 0, col: 1 }, "ArrowRight"), { row: 2, col: 0 });
+    assertEquals(moveInGrid(rows, { row: 2, col: 0 }, "ArrowUp"), { row: 0, col: 0 });
 });

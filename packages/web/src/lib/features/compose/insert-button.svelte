@@ -6,7 +6,7 @@ import PopoverMenu from "../../ui/popover-menu.svelte";
 import { emptyParagraphAt } from "./editor/commands.ts";
 import { insertIcons } from "./insert-icons.ts";
 import type { Insert } from "./inserts.ts";
-import { nextIndex } from "./roving.ts";
+import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
     view: EditorView | undefined;

@@ -6,7 +6,7 @@ import Trash2 from "@lucide/svelte/icons/trash-2";
 import { MenuItem, MenuSeparator } from "../../ui/menu/mod.ts";
 import PopoverMenu from "../../ui/popover-menu.svelte";
 import type { MediaDialogKind } from "./media-labels.ts";
-import { nextIndex } from "./roving.ts";
+import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
     /** The id of the menu, which its tile opens. */

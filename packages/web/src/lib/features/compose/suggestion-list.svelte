@@ -4,7 +4,7 @@ import type { EditorView } from "prosemirror-view";
 import { untrack } from "svelte";
 import { acceptSuggestion, suggestionAt, type SuggestionKeyEvent } from "./editor/suggest.ts";
 import EditorPopup from "./editor-popup.svelte";
-import { nextIndex } from "./roving.ts";
+import { nextIndex } from "../../ui/roving.ts";
 import { type Found, keyOf, suggestionsFor } from "./suggestion-results.ts";
 import SuggestionRow from "./suggestion-row.svelte";
 import type { EmojiSuggestion, Suggestion, Suggestions } from "./suggestions.ts";

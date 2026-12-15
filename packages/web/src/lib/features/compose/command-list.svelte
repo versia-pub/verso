@@ -6,7 +6,7 @@ import { suggestionAt, type SuggestionKeyEvent } from "./editor/suggest.ts";
 import EditorPopup from "./editor-popup.svelte";
 import { insertIcons } from "./insert-icons.ts";
 import { filterInserts, type Insert } from "./inserts.ts";
-import { nextIndex } from "./roving.ts";
+import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
     view: EditorView | undefined;

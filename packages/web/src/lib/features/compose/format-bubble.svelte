@@ -5,7 +5,7 @@ import { setLink } from "./editor/commands.ts";
 import { makeFormats } from "./formats.ts";
 import LinkField from "./link-field.svelte";
 import { placeNear } from "./placement.ts";
-import { nextIndex } from "./roving.ts";
+import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
     view: EditorView | undefined;
