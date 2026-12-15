@@ -18,7 +18,7 @@ let { account, moved }: Props = $props();
     <p class="profile-moved__text" id="profile-moved-text" dir="auto">
         <EmojiText text={nameOf(account)} emojis={account.emojis} /> has moved to a new account:
     </p>
-    <ProfilePerson account={moved} />
+    <ProfilePerson account={moved} quiet />
 </section>
 
 <style>

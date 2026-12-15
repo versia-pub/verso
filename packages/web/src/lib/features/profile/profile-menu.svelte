@@ -230,7 +230,7 @@ const focusFirst = (panel: HTMLElement): void => {
                         Cancel
                     </Button>
                     <Button
-                        variant="accent"
+                        variant="strong"
                         onclick={() =>
                         run(
                             app.relationships?.mute(account.id, { notifications, duration: seconds }),

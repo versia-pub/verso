@@ -3,7 +3,7 @@ import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 
 type Props = HTMLAttributes<HTMLElement> & {
-    variant?: "accent" | "soft" | "ghost" | "danger";
+    variant?: "accent" | "strong" | "soft" | "ghost" | "danger";
     /** Makes it a link, for something that goes to a page. */
     href?: string;
     children: Snippet;
@@ -56,6 +56,12 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
         color: var(--on-accent);
     }
 
+    /* The main action where the accent would be off-brand: the accent marks only a few things. */
+    .button--strong {
+        background: var(--text);
+        color: var(--surface);
+    }
+
     .button--soft {
         border: 1px solid var(--border);
         background: var(--soft);
@@ -80,8 +86,13 @@ let { variant = "accent", href, children, ...rest }: Props = $props();
     }
 
     @media (hover: hover) {
-        .button:not(.button--ghost, [aria-disabled="true"]):hover {
+        .button:not(.button--ghost, .button--strong, [aria-disabled="true"]):hover {
             filter: brightness(0.96);
+        }
+
+        /* Darkening a fill this dark shows nothing, so it moves toward the page instead. */
+        .button--strong:not([aria-disabled="true"]):hover {
+            background: color-mix(in oklab, var(--text) 85%, var(--surface));
         }
 
         .button--ghost:not([aria-disabled="true"]):hover {

@@ -12,9 +12,11 @@ import FollowButton from "./follow-button.svelte";
 
 type Props = {
     account: Account;
+    /** Keeps the follow button soft. */
+    quiet?: boolean;
 };
 
-let { account }: Props = $props();
+let { account, quiet = false }: Props = $props();
 
 const app = useApp();
 
@@ -40,7 +42,7 @@ const bio = $derived(plainText(account.note));
     </div>
     {#if relationship !== undefined}
         <div class="profile-person__action">
-            <FollowButton {account} {relationship} />
+            <FollowButton {account} {relationship} {quiet} />
         </div>
     {/if}
 </div>

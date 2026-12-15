@@ -7,9 +7,11 @@ import { relationButton } from "./relation.ts";
 type Props = {
     account: Pick<Account, "id" | "acct">;
     relationship: Relationship;
+    /** Always soft, even for a button that follows. */
+    quiet?: boolean;
 };
 
-let { account, relationship }: Props = $props();
+let { account, relationship, quiet = false }: Props = $props();
 
 const app = useApp();
 
@@ -25,7 +27,7 @@ const press = (): void => {
 </script>
 
 <Button
-    variant={button.action === "follow" ? "accent" : "soft"}
+    variant={button.action === "follow" && !quiet ? "strong" : "soft"}
     aria-label={button.name}
     onclick={press}
 >
