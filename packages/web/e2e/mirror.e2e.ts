@@ -68,6 +68,17 @@ test("a mirrored profile and post link to their originals", async ({ page, baseU
 
     const posts = main.getByRole("list").filter({ hasText: text });
     await expect(posts).toBeVisible();
+
+    const postLink = posts.locator(`a[href="/@${acct}/${status.id}"]`).first();
+    await expect(postLink).toBeVisible();
+    await postLink.click();
+    await expect(page).toHaveURL(`/@${acct}/${status.id}`);
+    await expect(main.getByRole("link", { name: "Open original" })).toHaveAttribute(
+        "href",
+        status.url,
+    );
+    await page.goBack();
+    await expect(posts).toBeVisible();
     await expect(main.locator(".list-end").getByRole("link", { name: "Browse the original" }))
         .toHaveAttribute("href", account.url);
     await expect(main.getByText("You're all caught up.")).toHaveCount(0);

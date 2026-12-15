@@ -3,6 +3,7 @@ import type { Status } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
 import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
+import { postPath } from "./post-path.ts";
 import { quoteMedia } from "./quote.ts";
 import StatusClip from "./status-clip.svelte";
 import { fullTime, relativeTime } from "./time.ts";
@@ -29,7 +30,7 @@ const media = $derived(quoteMedia(status));
             <EmojiText text={name} emojis={status.account.emojis} />
         </span>
         <span class="status-quote__handle" title="@{handle.user}@{handle.domain}">@{handle.user}</span>
-        <a class="status-quote__link" href={status.url}>
+        <a class="status-quote__link" href={postPath(status)}>
             <span class="visually-hidden">Quoted post by {name}, </span>
             <time datetime={status.created_at} title={fullTime(status.created_at)}>
                 {relativeTime(status.created_at, now)}

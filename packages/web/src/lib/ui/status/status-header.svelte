@@ -8,7 +8,7 @@ type Props = {
     account: Account;
     /** The instance's domain, for a local account. */
     domain: string;
-    /** The status's web page. */
+    /** The path of the status's page in the app. */
     url: string;
     /** When the status was posted. */
     createdAt: string;

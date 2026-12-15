@@ -6,6 +6,7 @@ import Avatar from "../avatar.svelte";
 import { avatarKey } from "../avatar-key.ts";
 import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
+import { postPath } from "./post-path.ts";
 import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
 import StatusBoost from "./status-boost.svelte";
@@ -109,7 +110,7 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
             <StatusHeader
                 account={shown.account}
                 {domain}
-                url={shown.url}
+                url={postPath(shown)}
                 createdAt={shown.created_at}
                 {now}
                 {nameId}
@@ -128,7 +129,7 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                 <StatusMedia
                     items={shown.media_attachments}
                     sensitive={mediaHidden(shown.sensitive, shown.spoiler_text)}
-                    href={shown.url}
+                    href={postPath(shown)}
                 />
                 {#if shown.poll !== null}
                     <StatusPoll poll={shown.poll} {now} />

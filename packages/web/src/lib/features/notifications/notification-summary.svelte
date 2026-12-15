@@ -4,6 +4,7 @@ import type { Page } from "../../load/paged-list.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { collapse } from "../../ui/motion.ts";
+import { postPath } from "../../ui/status/post-path.ts";
 import { domainOf } from "../status/app-status.ts";
 import NotificationAccounts from "./notification-accounts.svelte";
 import NotificationIcon from "./notification-icon.svelte";
@@ -73,7 +74,7 @@ const lead = $derived(people.at(0));
                 {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
                 {#if post && status !== undefined}
                     {@const shown = status.reblog ?? status}
-                    {" "}<NotificationTime at={shown.created_at} {now} href={shown.url} />
+                    {" "}<NotificationTime at={shown.created_at} {now} href={postPath(shown)} />
                 {:else if status === undefined && group.latest_page_notification_at !== undefined}
                     {" "}<NotificationTime at={group.latest_page_notification_at} {now} />
                 {/if}
@@ -94,7 +95,7 @@ const lead = $derived(people.at(0));
             <NotificationStatus {status} />
         {:else if status !== undefined}
             <p class="notification-summary__meta">
-                <a class="notification-summary__excerpt" href={status.url}>
+                <a class="notification-summary__excerpt" href={postPath(status.reblog ?? status)}>
                     <span class="notification-summary__excerpt-text">{excerptLabel(status)}</span>
                 </a>
                 {#if group.latest_page_notification_at !== undefined}
