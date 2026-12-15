@@ -316,7 +316,7 @@ test.describe("a post from a timeline whose thread fails to load", () => {
 
         failing = false;
         await page.getByRole("button", { name: "Retry" }).press("Enter");
-        await expect(page.locator(".sheet--level-1 [role=status]")).toBeFocused();
+        await expect(page.locator(".sheet [role=status]")).toBeFocused();
 
         await expect(page.getByRole("article")).toHaveCount(3);
         await expect(page.getByText("Couldn't load the replies.")).toHaveCount(0);
