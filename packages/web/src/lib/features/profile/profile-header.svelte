@@ -144,7 +144,9 @@ const local = $derived(!account.acct.includes("@"));
     .profile-header.profile-header--dimmed {
         & .profile-header__banner,
         & .profile-header__avatar :global(.avatar) {
-            opacity: 0.5;
+            /* Opacity alone leaves the plain banner's pale gradient nearly invisible in light theme. */
+            opacity: 0.7;
+            filter: grayscale(1);
         }
     }
 
