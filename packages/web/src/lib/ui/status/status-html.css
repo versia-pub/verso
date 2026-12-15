@@ -17,6 +17,12 @@
             text-decoration: none;
         }
 
+        /* The mentions a reply opens with name who it answers, so they sit back from the words. */
+        & a.mention--lead {
+            color: var(--mention-lead);
+            font-weight: inherit;
+        }
+
         & .emoji {
             height: 1.2em;
             vertical-align: -0.25em;

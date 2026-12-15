@@ -1,19 +1,60 @@
 import type { Status } from "../../api/mod.ts";
 import { emojifyHtml } from "./emoji.ts";
 
-const CLASSED_LINK = /<a\s((?:[^>]*\s)?class="([^"]*)"[^>]*)>/g;
+const TOKEN = /<[^>]*>|[^<]+/g;
+const CLASS_ATTRIBUTE = /(\sclass=")([^"]*)"/;
 
-/** `html` with a direction on its mentions, so `dir="auto"` goes by the words of the writer. */
-const directMentions = (html: string): string =>
-    html.replace(CLASSED_LINK, (link, attributes: string, classes: string) => {
-        const names = classes.split(/\s+/);
+// What may come before the first words of a post without ending its lead: the paragraph, the
+// h-card wrapper of a mention and a line break.
+const LEAD_TAG = /^<(?:p|span|br)[\s>/]|^<\/span\s*>/;
 
-        // Other instances mark hashtags as mentions too, but those are words of the writer.
-        return names.includes("mention") && !names.includes("hashtag")
-            ? `<a dir="ltr" ${attributes}>`
-            : link;
+/** Whether `tag` opens a link to a mention. Other instances mark hashtags as mentions too. */
+const isMention = (tag: string): boolean => {
+    const names = CLASS_ATTRIBUTE.exec(tag)?.[2]?.split(/\s+/) ?? [];
+
+    return names.includes("mention") && !names.includes("hashtag");
+};
+
+/**
+ * `html` with a direction on its mentions, so `dir="auto"` goes by the words of the writer, and
+ * the class `mention--lead` on those before the first words, which are the ones a reply opens with.
+ */
+const markMentions = (html: string): string => {
+    let leading = true;
+    let inMention = false;
+
+    return html.replace(TOKEN, (token) => {
+        if (!token.startsWith("<")) {
+            if (!inMention && /\S/.test(token)) leading = false;
+
+            return token;
+        }
+
+        if (/^<\/a\s*>/.test(token)) {
+            inMention = false;
+
+            return token;
+        }
+
+        if (/^<a[\s>]/.test(token)) {
+            if (!isMention(token)) {
+                leading = false;
+
+                return token;
+            }
+
+            inMention = true;
+            const directed = token.replace(/^<a\s/, '<a dir="ltr" ');
+
+            return leading ? directed.replace(CLASS_ATTRIBUTE, '$1$2 mention--lead"') : directed;
+        }
+
+        if (!inMention && !LEAD_TAG.test(token)) leading = false;
+
+        return token;
     });
+};
 
 /** The HTML to show for the text of a status. */
 export const statusHtml = ({ content, emojis }: Pick<Status, "content" | "emojis">): string =>
-    emojifyHtml(directMentions(content), emojis);
+    emojifyHtml(markMentions(content), emojis);
