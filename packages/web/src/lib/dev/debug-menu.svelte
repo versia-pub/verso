@@ -1,8 +1,10 @@
 <script lang="ts">
+import { MediaQuery } from "svelte/reactivity";
 import Bug from "@lucide/svelte/icons/bug";
 import X from "@lucide/svelte/icons/x";
 import Button from "../ui/button.svelte";
 import { useApp } from "../ui/app-context.ts";
+import { Menu, MenuContent, MenuTrigger } from "../ui/menu/mod.ts";
 import { createCast } from "./cast.ts";
 import { createRemoteCast } from "./remote-cast.ts";
 import { Seeding } from "./seeding.svelte.ts";
@@ -19,9 +21,7 @@ const cast = createCast({
 // The control server is behind the dev server's proxy.
 const remote = createRemoteCast(`${origin}/_dev`);
 const seeding = new Seeding();
-
-let button = $state<HTMLButtonElement>();
-let panel = $state<HTMLElement>();
+const wide = new MediaQuery("width >= 43.75em");
 
 const ready = $derived(session.signedIn && session.account !== undefined && client !== undefined);
 
@@ -32,93 +32,75 @@ const start = (groups: readonly SeedGroup[]): void => {
 
     void seeding.run(groups, { client, me, cast, remote });
 };
-
-const close = (): void => {
-    panel?.hidePopover();
-    button?.focus();
-};
-
-const onkeydown = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape") return;
-
-    event.preventDefault();
-    close();
-};
 </script>
 
 <div class="debug-menu">
-    <button
-        bind:this={button}
-        type="button"
-        class="debug-menu__button"
-        aria-label="Debug menu"
-        popovertarget="debug-menu-panel"
-    >
-        <Bug size={20} aria-hidden="true" />
-    </button>
+    <Menu role="dialog">
+        <MenuTrigger variant="icon" class="debug-menu__button" aria-label="Debug menu">
+            <Bug size={20} aria-hidden="true" />
+        </MenuTrigger>
 
-    <div
-        bind:this={panel}
-        id="debug-menu-panel"
-        class="debug-menu__panel"
-        popover="manual"
-        aria-labelledby="debug-menu-title"
-        role="dialog"
-        tabindex="-1"
-        {onkeydown}
-    >
-        <div class="debug-menu__head">
-            <h2 id="debug-menu-title" class="debug-menu__title">Debug menu</h2>
-            <Button variant="ghost" aria-label="Close debug menu" onclick={close}>
-                <X size={20} aria-hidden="true" />
-            </Button>
-        </div>
+        <MenuContent
+            placement="above"
+            align={wide.current ? "end" : "start"}
+            aria-labelledby="debug-menu-title"
+        >
+            <div class="debug-menu__panel">
+                <div class="debug-menu__head">
+                    <h2 id="debug-menu-title" class="debug-menu__title">Debug menu</h2>
+                    <Button variant="icon" aria-label="Close debug menu">
+                        <X size={20} aria-hidden="true" />
+                    </Button>
+                </div>
 
-        {#if ready}
-            <Button
-                aria-disabled={seeding.running}
-                onclick={() => start(seedGroups)}
-            >
-                Seed everything
-            </Button>
-        {:else}
-            <p class="debug-menu__note">Log in to seed data.</p>
-        {/if}
+                {#if ready}
+                    <Button
+                        data-keep-open
+                        aria-disabled={seeding.running}
+                        onclick={() => start(seedGroups)}
+                    >
+                        Seed everything
+                    </Button>
+                {:else}
+                    <p class="debug-menu__note">Log in to seed data.</p>
+                {/if}
 
-        <p class="debug-menu__status" role="status">{seeding.status}</p>
+                <p class="debug-menu__status" role="status">{seeding.status}</p>
 
-        {#if seeding.failures.length > 0}
-            <div class="debug-menu__errors" role="alert" aria-labelledby="debug-menu-failed">
-                <p id="debug-menu-failed" class="debug-menu__error-title">Failed</p>
-                <ul class="debug-menu__error-list">
-                    {#each seeding.failures as failure (failure.id)}
-                        <li><strong>{failure.label}:</strong> {failure.message}</li>
-                    {/each}
-                </ul>
-            </div>
-        {/if}
-
-        {#if ready}
-            <div class="debug-menu__groups">
-            {#each seedGroups as group (group.id)}
-                <section class="debug-menu__group" aria-labelledby="debug-menu-{group.id}">
-                    <h3 id="debug-menu-{group.id}" class="debug-menu__heading">{group.label}</h3>
-                    <div class="debug-menu__seeds">
-                        {#each group.seeds as seed (seed.id)}
-                            <Button
-                                variant="soft"
-                                aria-disabled={seeding.running}
-                                onclick={() => start([{ ...group, seeds: [seed] }])}
-                            >
-                                {seed.label}
-                            </Button>
-                        {/each}
+                {#if seeding.failures.length > 0}
+                    <div class="debug-menu__errors" role="alert" aria-labelledby="debug-menu-failed">
+                        <p id="debug-menu-failed" class="debug-menu__error-title">Failed</p>
+                        <ul class="debug-menu__error-list">
+                            {#each seeding.failures as failure (failure.id)}
+                                <li><strong>{failure.label}:</strong> {failure.message}</li>
+                            {/each}
+                        </ul>
                     </div>
-                </section>
-            {/each}
+                {/if}
+
+                {#if ready}
+                    <div class="debug-menu__groups">
+                    {#each seedGroups as group (group.id)}
+                        <section class="debug-menu__group" aria-labelledby="debug-menu-{group.id}">
+                            <h3 id="debug-menu-{group.id}" class="debug-menu__heading">{group.label}</h3>
+                            <div class="debug-menu__seeds" data-keep-open>
+                                {#each group.seeds as seed (seed.id)}
+                                    <Button
+                                        variant="soft"
+                                        aria-disabled={seeding.running}
+                                        onclick={() => start([{ ...group, seeds: [seed] }])}
+                                    >
+                                        {seed.label}
+                                    </Button>
+                                {/each}
+                            </div>
+                        </section>
+                    {/each}
+                    </div>
+                {/if}
             </div>
-        {/if}
-    </div>
+        </MenuContent>
+    </Menu>
 </div>
 
 <style>
@@ -126,77 +108,32 @@ const onkeydown = (event: KeyboardEvent): void => {
     .debug-menu {
         --debug-bottom: var(--space-4);
         --debug-panel-bottom: calc(var(--debug-bottom) + var(--size-target) + var(--space-2));
+        --debug-width: min(22rem, 100vw - 2 * var(--space-4));
+        --popover-width: var(--debug-width);
     }
 
-    .debug-menu__button {
+    .debug-menu :global(.debug-menu__button) {
         position: fixed;
         inset-inline-end: var(--space-4);
         bottom: var(--debug-bottom);
         z-index: 4;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        border: 1px solid var(--border);
+        border-color: var(--border);
         border-radius: var(--radius-pill);
         background: var(--surface);
         color: var(--text);
         box-shadow: var(--shadow-pop);
         -webkit-tap-highlight-color: transparent;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:active {
-            scale: var(--scale-press);
-        }
     }
 
-    @media (hover: hover) {
-        .debug-menu__button:hover {
-            background: var(--soft);
-        }
-    }
-
+    /* The popover's padding and border come off the width and the room above the button. */
     .debug-menu__panel {
-        position: fixed;
-        inset: auto;
-        inset-inline-end: var(--space-4);
-        bottom: var(--debug-panel-bottom);
-        display: none;
+        display: flex;
         flex-direction: column;
         gap: var(--space-3);
-        box-sizing: border-box;
-        width: min(22rem, calc(100vw - 2 * var(--space-4)));
-        max-height: calc(100dvh - var(--debug-panel-bottom) - var(--space-4));
-        margin: 0;
-        padding: var(--space-3);
-        overflow-y: auto;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-xl);
-        background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow-pop);
-        overscroll-behavior: contain;
-        transition:
-            opacity var(--duration-base) var(--ease-out),
-            display var(--duration-base) allow-discrete,
-            overlay var(--duration-base) allow-discrete;
-
-        &:popover-open {
-            display: flex;
-        }
-
-        &:not(:popover-open) {
-            opacity: 0;
-        }
-
-        @starting-style {
-            &:popover-open {
-                opacity: 0;
-            }
-        }
+        padding: var(--space-1);
+        width: calc(var(--debug-width) - 2 * var(--space-2) - 2px);
+        max-height: calc(100dvh - var(--debug-panel-bottom) - var(--space-4) - 2 * var(--space-2) -
+            2px);
     }
 
     .debug-menu__head {
@@ -291,12 +228,7 @@ const onkeydown = (event: KeyboardEvent): void => {
             --debug-bottom: calc(var(--size-tab-bar) + env(safe-area-inset-bottom) + var(--space-4));
         }
 
-        .debug-menu__button {
-            inset-inline-end: auto;
-            inset-inline-start: var(--space-4);
-        }
-
-        .debug-menu__panel {
+        .debug-menu :global(.debug-menu__button) {
             inset-inline-end: auto;
             inset-inline-start: var(--space-4);
         }
