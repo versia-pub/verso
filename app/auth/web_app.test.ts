@@ -1,5 +1,5 @@
+import { scopes } from "@versia/client-api";
 import { assertEquals } from "@std/assert";
-import { scopes } from "../kernel/scopes.ts";
 import { urlBuilder } from "../kernel/urls.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";

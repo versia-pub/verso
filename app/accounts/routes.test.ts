@@ -1,3 +1,4 @@
+import type { Scope } from "@versia/client-api";
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { decode, encode } from "fast-png";
 import { z } from "zod";
@@ -10,7 +11,6 @@ import { featureTag } from "../tags/featured_tags.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { Limits, MediaLimits, Permissions } from "../config/config_sections.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { createTestContext } from "../testing/context.ts";
 import { accountRoutes } from "./routes.ts";
 import { createLocalAccount, createRole, giveRole } from "./testing.ts";

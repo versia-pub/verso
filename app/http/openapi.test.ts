@@ -1,7 +1,6 @@
 import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
-import { Account, CredentialAccount } from "@versia/client-api";
+import { Account, CredentialAccount, scopes } from "@versia/client-api";
 import { z } from "zod";
-import { scopes } from "../kernel/scopes.ts";
 import { openApiDocument } from "./openapi.ts";
 import { defineRoute, type Route } from "./route.ts";
 import { Binary, Linked, NoBody, Page, Paged, Redirect } from "./responses.ts";

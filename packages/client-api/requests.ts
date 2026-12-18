@@ -8,6 +8,7 @@ export * from "./requests/lists.ts";
 export * from "./requests/media.ts";
 export * from "./requests/migration.ts";
 export * from "./requests/notifications.ts";
+export * from "./requests/oauth.ts";
 export * from "./requests/polls.ts";
 export * from "./requests/reports.ts";
 export * from "./requests/statuses.ts";

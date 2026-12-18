@@ -1,5 +1,5 @@
+import type { Scope } from "@versia/client-api";
 import { assertEquals } from "@std/assert";
-import type { Scope } from "../kernel/scopes.ts";
 import { openSession } from "./session.ts";
 
 /** A session for a token with `scopes`, on a socket that keeps what it's sent. */

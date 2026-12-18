@@ -1,6 +1,6 @@
+import type { Scope } from "@versia/client-api";
 import type { z } from "zod";
 import type { Permission } from "../kernel/permissions.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Reply, Responses } from "./responses.ts";
 

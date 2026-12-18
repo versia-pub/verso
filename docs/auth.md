@@ -93,9 +93,10 @@ The HTTP app reads the token from `Authorization: Bearer`, through `authenticate
 
 ## Scopes
 
-Scopes are Mastodon's, listed in [`app/kernel/scopes.ts`](../app/kernel/scopes.ts). An app registers
-the most it may ask for, a login asks for some of those, and the token holds what the user allowed.
-Each route names the scope it needs in its `auth`. See
+Scopes are Mastodon's, listed in
+[`packages/client-api/requests/oauth.ts`](../packages/client-api/requests/oauth.ts). An app
+registers the most it may ask for, a login asks for some of those, and the token holds what the user
+allowed. Each route names the scope it needs in its `auth`. See
 [Scopes and permissions](api/README.md#scopes-and-permissions) for how they combine.
 
 ## Permissions and roles

@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "@std/assert";
-import type { AdminReport } from "@versia/client-api";
+import type { AdminReport, Scope } from "@versia/client-api";
 import {
     createLocalAccount,
     createRemoteAccount,
@@ -8,7 +8,6 @@ import {
 } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { deleteLocalAccount } from "../moderation/account_deletions.ts";
 import { silence } from "../moderation/silences.ts";
 import { suspend } from "../moderation/suspensions.ts";

@@ -1,8 +1,7 @@
 import { assert, assertEquals } from "@std/assert";
-import type { AdminDomainBlock } from "@versia/client-api";
+import type { AdminDomainBlock, Scope } from "@versia/client-api";
 import { createLocalAccount, createRole, giveRole } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { adminDomainBlockRoutes } from "./admin_domain_block_routes.ts";

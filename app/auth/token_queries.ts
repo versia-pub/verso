@@ -1,6 +1,6 @@
+import type { Scope } from "@versia/client-api";
 import { readCount } from "../db/count.ts";
 import type { Context } from "../kernel/context.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import type { AccessTokensTable } from "./tables.ts";
 
 /**

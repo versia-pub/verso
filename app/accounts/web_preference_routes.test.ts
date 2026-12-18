@@ -1,6 +1,6 @@
+import type { Scope } from "@versia/client-api";
 import { assertEquals } from "@std/assert";
 import { tokenFor } from "../auth/testing.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createLocalAccount } from "./testing.ts";

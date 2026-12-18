@@ -1,5 +1,5 @@
+import { scopes } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
-import { scopes } from "../kernel/scopes.ts";
 import type { UrlBuilder } from "../kernel/urls.ts";
 import { findAppByClientId, insertApp, updateApp } from "./app_queries.ts";
 

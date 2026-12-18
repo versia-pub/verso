@@ -7,24 +7,16 @@ import { Application, CredentialApplication } from "../application.ts";
 import { OAuthServerMetadata } from "../oauth_metadata.ts";
 import { UserInfo } from "../userinfo.ts";
 import { Token } from "../token.ts";
+import type { AppCreate, Scope, TokenCreate, TokenRevoke } from "../requests/oauth.ts";
 import type { CallOptions, Http } from "./http.ts";
 
 /** The redirect URI that shows the user the code to copy, for apps that can't receive one. */
 export const outOfBand = "urn:ietf:wg:oauth:2.0:oob";
 
-/** An app, as it registers. */
-export type AppRegistration = {
-    readonly client_name: string;
-    /** Where users may be sent back to after logging in, like `outOfBand`. */
-    readonly redirect_uris: readonly string[];
-    /** The most the app may ask for. Defaults to `read`. */
-    readonly scopes?: readonly string[];
-    readonly website?: string;
-    /**
-     * `none` registers a public client, like one running in a browser, which gets no secret and
-     * must use PKCE. Only Verso takes this.
-     */
-    readonly token_endpoint_auth_method?: "client_secret_basic" | "client_secret_post" | "none";
+/** An app, as it registers. Its scopes default to `read`. */
+export type AppRegistration = Omit<AppCreate, "scopes"> & {
+    /** The most the app may ask for. */
+    readonly scopes?: readonly Scope[];
 };
 
 /** An app's credentials, from registering it. A public client has no secret. */
@@ -38,7 +30,7 @@ export type Authorization = {
     readonly client_id: string;
     readonly redirect_uri: string;
     /** Defaults to `read`. */
-    readonly scopes?: readonly string[];
+    readonly scopes?: readonly Scope[];
     /** Given back with the code, so the app can tell the answer is to its own request. */
     readonly state?: string;
     /** From `createPkce`, so a code that leaks is no use without its verifier. */
@@ -127,7 +119,7 @@ export class OAuth {
     ): Promise<Token> {
         return this.http.json(Token, "POST", "/oauth/token", {
             ...options,
-            urlencoded: { grant_type: "authorization_code", ...app, ...code },
+            urlencoded: { grant_type: "authorization_code", ...app, ...code } satisfies TokenCreate,
         });
     }
 
@@ -137,12 +129,16 @@ export class OAuth {
      */
     appToken(
         app: AppCredentials,
-        scopes?: readonly string[],
+        scopes?: readonly Scope[],
         options?: CallOptions,
     ): Promise<Token> {
         return this.http.json(Token, "POST", "/oauth/token", {
             ...options,
-            urlencoded: { grant_type: "client_credentials", ...app, scope: scopes?.join(" ") },
+            urlencoded: {
+                grant_type: "client_credentials",
+                ...app,
+                scope: scopes?.join(" "),
+            } satisfies TokenCreate,
         });
     }
 
@@ -153,7 +149,7 @@ export class OAuth {
     async revoke(app: AppCredentials, token: string, options?: CallOptions): Promise<void> {
         await this.http.send("POST", "/oauth/revoke", {
             ...options,
-            urlencoded: { ...app, token },
+            urlencoded: { ...app, token } satisfies TokenRevoke,
         });
     }
 

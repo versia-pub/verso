@@ -1,3 +1,4 @@
+import type { Scope } from "@versia/client-api";
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
@@ -7,7 +8,6 @@ import type { App } from "../http/app.ts";
 import { routes } from "../routes.ts";
 import { createInstance } from "../instances/testing.ts";
 import { share } from "../interactions/shares.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext, withSettings } from "../testing/context.ts";
 import { findNote } from "./note_queries.ts";

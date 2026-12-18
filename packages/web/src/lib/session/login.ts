@@ -15,7 +15,15 @@ export class LoginError extends Error {
 }
 
 /** What the web app asks to do as the user. */
-export const scopes = ["read", "write", "follow", "push", "profile", "admin:read", "admin:write"];
+export const scopes = [
+    "read",
+    "write",
+    "follow",
+    "push",
+    "profile",
+    "admin:read",
+    "admin:write",
+] as const;
 const key = "verso.pendingLogin";
 
 const Pending = z.object({ state: z.string(), verifier: z.string(), returnTo: z.string() });

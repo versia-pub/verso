@@ -1,3 +1,4 @@
+import type { Scope } from "@versia/client-api";
 import { assert, assertEquals } from "@std/assert";
 import { encode } from "fast-png";
 import { createLocalAccount } from "../accounts/testing.ts";
@@ -6,7 +7,6 @@ import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { Limits, MediaLimits } from "../config/config_sections.ts";
 import { bytesSource, type FileStore, memoryFiles } from "../kernel/files.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createInstance } from "../instances/testing.ts";

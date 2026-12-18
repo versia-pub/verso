@@ -1,9 +1,9 @@
+import type { Scope } from "@versia/client-api";
 import { assertEquals, assertNotEquals } from "@std/assert";
 import { SignJWT } from "@panva/jose";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { registerTestApp } from "../auth/testing.ts";
 import { issueToken, revokeToken } from "../auth/tokens.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { vapidKey, vapidPublicKey } from "./keys.ts";

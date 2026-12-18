@@ -1,8 +1,8 @@
+import type { Scope } from "@versia/client-api";
 import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { insertFollow } from "../graph/follow_queries.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { suggestionRoutes } from "./routes.ts";

@@ -1,8 +1,8 @@
+import type { Scope } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
 import type { App } from "../http/app.ts";
 import type { IdentityProvider, Issuer } from "../kernel/identity.ts";
 import { type AppRegistration, registerApp } from "./apps.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import type { AppsTable } from "./tables.ts";
 import { issueToken } from "./tokens.ts";
 

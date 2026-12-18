@@ -1,5 +1,5 @@
+import type { Scope } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { hashToken, randomToken } from "../kernel/secrets.ts";
 import type { AppsTable } from "./tables.ts";
 import { insertApp } from "./app_queries.ts";

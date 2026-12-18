@@ -1,10 +1,11 @@
+import type { Scope } from "@versia/client-api";
 import { getLogger } from "@logtape/logtape";
 import { z } from "zod";
 import type { Context } from "../kernel/context.ts";
 import type { IdentityProvider, Issuer } from "../kernel/identity.ts";
 import { findAppByClientId } from "./app_queries.ts";
 import { createFlow, findFormFlow, recordLogin } from "./flow_queries.ts";
-import { requestedScopes, type Scope } from "../kernel/scopes.ts";
+import { requestedScopes } from "../kernel/scopes.ts";
 import { hashToken, randomToken } from "../kernel/secrets.ts";
 import type { AppsTable, OAuthFlowsTable } from "./tables.ts";
 

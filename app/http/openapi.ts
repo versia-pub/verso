@@ -2,9 +2,9 @@
  * The OpenAPI document, built from the route objects, so it always says what the routes do.
  * @module
  */
+import { scopes } from "@versia/client-api";
 import { z } from "zod";
 import denoConfig from "../../deno.json" with { type: "json" };
-import { scopes } from "../kernel/scopes.ts";
 import { defineRoute, type Route } from "./route.ts";
 import type { Responses } from "./responses.ts";
 import { components, type JsonSchema, jsonSchema, type Naming, naming } from "./openapi_schemas.ts";

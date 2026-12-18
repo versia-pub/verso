@@ -1,10 +1,16 @@
-import { OAuthServerMetadata, Token, UserInfo } from "@versia/client-api";
+import {
+    OAuthServerMetadata,
+    scopes,
+    Token,
+    TokenCreate,
+    TokenRevoke,
+    UserInfo,
+} from "@versia/client-api";
 import { z } from "zod";
 import { findAccount } from "../accounts/account_queries.ts";
 import { publicAccount } from "../accounts/public.ts";
 import { HttpError, NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { scopes } from "../kernel/scopes.ts";
 import {
     authenticateClient,
     clientCredentialsFrom,
@@ -31,15 +37,7 @@ const postToken = defineRoute({
     description: "Obtain an access token, to be used during API calls that are not public.",
     docs: "https://docs.joinmastodon.org/methods/oauth/#token",
     oauthErrors: true,
-    body: z.object({
-        grant_type: z.string().optional(),
-        client_id: z.string().optional(),
-        client_secret: z.string().optional(),
-        code: z.string().optional(),
-        redirect_uri: z.string().optional(),
-        code_verifier: z.string().optional(),
-        scope: z.string().optional(),
-    }),
+    body: TokenCreate,
     headers: z.object({ authorization: z.string().optional() }),
     responses: { 200: Token },
     handler: async (ctx, { body, headers }) => {
@@ -72,11 +70,7 @@ const postRevoke = defineRoute({
     description: "Revoke an access token to make it no longer valid for use.",
     docs: "https://docs.joinmastodon.org/methods/oauth/#revoke",
     oauthErrors: true,
-    body: z.object({
-        client_id: z.string().optional(),
-        client_secret: z.string().optional(),
-        token: z.string().optional(),
-    }),
+    body: TokenRevoke,
     headers: z.object({ authorization: z.string().optional() }),
     responses: { 200: z.strictObject({}) },
     handler: async (ctx, { body, headers }) => {

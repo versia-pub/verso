@@ -1,3 +1,4 @@
+import type { Scope } from "@versia/client-api";
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
@@ -11,7 +12,6 @@ import { like } from "../interactions/likes.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { react } from "../interactions/reactions.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { setMarker } from "../markers/marker_queries.ts";
 import { postNote } from "../notes/notes.ts";
 import { createTestApp } from "../testing/app.ts";

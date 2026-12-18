@@ -1,9 +1,9 @@
+import type { Scope } from "@versia/client-api";
 import { getLogger } from "@logtape/logtape";
 import { z } from "zod";
 import type { Viewer } from "../http/route.ts";
 import type { Context } from "../kernel/context.ts";
 import { type Channel, publish, subscribe } from "../kernel/pubsub.ts";
-import type { Scope } from "../kernel/scopes.ts";
 import { findAppByClientId } from "./app_queries.ts";
 import { deleteFlow, setCodeToken, useCode } from "./flow_queries.ts";
 import { requestedScopes } from "../kernel/scopes.ts";
