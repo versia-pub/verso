@@ -1,11 +1,13 @@
 @layer components {
     .status-html {
-        & p {
-            margin: 0 0 var(--space-3);
+        & > *,
+        & :is(li, blockquote) > * {
+            margin: 0;
         }
 
-        & p:last-child {
-            margin-bottom: 0;
+        & > * + *,
+        & :is(li, blockquote) > * + * {
+            margin-block-start: var(--space-3);
         }
 
         & a {
@@ -36,10 +38,34 @@
             content: "…";
         }
 
+        & h1,
+        & h2,
+        & h3,
+        & h4,
+        & h5,
+        & h6 {
+            font-family: var(--font-display);
+            font-size: var(--text-xl);
+            line-height: var(--leading-tight);
+            letter-spacing: var(--tracking-heading);
+        }
+
+        & blockquote {
+            padding-inline-start: var(--space-3);
+            border-inline-start: 3px solid var(--accent);
+            color: var(--muted);
+        }
+
         & code,
         & pre {
             font-family: var(--font-mono);
             font-size: 0.9em;
+        }
+
+        & code {
+            padding: 0.1em 0.3em;
+            border-radius: var(--radius-xs);
+            background: var(--soft);
         }
 
         & pre {
@@ -47,6 +73,34 @@
             padding: var(--space-3);
             border-radius: var(--radius-sm);
             background: var(--soft);
+        }
+
+        & pre code {
+            padding: 0;
+            background: none;
+        }
+
+        & ul,
+        & ol {
+            padding-inline-start: var(--space-5);
+        }
+
+        /* Set outright, since a post inside a feed's list would otherwise nest its markers. */
+        & ul {
+            list-style: disc;
+        }
+
+        & ul ul {
+            list-style: circle;
+        }
+
+        & ul ul ul {
+            list-style: square;
+        }
+
+        & hr {
+            border: 0;
+            border-block-start: 1px solid var(--border);
         }
     }
 }

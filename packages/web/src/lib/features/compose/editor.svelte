@@ -7,6 +7,7 @@ import { parseMarkdown, serializeMarkdown } from "./editor/markdown.ts";
 import { composerPlugins } from "./editor/plugins.ts";
 import { schema } from "./editor/schema.ts";
 import type { SuggestionKeyEvent, SuggestionMatch } from "./editor/suggest.ts";
+import "../../ui/status/status-html.css";
 import { pickSplash } from "./splash.ts";
 
 type Props = {
@@ -83,6 +84,7 @@ export const setMarkdown = (markdown: string): void => {
 };
 
 const attributes = $derived({
+    class: "status-html",
     role: "textbox",
     "aria-multiline": "true",
     "aria-autocomplete": "list",
@@ -210,65 +212,6 @@ const mount: Attachment<HTMLElement> = (node) => {
 
     .editor--locked .editor__surface :global(.ProseMirror) {
         color: var(--muted);
-    }
-
-    .editor__surface :global(.ProseMirror > *) {
-        margin: 0;
-    }
-
-    .editor__surface :global(.ProseMirror > * + *) {
-        margin-block-start: var(--space-2);
-    }
-
-    .editor__surface :global(h1),
-    .editor__surface :global(h2),
-    .editor__surface :global(h3),
-    .editor__surface :global(h4),
-    .editor__surface :global(h5),
-    .editor__surface :global(h6) {
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        line-height: var(--leading-tight);
-        letter-spacing: var(--tracking-heading);
-    }
-
-    .editor__surface :global(blockquote) {
-        padding-inline-start: var(--space-3);
-        border-inline-start: 3px solid var(--accent);
-        color: var(--muted);
-    }
-
-    .editor__surface :global(code) {
-        padding: 0.1em 0.3em;
-        border-radius: var(--radius-xs);
-        background: var(--soft);
-        font-size: 0.9em;
-    }
-
-    .editor__surface :global(pre) {
-        padding: var(--space-3);
-        overflow-x: auto;
-        border-radius: var(--radius-sm);
-        background: var(--soft);
-    }
-
-    .editor__surface :global(pre code) {
-        padding: 0;
-        background: none;
-    }
-
-    .editor__surface :global(ul),
-    .editor__surface :global(ol) {
-        padding-inline-start: var(--space-5);
-    }
-
-    .editor__surface :global(li) {
-        position: relative;
-    }
-
-    .editor__surface :global(hr) {
-        border: 0;
-        border-block-start: 1px solid var(--border);
     }
 
     .editor__surface :global(.ProseMirror-selectednode) {
