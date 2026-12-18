@@ -1,4 +1,4 @@
-import type { Transport } from "./transport.ts";
+import type { Transport } from "../kernel/transport.ts";
 
 /** Responds to the requests sent to one host, like an app's `fetch`. */
 export type Server = (request: Request) => Response | Promise<Response>;

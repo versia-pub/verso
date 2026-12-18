@@ -5,7 +5,7 @@ import { instanceKey } from "../instances/keys.ts";
 import { remoteKeys } from "../instances/remote_keys.ts";
 import { type KeyPair, keyPair, metadataServer } from "../instances/testing.ts";
 import { fakeClock } from "../kernel/clock.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { blockDomain, domainBlocks } from "../moderation/domain_blocks.ts";
 import { blockedDomainNames } from "../moderation/domain_block_queries.ts";
 import { createTestContext } from "../testing/context.ts";

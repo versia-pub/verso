@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import * as client from "@panva/openid-client";
 import { openidFetch } from "../auth/oidc.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "./fake_transport.ts";
 import { createFakeIdentityProvider } from "./fake_idp.ts";
 
 const redirectUri = "https://social.example/oauth/callback";

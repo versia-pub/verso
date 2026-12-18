@@ -8,7 +8,7 @@ import {
     TimelinesAccess,
 } from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
-import type { Server } from "../kernel/fake_transport.ts";
+import type { Server } from "../testing/fake_transport.ts";
 import type { AboutSettings } from "./render.ts";
 
 /** A Versia instance with no key yet, for tests that need remote accounts. Its id is its domain. */

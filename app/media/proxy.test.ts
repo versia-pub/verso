@@ -6,7 +6,7 @@ import { createInstance } from "../instances/testing.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { fakeClock } from "../kernel/clock.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import type { Visibility } from "../kernel/visibility.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { suspend } from "../moderation/suspensions.ts";

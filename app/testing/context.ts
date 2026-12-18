@@ -16,7 +16,7 @@ import { type FileStore, memoryFiles } from "../kernel/files.ts";
 import { memoryPubSub } from "../kernel/pubsub.ts";
 import type { ImageProcessor } from "../kernel/images.ts";
 import type { IdentityProvider } from "../kernel/identity.ts";
-import { type FakeTransport, fakeTransport } from "../kernel/fake_transport.ts";
+import { type FakeTransport, fakeTransport } from "./fake_transport.ts";
 import { countingRandom, idGenerator } from "../kernel/ids.ts";
 import { urlBuilder } from "../kernel/urls.ts";
 import { vipsImages } from "../adapters/vips_images.ts";

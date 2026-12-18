@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { enqueue } from "../jobs/job_queries.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { createTestContext } from "../testing/context.ts";
 import { metadataRefreshQueue, metadataRefreshStartQueue } from "./metadata_refresh.ts";
 import { createInstance, keyPair, metadataServer } from "./testing.ts";

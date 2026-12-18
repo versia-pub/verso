@@ -11,7 +11,7 @@ import type { JobsTable } from "../jobs/tables.ts";
 import { drain, PermanentFailure } from "../jobs/worker.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { bytesSource } from "../kernel/files.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestApp } from "../testing/app.ts";

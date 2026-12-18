@@ -97,7 +97,7 @@ posted, edited and deleted everywhere it went.
 - [`app/testing/fake_idp.ts`](../app/testing/fake_idp.ts) is an OpenID Connect provider, for testing
   the whole login.
 - [`app/testing/fake_s3.ts`](../app/testing/fake_s3.ts) is an S3 server, for the S3 store.
-- `fakeTransport`, in [`app/kernel/fake_transport.ts`](../app/kernel/fake_transport.ts), routes
+- `fakeTransport`, in [`app/testing/fake_transport.ts`](../app/testing/fake_transport.ts), routes
   requests by host to any `(request) => Response`, so a test can answer as a remote instance would.
 
 ## Beyond `deno task test`

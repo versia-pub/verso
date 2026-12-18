@@ -3,7 +3,7 @@ import type { Kysely } from "kysely";
 import { testDatabase } from "../db/testing.ts";
 import { fakeClock } from "./clock.ts";
 import { type Context, createContext } from "./context.ts";
-import { fakeTransport } from "./fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { memoryFiles } from "./files.ts";
 import { countingRandom, idGenerator } from "./ids.ts";
 import { memoryPubSub } from "./pubsub.ts";

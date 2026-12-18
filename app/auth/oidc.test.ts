@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import type { IssuerConfig } from "../kernel/identity.ts";
 import { fakeClock } from "../kernel/clock.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { createFakeIdentityProvider } from "../testing/fake_idp.ts";
 import { oidcProvider } from "./oidc.ts";
 

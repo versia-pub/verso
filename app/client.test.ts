@@ -18,7 +18,7 @@ import { fakeClock } from "./kernel/clock.ts";
 import { Instance } from "./config/config_sections.ts";
 import { createNote } from "./notes/testing.ts";
 import { refreshTrends } from "./trends/refresh.ts";
-import { fakeTransport } from "./kernel/fake_transport.ts";
+import { fakeTransport } from "./testing/fake_transport.ts";
 import type { IssuerConfig } from "./kernel/identity.ts";
 import { createTestApp } from "./testing/app.ts";
 import { createTestContext } from "./testing/context.ts";

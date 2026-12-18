@@ -4,7 +4,7 @@ import { createLocalAccount } from "../accounts/testing.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { fakeClock } from "../kernel/clock.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { bytesSource, type FileStore, memoryFiles } from "../kernel/files.ts";
 import type { ImageProcessor } from "../kernel/images.ts";
 import { s3Files } from "../adapters/s3_files.ts";

@@ -5,7 +5,7 @@ import { enqueue } from "../jobs/job_queries.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { hourMs } from "../kernel/clock.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { bytesSource, fileKeyOf, memoryFiles } from "../kernel/files.ts";
 import { vipsImages } from "../adapters/vips_images.ts";
 import { createTestContext } from "../testing/context.ts";

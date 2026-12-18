@@ -2,7 +2,7 @@ import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { bytesSource, fileKeyOf, type FileStore, isFileKey, memoryFiles } from "./files.ts";
 import { fakeBucket, fakeS3 } from "../testing/fake_s3.ts";
 import { fakeClock } from "./clock.ts";
-import { fakeTransport } from "./fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { filesystemFiles } from "../adapters/filesystem_files.ts";
 import { s3Files } from "../adapters/s3_files.ts";
 

@@ -4,7 +4,7 @@ import { createTestApp } from "../testing/app.ts";
 import { routes } from "../routes.ts";
 import { defaultSettings } from "../instances/testing.ts";
 import { fakeClock } from "../kernel/clock.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createFakeIdentityProvider } from "../testing/fake_idp.ts";
 import { oidcProvider } from "./oidc.ts";

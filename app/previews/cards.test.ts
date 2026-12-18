@@ -5,7 +5,7 @@ import { createInstance } from "../instances/testing.ts";
 import { enqueue } from "../jobs/job_queries.ts";
 import { drain } from "../jobs/worker.ts";
 import { emit } from "../kernel/events.ts";
-import { fakeTransport } from "../kernel/fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { removeUnusedMedia } from "../media/cleanup.ts";
 import type { NoteEdited, NotePosted, NoteReceived } from "../notes/events.ts";
 import { findNote } from "../notes/note_queries.ts";

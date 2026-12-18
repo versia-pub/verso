@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { fakeTransport } from "./fake_transport.ts";
+import { fakeTransport } from "../testing/fake_transport.ts";
 import { federationTransport } from "../adapters/transport.ts";
 import { createTestContext } from "../testing/context.ts";
 import { fetchLimited } from "./web_fetch.ts";
