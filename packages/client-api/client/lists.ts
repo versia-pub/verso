@@ -1,17 +1,9 @@
 import { z } from "zod";
 import { Account } from "../account.ts";
 import { List } from "../list.ts";
+import type { ListCreate, ListUpdate } from "../requests/lists.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
-
-/** The properties a new list is made with. */
-export type ListInput = {
-    readonly title: string;
-    /** `list` if left out. */
-    readonly replies_policy?: List["replies_policy"];
-    /** `false` if left out. */
-    readonly exclusive?: boolean;
-};
 
 /** The viewer's lists of accounts. */
 export class ListMethods {
@@ -37,7 +29,7 @@ export class ListMethods {
      * Makes a list.
      * @see https://docs.joinmastodon.org/methods/lists/#create
      */
-    create(list: ListInput, options?: CallOptions): Promise<List> {
+    create(list: ListCreate, options?: CallOptions): Promise<List> {
         return this.http.json(List, "POST", "/api/v1/lists", { ...options, json: list });
     }
 
@@ -45,7 +37,7 @@ export class ListMethods {
      * Changes a list. The properties left out stay as they are.
      * @see https://docs.joinmastodon.org/methods/lists/#update
      */
-    update(id: string, changes: Partial<ListInput>, options?: CallOptions): Promise<List> {
+    update(id: string, changes: ListUpdate, options?: CallOptions): Promise<List> {
         return this.http.json(List, "PUT", path`/api/v1/lists/${id}`, {
             ...options,
             json: changes,

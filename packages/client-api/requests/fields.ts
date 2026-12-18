@@ -4,6 +4,21 @@
  */
 import { z } from "zod";
 
+/**
+ * What a client sends as the body whose schema is `S`: its input, without the text forms that
+ * {@link Flag}, {@link Integer} and {@link Strings} also take from forms.
+ */
+export type Body<S extends z.ZodType> = Narrow<z.input<S>>;
+
+type Narrow<T> = T extends Blob ? T
+    : T extends readonly (infer E)[] ? readonly NarrowField<E>[]
+    : T extends object ? { readonly [K in keyof T]: NarrowField<T[K]> }
+    : T;
+
+/** A field that takes text and something else keeps only the something else. */
+type NarrowField<V> = [Exclude<NonNullable<V>, string>] extends [never] ? V
+    : Narrow<Exclude<V, string>>;
+
 /** A check for `.refine(...notBlank("Title"))`: text that isn't blank, named `name` in errors. */
 export const notBlank = (
     name: string,

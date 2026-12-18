@@ -1,4 +1,13 @@
-import { Account, Flag, Ids, Integer, List, notBlank, Text } from "@versia/client-api";
+import {
+    Account,
+    Integer,
+    List,
+    ListAccountIds,
+    ListAccountsAdd,
+    ListAccountsRemove,
+    ListCreate,
+    ListUpdate,
+} from "@versia/client-api";
 import { z } from "zod";
 import { findAccount } from "../accounts/account_queries.ts";
 import { publicAccounts } from "../accounts/public.ts";
@@ -16,30 +25,11 @@ import {
 } from "./list_queries.ts";
 import { addListAccounts, createList, removeListAccounts } from "./lists.ts";
 import { renderList } from "./render.ts";
-import { repliesPolicies } from "./tables.ts";
-
-/** The longest title a list may have. Mastodon has no limit. */
-const titleLimit = 256;
-
-/** The most accounts one request may add to a list or remove from it. */
-const membersLimit = 100;
 
 /** How many accounts a page of a list's accounts holds, and the most a request may ask for. */
 const accountLimit = { default: 40, max: 80 };
 
 const ListId = z.object({ id: z.string().meta({ description: "The ID of the list." }) });
-
-const Title = Text(titleLimit).refine(...notBlank("Title"));
-
-const RepliesPolicy = z.enum(repliesPolicies).meta({
-    description: "One of `followed`, `list`, or `none`. Defaults to `list`.",
-});
-
-const Exclusive = Flag.meta({
-    description: "Whether members of this list need to get removed from the “Home” feed.",
-});
-
-const AccountIds = Ids(membersLimit).default([]);
 
 const auth = {
     read: { require: "user", scope: "read:lists", permission: "owner:list" },
@@ -89,11 +79,7 @@ export const listRoutes: readonly Route[] = [
         docs: `${docs}/#create`,
         tags: ["lists"],
         auth: auth.write,
-        body: z.object({
-            title: Title.meta({ description: "The title of the list to be created." }),
-            replies_policy: RepliesPolicy.default("list"),
-            exclusive: Exclusive.default(false),
-        }),
+        body: ListCreate,
         responses: { 200: List },
         handler: async (ctx, { body, viewer }) => {
             const list = await createList(ctx, viewer.accountId, body);
@@ -113,11 +99,7 @@ export const listRoutes: readonly Route[] = [
         tags: ["lists"],
         auth: auth.write,
         params: ListId,
-        body: z.object({
-            title: Title.optional().meta({ description: "The title of the list to be created." }),
-            replies_policy: RepliesPolicy.optional(),
-            exclusive: Exclusive.optional(),
-        }),
+        body: ListUpdate,
         responses: { 200: List },
         handler: async (ctx, { body, params, viewer }) => {
             const list = await updateList(ctx, viewer.accountId, params.id, body);
@@ -185,11 +167,7 @@ export const listRoutes: readonly Route[] = [
         tags: ["lists"],
         auth: auth.write,
         params: ListId,
-        body: z.object({
-            account_ids: AccountIds.meta({
-                description: "The accounts that should be added to the list.",
-            }),
-        }),
+        body: ListAccountsAdd,
         responses: { 200: z.object({}) },
         handler: async (ctx, { body, params, viewer }) => {
             const result = await addListAccounts(
@@ -218,12 +196,8 @@ export const listRoutes: readonly Route[] = [
         auth: auth.write,
         params: ListId,
         // Mastodon's web app sends them in the query, other apps in the body.
-        query: z.object({ account_ids: AccountIds }),
-        body: z.object({
-            account_ids: AccountIds.meta({
-                description: "The accounts that should be removed from the list.",
-            }),
-        }),
+        query: z.object({ account_ids: ListAccountIds }),
+        body: ListAccountsRemove,
         responses: { 200: z.object({}) },
         handler: async (ctx, { body, params, query, viewer }) => {
             const accountIds = [...new Set([...query.account_ids, ...body.account_ids])];
