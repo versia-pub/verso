@@ -1,15 +1,5 @@
-import {
-    Instance,
-    Limits,
-    MediaLimits,
-    Permissions,
-    SearchLimits,
-    StreamingLimits,
-    TimelinesAccess,
-} from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Server } from "../testing/fake_transport.ts";
-import type { AboutSettings } from "./render.ts";
 
 /** A Versia instance with no key yet, for tests that need remote accounts. Its id is its domain. */
 export const createInstance = async (ctx: Context, domain: string): Promise<string> => {
@@ -26,19 +16,6 @@ export const createInstance = async (ctx: Context, domain: string): Promise<stri
 
     return domain;
 };
-
-/** The config's defaults for what the routes need, with no issuers. */
-export const defaultSettings = (): AboutSettings => ({
-    instance: Instance.parse({}),
-    limits: Limits.parse({}),
-    auth: { issuers: [], dev_login: false, timeout_seconds: 15 },
-    media: MediaLimits.parse({}),
-    streaming: StreamingLimits.parse({}),
-    search: SearchLimits.parse({}),
-    timelines_access: TimelinesAccess.parse({}),
-    federation: { blocked_domains: [] },
-    permissions: Permissions.parse({}),
-});
 
 /** An instance's key pair, with its public half as InstanceMetadata shows it. */
 export type KeyPair = { readonly privateKey: CryptoKey; readonly spki: string };

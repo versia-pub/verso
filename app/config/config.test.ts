@@ -139,8 +139,11 @@ media.remote_media_days = 3
 sqlite = "verso.db"
 `);
     assert(result.ok);
-    const { cacheRemoteMedia, maxUploadBytes, remoteMediaMs } = settingsOf(result.config);
-    assertEquals([cacheRemoteMedia, maxUploadBytes, remoteMediaMs], [false, 1000, 3 * dayMs]);
+    const { cacheRemoteMedia, media, remoteMediaMs } = settingsOf(result.config);
+    assertEquals(
+        [cacheRemoteMedia, media.max_upload_bytes, remoteMediaMs],
+        [false, 1000, 3 * dayMs],
+    );
 });
 
 Deno.test("remote statuses are kept for good by default", async () => {

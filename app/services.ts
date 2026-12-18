@@ -33,16 +33,15 @@ import { registry } from "./registry.ts";
 import { indexAccountsOf } from "./search/accounts.ts";
 import { indexStatuses } from "./search/notes.ts";
 import { streamStatuses } from "./streaming/statuses.ts";
-import type { FrontSettings } from "./web/front.tsx";
-import { viewsFor } from "./web/views.ts";
+import { views } from "./web/views.ts";
 
-/** The services the HTTP app asks for, as Verso's modules provide them, with `front` for pages. */
-export const appServices = (front: FrontSettings): AppServices => ({
+/** The services the HTTP app asks for, as Verso's modules provide them. */
+export const appServices: AppServices = {
     authenticate: authenticateToken,
     permissionsOf: accountPermissions,
-    views: viewsFor(front),
+    views,
     gauges: instanceGauges,
-});
+};
 
 /**
  * Who is notified of each event. Each runs inside the transaction that emitted it, so what it does

@@ -6,7 +6,6 @@
  */
 import type { Status } from "@versia/client-api";
 import { banner } from "../accounts/identicon.ts";
-import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import { seenOf } from "../notes/feed_access.ts";
 import { renderStatuses } from "../notes/render.ts";
@@ -16,8 +15,6 @@ import { StatusEntry } from "./status.tsx";
 
 /** How many of the latest local posts the front page shows. */
 const postsShown = 20;
-
-export type FrontSettings = Pick<Config, "instance" | "timelines_access" | "permissions">;
 
 /** The tags that describe the front page to link previews and search engines. */
 const FrontHead = (props: { ctx: Context; title: string; description: string }) => {
@@ -41,7 +38,8 @@ const FrontHead = (props: { ctx: Context; title: string; description: string }) 
 };
 
 /** The latest local public posts, if anyone may see statuses and the local public timeline. */
-const latestOf = async (ctx: Context, settings: FrontSettings): Promise<Status[]> => {
+const latestOf = async (ctx: Context): Promise<Status[]> => {
+    const { settings } = ctx;
     if (!settings.permissions.anonymous.includes("read:note")) return [];
     if (!(await seenOf(settings.timelines_access.live_feeds, undefined)).local) return [];
 
@@ -50,10 +48,10 @@ const latestOf = async (ctx: Context, settings: FrontSettings): Promise<Status[]
 };
 
 /** The front page: the instance's name, description and rules, then its latest local posts. */
-export const frontView = async (ctx: Context, settings: FrontSettings): Promise<View> => {
-    const { instance } = settings;
+export const frontView = async (ctx: Context): Promise<View> => {
+    const { instance } = ctx.settings;
     const title = instance.name ?? ctx.urls.domain;
-    const posts = await latestOf(ctx, settings);
+    const posts = await latestOf(ctx);
 
     return {
         head: <FrontHead ctx={ctx} title={title} description={instance.description} />,

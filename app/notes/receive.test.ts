@@ -11,7 +11,7 @@ import { removeNote } from "./removal.ts";
 import { renderStatuses } from "./render.ts";
 import { createNote } from "./testing.ts";
 import { sanitizerVersion } from "../kernel/html.ts";
-import type { Settings } from "../config/settings.ts";
+import { defaultSettings, type Settings } from "../config/settings.ts";
 import type { Context } from "../kernel/context.ts";
 import { attachedTo } from "../media/attachments.ts";
 import { findMedia } from "../media/media_queries.ts";
@@ -205,7 +205,7 @@ Deno.test("only a note's first hundred mentions and hashtags are kept", async ()
 });
 
 Deno.test("a note mentions as many accounts as settings allow", async () => {
-    await using test = await open({ mentions: 1 });
+    await using test = await open({ limits: { ...defaultSettings.limits, mentions: 1 } });
     const bea = await createLocalAccount(test.a, "bea");
 
     await test.send(note("n1", { mentions: [`a.test:${bea}`, `a.test:${test.alice}`] }));
@@ -267,7 +267,9 @@ Deno.test("a note's files are kept, as they are", async () => {
 });
 
 Deno.test("a note has as many files, described at as much length, as settings allow", async () => {
-    await using test = await open({ attachments: 2, mediaDescription: 3 });
+    await using test = await open({
+        limits: { ...defaultSettings.limits, attachments: 2, media_description: 3 },
+    });
     const file = (n: number) => ({
         url: `https://b.test/${n}.png`,
         media_type: "image/png",
@@ -359,7 +361,7 @@ Deno.test("any one change to a note's files is an edit, but not to files past th
     ];
 
     for (const [change, attachments, edit] of sent) {
-        await using test = await open({ attachments: 2 });
+        await using test = await open({ limits: { ...defaultSettings.limits, attachments: 2 } });
         const send = (attachments: object[]) =>
             test.send(note("n1", { mentions: [`a.test:${test.alice}`], attachments }));
         await send([png("a"), png("b"), png("d")]);

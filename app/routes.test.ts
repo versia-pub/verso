@@ -1,21 +1,16 @@
 import denoConfig from "../deno.json" with { type: "json" };
 import { assertEquals } from "@std/assert";
-import { defaultSettings } from "./instances/testing.ts";
+import { defaultSettings } from "./config/settings.ts";
 import { createTestContext } from "./testing/context.ts";
 import { createTestApp } from "./testing/app.ts";
 import snapshot from "./http/openapi.json" with { type: "json" };
 import { routes } from "./routes.ts";
 
 const fetchDocument = async (name?: string) => {
-    await using test = await createTestContext();
-    const settings = defaultSettings();
-    const app = createTestApp(
-        test.ctx,
-        routes({ ...settings, instance: { ...settings.instance, name } }),
-        {
-            checkResponses: true,
-        },
-    );
+    await using test = await createTestContext({
+        settings: { instance: { ...defaultSettings.instance, name } },
+    });
+    const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
 
     const response = await app.request("/openapi.json");
     return { status: response.status, body: await response.json() };
@@ -50,7 +45,7 @@ Deno.test("the OpenAPI document is unchanged", async () => {
 });
 
 Deno.test("a user that moved may only call the migration, settings and streaming routes", () => {
-    const allowed = routes(defaultSettings())
+    const allowed = routes(defaultSettings)
         .filter((route) => route.auth?.whileMoved)
         .map((route) => `${route.method} ${route.path}`)
         .sort();

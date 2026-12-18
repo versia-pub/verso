@@ -7,7 +7,7 @@ import { like } from "../interactions/likes.ts";
 import { SearchLimits } from "../config/config_sections.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestApp } from "../testing/app.ts";
-import { createTestContext } from "../testing/context.ts";
+import { createTestContext, withSettings } from "../testing/context.ts";
 import { indexUnindexedAccounts } from "./accounts.ts";
 import { indexUnindexed } from "./notes.ts";
 import { searchRoutes } from "./routes.ts";
@@ -283,10 +283,10 @@ Deno.test("without signing in, statuses aren't searched, and pages and lookups a
 
 Deno.test("searching needs permission to", async () => {
     await using test = await openAnnual();
-    const app = createTestApp(test.ctx, searchRoutes(SearchLimits.parse({})), {
-        checkResponses: true,
+    const ctx = withSettings(test.ctx, {
         permissions: { anonymous: [], default: ["read:account", "read:note"] },
     });
+    const app = createTestApp(ctx, searchRoutes(SearchLimits.parse({})), { checkResponses: true });
     const token = await tokenFor(test.ctx, "alice");
 
     for (const path of ["/api/v1/accounts/search?q=ann", "/api/v2/search?q=ann"]) {

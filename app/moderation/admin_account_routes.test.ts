@@ -22,11 +22,10 @@ import { suspend } from "./suspensions.ts";
  * admin, with the higher Admin role, which may also deal with reports.
  */
 const open = async () => {
-    const test = await createTestContext();
     const permissions = { anonymous: [], default: ["owner:report" as const] };
+    const test = await createTestContext({ settings: { permissions } });
     const app = createTestApp(test.ctx, adminAccountRoutes({ permissions }), {
         checkResponses: true,
-        permissions,
     });
 
     for (const id of ["admin", "alice", "bob", "mod", "peer"]) {

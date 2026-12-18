@@ -39,21 +39,17 @@ const TagHead = (props: { ctx: Context; name: string; url: string }) => {
 };
 
 /**
- * The page of the hashtag `name`, in any case, with its latest posts from where `feeds` lets anyone
- * see them, or nothing if the hashtag isn't known, as on Mastodon.
+ * The page of the hashtag `name`, in any case, with its latest posts from where the topic feeds let
+ * anyone see them, or nothing if the hashtag isn't known, as on Mastodon.
  */
-export const tagView = async (
-    ctx: Context,
-    feeds: Feeds,
-    name: string,
-): Promise<View | undefined> => {
+export const tagView = async (ctx: Context, name: string): Promise<View | undefined> => {
     if (!isHashtagName(name)) return undefined;
 
     const lower = name.toLowerCase();
     const shown = (await displayNamesOf(ctx, [lower])).get(lower);
     if (shown === undefined) return undefined;
 
-    const origin = await anonymousOrigin(feeds);
+    const origin = await anonymousOrigin(ctx.settings.timelines_access.topic_feeds);
     const notes = origin === undefined ? [] : await hashtagPage(
         ctx,
         { any: [lower], all: [], none: [] },

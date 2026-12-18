@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import { encode } from "fast-png";
+import { defaultSettings } from "../config/settings.ts";
 import { createInstance } from "../instances/testing.ts";
 import { enqueue } from "../jobs/job_queries.ts";
 import { queues } from "../queues.ts";
@@ -198,7 +199,7 @@ Deno.test("a file that can't be fetched is tried again, then not cached", async 
 Deno.test("a file too large, or an image that isn't one, isn't cached", async () => {
     await using test = await withFiles(
         { "/big.png": served(png(64, 64)), "/text.png": served(new TextEncoder().encode("hi")) },
-        { settings: { maxUploadBytes: 100 } },
+        { settings: { media: { ...defaultSettings.media, max_upload_bytes: 100 } } },
     );
 
     const big = await saveRemoteMedia(test.ctx, "b.example", null, picture("/big.png"));
@@ -214,7 +215,7 @@ Deno.test("a file too large, or an image that isn't one, isn't cached", async ()
 Deno.test("an image at its limit exactly is cached", async () => {
     const image = png(4, 4);
     await using test = await withFiles({ "/bob.png": served(image) }, {
-        settings: { maxUploadBytes: image.length },
+        settings: { media: { ...defaultSettings.media, max_upload_bytes: image.length } },
     });
 
     const id = await saveRemoteMedia(test.ctx, "b.example", null, picture("/bob.png"));
@@ -441,7 +442,7 @@ Deno.test("nothing is fetched from a blocked instance, or a blocked host", async
 Deno.test("video and audio are cached up to their own limit, not the one for images", async () => {
     const clip = new Uint8Array(64);
     await using test = await withFiles({ "/clip.mp4": served(clip, "video/mp4") }, {
-        settings: { maxUploadBytes: 10 },
+        settings: { media: { ...defaultSettings.media, max_upload_bytes: 10 } },
     });
 
     const id = await saveRemoteMedia(test.ctx, "b.example", null, {

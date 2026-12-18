@@ -65,11 +65,7 @@ const serve = (
     const server = Deno.serve(
         { port: config.http.port, onListen, signal },
         createApp(ctx, served, {
-            services: appServices({
-                instance: config.instance,
-                timelines_access: config.timelines_access,
-                permissions: config.permissions,
-            }),
+            services: appServices,
             rateLimits: {
                 store: config.http.rate_limit.store === "database"
                     ? databaseRateLimitStore(ctx)
@@ -84,8 +80,6 @@ const serve = (
                 },
             },
             trustedProxies: config.http.trusted_proxies,
-            permissions: config.permissions,
-            silentBlocks: config.federation.silent_blocks,
             listening,
             metricsToken: config.metrics.token,
             web,
@@ -235,7 +229,7 @@ export const run = async (
         role === "work" ? undefined : serve(
             ctx,
             config,
-            [...routes(config), ...devRoutes],
+            [...routes(ctx.settings), ...devRoutes],
             pubsub.listening,
             stopping.signal,
             web,

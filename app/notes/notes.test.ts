@@ -1,5 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { findAccount, setSilencedAt } from "../accounts/account_queries.ts";
+import { defaultSettings } from "../config/settings.ts";
 import { deleteRemoteAccount } from "../accounts/remote.ts";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { block } from "../graph/blocks.ts";
@@ -47,7 +48,9 @@ const local = (name: string, username = name) =>
     mention(`https://social.example/@${name}`, `social.example:${name}`, username);
 
 Deno.test("a note mentions as many accounts as settings allow, and leaves the rest as text", async () => {
-    await using test = await open({ settings: { mentions: 2 } });
+    await using test = await open({
+        settings: { limits: { ...defaultSettings.limits, mentions: 2 } },
+    });
 
     const note = await post(test.ctx, "alice", "Hi @nobody @bob @bob @dave and @erin");
     if (note === undefined) throw new Error("Not posted");

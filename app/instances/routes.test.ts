@@ -12,13 +12,16 @@ import { postNote } from "../notes/notes.ts";
 import { vapidPublicKey } from "../push/keys.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { weekStart } from "./activity.ts";
-import { type AboutSettings, instanceStats } from "./render.ts";
+import { instanceStats } from "./render.ts";
 import { instanceRoutes } from "./routes.ts";
-import { createInstance, defaultSettings } from "./testing.ts";
+import { createInstance } from "./testing.ts";
+import { defaultSettings, type Settings, settingsOf } from "../config/settings.ts";
 
-const open = async (settings: AboutSettings = defaultSettings()) => {
-    const test = await createTestContext();
-    const app = createTestApp(test.ctx, instanceRoutes(settings), { checkResponses: true });
+const open = async (settings: Partial<Settings> = {}) => {
+    const test = await createTestContext({ settings });
+    const app = createTestApp(test.ctx, instanceRoutes(test.ctx.settings), {
+        checkResponses: true,
+    });
 
     const get = async () => (await app.request("/api/v2/instance")).json();
     const fetch = async (path: string) => {
@@ -30,13 +33,13 @@ const open = async (settings: AboutSettings = defaultSettings()) => {
 };
 
 /** Settings from a config file, after the minimal parts every config has. */
-const configured = async (toml: string): Promise<AboutSettings> => {
+const configured = async (toml: string): Promise<Settings> => {
     const result = await parseConfig(
         `domain = "social.example"\ndatabase = { sqlite = "v.db" }\nmedia.storage.filesystem = "m"\n${toml}`,
     );
     if (!result.ok) throw new Error(result.error);
 
-    return result.config;
+    return settingsOf(result.config);
 };
 
 Deno.test("an instance says who may see its timelines, with one setting for hashtags and links", async () => {
@@ -482,10 +485,8 @@ Deno.test("activity counts each week's statuses, logins and new accounts", async
 });
 
 Deno.test("peers and activity can be turned off", async () => {
-    const settings = defaultSettings();
     await using test = await open({
-        ...settings,
-        instance: { ...settings.instance, show_peers: false, show_activity: false },
+        instance: { ...defaultSettings.instance, show_peers: false, show_activity: false },
     });
 
     assertEquals((await test.fetch("/api/v1/instance/peers")).status, 404);

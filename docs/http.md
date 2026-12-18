@@ -91,8 +91,8 @@ Query and form values are always strings. The helpers in
 booleans, `Strings` for a key given more than once or as `key[]`, `Ids(max)` for a list of ids, and
 `Text(max)`.
 
-Limits from config reach routes as arguments. `routes(settings)` passes each module what it needs,
-such as `searchRoutes(settings.search)`, and the module builds its schemas from that.
+Limits from config reach routes as arguments. `routes(ctx.settings)` passes each module the sections
+it needs, such as `searchRoutes(settings.search)`, and the module builds its schemas from that.
 
 For paging, `PageQuery({ default, max })` in [`app/http/paging.ts`](../app/http/paging.ts) reads
 `max_id`, `since_id`, `min_id` and `limit`, and clamps `limit`. The query function then pages with

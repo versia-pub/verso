@@ -6,7 +6,7 @@ import { block } from "../graph/blocks.ts";
 import { blockDomainFor } from "../graph/domain_blocks.ts";
 import { follow } from "../graph/follows.ts";
 import { mute } from "../graph/mutes.ts";
-import { createInstance, defaultSettings } from "../instances/testing.ts";
+import { createInstance } from "../instances/testing.ts";
 import { share } from "../interactions/shares.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
@@ -18,7 +18,7 @@ import { createNote, createShare } from "./testing.ts";
 /** alice, bob, who follows her, carol and dave, who don't, and frank, on d.example. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, noteRoutes(defaultSettings().limits), {
+    const app = createTestApp(test.ctx, noteRoutes(test.ctx.settings.limits), {
         checkResponses: true,
     });
     for (const id of ["alice", "bob", "carol", "dave"]) await createLocalAccount(test.ctx, id);

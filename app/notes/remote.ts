@@ -84,7 +84,7 @@ const remoteTags = 100;
  */
 const referencesIn = (ctx: Context, note: v0_7.Note) => ({
     author: v0_7.parseReference(note.author),
-    mentions: [...new Set(note.mentions)].slice(0, ctx.settings.mentions)
+    mentions: [...new Set(note.mentions)].slice(0, ctx.settings.limits.mentions)
         .flatMap((text) => v0_7.parseReference(text) ?? []),
     parent: note.replies_to ? v0_7.parseReference(note.replies_to) : undefined,
     quote: note.quoting ? v0_7.parseReference(note.quoting) : undefined,

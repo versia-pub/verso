@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import { devLogin } from "../auth/dev_login.ts";
-import { defaultSettings } from "../instances/testing.ts";
+import { defaultSettings } from "../config/settings.ts";
 import { urlBuilder } from "../kernel/urls.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createTestApp } from "../testing/app.ts";
@@ -47,7 +47,7 @@ const open = async (options: { readonly built?: boolean; readonly limited?: bool
     const rateLimits = options.limited
         ? { store: memoryRateLimitStore(test.clock), policy, instancePolicy: policy }
         : undefined;
-    const app = createTestApp(test.ctx, routes(defaultSettings()), { web, rateLimits });
+    const app = createTestApp(test.ctx, routes(test.ctx.settings), { web, rateLimits });
 
     const request = async (path: string, init: RequestInit = {}, peer = "203.0.113.9") => {
         const response = await app.request(path, init, { remoteAddr: { hostname: peer } });
@@ -211,7 +211,7 @@ Deno.test("reserved paths match whole segments", () => {
 
 Deno.test("every route is under a reserved path, so the web app never takes its addresses", () => {
     const dev = devLogin(true, urlBuilder("social.example"));
-    const all = [...routes(defaultSettings()), ...dev.routes];
+    const all = [...routes(defaultSettings), ...dev.routes];
 
     const outside = all.map((route) => route.path).filter((path) => !isReserved(path));
 

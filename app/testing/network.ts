@@ -1,7 +1,6 @@
 import type { App } from "../http/app.ts";
 import { createTestApp } from "./app.ts";
 import { routes } from "../routes.ts";
-import { defaultSettings } from "../instances/testing.ts";
 import { queues as allQueues } from "../queues.ts";
 import { drain, type Queue } from "../jobs/worker.ts";
 import { type FakeClock, fakeClock } from "../kernel/clock.ts";
@@ -61,7 +60,7 @@ export const createNetwork = async (
                 subscribers: options.subscribers,
             }),
         );
-        const app = createTestApp(test.ctx, routes(defaultSettings()), { checkResponses: true });
+        const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
         transport.servers.set(domain, app.fetch);
         instances[domain] = { ...test, app };
     }

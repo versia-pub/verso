@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { Instance, Permissions, TimelinesAccess } from "../config/config_sections.ts";
 import { createNote } from "../notes/testing.ts";
+import type { Settings } from "../config/settings.ts";
 import { open, web } from "./testing.ts";
 
 const instance = Instance.parse({
@@ -10,7 +11,7 @@ const instance = Instance.parse({
 });
 
 Deno.test("the front page shows the instance and its latest local posts, whatever is accepted", async () => {
-    await using test = await open({ instance });
+    await using test = await open({ settings: { instance } });
     await createNote(test.ctx, "alice", { content_html: "<p>Local post</p>" });
     await createNote(test.ctx, "alice", {
         content_html: "<p>Unlisted</p>",
@@ -89,13 +90,13 @@ Deno.test("the front page shows at most 20 of the latest local posts", async () 
 });
 
 Deno.test("the front page shows no posts unless anyone may see statuses and the local feed", async () => {
-    const cases: [Permissions | undefined, TimelinesAccess | undefined][] = [
-        [undefined, TimelinesAccess.parse({ live_feeds: { local: "authenticated" } })],
-        [undefined, TimelinesAccess.parse({ live_feeds: { local: "disabled" } })],
-        [Permissions.parse({ anonymous: [] }), undefined],
+    const cases: Partial<Settings>[] = [
+        { timelines_access: TimelinesAccess.parse({ live_feeds: { local: "authenticated" } }) },
+        { timelines_access: TimelinesAccess.parse({ live_feeds: { local: "disabled" } }) },
+        { permissions: Permissions.parse({ anonymous: [] }) },
     ];
-    for (const [permissions, timelinesAccess] of cases) {
-        await using test = await open({ web, instance, permissions, timelinesAccess });
+    for (const settings of cases) {
+        await using test = await open({ web, settings: { instance, ...settings } });
         await createNote(test.ctx, "alice", { content_html: "<p>Local post</p>" });
 
         const { status, body } = await test.request("/");
@@ -107,8 +108,8 @@ Deno.test("the front page shows no posts unless anyone may see statuses and the 
 });
 
 Deno.test("the front page shows local posts when only remote ones are hidden", async () => {
-    const timelinesAccess = TimelinesAccess.parse({ live_feeds: { remote: "disabled" } });
-    await using test = await open({ timelinesAccess });
+    const timelines_access = TimelinesAccess.parse({ live_feeds: { remote: "disabled" } });
+    await using test = await open({ settings: { timelines_access } });
     await createNote(test.ctx, "alice", { content_html: "<p>Local post</p>" });
 
     assertStringIncludes((await test.request("/")).body, "<p>Local post</p>");
@@ -116,7 +117,7 @@ Deno.test("the front page shows local posts when only remote ones are hidden", a
 
 Deno.test("the front page lists a single rule", async () => {
     await using test = await open({
-        instance: Instance.parse({ rules: [{ id: "kind", text: "Be kind" }] }),
+        settings: { instance: Instance.parse({ rules: [{ id: "kind", text: "Be kind" }] }) },
     });
 
     assertStringIncludes((await test.request("/")).body, '<ol class="rules"><li>Be kind</li></ol>');

@@ -147,7 +147,7 @@ Deno.test("a suspended account's statuses have no page", async () => {
 
 Deno.test("a status anonymous visitors may not see is left to the web app", async () => {
     const permissions = Permissions.parse({ anonymous: ["read:account"] });
-    await using test = await open({ web, permissions });
+    await using test = await open({ web, settings: { permissions } });
     const note = await createNote(test.ctx, "alice");
 
     const response = await test.request(`/@alice/${note.id}`);

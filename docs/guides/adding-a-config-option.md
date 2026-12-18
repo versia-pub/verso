@@ -56,7 +56,7 @@ export type Settings = {
     readonly pushTimeoutMs: number;
 };
 
-export const settingsOf = (config: Pick<Config, /* … */ "push">): Settings => ({
+export const settingsOf = (config: Config): Settings => ({
     // …
     pushTimeoutMs: config.push.timeout_seconds * 1000,
 });
@@ -72,8 +72,10 @@ export const defaultSettings: Settings = {
 signal: timeoutSignal(ctx.settings.pushTimeoutMs, ctx.signal),
 ```
 
-A setting that routes use, such as `[search]`, goes in `AboutSettings` in `app/instances/render.ts`
-instead, and in `defaultSettings()` in `app/instances/testing.ts` for tests.
+A setting that routes or views use, such as `[search]`, goes in `Settings` as the whole section,
+under its config name: `search: Config["search"]`. `settingsOf` copies it and `defaultSettings`
+parses the section's defaults, as `SearchLimits.parse({})`. A route function takes the section it
+needs, and `routes(ctx.settings)` passes it.
 
 ## 3. Document it
 
@@ -102,8 +104,7 @@ an effect, as `app/push/pushes.test.ts` does with a push service that answers to
 
 - [ ] Someone would set it, and it has a default that suits most instances.
 - [ ] Its name says its unit, and it is limited to values that work.
-- [ ] It reaches the code through `Settings`, a route function or `contextFor`, never by reading the
-      config again.
+- [ ] It reaches the code through `Settings` or `contextFor`, never by reading the config again.
 - [ ] `defaultSettings` has the same default.
 - [ ] `config.example.toml` documents it.
 - [ ] The config tests and the feature's tests cover it.

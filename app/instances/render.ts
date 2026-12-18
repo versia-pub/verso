@@ -19,7 +19,7 @@ import { publicAccount } from "../accounts/public.ts";
 import { escapeHtml, textToHtml } from "../accounts/text.ts";
 import { countAccountsWithTokensSince } from "../auth/token_queries.ts";
 import { NotFound } from "../kernel/errors.ts";
-import type { Config } from "../config/config.ts";
+import type { Settings } from "../config/settings.ts";
 import type { MediaLimits } from "../config/config_sections.ts";
 import { imageFormats } from "../kernel/images.ts";
 import type { Context } from "../kernel/context.ts";
@@ -31,15 +31,18 @@ import { featuredTagLimit } from "../tags/featured_tags.ts";
 import { countInstances } from "./instance_queries.ts";
 
 /** What the instance's description is built from. */
-export type AboutSettings =
-    & Pick<
-        Config,
-        "instance" | "limits" | "auth" | "streaming" | "search" | "timelines_access" | "permissions"
-    >
-    & {
-        readonly media: MediaLimits;
-        readonly federation: Pick<Config["federation"], "blocked_domains">;
-    };
+export type AboutSettings = Pick<
+    Settings,
+    | "instance"
+    | "limits"
+    | "auth"
+    | "streaming"
+    | "search"
+    | "timelines_access"
+    | "permissions"
+    | "media"
+    | "federation"
+>;
 
 /**
  * The Mastodon version clients are told, which they turn features on by. Raise it as Verso

@@ -674,13 +674,12 @@ Deno.test("accounts show their roles, and their owner the highest, and everythin
 });
 
 Deno.test("viewing accounts and changing one's own follow what config permits", async () => {
-    await using test = await createTestContext();
-    const routes = [...accountRoutes(MediaLimits.parse({}), Limits.parse({})), ...webfingerRoutes];
-    const app = createTestApp(test.ctx, routes, {
-        checkResponses: true,
-        // Only users may view accounts, and nobody may change their profile.
-        permissions: { anonymous: [], default: ["read:account"] },
+    // Only users may view accounts, and nobody may change their profile.
+    await using test = await createTestContext({
+        settings: { permissions: { anonymous: [], default: ["read:account"] } },
     });
+    const routes = [...accountRoutes(MediaLimits.parse({}), Limits.parse({})), ...webfingerRoutes];
+    const app = createTestApp(test.ctx, routes, { checkResponses: true });
     const alice = await createLocalAccount(test.ctx, "alice");
     const token = await tokenFor(test.ctx, alice);
     const status = async (path: string, init: RequestInit = {}) => {

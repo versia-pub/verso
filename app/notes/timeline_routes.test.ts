@@ -7,11 +7,11 @@ import { follow } from "../graph/follows.ts";
 import { mute } from "../graph/mutes.ts";
 import { routes } from "../routes.ts";
 import { share } from "../interactions/shares.ts";
-import { createInstance, defaultSettings } from "../instances/testing.ts";
+import { createInstance } from "../instances/testing.ts";
 import { addListAccounts, createList } from "../lists/lists.ts";
 import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
-import { createTestContext } from "../testing/context.ts";
+import { createTestContext, withSettings } from "../testing/context.ts";
 import { createNote } from "./testing.ts";
 import { timelineRoutes } from "./timeline_routes.ts";
 
@@ -126,9 +126,10 @@ Deno.test("timelines leave out the statuses of the accounts the viewer mutes", a
 
 Deno.test("home is only for a logged-in user, with a token and role that may read statuses", async () => {
     await using test = await open();
-    const limited = createTestApp(test.ctx, timelineRoutes(), {
-        permissions: { anonymous: [], default: ["read:account"] },
-    });
+    const limited = createTestApp(
+        withSettings(test.ctx, { permissions: { anonymous: [], default: ["read:account"] } }),
+        timelineRoutes(),
+    );
 
     assertEquals((await test.home("", null)).status, 401);
     assertEquals((await test.home("", "alice", ["read:accounts"])).status, 403);
@@ -138,7 +139,7 @@ Deno.test("home is only for a logged-in user, with a token and role that may rea
 
 Deno.test("home is served among every route", async () => {
     await using test = await open();
-    const app = createTestApp(test.ctx, routes(defaultSettings()));
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
     const response = await app.request("/api/v1/timelines/home", {
         headers: { authorization: `Bearer ${await tokenFor(test.ctx, "alice")}` },
     });
@@ -178,9 +179,12 @@ Deno.test("the public timeline is for anyone, from here, elsewhere or both", asy
 
 Deno.test("the public timeline is only for tokens and roles that may read statuses", async () => {
     await using test = await open();
-    const limited = createTestApp(test.ctx, timelineRoutes(), {
-        permissions: { anonymous: ["read:account"], default: ["read:account"] },
-    });
+    const limited = createTestApp(
+        withSettings(test.ctx, {
+            permissions: { anonymous: ["read:account"], default: ["read:account"] },
+        }),
+        timelineRoutes(),
+    );
 
     assertEquals((await test.everyone("", null, limited)).status, 403);
     assertEquals((await test.everyone("", "alice", limited)).status, 403);

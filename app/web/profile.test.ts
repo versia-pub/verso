@@ -164,7 +164,7 @@ Deno.test("without the web app, an address that is no account's is a 404", async
 
 Deno.test("a profile anonymous visitors may not see is left to the web app", async () => {
     const permissions = Permissions.parse({ anonymous: [] });
-    await using test = await open({ web, permissions });
+    await using test = await open({ web, settings: { permissions } });
 
     const response = await test.request("/@alice");
 

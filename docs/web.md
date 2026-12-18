@@ -75,5 +75,5 @@ on these two pages, only their meta tags.
 
 Pages may show pictures from any `https:` address, since remote accounts' are stored by URL.
 
-To add a page, write its view in `app/web/`, add it to `viewsFor`, and test it with `open` from
+To add a page, write its view in `app/web/`, add it to `views`, and test it with `open` from
 [`app/web/testing.ts`](../app/web/testing.ts).

@@ -32,7 +32,7 @@ three. See [Database](database.md#tests) for how each gets a database.
 | `files`     | a store in memory                                                |
 | `images`    | the real vips                                                    |
 | `pubsub`    | in memory                                                        |
-| `settings`  | `defaultSettings`, with any the test gives                       |
+| `settings`  | `defaultSettings`, with any sections the test gives              |
 
 Use it with `await using`, so the database is closed when the test ends. Any part can be replaced
 through its options.
@@ -61,6 +61,11 @@ Deno.test("a marker is saved", async () => {
 
 `checkResponses: true` checks every response against the route's declared schemas, so a route can't
 return something its OpenAPI doesn't describe.
+
+The app reads its config from `test.ctx.settings`. A test that needs other values passes them to
+`createTestContext({ settings: { … } })`, which replaces a section whole, so it spreads the default:
+`limits: { ...defaultSettings.limits, mentions: 2 }`. A route that takes a section gets it from
+`test.ctx.settings`, so the two agree.
 
 Each module's `testing.ts` has helpers for setting up tests, such as `createLocalAccount` in
 `app/accounts/testing.ts` and `tokenFor` in `app/auth/testing.ts`. Add one to a module when its

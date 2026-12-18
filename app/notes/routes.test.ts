@@ -5,11 +5,11 @@ import { queuedDeliveries } from "../federation/testing.ts";
 import { follow } from "../graph/follows.ts";
 import type { App } from "../http/app.ts";
 import { routes } from "../routes.ts";
-import { createInstance, defaultSettings } from "../instances/testing.ts";
+import { createInstance } from "../instances/testing.ts";
 import { share } from "../interactions/shares.ts";
 import type { Scope } from "../kernel/scopes.ts";
 import { createTestApp } from "../testing/app.ts";
-import { createTestContext } from "../testing/context.ts";
+import { createTestContext, withSettings } from "../testing/context.ts";
 import { findNote } from "./note_queries.ts";
 import { noteRoutes } from "./routes.ts";
 import { pin } from "./pins.ts";
@@ -17,7 +17,7 @@ import { createNote } from "./testing.ts";
 
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, noteRoutes(defaultSettings().limits), {
+    const app = createTestApp(test.ctx, noteRoutes(test.ctx.settings.limits), {
         checkResponses: true,
     });
     for (const id of ["alice", "bob", "dave"]) await createLocalAccount(test.ctx, id);
@@ -105,7 +105,7 @@ Deno.test("a status and its warning are held to the limit, with links counting a
     await using test = await open();
     const limited = createTestApp(
         test.ctx,
-        noteRoutes({ ...defaultSettings().limits, status: 50 }),
+        noteRoutes({ ...test.ctx.settings.limits, status: 50 }),
     );
     const link = `https://example.com/${"a".repeat(100)}`;
     const rejected = async (body: Record<string, unknown>) => {
@@ -277,7 +277,7 @@ Deno.test("an edited status is held to the limit, with the warning it gives", as
     await using test = await open();
     const limited = createTestApp(
         test.ctx,
-        noteRoutes({ ...defaultSettings().limits, status: 50 }),
+        noteRoutes({ ...test.ctx.settings.limits, status: 50 }),
     );
     const note = await createNote(test.ctx, "alice");
     const status = async (body: Record<string, unknown>) =>
@@ -449,9 +449,10 @@ Deno.test("statuses are posted, read and deleted with tokens and roles that may"
     assertEquals((await test.request("DELETE", path, "alice", ["read"])).status, 403);
     assertEquals((await test.request("POST", "/api/v1/statuses", "alice", ["read"])).status, 403);
 
-    const limited = createTestApp(test.ctx, noteRoutes(defaultSettings().limits), {
-        permissions: { anonymous: [], default: ["read:account"] },
-    });
+    const limited = createTestApp(
+        withSettings(test.ctx, { permissions: { anonymous: [], default: ["read:account"] } }),
+        noteRoutes(test.ctx.settings.limits),
+    );
     assertEquals((await test.request("GET", path, null, undefined, limited)).status, 403);
     assertEquals((await test.request("GET", path, "bob", undefined, limited)).status, 403);
     assertEquals((await test.request("DELETE", path, "alice", undefined, limited)).status, 403);
@@ -484,9 +485,10 @@ Deno.test("statuses are posted, read and deleted with tokens and roles that may"
     );
 
     // A read-only token isn't enough to change statuses.
-    const readers = createTestApp(test.ctx, noteRoutes(defaultSettings().limits), {
-        permissions: { anonymous: [], default: ["read:note"] },
-    });
+    const readers = createTestApp(
+        withSettings(test.ctx, { permissions: { anonymous: [], default: ["read:note"] } }),
+        noteRoutes(test.ctx.settings.limits),
+    );
     assertEquals((await test.edit(note.id, { status: "Hi" }, "alice", readers)).status, 403);
     assertEquals(
         (await test.request("GET", `${path}/source`, "bob", undefined, readers)).status,
@@ -497,7 +499,7 @@ Deno.test("statuses are posted, read and deleted with tokens and roles that may"
 
 Deno.test("statuses are served among every route", async () => {
     await using test = await open();
-    const app = createTestApp(test.ctx, routes(defaultSettings()));
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
     const note = await createNote(test.ctx, "alice");
 
     const response = await app.request(`/api/v1/statuses/${note.id}`);
@@ -624,9 +626,10 @@ Deno.test("pinning needs a token that may write accounts, and a role that may po
         assertEquals((await test.request("POST", `${path}/${action}`, null)).status, 401);
     }
 
-    const readers = createTestApp(test.ctx, noteRoutes(defaultSettings().limits), {
-        permissions: { anonymous: [], default: ["read:note"] },
-    });
+    const readers = createTestApp(
+        withSettings(test.ctx, { permissions: { anonymous: [], default: ["read:note"] } }),
+        noteRoutes(test.ctx.settings.limits),
+    );
     assertEquals(
         (await test.request("POST", `${path}/pin`, "alice", undefined, readers)).status,
         403,

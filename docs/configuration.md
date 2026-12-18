@@ -48,16 +48,18 @@ and errors say where the reference is, never what it read.
 The config is read once, in [`app/main.ts`](../app/main.ts), and passed down. Nothing reads it
 again, and nothing reads environment variables except through the config's `${env:…}` references.
 
-| What                                       | Gets the config through                       |
-| ------------------------------------------ | --------------------------------------------- |
-| adapters, such as the file store           | `contextFor` in [`app/run.ts`](../app/run.ts) |
-| values services use as they run            | `ctx.settings`, from `settingsOf`             |
-| limits routes check, such as `[search]`    | the module's route function, from `routes`    |
-| the HTTP app: rate limits, trusted proxies | `createApp`'s options, in `run.ts`            |
+| What                                                      | Gets the config through                       |
+| --------------------------------------------------------- | --------------------------------------------- |
+| services, routes and views                                | `ctx.settings`, from `settingsOf`             |
+| adapters, such as the file store                          | `contextFor` in [`app/run.ts`](../app/run.ts) |
+| the HTTP app: rate limits, trusted proxies, metrics token | `createApp`'s options, in `run.ts`            |
 
-`ctx.settings` is a [`Settings`](../app/config/settings.ts), in the units the code uses, such as
-`deliveryMs` for `[federation] delivery_hours`. Tests start from `defaultSettings` and only change
-what they test. To add a setting, see [Adding a config option](guides/adding-a-config-option.md).
+`ctx.settings` is a [`Settings`](../app/config/settings.ts). It has the config sections that routes
+and views read under their config names, such as `limits` and `search`, and values in the units the
+code uses, such as `deliveryMs` for `[federation] delivery_hours`. `routes(ctx.settings)` hands each
+module the sections it needs, and views read `ctx.settings` as they render. Tests start from
+`defaultSettings` and only change what they test. To add a setting, see
+[Adding a config option](guides/adding-a-config-option.md).
 
 ## NixOS
 

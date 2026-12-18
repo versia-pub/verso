@@ -3,11 +3,11 @@ import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts"
 import { tokenFor } from "../auth/testing.ts";
 import type { App } from "../http/app.ts";
 import { routes } from "../routes.ts";
-import { createInstance, defaultSettings } from "../instances/testing.ts";
+import { createInstance } from "../instances/testing.ts";
 import type { Scope } from "../kernel/scopes.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { createTestApp } from "../testing/app.ts";
-import { createTestContext } from "../testing/context.ts";
+import { createTestContext, withSettings } from "../testing/context.ts";
 import { block } from "./blocks.ts";
 import { acceptFollow, follow } from "./follows.ts";
 import { mute } from "./mutes.ts";
@@ -47,12 +47,12 @@ const assertForbiddenByConfig = async (
     requests: readonly (readonly [method: string, path: string])[],
     body?: string,
 ) => {
-    await using limited = await createTestContext();
+    await using limited = await createTestContext({
+        settings: { permissions: { anonymous: [], default: ["read:account"] } },
+    });
     await createLocalAccount(limited.ctx, "alice");
     await createLocalAccount(limited.ctx, "bob");
-    const app = createTestApp(limited.ctx, graphRoutes, {
-        permissions: { anonymous: [], default: ["read:account"] },
-    });
+    const app = createTestApp(limited.ctx, graphRoutes);
 
     for (const [method, path] of requests) {
         const response = await app.request(path, {
@@ -215,7 +215,7 @@ Deno.test("following needs a token that may write follows, and a role that may f
 
 Deno.test("relationships and follows aren't taken for accounts among every route", async () => {
     await using test = await createTestContext();
-    const app = createTestApp(test.ctx, routes(defaultSettings()));
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
     await createLocalAccount(test.ctx, "alice");
     await createLocalAccount(test.ctx, "bob");
     const headers = { authorization: `Bearer ${await tokenFor(test.ctx, "alice")}` };
@@ -317,9 +317,12 @@ Deno.test("an account that hides its follows shows them only to itself", async (
 
 Deno.test("follows are listed to whoever may see them", async () => {
     await using test = await openLists();
-    const app = createTestApp(test.ctx, graphRoutes, {
-        permissions: { anonymous: ["read:account"], default: ["read:account"] },
-    });
+    const app = createTestApp(
+        withSettings(test.ctx, {
+            permissions: { anonymous: ["read:account"], default: ["read:account"] },
+        }),
+        graphRoutes,
+    );
     const path = "/api/v1/accounts/alice/followers";
 
     assertEquals((await list(app, path)).status, 403);
@@ -472,9 +475,10 @@ Deno.test("answering follows needs a token that may, and a role that may follow"
         assertEquals((await test.request("POST", path, { scopes: ["read"] })).status, 403, path);
     }
 
-    const app = createTestApp(test.ctx, graphRoutes, {
-        permissions: { anonymous: [], default: ["read:account"] },
-    });
+    const app = createTestApp(
+        withSettings(test.ctx, { permissions: { anonymous: [], default: ["read:account"] } }),
+        graphRoutes,
+    );
 
     for (const path of paths) {
         const response = await app.request(path, {
@@ -489,7 +493,7 @@ Deno.test("answering follows needs a token that may, and a role that may follow"
 
 Deno.test("an account's owner sees how many ask to follow it", async () => {
     await using test = await createTestContext();
-    const app = createTestApp(test.ctx, routes(defaultSettings()));
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
     for (const id of ["alice", "bob", "dave", "erin"]) await createLocalAccount(test.ctx, id);
     await test.ctx.db.updateTable("accounts").set({ locked: true }).where("id", "=", "alice")
         .execute();
@@ -539,9 +543,10 @@ Deno.test("only those who may see everyone's blocks are shown who blocks them", 
         body: [{ id: "alice", ...none }, { id: "carol", ...none }],
     });
 
-    const moderated = createTestApp(test.ctx, graphRoutes, {
-        permissions: { anonymous: [], default: ["blocks"] },
-    });
+    const moderated = createTestApp(
+        withSettings(test.ctx, { permissions: { anonymous: [], default: ["blocks"] } }),
+        graphRoutes,
+    );
     const response = await moderated.request(path, { headers: bob });
     assertEquals(await response.json(), [
         { id: "alice", ...none, blocked_by: true },

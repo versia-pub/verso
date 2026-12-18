@@ -53,6 +53,10 @@ export type TestContext = AsyncDisposable & {
     readonly transport: FakeTransport;
 };
 
+/** `ctx` with `settings` replacing its own, for two settings on one database. Not in a transaction. */
+export const withSettings = (ctx: Context, settings: Partial<Settings>): Context =>
+    createContext({ ...ctx, settings: { ...ctx.settings, ...settings } });
+
 /**
  * A context for one test: a migrated database, a clock that moves only when told to, ids that are
  * the same on every run, and a fake network. Use it with `await using`, so the database closes

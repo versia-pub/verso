@@ -2,7 +2,6 @@ import { assertEquals, assertStringIncludes } from "@std/assert";
 import type { IssuerConfig } from "../kernel/identity.ts";
 import { createTestApp } from "../testing/app.ts";
 import { routes } from "../routes.ts";
-import { defaultSettings } from "../instances/testing.ts";
 import { fakeClock } from "../kernel/clock.ts";
 import { fakeTransport } from "../testing/fake_transport.ts";
 import { createTestContext } from "../testing/context.ts";
@@ -37,7 +36,7 @@ const open = async () => {
             [issuer.url]: oidcProvider(issuer, { transport, clock }),
         },
     });
-    const verso = createTestApp(test.ctx, routes(defaultSettings()), { checkResponses: true });
+    const verso = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
 
     /** A browser that sends Verso's requests to Verso and the rest to the network, with cookies. */
     let cookie = "";

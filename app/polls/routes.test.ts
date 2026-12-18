@@ -3,7 +3,6 @@ import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { createLocalEmoji } from "../emojis/testing.ts";
 import { block } from "../graph/blocks.ts";
-import { defaultSettings } from "../instances/testing.ts";
 import { upload } from "../media/uploads.ts";
 import { noteRoutes } from "../notes/routes.ts";
 import { createTestApp } from "../testing/app.ts";
@@ -13,7 +12,7 @@ import { pollRoutes } from "./routes.ts";
 /** alice, bob and carol, local users, with the default poll limits. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, [...noteRoutes(defaultSettings().limits), ...pollRoutes], {
+    const app = createTestApp(test.ctx, [...noteRoutes(test.ctx.settings.limits), ...pollRoutes], {
         checkResponses: true,
     });
     for (const id of ["alice", "bob", "carol"]) await createLocalAccount(test.ctx, id);

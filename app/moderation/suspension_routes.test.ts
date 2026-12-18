@@ -15,7 +15,6 @@ import { share } from "../interactions/shares.ts";
 import { addListAccounts, createList } from "../lists/lists.ts";
 import { indexUnindexedAccounts } from "../search/accounts.ts";
 import { routes } from "../routes.ts";
-import { defaultSettings } from "../instances/testing.ts";
 import { bookmark } from "../notes/bookmarks.ts";
 import { postNote } from "../notes/notes.ts";
 import { createTestApp } from "../testing/app.ts";
@@ -28,7 +27,7 @@ import { suspend, unsuspend } from "./suspensions.ts";
  */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, routes(defaultSettings()), { checkResponses: true });
+    const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
 
     for (const id of ["alice", "bob", "carol"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "alice", "carol");

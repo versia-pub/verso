@@ -3,7 +3,6 @@ import { bodyLimit } from "@hono/hono/body-limit";
 import { getLogger } from "@logtape/logtape";
 import { hashToken } from "../kernel/secrets.ts";
 import { isUniqueViolation } from "../db/errors.ts";
-import { Permissions } from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Cidr } from "../kernel/ip.ts";
 import type { AppEnv, AppServices } from "./env.ts";
@@ -64,10 +63,6 @@ export type AppOptions = {
     readonly rateLimits?: RateLimits;
     /** The reverse proxies trusted to say who the client is. */
     readonly trustedProxies?: readonly Cidr[];
-    /** What everyone may do, before roles add more. Without it, what config allows by default. */
-    readonly permissions?: Permissions;
-    /** Responds to blocked instances as if nothing were wrong, rather than with 403. */
-    readonly silentBlocks?: boolean;
     /** Whether the process hears other processes' messages. Without it, it always does. */
     readonly listening?: () => boolean;
     /** The bearer token a scraper must send to read `/metrics`, which isn't served without it. */
@@ -83,7 +78,7 @@ export const createApp = (
     options: AppOptions,
 ): App => {
     const app = new Hono<AppEnv>();
-    const permissions = options.permissions ?? Permissions.parse({});
+    const { permissions } = ctx.settings;
     useRequestLog(app, options.trustedProxies ?? []);
     useHeaders(app, ctx.urls.origin);
 
@@ -173,7 +168,7 @@ export const createApp = (
             // Errors are signed too, so the instance that sent the request can trust a 404 as much
             // as a 200.
             const response = await answer(route, c).catch((error) =>
-                error instanceof Defederated && options.silentBlocks
+                error instanceof Defederated && ctx.settings.federation.silent_blocks
                     ? silentReply(c)
                     : errorReply(error, c)
             );

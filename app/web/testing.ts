@@ -5,7 +5,8 @@
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import type { WebApp } from "../http/web.ts";
 import { createInstance } from "../instances/testing.ts";
-import { createTestApp, type TestAppOptions } from "../testing/app.ts";
+import type { Settings } from "../config/settings.ts";
+import { createTestApp } from "../testing/app.ts";
 import { createTestContext, type TestContext } from "../testing/context.ts";
 
 /** A built web app's page, with an inline script the app starts with. */
@@ -28,13 +29,13 @@ export type ViewTest = TestContext & {
 
 /** An app with the accounts alice, and bob on b.example, to request pages of. */
 export const open = async (
-    options: Pick<TestAppOptions, "web" | "permissions" | "instance" | "timelinesAccess"> = {},
+    options: { web?: WebApp; settings?: Partial<Settings> } = {},
 ): Promise<ViewTest> => {
-    const test = await createTestContext();
+    const test = await createTestContext({ settings: options.settings });
     await createLocalAccount(test.ctx, "alice");
     await createInstance(test.ctx, "b.example");
     await createRemoteAccount(test.ctx, "bob", "b.example");
-    const app = createTestApp(test.ctx, [], options);
+    const app = createTestApp(test.ctx, [], { web: options.web });
 
     const request = async (path: string, init: RequestInit = {}) => {
         const response = await app.request(path, init);

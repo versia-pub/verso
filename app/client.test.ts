@@ -7,7 +7,7 @@ import { announce } from "./announcements/testing.ts";
 import { oidcProvider } from "./auth/oidc.ts";
 import { formTokenIn, tokenFor } from "./auth/testing.ts";
 import { insertFollow } from "./graph/follow_queries.ts";
-import { defaultSettings } from "./instances/testing.ts";
+import { defaultSettings, type Settings } from "./config/settings.ts";
 import { queues } from "./queues.ts";
 import { indexUnindexedAccounts } from "./search/accounts.ts";
 import { indexUnindexed } from "./search/notes.ts";
@@ -37,7 +37,7 @@ const issuer: IssuerConfig = {
 };
 
 /** Verso, with every route, and `@versia/client-api`'s client for it, as nobody. */
-const open = async (settings = defaultSettings()) => {
+const open = async (settings: Partial<Settings> = {}) => {
     const clock = fakeClock();
     const idp = await createFakeIdentityProvider({
         client: { id: "verso", secret: "s3cret" },
@@ -48,8 +48,9 @@ const open = async (settings = defaultSettings()) => {
         clock,
         transport,
         identityProviders: { [issuer.url]: oidcProvider(issuer, { transport, clock }) },
+        settings,
     });
-    const verso = createTestApp(test.ctx, routes(settings), { checkResponses: true });
+    const verso = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
     const client = new Client("https://social.example", {
         fetch: async (input, init) => await verso.request(new Request(input, init)),
     });
@@ -174,19 +175,17 @@ Deno.test("an app gets a token for itself, which acts for no user", async () => 
 });
 
 Deno.test("the instance's own pages all match their schemas", async () => {
-    const settings = defaultSettings();
     const document = { text: "Be kind.", updated: new Date("2026-01-01") };
     await using test = await open({
-        ...settings,
         instance: {
-            ...settings.instance,
+            ...defaultSettings.instance,
             rules: [{ id: "kind", text: "Be kind", hint: "", translations: {} }],
             extended_description: document,
             privacy_policy: document,
             terms_of_service: document,
             show_blocks: "all",
         },
-        federation: { blocked_domains: ["spam.example"] },
+        federation: { ...defaultSettings.federation, blocked_domains: ["spam.example"] },
     });
 
     assertEquals((await test.client.instance.get()).domain, "social.example");
@@ -583,9 +582,7 @@ Deno.test("a user features a hashtag, lists it, and stops featuring it", async (
 });
 
 Deno.test("a user reads what is trending, which an admin approved", async () => {
-    await using test = await open(
-        { ...defaultSettings(), instance: Instance.parse({ trendable_by_default: true }) },
-    );
+    await using test = await open({ instance: Instance.parse({ trendable_by_default: true }) });
     await test.as("alice");
     await test.ctx.db.updateTable("accounts").set({ discoverable: true }).execute();
     await createNote(test.ctx, "alice", { likes_count: 5 });

@@ -23,7 +23,8 @@ import { insertAttachments } from "../media/attachment_queries.ts";
 import { dayMs } from "../kernel/clock.ts";
 import { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
-import { createTestContext } from "../testing/context.ts";
+import { settingsOf } from "../config/settings.ts";
+import { createTestContext, withSettings } from "../testing/context.ts";
 import { createNote } from "../notes/testing.ts";
 import { createCard } from "../previews/testing.ts";
 import { listBlockedDomains } from "../moderation/domain_block_queries.ts";
@@ -39,15 +40,16 @@ const config = Config.parse({
     federation: { blocked_domains: ["config.example"] },
 });
 
-/** Runs `verso admin` with `args` on `ctx` and `given`, and returns its output. */
+/** Runs `verso admin` with `args` on `ctx`, with the settings of `given`, and returns its output. */
 const adminWith = async (ctx: Context, given: Config, ...args: string[]) => {
     const printed: string[] = [];
     const paths: string[] = [];
+    const configured = withSettings(ctx, settingsOf(given));
 
     await adminCommand({
         withContext: (path, work) => {
             paths.push(path);
-            return work(ctx, given);
+            return work(configured, given);
         },
         print: (line) => printed.push(line),
     })
@@ -737,15 +739,8 @@ Deno.test("what trends is approved by default when the config says so", async ()
     await createNote(test.ctx, "alice", { likes_count: 5 });
     await refreshTrends(test.ctx);
 
-    const printed: string[] = [];
-    await adminCommand({
-        withContext: (_path, work) =>
-            work(test.ctx, Config.parse({ ...config, instance: { trendable_by_default: true } })),
-        print: (line) => printed.push(line),
-    })
-        .globalOption("-c, --config <path:string>", "The config file.", { default: "config.toml" })
-        .noExit()
-        .parse(["trends", "list"]);
+    const given = Config.parse({ ...config, instance: { trendable_by_default: true } });
+    const { printed } = await adminWith(test.ctx, given, "trends", "list");
 
     assertEquals(JSON.parse(printed.join("")).accounts[0].state, "approved");
 });

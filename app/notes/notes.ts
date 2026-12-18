@@ -97,7 +97,7 @@ const mentioned = async (ctx: Context, mentions: readonly Mention[]) => {
     for (const mention of mentions) {
         const key = mentionKey(mention);
         if (accounts.has(key)) continue;
-        if (accounts.size >= ctx.settings.mentions) break;
+        if (accounts.size >= ctx.settings.limits.mentions) break;
 
         const { username, domain } = mention;
         const address = parseAddress(ctx, domain === null ? username : `${username}@${domain}`);

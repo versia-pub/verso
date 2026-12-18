@@ -50,8 +50,8 @@ Deno.test("a hashtag's page shows posts only from where anyone may see hashtag f
         [{ local: "authenticated", remote: "disabled" }, false, false],
     ];
     for (const [topic_feeds, local, remote] of cases) {
-        const timelinesAccess = TimelinesAccess.parse({ topic_feeds });
-        await using test = await open({ timelinesAccess });
+        const timelines_access = TimelinesAccess.parse({ topic_feeds });
+        await using test = await open({ settings: { timelines_access } });
         await post(test.ctx, "alice", "Local cats", ["cats"]);
         await post(test.ctx, "bob", "Remote cats", ["cats"], {
             instance_id: "b.example",
@@ -104,7 +104,7 @@ Deno.test("an unknown hashtag, or a name that isn't one, gets the web app's page
 
 Deno.test("a hashtag's page is left to the web app if anonymous visitors may not see statuses", async () => {
     const permissions = Permissions.parse({ anonymous: ["read:account"] });
-    await using test = await open({ web, permissions });
+    await using test = await open({ web, settings: { permissions } });
     await post(test.ctx, "alice", "Local cats", ["cats"]);
 
     const response = await test.request("/tags/cats");

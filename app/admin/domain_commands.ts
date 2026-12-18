@@ -33,26 +33,26 @@ export const domainsCommand = (io: AdminIo): Command<{ config: string }> =>
         .option("-r, --reason <reason:string>", "Why the instance is blocked.", { default: "" })
         .action(async ({ config, reason }, domain) => {
             const name = domainArgument(domain);
-            await runAndPrint(io, config, async (ctx, settings) => ({
+            await runAndPrint(io, config, async (ctx) => ({
                 domain: name,
                 changed: await blockDomain(ctx, name, { reason }) !== undefined,
-                by_config: blockedByConfig(settings.federation.blocked_domains, name),
+                by_config: blockedByConfig(ctx.settings.federation.blocked_domains, name),
             }));
         })
         .command("unblock <domain:string>", "Unblock an instance.")
         .action(async ({ config }, domain) => {
             const name = domainArgument(domain);
-            await runAndPrint(io, config, async (ctx, settings) => ({
+            await runAndPrint(io, config, async (ctx) => ({
                 domain: name,
                 changed: await unblockDomain(ctx, name),
                 // Still blocked, until it is removed from the config file.
-                by_config: blockedByConfig(settings.federation.blocked_domains, name),
+                by_config: blockedByConfig(ctx.settings.federation.blocked_domains, name),
             }));
         })
         .command("list", "Print every blocked domain: the config file's, then the rest.")
         .action(async ({ config }) => {
-            await runAndPrint(io, config, async (ctx, settings) => [
-                ...settings.federation.blocked_domains.map((domain) => ({
+            await runAndPrint(io, config, async (ctx) => [
+                ...ctx.settings.federation.blocked_domains.map((domain) => ({
                     domain,
                     source: "config",
                 })),

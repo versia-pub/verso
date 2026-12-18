@@ -63,6 +63,9 @@ const routes = [
 const open = async (options: { silentBlocks?: boolean; rateLimits?: RateLimits } = {}) => {
     const transport = fakeTransport();
     const test = await createTestContext({
+        settings: {
+            federation: { blocked_domains: [], silent_blocks: options.silentBlocks ?? false },
+        },
         transport,
         federation: {
             remoteKeys: remoteKeys({ refetchAfterMs: 1000 }),
@@ -73,7 +76,6 @@ const open = async (options: { silentBlocks?: boolean; rateLimits?: RateLimits }
     transport.servers.set("b.example", metadataServer("b.example", pair));
     const app = createTestApp(test.ctx, routes, {
         checkResponses: true,
-        silentBlocks: options.silentBlocks,
         rateLimits: options.rateLimits,
     });
 

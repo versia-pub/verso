@@ -7,7 +7,7 @@ import { createTestApp } from "../testing/app.ts";
 import type { RouteViewer } from "../http/route.ts";
 import type { Permission } from "../kernel/permissions.ts";
 import { seenOf } from "./feed_access.ts";
-import { createTestContext } from "../testing/context.ts";
+import { createTestContext, withSettings } from "../testing/context.ts";
 import { createNote } from "./testing.ts";
 import { timelineRoutes } from "./timeline_routes.ts";
 
@@ -31,9 +31,12 @@ const open = async (access: Parameters<typeof TimelinesAccess.parse>[0]) => {
     const permissions = Permissions.parse({});
     const routes = timelineRoutes(TimelinesAccess.parse(access));
     const app = createTestApp(test.ctx, routes);
-    const allowed = createTestApp(test.ctx, routes, {
-        permissions: { ...permissions, default: [...permissions.default, "feeds"] },
-    });
+    const allowed = createTestApp(
+        withSettings(test.ctx, {
+            permissions: { ...permissions, default: [...permissions.default, "feeds"] },
+        }),
+        routes,
+    );
 
     /** The ids a timeline gives, or the status if it refuses. */
     const get = async (path: string, as: string | null = null, on = app) => {

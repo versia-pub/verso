@@ -73,7 +73,7 @@ export const trendsCommand = (io: AdminIo): Command<{ config: string }> =>
             await runAndPrint(
                 io,
                 config,
-                (ctx, settings) => trendsForAdmin(ctx, settings.instance.trendable_by_default),
+                (ctx) => trendsForAdmin(ctx, ctx.settings.instance.trendable_by_default),
             );
         })
         .command("approve-tag <name:string>", "Let a hashtag trend.")

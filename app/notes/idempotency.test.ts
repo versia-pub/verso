@@ -2,7 +2,6 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { ServiceUnavailable } from "../kernel/errors.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
-import { defaultSettings } from "../instances/testing.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { claim, record, release } from "./idempotency.ts";
@@ -15,7 +14,7 @@ const hour = 60 * minute;
 /** alice and bob, local users. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, noteRoutes(defaultSettings().limits), {
+    const app = createTestApp(test.ctx, noteRoutes(test.ctx.settings.limits), {
         checkResponses: true,
     });
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);

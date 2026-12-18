@@ -146,10 +146,10 @@ export const reattach = async (
  * to the local limit, so a remote status can't make Verso store unbounded data.
  */
 const storedAs = (ctx: Context, files: readonly RemoteMedia[]): RemoteMedia[] =>
-    files.slice(0, ctx.settings.attachments).map((file) => ({
+    files.slice(0, ctx.settings.limits.attachments).map((file) => ({
         ...file,
         description: file.description &&
-            Array.from(file.description).slice(0, ctx.settings.mediaDescription).join(""),
+            Array.from(file.description).slice(0, ctx.settings.limits.media_description).join(""),
     }));
 
 /**

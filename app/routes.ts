@@ -31,12 +31,12 @@ import { notificationRequestRoutes } from "./notifications/request_routes.ts";
 import { notificationRoutes } from "./notifications/routes.ts";
 import { pushRoutes } from "./push/routes.ts";
 import { timelineRoutes } from "./notes/timeline_routes.ts";
-import type { AboutSettings } from "./instances/render.ts";
 import { instanceRoutes } from "./instances/routes.ts";
 import { nodeInfoRoutes } from "./instances/nodeinfo.ts";
 import { versiaInstanceRoutes } from "./instances/versia_routes.ts";
 import { moderationRoutes } from "./moderation/routes.ts";
 import { registry } from "./registry.ts";
+import type { Settings } from "./config/settings.ts";
 import { suggestionRoutes } from "./suggestions/routes.ts";
 import { trendRoutes } from "./trends/routes.ts";
 import { searchRoutes } from "./search/routes.ts";
@@ -51,7 +51,7 @@ import type { Route } from "./http/route.ts";
  * all. What the routes accept is limited by the configured limits, and the instance is described as
  * configured.
  */
-export const routes = (settings: AboutSettings): readonly Route[] => {
+export const routes = (settings: Settings): readonly Route[] => {
     const documented = [
         ...authRoutes,
         // Before the account routes, whose `/api/v1/accounts/:id` would take their paths.

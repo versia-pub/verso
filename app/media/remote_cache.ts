@@ -157,7 +157,7 @@ const cache = async (
         accept: picture ? "image/*" : row.media_type,
         // Its type comes from its bytes, or else from what its instance said.
         approves: () => true,
-        limit: picture ? ctx.settings.maxUploadBytes : playableBytes,
+        limit: picture ? ctx.settings.media.max_upload_bytes : playableBytes,
     });
 
     if (fetched === undefined) return lastAttempt ? "failed" : "retry";

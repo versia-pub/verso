@@ -1,7 +1,6 @@
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { createTestApp } from "../testing/app.ts";
 import { routes } from "../routes.ts";
-import { defaultSettings } from "../instances/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { urlBuilder } from "../kernel/urls.ts";
 import { devLogin } from "./dev_login.ts";
@@ -11,7 +10,7 @@ import { flowCookie, registerTestApp, startFlow } from "./testing.ts";
 const open = async (enabled = true) => {
     const dev = devLogin(enabled, urlBuilder("social.example"));
     const test = await createTestContext({ identityProviders: dev.providers });
-    const verso = createTestApp(test.ctx, [...routes(defaultSettings()), ...dev.routes], {
+    const verso = createTestApp(test.ctx, [...routes(test.ctx.settings), ...dev.routes], {
         checkResponses: true,
     });
 
