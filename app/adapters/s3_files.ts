@@ -1,7 +1,7 @@
 import { AwsClient } from "aws4fetch";
-import type { Clock } from "./clock.ts";
-import { checkFileKey, fileKeyOf, type FileStore } from "./files.ts";
-import type { Transport } from "./transport.ts";
+import type { Clock } from "../kernel/clock.ts";
+import { checkFileKey, fileKeyOf, type FileStore } from "../kernel/files.ts";
+import type { Transport } from "../kernel/transport.ts";
 
 /** A bucket on a server that speaks S3, such as AWS, Garage, MinIO or Cloudflare R2. */
 export type S3Bucket = {

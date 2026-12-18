@@ -8,7 +8,7 @@ import {
     imageFormats,
     type ImageProcessor,
     type ImageRefusal,
-} from "./images.ts";
+} from "../kernel/images.ts";
 
 export type VipsOptions = {
     /** How many pixels a stored image may have in each frame. Larger ones are scaled down. */

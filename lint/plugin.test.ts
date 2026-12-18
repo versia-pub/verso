@@ -177,12 +177,13 @@ Deno.test("feature and root wiring imports from http, db and jobs files are repo
     assertEquals(inFile("app/http/app.ts", 'import type { A } from "../accounts/a.ts";'), 1);
 });
 
-Deno.test("kernel, config, db, http and jobs imports are allowed, and so are non-relative ones", () => {
+Deno.test("shared layer imports are allowed, and so are non-relative ones", () => {
     const inFile = (source: string) =>
         Deno.lint.runPlugin(plugin, "app/http/app.ts", source).length;
 
     assertEquals(inFile('import { a } from "../kernel/clock.ts";'), 0);
     assertEquals(inFile('import { a } from "../config/config.ts";'), 0);
+    assertEquals(inFile('import { a } from "../adapters/transport.ts";'), 0);
     assertEquals(inFile('import { a } from "../db/paging.ts";'), 0);
     assertEquals(inFile('import { a } from "../jobs/queue.ts";'), 0);
     assertEquals(inFile('import { a } from "./input.ts";'), 0);

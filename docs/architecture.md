@@ -57,6 +57,7 @@ app/                 the server
   tables.ts          every table, as the `Database` type
   kernel/            ports and small shared pieces: errors, clock, ids, events, pubsub, …
   config/            the config file, its parsing, and the settings services read
+  adapters/          what the ports run on: S3 and disk files, vips, the HTTP transports
   db/                Kysely setup, migrations, paging, batches, locking
   http/              Hono app, route definitions, input, responses, OpenAPI, rate limits
   jobs/              the job queue, worker and scheduler

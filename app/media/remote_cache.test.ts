@@ -7,7 +7,7 @@ import { drain } from "../jobs/worker.ts";
 import { hourMs } from "../kernel/clock.ts";
 import { fakeTransport } from "../kernel/fake_transport.ts";
 import { bytesSource, fileKeyOf, memoryFiles } from "../kernel/files.ts";
-import { vipsImages } from "../kernel/vips_images.ts";
+import { vipsImages } from "../adapters/vips_images.ts";
 import { createTestContext } from "../testing/context.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { removeUnusedMedia } from "./cleanup.ts";

@@ -9,7 +9,7 @@ import { countingRandom, idGenerator } from "./ids.ts";
 import { memoryPubSub } from "./pubsub.ts";
 import { defaultSettings } from "../config/settings.ts";
 import { urlBuilder } from "./urls.ts";
-import { vipsImages } from "./vips_images.ts";
+import { vipsImages } from "../adapters/vips_images.ts";
 
 type Notes = { notes: { id: string } };
 

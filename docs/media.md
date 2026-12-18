@@ -5,7 +5,7 @@ an uploaded file, kept in the file store. Remote media is a URL and the metadata
 and Verso stores a copy of its file, as [Remote media](#remote-media) explains.
 
 The code is in [`app/media/`](../app/media/), with the file stores and image processing behind ports
-in [`app/kernel/`](../app/kernel/).
+in [`app/kernel/`](../app/kernel/) and their adapters in [`app/adapters/`](../app/adapters/).
 
 ## Uploading
 
@@ -50,10 +50,11 @@ it.
 ## Processing with vips
 
 Images are processed by running the [vips](https://www.libvips.org) command-line tools, built by
-[`nix/vips.nix`](../nix/vips.nix), in [`app/kernel/vips_images.ts`](../app/kernel/vips_images.ts).
-Versia Server used sharp, whose native binaries needed workarounds under Nix. The CLI avoids native
-npm packages entirely, and it's fast enough: turning a 48 MP photo upright and stripping its
-metadata takes about 0.4 s on a desktop, and up to 1.4 s on CI runners.
+[`nix/vips.nix`](../nix/vips.nix), in
+[`app/adapters/vips_images.ts`](../app/adapters/vips_images.ts). Versia Server used sharp, whose
+native binaries needed workarounds under Nix. The CLI avoids native npm packages entirely, and it's
+fast enough: turning a 48 MP photo upright and stripping its metadata takes about 0.4 s on a
+desktop, and up to 1.4 s on CI runners.
 
 vips runs with `VIPS_BLOCK_UNTRUSTED=1`, so it won't read formats such as SVG even if it was built
 with them. Verso checks this at startup, and won't start with a vips older than 8.13, which can't
@@ -75,10 +76,10 @@ In shell scripts, quote arguments such as `"in.jpg[autorotate]"`, or Nix's build
 `ctx.files` is a `FileStore`, from [`app/kernel/files.ts`](../app/kernel/files.ts): `put`, `get`,
 `has` and `delete` by key. `[media] storage` picks one:
 
-| Store    | Config                               | Code                         |
-| -------- | ------------------------------------ | ---------------------------- |
-| a folder | `storage = { filesystem = "/path" }` | `kernel/filesystem_files.ts` |
-| S3       | `[media.storage.s3]`                 | `kernel/s3_files.ts`         |
+| Store    | Config                               | Code                           |
+| -------- | ------------------------------------ | ------------------------------ |
+| a folder | `storage = { filesystem = "/path" }` | `adapters/filesystem_files.ts` |
+| S3       | `[media.storage.s3]`                 | `adapters/s3_files.ts`         |
 
 The S3 store works with any server that speaks S3, such as AWS, Garage, MinIO or R2. It signs
 requests with AWS Signature Version 4 through `aws4fetch`, using path-style bucket URLs. With

@@ -26,10 +26,10 @@ const moduleOf = (filename: string): string | undefined =>
 const mayQuery = (filename: string) =>
     /_queries\.ts$/.test(filename) || exemptFile.test(filename.replaceAll("\\", "/"));
 
-/** The shared layers, which may import only each other, the kernel and config. */
+/** The shared layers, which may import only each other, the kernel, config and adapters. */
 const sharedLayerFile = /^app\/(db|http|jobs)\//;
 
-const sharedLayerTarget = /^app\/(config|db|http|jobs|kernel)\//;
+const sharedLayerTarget = /^app\/(adapters|config|db|http|jobs|kernel)\//;
 
 /** Whether an import or export brings in types only. */
 const isTypeOnly = (node: Deno.lint.Node): boolean => {

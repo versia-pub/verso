@@ -1,9 +1,9 @@
-import type { Clock } from "./clock.ts";
+import type { Clock } from "../kernel/clock.ts";
 import type { Config } from "../config/config.ts";
-import type { FileStore } from "./files.ts";
+import type { FileStore } from "../kernel/files.ts";
 import { filesystemFiles } from "./filesystem_files.ts";
 import { s3Files } from "./s3_files.ts";
-import { timedTransport, type Transport } from "./transport.ts";
+import { timedTransport, type Transport } from "../kernel/transport.ts";
 
 /**
  * The store that `storage` names. An S3 server is one the admin chose, which may be on their

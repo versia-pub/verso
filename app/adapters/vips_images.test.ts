@@ -8,7 +8,7 @@ import {
 import { isBlurhashValid } from "blurhash";
 import { decode, encode } from "fast-png";
 import { thumbHashToAverageRGBA } from "thumbhash";
-import { type Fit, type ImageFormat, imageFormats, type ProcessedImage } from "./images.ts";
+import { type Fit, type ImageFormat, imageFormats, type ProcessedImage } from "../kernel/images.ts";
 import { previewPixels, vipsImages, type VipsOptions } from "./vips_images.ts";
 
 /** A `width`×`height` PNG, all of one colour. */

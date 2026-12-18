@@ -31,18 +31,14 @@ import { systemClock } from "./kernel/clock.ts";
 import type { Config } from "./config/config.ts";
 import { settingsOf } from "./config/settings.ts";
 import { type Context, createContext, type PubSub } from "./kernel/context.ts";
-import { filesFor } from "./kernel/file_stores.ts";
+import { filesFor } from "./adapters/file_stores.ts";
 import { idGenerator } from "./kernel/ids.ts";
 import { memoryPubSub } from "./kernel/pubsub.ts";
-import {
-    federationTransport,
-    fetchTransport,
-    timedTransport,
-    type Transport,
-} from "./kernel/transport.ts";
+import { federationTransport, fetchTransport } from "./adapters/transport.ts";
+import { timedTransport, type Transport } from "./kernel/transport.ts";
 import { urlBuilder } from "./kernel/urls.ts";
 import { ensureWebApp } from "./auth/web_app.ts";
-import { vipsImages } from "./kernel/vips_images.ts";
+import { vipsImages } from "./adapters/vips_images.ts";
 
 /** Serves `served` over HTTP until `signal` aborts. */
 const serve = (

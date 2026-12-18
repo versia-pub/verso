@@ -1,8 +1,8 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { fakeBucket, fakeS3 } from "../testing/fake_s3.ts";
-import { fakeClock } from "./clock.ts";
-import { fakeTransport } from "./fake_transport.ts";
-import { bytesSource, fileKeyOf } from "./files.ts";
+import { fakeClock } from "../kernel/clock.ts";
+import { fakeTransport } from "../kernel/fake_transport.ts";
+import { bytesSource, fileKeyOf } from "../kernel/files.ts";
 import { s3Files } from "./s3_files.ts";
 
 const bytes = new TextEncoder().encode("Hello");

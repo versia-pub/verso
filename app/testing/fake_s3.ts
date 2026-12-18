@@ -1,6 +1,6 @@
 import { AwsV4Signer } from "aws4fetch";
 import type { Server } from "../kernel/fake_transport.ts";
-import type { S3Bucket } from "../kernel/s3_files.ts";
+import type { S3Bucket } from "../adapters/s3_files.ts";
 
 /** The bucket a fake S3 server has, at `s3.test`. */
 export const fakeBucket: S3Bucket = {

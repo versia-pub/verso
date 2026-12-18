@@ -1,5 +1,5 @@
 import { getLogger } from "@logtape/logtape";
-import { checkFileKey, type FileStore, withFileKey } from "./files.ts";
+import { checkFileKey, type FileStore, withFileKey } from "../kernel/files.ts";
 
 /**
  * Where in `root` the file stored under `key` is: in a directory named for its first two digits.
