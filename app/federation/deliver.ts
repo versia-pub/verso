@@ -5,11 +5,8 @@
  * @see https://versia.pub/federation/http
  * @module
  */
-import type { SelectQueryBuilder } from "kysely";
 import { z } from "zod";
-import type { Database } from "../db/database.ts";
 import { batchesOf } from "../db/batches.ts";
-import { locking } from "../db/locking.ts";
 import { instancesHosting } from "../accounts/account_queries.ts";
 import { followerInstances } from "../graph/follows.ts";
 import { allInstanceIds, reachableDomainsOf } from "../instances/instance_queries.ts";
@@ -18,6 +15,15 @@ import type { JobPayload, JobsTable } from "../jobs/tables.ts";
 import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { authorReference, byRemovedUser, bySuspendedUser } from "./authors.ts";
+import {
+    deleteDeliveryBodiesBy,
+    deleteDeliveryBodiesOfEntity,
+    deleteDeliveryBody,
+    deleteExpiredDeliveryBodyBatch,
+    insertDeliveryBody,
+    lockDeliveryBody,
+    selectDeliveryBody,
+} from "./delivery_body_queries.ts";
 
 /** Versia's own queue, so deliveries of other protocols can't hold it up. */
 export const deliverQueue = "versia-deliver";
@@ -93,15 +99,13 @@ export const queueDeliveriesTo = async (
     const bodyId = ctx.ids();
     const { id } = entity as { id?: unknown };
     const author = authorReference(entity, ctx.urls.domain);
-    await ctx.db.insertInto("delivery_bodies")
-        .values({
-            id: bodyId,
-            body: JSON.stringify(entity),
-            created_at: ctx.clock.now(),
-            entity_id: typeof id === "string" ? id : null,
-            author_id: author?.host === ctx.urls.domain ? author.id : null,
-        })
-        .execute();
+    await insertDeliveryBody(ctx, {
+        id: bodyId,
+        body: JSON.stringify(entity),
+        createdAt: ctx.clock.now(),
+        entityId: typeof id === "string" ? id : null,
+        authorId: author?.host === ctx.urls.domain ? author.id : null,
+    });
 
     const payload: FanOutJob = { bodyId, instanceIds: [...instanceIds] };
     if (followersOf !== undefined) payload.followersOf = followersOf;
@@ -116,12 +120,12 @@ export const queueDeliveriesTo = async (
  * it gone and finish.
  */
 export const dropDeliveriesOf = async (ctx: Context, entityId: string): Promise<void> => {
-    await ctx.db.deleteFrom("delivery_bodies").where("entity_id", "=", entityId).execute();
+    await deleteDeliveryBodiesOfEntity(ctx, entityId);
 };
 
 /** Drops the queued deliveries of everything by the local user `accountId`, once deleted. */
 export const dropDeliveriesBy = async (ctx: Context, accountId: string): Promise<void> => {
-    await ctx.db.deleteFrom("delivery_bodies").where("author_id", "=", accountId).execute();
+    await deleteDeliveryBodiesBy(ctx, accountId);
 };
 
 /**
@@ -196,8 +200,7 @@ export const fanOutHandler: Handler = async (ctx: Context, job: JobsTable): Prom
     const { bodyId } = payload.data;
 
     // Gone if its entity was deleted, so there is nothing to send.
-    const row = await ctx.db.selectFrom("delivery_bodies").select(["body", "created_at"])
-        .where("id", "=", bodyId).executeTakeFirst();
+    const row = await selectDeliveryBody(ctx, bodyId);
     if (row === undefined) return;
 
     const domains = await withheld(ctx, row) ? [] : await domainsOf(ctx, payload.data);
@@ -206,14 +209,11 @@ export const fanOutHandler: Handler = async (ctx: Context, job: JobsTable): Prom
 
     await ctx.transaction(async (tx) => {
         // Dropped since it was read, so there is nothing to send.
-        const current = await locking(
-            tx.db,
-            tx.db.selectFrom("delivery_bodies").select("id").where("id", "=", bodyId),
-        ).executeTakeFirst();
+        const current = await lockDeliveryBody(tx, bodyId);
         if (current === undefined) return;
 
         if (domains.length === 0) {
-            await tx.db.deleteFrom("delivery_bodies").where("id", "=", bodyId).execute();
+            await deleteDeliveryBody(tx, bodyId);
             return;
         }
 
@@ -244,21 +244,10 @@ export const deliveryBody = async (
 ): Promise<{ body: string; queuedAt: Date } | undefined> => {
     if ("body" in job) return { body: job.body, queuedAt };
 
-    const row = await ctx.db.selectFrom("delivery_bodies").select(["body", "created_at"])
-        .where("id", "=", job.bodyId).executeTakeFirst();
+    const row = await selectDeliveryBody(ctx, job.bodyId);
 
     return row && { body: row.body, queuedAt: row.created_at };
 };
-
-/**
- * The entities queued before `before`, which is as long ago as deliveries are tried. Exported for
- * the tests of its query plan.
- */
-export const expiredDeliveryBodies = (
-    ctx: Context,
-    before: Date,
-): SelectQueryBuilder<Database, "delivery_bodies", { id: string }> =>
-    ctx.db.selectFrom("delivery_bodies").select("id").where("created_at", "<=", before);
 
 /**
  * Deletes the entities whose deliveries have all been given up on, `batchSize` at a time. Each
@@ -271,9 +260,7 @@ export const deleteExpiredDeliveryBodies = async (
 ): Promise<void> => {
     const before = new Date(ctx.clock.now().getTime() - ctx.settings.deliveryMs);
     for (;;) {
-        const deleted = await ctx.db.deleteFrom("delivery_bodies")
-            .where("id", "in", expiredDeliveryBodies(ctx, before).limit(batchSize))
-            .executeTakeFirst();
-        if (deleted.numDeletedRows < BigInt(batchSize)) break;
+        const deleted = await deleteExpiredDeliveryBodyBatch(ctx, before, batchSize);
+        if (deleted < BigInt(batchSize)) break;
     }
 };

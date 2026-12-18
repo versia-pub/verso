@@ -696,3 +696,78 @@ export const adminAccountPage = async (
 
     return await readPage(query, "accounts.id", page);
 };
+
+/** Stores that the remote account `accountId` moved from `previous`, or from none if `null`. */
+export const updatePreviousReference = async (
+    ctx: Context,
+    accountId: string,
+    previous: { readonly host: string; readonly id: string } | null,
+): Promise<void> => {
+    await ctx.db.updateTable("accounts")
+        .set({ previous_host: previous?.host ?? null, previous_id: previous?.id ?? null })
+        .where("id", "=", accountId)
+        .execute();
+};
+
+/** Marks the account `accountId` as moved to `movedToId` at `movedAt`. */
+export const markAccountMoved = async (
+    ctx: Context,
+    accountId: string,
+    movedToId: string,
+    movedAt: Date,
+): Promise<void> => {
+    await ctx.db.updateTable("accounts")
+        .set({ moved_to_account_id: movedToId, moved_at: movedAt })
+        .where("id", "=", accountId)
+        .execute();
+};
+
+/** Clears the move of the account with the id `remoteId` on the instance `host`. */
+export const clearRemoteAccountMove = async (
+    ctx: Context,
+    host: string,
+    remoteId: string,
+): Promise<void> => {
+    await ctx.db.updateTable("accounts")
+        .set({ moved_to_account_id: null })
+        .where("remote_id", "=", remoteId)
+        .where(
+            "instance_id",
+            "=",
+            (eb) => eb.selectFrom("instances").select("id").where("domain", "=", host),
+        )
+        .execute();
+};
+
+/** A remote account's HTML, as stored. */
+export type StaleAccountHtml = Pick<AccountRow, "id" | "note_html" | "fields" | "html_version">;
+
+/** Up to `limit` remote accounts after the id `after`, in id order, not at `version`. */
+export const selectStaleAccountHtml = (
+    ctx: Context,
+    version: number,
+    after: string,
+    limit: number,
+): Promise<StaleAccountHtml[]> =>
+    ctx.db.selectFrom("accounts")
+        .select(["id", "note_html", "fields", "html_version"])
+        .where("instance_id", "is not", null)
+        .where("html_version", "!=", version)
+        .where("id", ">", after)
+        .orderBy("id")
+        .limit(limit)
+        .execute();
+
+/** Stores the account `id`'s sanitised HTML, if its `html_version` is still `from`. */
+export const updateAccountHtml = async (
+    ctx: Context,
+    id: string,
+    from: number,
+    html: Pick<AccountRow, "note_html" | "fields" | "html_version">,
+): Promise<void> => {
+    await ctx.db.updateTable("accounts")
+        .set(html)
+        .where("id", "=", id)
+        .where("html_version", "=", from)
+        .execute();
+};

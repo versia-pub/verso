@@ -1,5 +1,5 @@
 import { getLogger } from "@logtape/logtape";
-import { sql } from "kysely";
+import { ping } from "../db/database.ts";
 import type { Context } from "../kernel/context.ts";
 
 /** How long the database has to answer, in milliseconds, well under a pool's connect timeout. */
@@ -25,7 +25,7 @@ export const unready = async (
     });
 
     try {
-        await Promise.race([sql`select 1`.execute(ctx.db), timedOut]);
+        await Promise.race([ping(ctx.db), timedOut]);
     } catch (error) {
         getLogger(["verso", "http"]).warn("The database isn't ready: {error}", { error });
         return "database";

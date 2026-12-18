@@ -5,6 +5,13 @@
  * @module
  */
 import type { Context } from "../kernel/context.ts";
+import {
+    insertWebPreferences,
+    selectWebPreferences,
+    updateWebPreferencesAtVersions,
+    upsertWebPreferences,
+    type WebPreferencesValues,
+} from "./web_preference_queries.ts";
 
 /** A user's web app settings, and the ETag of this version of them. */
 export type WebPreferences = {
@@ -34,9 +41,7 @@ export const webPreferencesOf = async (
     ctx: Context,
     accountId: string,
 ): Promise<WebPreferences> => {
-    const row = await ctx.db.selectFrom("web_preferences").select(["data", "version"])
-        .where("account_id", "=", accountId)
-        .executeTakeFirst();
+    const row = await selectWebPreferences(ctx, accountId);
 
     return row === undefined
         ? { data: {}, etag: etagOf(0) }
@@ -55,7 +60,7 @@ export const saveWebPreferences = async (
     ifMatch: string | undefined,
 ): Promise<string | undefined> => {
     const now = ctx.clock.now();
-    const values = {
+    const values: WebPreferencesValues = {
         account_id: accountId,
         data: JSON.stringify(data),
         version: 1,
@@ -63,42 +68,23 @@ export const saveWebPreferences = async (
     };
     const versions = ifMatch === undefined ? "any" : versionsIn(ifMatch);
 
-    if (versions === "any") {
-        const row = await ctx.db.insertInto("web_preferences").values(values)
-            .onConflict((conflict) =>
-                conflict.column("account_id").doUpdateSet((eb) => ({
-                    data: values.data,
-                    version: eb("web_preferences.version", "+", 1),
-                    updated_at: now,
-                }))
-            )
-            .returning("version")
-            .executeTakeFirstOrThrow();
-
-        return etagOf(row.version);
-    }
+    if (versions === "any") return etagOf(await upsertWebPreferences(ctx, values));
 
     if (versions.includes(0)) {
-        const row = await ctx.db.insertInto("web_preferences").values(values)
-            .onConflict((conflict) => conflict.column("account_id").doNothing())
-            .returning("version")
-            .executeTakeFirst();
-        if (row !== undefined) return etagOf(row.version);
+        const version = await insertWebPreferences(ctx, values);
+        if (version !== undefined) return etagOf(version);
     }
 
     const current = versions.filter((version) => version > 0);
     if (current.length === 0) return undefined;
 
-    const row = await ctx.db.updateTable("web_preferences")
-        .set((eb) => ({
-            data: values.data,
-            version: eb("version", "+", 1),
-            updated_at: now,
-        }))
-        .where("account_id", "=", accountId)
-        .where("version", "in", current)
-        .returning("version")
-        .executeTakeFirst();
+    const version = await updateWebPreferencesAtVersions(
+        ctx,
+        accountId,
+        values.data,
+        now,
+        current,
+    );
 
-    return row === undefined ? undefined : etagOf(row.version);
+    return version === undefined ? undefined : etagOf(version);
 };

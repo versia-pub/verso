@@ -10,7 +10,14 @@ import { v0_7 } from "@versia/protocol";
 import type { EntityType } from "../federation/registry.ts";
 import type { Budget, Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
-import { type AccountRow, findAccount, findRemoteAccountAt } from "./account_queries.ts";
+import {
+    type AccountRow,
+    clearRemoteAccountMove,
+    findAccount,
+    findRemoteAccountAt,
+    markAccountMoved,
+    updatePreviousReference,
+} from "./account_queries.ts";
 import type { AccountMoved } from "./events.ts";
 
 /** Mastodon's limit on how soon after moving an account can move again. */
@@ -49,10 +56,7 @@ export const savePrevious = async (
     const text = migrationOf(user)?.previous;
     const previous = text === undefined || text === null ? undefined : v0_7.parseReference(text);
 
-    await ctx.db.updateTable("accounts")
-        .set({ previous_host: previous?.host ?? null, previous_id: previous?.id ?? null })
-        .where("id", "=", accountId)
-        .execute();
+    await updatePreviousReference(ctx, accountId, previous ?? null);
 };
 
 /**
@@ -99,10 +103,7 @@ const receiveMove = async (
     if (to.fetched_at !== null && to.fetched_at < since) return;
     if (!mayMoveTo(from, to)) return;
 
-    await ctx.db.updateTable("accounts")
-        .set({ moved_to_account_id: to.id, moved_at: now })
-        .where("id", "=", from.id)
-        .execute();
+    await markAccountMoved(ctx, from.id, to.id, now);
 
     const moved: AccountMoved = { type: "accounts.moved", accountId: from.id, movedToId: to.id };
     await emit(ctx, moved);
@@ -140,15 +141,7 @@ export const receiveUserMove = async (
         return await receiveMove(ctx, user, { host, id: user.id }, destination);
     }
 
-    await ctx.db.updateTable("accounts")
-        .set({ moved_to_account_id: null })
-        .where("remote_id", "=", user.id)
-        .where(
-            "instance_id",
-            "=",
-            (eb) => eb.selectFrom("instances").select("id").where("domain", "=", host),
-        )
-        .execute();
+    await clearRemoteAccountMove(ctx, host, user.id);
 };
 
 /** The parties of a Migration, if both are valid references. */

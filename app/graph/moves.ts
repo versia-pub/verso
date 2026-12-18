@@ -21,7 +21,7 @@ import { accountNotesAbout, accountNotesOn, setAccountNote } from "./account_not
 import { blockerIdsAfter, insertBlock } from "./block_queries.ts";
 import { blockingAny } from "./blocks.ts";
 import { follow, unfollow } from "./follows.ts";
-import { followsFrom, localFollowsOf } from "./follow_queries.ts";
+import { accountTargetQuery, followsFrom, localFollowsOf } from "./follow_queries.ts";
 import { acceptUnlessSilenced } from "./move_imports.ts";
 import { mutesAfter, mutesOf, upsertMute } from "./mute_queries.ts";
 
@@ -63,8 +63,7 @@ const inBatches = async <Row>(
  * accepts them even if it is locked, unless they are silenced, as the migration extension says.
  */
 const moveFollows: Step = async (ctx, from, to) => {
-    const target = ctx.db.selectFrom("accounts").select("id as account_id")
-        .where("id", "=", to.id);
+    const target = accountTargetQuery(ctx, to.id);
 
     await inBatches(
         ctx,

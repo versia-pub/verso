@@ -1,5 +1,5 @@
 import { getLogger } from "@logtape/logtape";
-import { type Dialect, Kysely, PostgresDialect } from "kysely";
+import { type Dialect, Kysely, PostgresDialect, sql } from "kysely";
 import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 import type {
@@ -167,6 +167,11 @@ export type Database = {
 /** Kysely on any of the dialects, set up the same way. Tests use it to open PGlite. */
 export const connect = <DB = Database>(dialect: Dialect): Kysely<DB> =>
     new Kysely({ dialect, plugins: [jsonValues] });
+
+/** Runs a trivial query, which fails if the database doesn't answer. */
+export const ping = async <DB>(db: Kysely<DB>): Promise<void> => {
+    await sql`select 1`.execute(db);
+};
 
 /**
  * Opens a SQLite file so `verso serve` and `verso work` can share it: in WAL mode, readers don't

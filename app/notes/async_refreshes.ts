@@ -6,12 +6,18 @@
  * @module
  */
 import { AsyncRefresh } from "@versia/client-api";
-import type { Selectable } from "kysely";
 import { z } from "zod";
 import { NotFound } from "../http/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import type { Context } from "../kernel/context.ts";
-import type { AsyncRefreshesTable } from "./tables.ts";
+import {
+    addRefreshResults,
+    type AsyncRefreshRow,
+    deleteExpiredRefreshes,
+    markRefreshFinished,
+    selectRefresh,
+    upsertRunningRefresh,
+} from "./async_refresh_queries.ts";
 
 /** How long a refresh is kept while it runs, in case its job never ends. */
 const runningMs = 24 * 60 * 60_000;
@@ -22,9 +28,6 @@ const finishedMs = 60 * 60_000;
 /** The refresh of the replies under the status `noteId`, one for every viewer. */
 export const contextRefresh = (noteId: string): string => `context:${noteId}`;
 
-/** A refresh, as stored. */
-export type AsyncRefreshRow = Selectable<AsyncRefreshesTable>;
-
 const expired = (ctx: Context, row: AsyncRefreshRow) =>
     ctx.clock.now().getTime() >=
         (row.finished_at === null
@@ -33,9 +36,7 @@ const expired = (ctx: Context, row: AsyncRefreshRow) =>
 
 /** The refresh `id`, unless there is none, or it is no longer kept. */
 const findRefresh = async (ctx: Context, id: string): Promise<AsyncRefreshRow | undefined> => {
-    const row = await ctx.db.selectFrom("async_refreshes").selectAll()
-        .where("id", "=", id)
-        .executeTakeFirst();
+    const row = await selectRefresh(ctx, id);
 
     return row === undefined || expired(ctx, row) ? undefined : row;
 };
@@ -52,48 +53,24 @@ export const runningRefresh = async (
 /** Starts the refresh `id` over, as running with no results, and drops those no longer kept. */
 export const startRefresh = async (ctx: Context, id: string): Promise<AsyncRefreshRow> => {
     const now = ctx.clock.now();
-    await ctx.db.deleteFrom("async_refreshes")
-        .where((eb) =>
-            eb.or([
-                eb.and([
-                    eb("finished_at", "is", null),
-                    eb("started_at", "<=", new Date(now.getTime() - runningMs)),
-                ]),
-                eb("finished_at", "<=", new Date(now.getTime() - finishedMs)),
-            ])
-        )
-        .execute();
+    await deleteExpiredRefreshes(
+        ctx,
+        new Date(now.getTime() - runningMs),
+        new Date(now.getTime() - finishedMs),
+    );
 
-    const row = { id, started_at: now, finished_at: null, result_count: 0 };
-    await ctx.db.insertInto("async_refreshes").values(row)
-        .onConflict((conflict) =>
-            conflict.column("id").doUpdateSet({
-                started_at: now,
-                finished_at: null,
-                result_count: 0,
-            })
-        )
-        .execute();
+    await upsertRunningRefresh(ctx, id, now);
 
-    return row;
+    return { id, started_at: now, finished_at: null, result_count: 0 };
 };
 
 /** Adds `count` new results to the refresh `id`, if there is one. */
-export const countResults = async (ctx: Context, id: string, count: number): Promise<void> => {
-    await ctx.db.updateTable("async_refreshes")
-        .set((eb) => ({ result_count: eb("result_count", "+", count) }))
-        .where("id", "=", id)
-        .execute();
-};
+export const countResults = (ctx: Context, id: string, count: number): Promise<void> =>
+    addRefreshResults(ctx, id, count);
 
 /** Marks the refresh `id` finished, if there is one. */
-export const finishRefresh = async (ctx: Context, id: string): Promise<void> => {
-    await ctx.db.updateTable("async_refreshes")
-        .set({ finished_at: ctx.clock.now() })
-        .where("id", "=", id)
-        .where("finished_at", "is", null)
-        .execute();
-};
+export const finishRefresh = (ctx: Context, id: string): Promise<void> =>
+    markRefreshFinished(ctx, id, ctx.clock.now());
 
 /** The `Mastodon-Async-Refresh` header naming `row`, which asks to check again in 3 seconds. */
 export const refreshHeader = (row: AsyncRefreshRow): Record<string, string> => ({

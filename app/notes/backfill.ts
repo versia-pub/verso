@@ -14,13 +14,9 @@ import type { JobsTable } from "../jobs/tables.ts";
 import { enqueue } from "../jobs/job_queries.ts";
 import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import {
-    type AsyncRefreshRow,
-    contextRefresh,
-    countResults,
-    finishRefresh,
-    startRefresh,
-} from "./async_refreshes.ts";
+import { contextRefresh, countResults, finishRefresh, startRefresh } from "./async_refreshes.ts";
+import type { AsyncRefreshRow } from "./async_refresh_queries.ts";
+import { findFetchedAt, upsertFetchedAt } from "./backfill_queries.ts";
 import { findNote, findRemoteNoteAt, type NoteRow } from "./note_queries.ts";
 
 const logger = getLogger(["verso", "notes"]);
@@ -55,20 +51,12 @@ const limits: BackfillLimits = { replies: 1000, pages: 500 };
 
 /** Whether the replies of the status `noteId` were fetched in the last 15 minutes. */
 const fetchedRecently = async (ctx: Context, noteId: string) => {
-    const row = await ctx.db.selectFrom("reply_backfills").select("fetched_at")
-        .where("note_id", "=", noteId)
-        .executeTakeFirst();
+    const fetchedAt = await findFetchedAt(ctx, noteId);
 
-    return row !== undefined && ctx.clock.now().getTime() - row.fetched_at.getTime() < cooldownMs;
+    return fetchedAt !== undefined && ctx.clock.now().getTime() - fetchedAt.getTime() < cooldownMs;
 };
 
-const markFetched = async (ctx: Context, noteId: string) => {
-    const fetched_at = ctx.clock.now();
-    await ctx.db.insertInto("reply_backfills")
-        .values({ note_id: noteId, fetched_at })
-        .onConflict((conflict) => conflict.column("note_id").doUpdateSet({ fetched_at }))
-        .execute();
-};
+const markFetched = (ctx: Context, noteId: string) => upsertFetchedAt(ctx, noteId, ctx.clock.now());
 
 /**
  * Queues a job to fetch the replies of `note`, when a local user opens it, if it is a public or

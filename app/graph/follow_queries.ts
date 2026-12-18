@@ -364,3 +364,7 @@ export const countFollows = async (
     accountId: string,
 ): Promise<number> =>
     readCount(await listed(ctx, list, accountId).select(countAll).executeTakeFirstOrThrow());
+
+/** The account `id`, as a target to check blocks against; reads accounts to save a query. */
+export const accountTargetQuery = (ctx: Context, id: string): AccountIdQuery =>
+    ctx.db.selectFrom("accounts").select("id as account_id").where("id", "=", id);

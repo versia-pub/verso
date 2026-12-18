@@ -21,7 +21,14 @@ import type { JobsTable } from "../jobs/tables.ts";
 import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { blockingAny } from "./blocks.ts";
+import { accountTargetQuery } from "./follow_queries.ts";
 import { acceptFollow, follow } from "./follows.ts";
+import {
+    deleteMoveSubscribers,
+    hasMoveSubscriber,
+    insertMoveSubscriber,
+    selectMoveSubscribersBefore,
+} from "./move_subscriber_queries.ts";
 
 /** The queue that fetches the collections of accounts that moved to local ones. */
 export const moveImportQueue = "move-imports";
@@ -106,20 +113,12 @@ export const queueMoveImports = async (ctx: Context, event: DomainEvent): Promis
 };
 
 /** Whether `accountId` records the account `id` on `host` as a subscriber of its old account. */
-export const isMoveSubscriber = async (
+export const isMoveSubscriber = (
     ctx: Context,
     accountId: string,
     host: string,
     id: string,
-): Promise<boolean> => {
-    const row = await ctx.db.selectFrom("move_subscribers").select("account_id")
-        .where("account_id", "=", accountId)
-        .where("host", "=", host)
-        .where("remote_id", "=", id)
-        .executeTakeFirst();
-
-    return row !== undefined;
-};
+): Promise<boolean> => hasMoveSubscriber(ctx, accountId, host, id);
 
 /** Accepts the follow request of `followerId` to `to`, unless the follower is silenced. */
 export const acceptUnlessSilenced = async (
@@ -139,15 +138,7 @@ const importSubscriber = async (
     // Local followers are moved with the rest of what follows the account.
     if (reference.host === ctx.urls.domain) return;
 
-    await ctx.db.insertInto("move_subscribers")
-        .values({
-            account_id: toId,
-            host: reference.host,
-            remote_id: reference.id,
-            created_at: ctx.clock.now(),
-        })
-        .onConflict((conflict) => conflict.doNothing())
-        .execute();
+    await insertMoveSubscriber(ctx, toId, reference.host, reference.id, ctx.clock.now());
 
     const known = await findRemoteAccountAt(ctx, reference.host, reference.id);
     if (known !== undefined) await acceptUnlessSilenced(ctx, known.id, toId);
@@ -168,8 +159,7 @@ const importSubscription = async (
         });
     if (id === undefined) return;
 
-    const target = ctx.db.selectFrom("accounts").select("id as account_id").where("id", "=", id);
-    if ((await blockingAny(ctx, [toId], target)).size > 0) return;
+    if ((await blockingAny(ctx, [toId], accountTargetQuery(ctx, id))).size > 0) return;
 
     // A locked or remote account leaves it requested. `toId` itself and the rest can't be followed.
     await follow(ctx, toId, id);
@@ -261,24 +251,10 @@ export const deleteExpiredMoveSubscribers = async (
     const before = new Date(ctx.clock.now().getTime() - subscriberMs);
     for (;;) {
         // The key has three columns, so a batch is deleted by listing its rows.
-        const rows = await ctx.db.selectFrom("move_subscribers")
-            .select(["account_id", "host", "remote_id"])
-            .where("created_at", "<=", before)
-            .limit(batchSize)
-            .execute();
+        const rows = await selectMoveSubscribersBefore(ctx, before, batchSize);
         if (rows.length === 0) return;
 
-        await ctx.db.deleteFrom("move_subscribers")
-            .where((eb) =>
-                eb.or(rows.map((row) =>
-                    eb.and({
-                        account_id: row.account_id,
-                        host: row.host,
-                        remote_id: row.remote_id,
-                    })
-                ))
-            )
-            .execute();
+        await deleteMoveSubscribers(ctx, rows);
         if (rows.length < batchSize) return;
     }
 };

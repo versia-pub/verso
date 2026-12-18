@@ -22,13 +22,13 @@ import {
     deliverQueue,
     dropDeliveriesBy,
     dropDeliveriesOf,
-    expiredDeliveryBodies,
     fanOutDeadPayload,
     fanOutHandler,
     fanOutQueue,
     queueDeliveries,
     queueDeliveriesTo,
 } from "./deliver.ts";
+import { expiredDeliveryBodies } from "./delivery_body_queries.ts";
 import { deleteEntity } from "./tombstones.ts";
 import { fanOut, queuedDeliveries } from "./testing.ts";
 

@@ -6,6 +6,7 @@
  */
 import { v0_7 } from "@versia/protocol";
 import type { Context } from "../kernel/context.ts";
+import { deleteTombstoneBatch, insertTombstone, tombstoneExists } from "./tombstone_queries.ts";
 import { type Audience, dropDeliveriesOf, queueDeliveriesTo } from "./deliver.ts";
 
 /** A Delete by the local user `authorId` of their entity `deleted`, of `deletedType`, dated now. */
@@ -40,10 +41,7 @@ export const queueDelete = async (
     deletedId: string,
     audience: Audience,
 ): Promise<void> => {
-    await ctx.db.insertInto("deleted_entities")
-        .values({ id: deletedId, type: deletedType, deleted_at: ctx.clock.now() })
-        .onConflict((conflict) => conflict.doNothing())
-        .execute();
+    await insertTombstone(ctx, deletedId, deletedType, ctx.clock.now());
 
     // Only what was queued before is dropped. The Delete follows, and must be sent.
     await dropDeliveriesOf(ctx, deletedId);
@@ -52,25 +50,14 @@ export const queueDelete = async (
 };
 
 /** Whether the local entity `id` was deleted as a `type`, a Versia type name. */
-export const isDeleted = async (ctx: Context, type: string, id: string): Promise<boolean> => {
-    const row = await ctx.db.selectFrom("deleted_entities").select("id").where("id", "=", id)
-        .where("type", "=", type).executeTakeFirst();
-
-    return row !== undefined;
-};
+export const isDeleted = (ctx: Context, type: string, id: string): Promise<boolean> =>
+    tombstoneExists(ctx, type, id);
 
 /** Deletes the tombstones older than 30 days, `batchSize` at a time. */
 export const deleteExpiredTombstones = async (ctx: Context, batchSize = 1000): Promise<void> => {
     const before = new Date(ctx.clock.now().getTime() - tombstoneMs);
     for (;;) {
-        const deleted = await ctx.db.deleteFrom("deleted_entities")
-            .where(
-                "id",
-                "in",
-                ctx.db.selectFrom("deleted_entities").select("id").where("deleted_at", "<=", before)
-                    .limit(batchSize),
-            )
-            .executeTakeFirst();
-        if (deleted.numDeletedRows < BigInt(batchSize)) break;
+        const deleted = await deleteTombstoneBatch(ctx, before, batchSize);
+        if (deleted < BigInt(batchSize)) break;
     }
 };

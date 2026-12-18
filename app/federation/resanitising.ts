@@ -4,8 +4,15 @@
  * @module
  */
 import { z } from "zod";
+import { selectStaleAccountHtml, updateAccountHtml } from "../accounts/account_queries.ts";
 import type { Context } from "../kernel/context.ts";
 import { sanitizeHtml, sanitizerVersion } from "../kernel/html.ts";
+import {
+    selectStaleNoteHtml,
+    selectStaleNoteVersionHtml,
+    updateNoteHtml,
+    updateNoteVersionHtml,
+} from "../notes/note_queries.ts";
 import { enqueue } from "../jobs/job_queries.ts";
 import type { JobsTable } from "../jobs/tables.ts";
 import { type Handler, PermanentFailure } from "../jobs/worker.ts";
@@ -70,82 +77,44 @@ const resanitise: Record<
     (ctx: Context, after: string) => Promise<string | undefined>
 > = {
     accounts: async (ctx, after) => {
-        const rows = await ctx.db.selectFrom("accounts")
-            .select(["id", "note_html", "fields", "html_version"])
-            .where("instance_id", "is not", null)
-            .where("html_version", "!=", sanitizerVersion)
-            .where("id", ">", after)
-            .orderBy("id")
-            .limit(rowsPerJob)
-            .execute();
+        const rows = await selectStaleAccountHtml(ctx, sanitizerVersion, after, rowsPerJob);
 
         for (const row of rows) {
-            await ctx.db.updateTable("accounts")
-                .set({
-                    note_html: sanitizeHtml(row.note_html),
-                    fields: row.fields.map((field) => ({
-                        ...field,
-                        name_html: sanitizeHtml(field.name_html),
-                        value_html: sanitizeHtml(field.value_html),
-                    })),
-                    html_version: sanitizerVersion,
-                })
-                .where("id", "=", row.id)
-                .where("html_version", "=", row.html_version)
-                .execute();
+            await updateAccountHtml(ctx, row.id, row.html_version, {
+                note_html: sanitizeHtml(row.note_html),
+                fields: row.fields.map((field) => ({
+                    ...field,
+                    name_html: sanitizeHtml(field.name_html),
+                    value_html: sanitizeHtml(field.value_html),
+                })),
+                html_version: sanitizerVersion,
+            });
         }
 
         return rows.at(-1)?.id;
     },
 
     notes: async (ctx, after) => {
-        const rows = await ctx.db.selectFrom("notes")
-            .select(["id", "content_html", "html_version"])
-            .where("instance_id", "is not", null)
-            .where("html_version", "!=", sanitizerVersion)
-            .where("id", ">", after)
-            .orderBy("id")
-            .limit(rowsPerJob)
-            .execute();
+        const rows = await selectStaleNoteHtml(ctx, sanitizerVersion, after, rowsPerJob);
 
         for (const row of rows) {
-            await ctx.db.updateTable("notes")
-                .set({
-                    content_html: sanitizeHtml(row.content_html),
-                    html_version: sanitizerVersion,
-                })
-                .where("id", "=", row.id)
-                .where("html_version", "=", row.html_version)
-                .execute();
+            await updateNoteHtml(ctx, row.id, row.html_version, {
+                content_html: sanitizeHtml(row.content_html),
+                html_version: sanitizerVersion,
+            });
         }
 
         return rows.at(-1)?.id;
     },
 
     note_versions: async (ctx, after) => {
-        const rows = await ctx.db.selectFrom("note_versions")
-            .innerJoin("notes", "notes.id", "note_versions.note_id")
-            .select([
-                "note_versions.id",
-                "note_versions.content_html",
-                "note_versions.html_version",
-            ])
-            .where("notes.instance_id", "is not", null)
-            .where("note_versions.html_version", "!=", sanitizerVersion)
-            .where("note_versions.id", ">", after)
-            .orderBy("note_versions.id")
-            .limit(rowsPerJob)
-            .execute();
+        const rows = await selectStaleNoteVersionHtml(ctx, sanitizerVersion, after, rowsPerJob);
 
         for (const row of rows) {
-            await ctx.db.updateTable("note_versions")
-                .set({
-                    content_html: sanitizeHtml(row.content_html),
-                    html_version: sanitizerVersion,
-                })
-                .where("id", "=", row.id)
-                .where("html_version", "=", row.html_version)
-                .execute();
+            await updateNoteVersionHtml(ctx, row.id, row.html_version, {
+                content_html: sanitizeHtml(row.content_html),
+                html_version: sanitizerVersion,
+            });
         }
 
         return rows.at(-1)?.id;
