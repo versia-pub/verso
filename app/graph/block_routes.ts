@@ -3,7 +3,14 @@ import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
-import { Account, Flag, MutedAccount, Relationship } from "@versia/client-api";
+import {
+    Account,
+    AccountMute,
+    DomainBlockCreate,
+    DomainBlockRemove,
+    MutedAccount,
+    Relationship,
+} from "@versia/client-api";
 import { blockPage } from "./block_queries.ts";
 import { block, unblock } from "./blocks.ts";
 import { domainBlockPage } from "./domain_block_queries.ts";
@@ -37,22 +44,6 @@ const blockRoute = (action: "block" | "unblock") =>
         },
     });
 
-/** The longest a mute may last, as on Versia Server: five years, in seconds. */
-const longestMute = 5 * 365 * 24 * 60 * 60;
-
-/**
- * How the viewer mutes an account.
- * @see https://docs.joinmastodon.org/methods/accounts/#mute
- */
-const MuteBody = z.object({
-    notifications: Flag.default(true).meta({
-        description: "Mute notifications in addition to statuses? Defaults to true.",
-    }),
-    duration: z.coerce.number().int().min(0).max(longestMute).default(0).meta({
-        description: "How long the mute should last, in seconds. Defaults to 0 (indefinite).",
-    }),
-});
-
 /** Mutes an account, or changes how the viewer mutes it. */
 const muteRoute = defineRoute({
     method: "POST",
@@ -64,7 +55,7 @@ const muteRoute = defineRoute({
     tags: ["accounts"],
     auth: { require: "user", scope: "write:mutes", permission: "owner:mute" },
     params: z.object({ id: z.string() }),
-    body: MuteBody,
+    body: AccountMute,
     responses: { 200: Relationship },
     handler: async (ctx, { params, body, viewer }) => {
         if (!await mute(ctx, viewer.accountId, params.id, body)) throw new NotFound();
@@ -74,19 +65,16 @@ const muteRoute = defineRoute({
 });
 
 /**
- * The domain the viewer blocks or unblocks, in any form a domain name can be written in, like with
- * capitals.
+ * `domain` in any form a domain name can be written in, like with capitals, made canonical.
  * @see https://docs.joinmastodon.org/methods/domain_blocks/
  */
-const DomainBody = (description: string) =>
-    z.object({
-        domain: z.string().transform((domain, issues) => {
-            const canonical = v0_7.canonicalizeDomain(domain);
-            if (canonical === undefined) {
-                issues.addIssue({ code: "custom", message: "Must be a domain name" });
-            }
-            return canonical ?? domain;
-        }).meta({ description }),
+const canonical = (domain: z.ZodString) =>
+    domain.transform((text, issues) => {
+        const canonical = v0_7.canonicalizeDomain(text);
+        if (canonical === undefined) {
+            issues.addIssue({ code: "custom", message: "Must be a domain name" });
+        }
+        return canonical ?? text;
     });
 
 /** Blocks a domain for the viewer. */
@@ -98,7 +86,7 @@ const blockDomainRoute = defineRoute({
     docs: "https://docs.joinmastodon.org/methods/domain_blocks/#block",
     tags: ["domain_blocks"],
     auth: { require: "user", scope: "write:blocks", permission: "owner:block" },
-    body: DomainBody("Domain to block."),
+    body: DomainBlockCreate.extend({ domain: canonical(DomainBlockCreate.shape.domain) }),
     responses: { 200: z.object({}) },
     handler: async (ctx, { body, viewer }) => {
         await blockDomainFor(ctx, viewer.accountId, body.domain);
@@ -115,7 +103,7 @@ const unblockDomainRoute = defineRoute({
     docs: "https://docs.joinmastodon.org/methods/domain_blocks/#unblock",
     tags: ["domain_blocks"],
     auth: { require: "user", scope: "write:blocks", permission: "owner:block" },
-    body: DomainBody("Domain to unblock."),
+    body: DomainBlockRemove.extend({ domain: canonical(DomainBlockRemove.shape.domain) }),
     responses: { 200: z.object({}) },
     handler: async (ctx, { body, viewer }) => {
         await unblockDomainFor(ctx, viewer.accountId, body.domain);
@@ -134,7 +122,9 @@ const domainBlockPreview = defineRoute({
     description: "How many followers and followed accounts blocking a domain would remove.",
     tags: ["domain_blocks"],
     auth: { require: "user", scope: "write:blocks", permission: "owner:block" },
-    query: DomainBody("Domain to preview blocking."),
+    query: z.object({
+        domain: canonical(z.string().meta({ description: "Domain to preview blocking." })),
+    }),
     responses: {
         200: z.object({ following_count: z.number().int(), followers_count: z.number().int() }),
     },

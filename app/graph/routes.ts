@@ -1,4 +1,12 @@
-import { Account, FamiliarFollowers, Flag, Ids, Relationship, Text } from "@versia/client-api";
+import {
+    Account,
+    AccountFollow,
+    AccountNote,
+    FamiliarFollowers,
+    Flag,
+    Ids,
+    Relationship,
+} from "@versia/client-api";
 import { z } from "zod";
 import { findAccount, findAccounts } from "../accounts/account_queries.ts";
 import { publicAccounts, publicAccountsOf } from "../accounts/public.ts";
@@ -7,23 +15,12 @@ import type { Context } from "../kernel/context.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
-import { accountNoteLimit, noteAccount } from "./account_notes.ts";
+import { noteAccount } from "./account_notes.ts";
 import { familiarFollows, followPage, type FollowSide } from "./follow_queries.ts";
 import { acceptFollow, follow, rejectFollow, unfollow } from "./follows.ts";
 import { blockRoutes } from "./block_routes.ts";
 import { endorsementRoutes } from "./endorsement_routes.ts";
 import { relationshipReply, relationships } from "./relationships.ts";
-
-/**
- * How a follower wants to see an account. Omitted options stay as they were, and an empty list of
- * languages means all of them.
- * @see https://docs.joinmastodon.org/methods/accounts/#follow
- */
-const FollowOptions = z.object({
-    reblogs: Flag.optional(),
-    notify: Flag.optional(),
-    languages: z.array(z.string().regex(/^[a-z]{2}$/)).optional(),
-});
 
 /**
  * An account's followers or follows, which an account that hides them shows only to itself, and a
@@ -98,17 +95,6 @@ const answerRequest = (answer: "authorize" | "reject") =>
         },
     });
 
-/**
- * What the viewer notes about an account.
- * @see https://docs.joinmastodon.org/methods/accounts/#note
- */
-const AccountNoteBody = z.object({
-    comment: Text(accountNoteLimit).default("").meta({
-        description: "The comment to be set on that user. Provide an empty string or leave out " +
-            "this parameter to clear the currently set note.",
-    }),
-});
-
 /** Sets or clears what the viewer notes about an account. */
 const noteRoute = defineRoute({
     method: "POST",
@@ -119,7 +105,7 @@ const noteRoute = defineRoute({
     tags: ["accounts"],
     auth: { require: "user", scope: "write:accounts", permission: "owner:account" },
     params: z.object({ id: z.string() }),
-    body: AccountNoteBody,
+    body: AccountNote,
     responses: { 200: Relationship },
     handler: async (ctx, { params, body, viewer }) => {
         if (!await noteAccount(ctx, viewer.accountId, params.id, body.comment)) {
@@ -242,7 +228,7 @@ export const graphRoutes: readonly Route[] = [
         tags: ["accounts"],
         auth: { require: "user", scope: "write:follows", permission: "owner:follow" },
         params: z.object({ id: z.string() }),
-        body: FollowOptions,
+        body: AccountFollow,
         responses: { 200: Relationship },
         handler: async (ctx, { params, body, viewer }) => {
             const result = await follow(ctx, viewer.accountId, params.id, {

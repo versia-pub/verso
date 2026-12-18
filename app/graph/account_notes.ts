@@ -8,9 +8,6 @@ import { findAccount } from "../accounts/account_queries.ts";
 import type { Context } from "../kernel/context.ts";
 import { setAccountNote } from "./account_note_queries.ts";
 
-/** Mastodon's limit on the length of an account note, in code points. */
-export const accountNoteLimit = 2000;
-
 /**
  * Sets what `accountId` notes about `targetId`, or clears it if `comment` is empty. Returns whether
  * there is such an account.

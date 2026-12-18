@@ -1,11 +1,11 @@
 import { assert, assertEquals, assertExists } from "@std/assert";
+import { accountNoteLimit } from "@versia/client-api";
 import type { AccountMoved } from "../accounts/events.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { createList } from "../lists/lists.ts";
 import { insertListAccount, listAccountsAmong } from "../lists/list_queries.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
-import { accountNoteLimit } from "./account_notes.ts";
 import { accountNotesOn, setAccountNote } from "./account_note_queries.ts";
 import { insertBlock } from "./block_queries.ts";
 import { blockDomainFor } from "./domain_blocks.ts";

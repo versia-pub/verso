@@ -9,6 +9,7 @@ import {
 } from "../notification.ts";
 import { NotificationPolicy, type PolicyAction } from "../notification_policy.ts";
 import { NotificationRequest } from "../notification_request.ts";
+import type { MarkersSave } from "../requests/notifications.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
 
@@ -70,14 +71,6 @@ export type GroupedNotificationsQuery = NotificationsQuery & Grouping & {
 
 /** Which timelines' markers to get. */
 export type MarkerTimeline = keyof Markers;
-
-/** Where to set the viewer's markers. Timelines omitted keep theirs. */
-export type MarkerChanges = {
-    readonly [timeline in MarkerTimeline]?: {
-        /** The newest status, or notification, read. */
-        readonly last_read_id: string;
-    };
-};
 
 const Count = z.object({ count: z.int() });
 
@@ -351,7 +344,7 @@ export class MarkerMethods {
      * Sets the viewer's markers, and gives those it set.
      * @see https://docs.joinmastodon.org/methods/markers/#create
      */
-    set(changes: MarkerChanges, options?: CallOptions): Promise<Markers> {
+    set(changes: MarkersSave, options?: CallOptions): Promise<Markers> {
         return this.http.json(Markers, "POST", "/api/v1/markers", { ...options, json: changes });
     }
 }

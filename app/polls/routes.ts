@@ -1,4 +1,4 @@
-import { Integer, Poll } from "@versia/client-api";
+import { Poll, PollVote } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
@@ -54,14 +54,7 @@ export const pollRoutes: readonly Route[] = [
         tags: ["polls"],
         auth: { require: "user", scope: "write:statuses", permission: "owner:note" },
         params: PollId,
-        body: z.object({
-            choices: z.union([Integer.transform((choice) => [choice]), z.array(Integer)])
-                .pipe(z.array(z.int()).min(1))
-                .meta({
-                    description:
-                        "Provide your own votes as an index for each option (starting from 0).",
-                }),
-        }),
+        body: PollVote,
         responses: { 200: Poll },
         handler: async (ctx, { params, body, viewer }) => {
             const poll = await vote(ctx, viewer.accountId, params.id, body.choices);

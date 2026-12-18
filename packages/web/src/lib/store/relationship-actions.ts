@@ -3,7 +3,7 @@
  * refuses.
  * @module
  */
-import type { Client, MuteOptions, Relationship } from "../api/mod.ts";
+import type { AccountMute, Client, Relationship } from "../api/mod.ts";
 import type { Store } from "./store.ts";
 
 /** The client calls the actions make. */
@@ -60,7 +60,7 @@ export class RelationshipActions {
     }
 
     /** Mutes the account `id`. */
-    mute(id: string, options?: MuteOptions): Promise<void> {
+    mute(id: string, options?: AccountMute): Promise<void> {
         return this.#run("mute", id, { muting: true }, MUTE, () => this.#api.mute(id, options));
     }
 

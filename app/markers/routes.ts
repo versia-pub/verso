@@ -1,19 +1,9 @@
-import { Markers, Strings } from "@versia/client-api";
+import { Markers, MarkersSave, Strings } from "@versia/client-api";
 import { z } from "zod";
 import { defineRoute, type Route } from "../http/route.ts";
 import { type MarkerRow, markersOf, setMarker } from "./marker_queries.ts";
 import { renderMarkers } from "./render.ts";
 import { isTimeline, timelines } from "./tables.ts";
-
-/**
- * Where the user read up to in a timeline. The 100-character cap on the id is longer than any id
- * Verso makes.
- */
-const Position = z.object({
-    last_read_id: z.string().min(1).max(100).meta({
-        description: "ID of the last status or notification read.",
-    }),
-}).optional();
 
 const docs = "https://docs.joinmastodon.org/methods/markers";
 
@@ -48,7 +38,7 @@ export const markerRoutes: readonly Route[] = [
         docs: `${docs}/#create`,
         tags: ["markers"],
         auth: { require: "user", scope: "write:statuses", permission: "owner:account" },
-        body: z.object({ home: Position, notifications: Position }),
+        body: MarkersSave,
         responses: { 200: Markers },
         handler: async (ctx, { body, viewer }) => {
             const set = await ctx.transaction(async (tx) => {

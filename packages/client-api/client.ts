@@ -49,8 +49,6 @@ export type {
     AccountSearchQuery,
     AccountStatusesQuery,
     DirectoryQuery,
-    FollowOptions,
-    MuteOptions,
     ProfileChanges,
     ProfileUpdate,
     WebPreferences,
@@ -67,7 +65,6 @@ export type { Upload } from "./client/media.ts";
 export type {
     GroupedNotificationsQuery,
     Grouping,
-    MarkerChanges,
     MarkerTimeline,
     NotificationFilter,
     NotificationsQuery,

@@ -11,6 +11,7 @@ import { Relationship } from "../relationship.ts";
 import { List } from "../list.ts";
 import { Status } from "../status.ts";
 import { FeaturedTag } from "../tag.ts";
+import type { AccountFollow, AccountMute } from "../requests/accounts.ts";
 import { type CallOptions, type Http, parse, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
 
@@ -128,24 +129,6 @@ export type ProfileUpdate = Omit<ProfileChanges, "source"> & {
     readonly show_media_replies?: boolean;
     /** Whether the profile has a tab of featured accounts and hashtags. */
     readonly show_featured?: boolean;
-};
-
-/** How to follow an account. What is omitted stays as it was, if the viewer already follows it. */
-export type FollowOptions = {
-    /** Whether its shares show in the home timeline. Defaults to `true`. */
-    readonly reblogs?: boolean;
-    /** Whether to be notified of its new statuses. Defaults to `false`. */
-    readonly notify?: boolean;
-    /** Only its statuses in these languages, as ISO 639-1 codes, or all if empty. */
-    readonly languages?: readonly string[];
-};
-
-/** How to mute an account. */
-export type MuteOptions = {
-    /** Whether its notifications are muted too. Defaults to `true`. */
-    readonly notifications?: boolean;
-    /** For how many seconds, or for good if 0, the default. */
-    readonly duration?: number;
 };
 
 /** Accounts, the viewer's own, and how the viewer is connected to others. */
@@ -406,7 +389,7 @@ export class AccountMethods {
      * options.
      * @see https://docs.joinmastodon.org/methods/accounts/#follow
      */
-    follow(id: string, follow: FollowOptions = {}, options?: CallOptions): Promise<Relationship> {
+    follow(id: string, follow: AccountFollow = {}, options?: CallOptions): Promise<Relationship> {
         return this.relate(id, "follow", { ...options, json: follow });
     }
 
@@ -446,7 +429,7 @@ export class AccountMethods {
      * Mutes an account, hiding its statuses, and its notifications unless told not to.
      * @see https://docs.joinmastodon.org/methods/accounts/#mute
      */
-    mute(id: string, mute: MuteOptions = {}, options?: CallOptions): Promise<Relationship> {
+    mute(id: string, mute: AccountMute = {}, options?: CallOptions): Promise<Relationship> {
         return this.relate(id, "mute", { ...options, json: mute });
     }
 

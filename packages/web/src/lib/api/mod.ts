@@ -7,6 +7,7 @@ import { Client } from "@versia/client-api";
 export { ApiError, createPkce } from "@versia/client-api";
 export type {
     Account,
+    AccountMute,
     Client,
     Closed,
     ContentType,
@@ -17,7 +18,6 @@ export type {
     Language,
     List,
     MediaAttachment,
-    MuteOptions,
     Notification,
     NotificationGroup,
     NotificationType,

@@ -7,6 +7,7 @@
  * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/workers/move_worker.rb
  * @module
  */
+import { accountNoteLimit } from "@versia/client-api";
 import { z } from "zod";
 import { type AccountRow, findAccount } from "../accounts/account_queries.ts";
 import { isAccountMoved } from "../accounts/events.ts";
@@ -14,7 +15,6 @@ import { batchSize } from "../db/batches.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { copyListAccounts } from "../lists/list_queries.ts";
-import { accountNoteLimit } from "./account_notes.ts";
 import { accountNotesAbout, accountNotesOn, setAccountNote } from "./account_note_queries.ts";
 import { blockerIdsAfter, insertBlock } from "./block_queries.ts";
 import { blockingAny } from "./blocks.ts";
