@@ -1,4 +1,4 @@
-import { Ids, NotificationRequest } from "@versia/client-api";
+import { NotificationRequest, NotificationRequestIds } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
@@ -8,17 +8,8 @@ import { renderRequests } from "./render.ts";
 import { findRequests, requestPage } from "./request_queries.ts";
 import { acceptRequests, dismissRequests } from "./requests.ts";
 
-/** How many requests may be accepted or dismissed at once, which Mastodon doesn't limit. */
-const bulkLimit = 100;
-
 const RequestId = z.object({
     id: z.string().meta({ description: "The ID of the Notification in the database." }),
-});
-
-const RequestIds = z.object({
-    id: Ids(bulkLimit).meta({
-        description: "The IDs of the notification requests in the database.",
-    }),
 });
 
 const read = {
@@ -69,7 +60,7 @@ export const notificationRequestRoutes: readonly Route[] = [
         docs: `${docs}/#accept-multiple-requests`,
         tags: ["notifications"],
         auth: write,
-        body: RequestIds,
+        body: NotificationRequestIds,
         responses: { 200: z.object({}) },
         handler: async (ctx, { body, viewer }) => {
             const requests = await findRequests(ctx, viewer.accountId, body.id);
@@ -87,7 +78,7 @@ export const notificationRequestRoutes: readonly Route[] = [
         docs: `${docs}/#dismiss-multiple-requests`,
         tags: ["notifications"],
         auth: write,
-        body: RequestIds,
+        body: NotificationRequestIds,
         responses: { 200: z.object({}) },
         handler: async (ctx, { body, viewer }) => {
             const requests = await findRequests(ctx, viewer.accountId, body.id);

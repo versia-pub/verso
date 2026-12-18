@@ -210,3 +210,7 @@ export const ProfileUpdate = (media: MediaLimits, limits: Limits) =>
         show_featured: Flag.optional(),
     });
 export type ProfileUpdate = Body<ReturnType<typeof ProfileUpdate>>;
+
+/** Settings for Verso's web app, which only it reads. */
+export const WebPreferencesSave = z.record(z.string(), z.unknown());
+export type WebPreferencesSave = Body<typeof WebPreferencesSave>;

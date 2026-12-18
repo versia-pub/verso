@@ -11,11 +11,9 @@ import type {
     AccountMute,
     ProfileUpdate,
 } from "../requests/accounts.ts";
+import { WebPreferencesSave } from "../requests/accounts.ts";
 import { type CallOptions, type Http, parse, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
-
-/** Settings for Verso's web app, which only it reads. */
-const Settings = z.record(z.string(), z.unknown());
 
 /** The viewer's settings for Verso's web app, and the ETag of this version of them. */
 export type WebPreferences = {
@@ -102,7 +100,10 @@ export class AccountMethods {
     async webPreferences(options?: CallOptions): Promise<WebPreferences> {
         const response = await this.http.send("GET", "/api/v1/web_preferences", options);
 
-        return { data: await parse(Settings, response), etag: response.headers.get("etag") ?? "" };
+        return {
+            data: await parse(WebPreferencesSave, response),
+            etag: response.headers.get("etag") ?? "",
+        };
     }
 
     /**
@@ -111,7 +112,7 @@ export class AccountMethods {
      * `ApiError` with status 412 is thrown if someone did. Returns the new ETag.
      */
     async saveWebPreferences(
-        data: Readonly<Record<string, unknown>>,
+        data: WebPreferencesSave,
         options: CallOptions & { readonly ifMatch?: string } = {},
     ): Promise<string> {
         const { ifMatch, ...rest } = options;

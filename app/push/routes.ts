@@ -1,4 +1,8 @@
-import { Flag, WebPushSubscription } from "@versia/client-api";
+import {
+    PushSubscriptionCreate,
+    PushSubscriptionUpdate,
+    WebPushSubscription,
+} from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
@@ -17,32 +21,8 @@ const docs = "https://docs.joinmastodon.org/methods/push";
 
 const auth = { require: "user", scope: "push", permission: "owner:notification" } as const;
 
-/** Bytes in URL-safe base64, or in base64, as some clients send them, padded or not. */
-const Base64Bytes = (length: number, description: string) =>
-    z.string()
-        .transform((text) => text.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, ""))
-        .refine((text) => {
-            try {
-                return Uint8Array.fromBase64(text, { alphabet: "base64url" }).length === length;
-            } catch {
-                return false;
-            }
-        }, `Must be ${length} bytes in URL-safe base64`)
-        .meta({ description });
-
-/** Which notifications to push, and whose: none unless asked for, and everyone's. */
-const Data = z.object({
-    alerts: z.object(Object.fromEntries(alertNames.map((name) => [name, Flag.optional()])))
-        .optional()
-        .meta({ description: "Whether to push each type of notification, by its type." }),
-    policy: z.enum(["all", "followed", "follower", "none"]).optional().meta({
-        description: "Specify whether to receive push notifications from `all`, `followed`, " +
-            "`follower`, or `none` users.",
-    }),
-}).optional();
-
 /** The types `data` asks to push, and whose. */
-const choices = (data: z.output<typeof Data>) => ({
+const choices = (data: z.output<typeof PushSubscriptionUpdate>["data"]) => ({
     alerts: alertNames.filter((name) => data?.alerts?.[name] === true),
     policy: data?.policy ?? "all",
 });
@@ -59,34 +39,7 @@ export const pushRoutes: readonly Route[] = [
         tags: ["push"],
         auth,
         headers: z.object({ authorization: z.string().optional() }),
-        body: z.object({
-            subscription: z.object({
-                endpoint: z.url({ protocol: /^https$/ }).max(2048).meta({
-                    description: "The endpoint URL that is called when a notification event " +
-                        "occurs.",
-                }),
-                keys: z.object({
-                    p256dh: Base64Bytes(
-                        65,
-                        "User agent public key. Base64 encoded string of " +
-                            "a public key from a ECDH keypair using the `prime256v1` curve.",
-                    )
-                        // Its first byte, 4, is "B" in base64.
-                        .refine((key) => key.startsWith("B"), "Must be an uncompressed point"),
-                    auth: Base64Bytes(
-                        16,
-                        "Auth secret. Base64 encoded string of 16 bytes of " +
-                            "random data.",
-                    ),
-                }),
-                standard: Flag.optional().meta({
-                    description: "Follow standardized webpush (RFC8030+RFC8291+RFC8292) ? " +
-                        "Else follow legacy webpush (unpublished version, 4th draft of RFC8291 " +
-                        "and 1st draft of RFC8292). Defaults to false.",
-                }),
-            }),
-            data: Data,
-        }),
+        body: PushSubscriptionCreate,
         responses: { 200: WebPushSubscription },
         handler: async (ctx, { body, headers, viewer }) => {
             const token = bearerToken(headers.authorization);
@@ -136,7 +89,7 @@ export const pushRoutes: readonly Route[] = [
         docs: `${docs}/#update`,
         tags: ["push"],
         auth,
-        body: z.object({ data: Data }),
+        body: PushSubscriptionUpdate,
         responses: { 200: WebPushSubscription },
         handler: async (ctx, { body, viewer }) => {
             const { alerts, policy } = choices(body.data);

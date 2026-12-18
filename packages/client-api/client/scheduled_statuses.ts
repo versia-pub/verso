@@ -1,4 +1,5 @@
 import { ScheduledStatus } from "../scheduled_status.ts";
+import type { ScheduledStatusUpdate } from "../requests/scheduled_statuses.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
 
@@ -36,7 +37,7 @@ export class ScheduledStatusMethods {
             ScheduledStatus,
             "PUT",
             path`/api/v1/scheduled_statuses/${id}`,
-            { ...options, json: { scheduled_at: scheduledAt } },
+            { ...options, json: { scheduled_at: scheduledAt } satisfies ScheduledStatusUpdate },
         );
     }
 

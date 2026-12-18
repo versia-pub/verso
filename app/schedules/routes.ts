@@ -1,4 +1,4 @@
-import { DateTime, ScheduledStatus } from "@versia/client-api";
+import { ScheduledStatus, ScheduledStatusUpdate } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
@@ -62,12 +62,7 @@ export const scheduledRoutes: readonly Route[] = [
         tags: ["statuses"],
         auth: write,
         params: ScheduledId,
-        body: z.object({
-            scheduled_at: DateTime.meta({
-                description: "Datetime at which the status will be published. Must be at least " +
-                    "5 minutes into the future.",
-            }),
-        }),
+        body: ScheduledStatusUpdate,
         responses: { 200: ScheduledStatus },
         handler: async (ctx, { params, body, viewer }) => {
             const row = await reschedule(ctx, viewer.accountId, params.id, body.scheduled_at);

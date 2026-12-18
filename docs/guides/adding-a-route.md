@@ -91,6 +91,10 @@ existing one fits. Then:
 - if every user should have it, add it to the `[permissions]` defaults and
   `docs/config.example.toml`. Staff permissions, such as `reports`, aren't defaults.
 
+A route that takes a body gets its schema from `packages/client-api/requests/`, in the file for its
+area, so the client sends the same type. Add it there with Mastodon's parameter descriptions. See
+[Input](../http.md#input) for limits from config and checks only the server can make.
+
 Query values are strings, so use `z.coerce` for numbers. Writes go in `ctx.transaction`, with an
 event for anything other modules should do, as in [Adding a side effect](adding-a-side-effect.md).
 For errors, throw `NotFound`, `Unprocessable` and so on from `app/kernel/errors.ts`.

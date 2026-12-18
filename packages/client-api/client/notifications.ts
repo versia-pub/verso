@@ -7,9 +7,13 @@ import {
     type NotificationGroup,
     type NotificationType,
 } from "../notification.ts";
-import { NotificationPolicy, type PolicyAction } from "../notification_policy.ts";
+import { NotificationPolicy } from "../notification_policy.ts";
 import { NotificationRequest } from "../notification_request.ts";
-import type { MarkersSave } from "../requests/notifications.ts";
+import type {
+    MarkersSave,
+    NotificationPolicyUpdate,
+    NotificationRequestIds,
+} from "../requests/notifications.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
 
@@ -26,11 +30,6 @@ export type NotificationFilter = {
      * `account_id` is given.
      */
     readonly include_filtered?: boolean;
-};
-
-/** What to change of the viewer's notification policy. Parts omitted stay as they are. */
-export type PolicyChanges = {
-    readonly [part in Exclude<keyof NotificationPolicy, "summary">]?: PolicyAction;
 };
 
 /** What types of notifications the app supports. */
@@ -140,7 +139,10 @@ export class NotificationMethods {
      * Changes the viewer's notification policy.
      * @see https://docs.joinmastodon.org/methods/notifications/#update-the-filtering-policy-for-notifications
      */
-    updatePolicy(changes: PolicyChanges, options?: CallOptions): Promise<NotificationPolicy> {
+    updatePolicy(
+        changes: NotificationPolicyUpdate,
+        options?: CallOptions,
+    ): Promise<NotificationPolicy> {
         return this.http.json(NotificationPolicy, "PATCH", "/api/v2/notifications/policy", {
             ...options,
             json: changes,
@@ -199,7 +201,7 @@ export class NotificationMethods {
     async acceptRequests(ids: readonly string[], options?: CallOptions): Promise<void> {
         await this.http.send("POST", "/api/v1/notifications/requests/accept", {
             ...options,
-            json: { id: ids },
+            json: { id: ids } satisfies NotificationRequestIds,
         });
     }
 
@@ -210,7 +212,7 @@ export class NotificationMethods {
     async dismissRequests(ids: readonly string[], options?: CallOptions): Promise<void> {
         await this.http.send("POST", "/api/v1/notifications/requests/dismiss", {
             ...options,
-            json: { id: ids },
+            json: { id: ids } satisfies NotificationRequestIds,
         });
     }
 

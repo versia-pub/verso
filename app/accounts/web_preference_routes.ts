@@ -1,10 +1,8 @@
 import { z } from "zod";
+import { WebPreferencesSave } from "@versia/client-api";
 import { PreconditionFailed } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { saveWebPreferences, webPreferencesOf } from "./web_preferences.ts";
-
-/** The settings, which only the web app reads. */
-const Settings = z.record(z.string(), z.unknown());
 
 /** The web app's settings for the user, which follow them from browser to browser. */
 export const webPreferenceRoutes: readonly Route[] = [
@@ -17,7 +15,7 @@ export const webPreferenceRoutes: readonly Route[] = [
             "The ETag header names this version of them, for If-Match when saving.",
         tags: ["accounts"],
         auth: { require: "user", scope: "read:accounts", whileMoved: true },
-        responses: { 200: Settings },
+        responses: { 200: WebPreferencesSave },
         handler: async (ctx, { viewer }) => {
             const { data, etag } = await webPreferencesOf(ctx, viewer.accountId);
 
@@ -40,8 +38,8 @@ export const webPreferenceRoutes: readonly Route[] = [
             whileMoved: true,
         },
         headers: z.object({ "if-match": z.string().optional() }),
-        body: Settings,
-        responses: { 200: Settings },
+        body: WebPreferencesSave,
+        responses: { 200: WebPreferencesSave },
         handler: async (ctx, { viewer, headers, body }) => {
             const etag = await saveWebPreferences(ctx, viewer.accountId, body, headers["if-match"]);
             if (etag === undefined) throw new PreconditionFailed();

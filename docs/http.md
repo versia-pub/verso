@@ -95,7 +95,10 @@ for a list of ids, and `Text(max)`. Only the entities in `schemas.ts` become nam
 components; bodies are written inline.
 
 Limits from config reach routes as arguments. `routes(ctx.settings)` passes each module the sections
-it needs, such as `searchRoutes(settings.search)`, and the module builds its schemas from that.
+it needs, such as `searchRoutes(settings.search)`, and the module builds its schemas from that. A
+body with such limits is a factory, like `MediaUpdate(limits)`, taking the types in
+[`requests/limits.ts`](../packages/client-api/requests/limits.ts). Checks only the server can make,
+like canonicalising a domain, stay in the route as `.refine` or `.extend` on the shared schema.
 
 For paging, `PageQuery({ default, max })` in [`app/http/paging.ts`](../app/http/paging.ts) reads
 `max_id`, `since_id`, `min_id` and `limit`, and clamps `limit`. The query function then pages with

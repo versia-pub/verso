@@ -1,30 +1,12 @@
-import { type PushAlerts, WebPushSubscription } from "../web_push_subscription.ts";
+import type { PushSubscriptionCreate } from "../requests/push.ts";
+import { WebPushSubscription } from "../web_push_subscription.ts";
 import type { CallOptions, Http } from "./http.ts";
 
 /** Where a browser takes pushes, as its `PushSubscription` gives it. */
-export type PushEndpoint = {
-    /** An `https` URL. */
-    readonly endpoint: string;
-    readonly keys: {
-        /** The browser's P-256 public key, in URL-safe base64. */
-        readonly p256dh: string;
-        /** Its 16-byte auth secret, in URL-safe base64. */
-        readonly auth: string;
-    };
-    /**
-     * Whether to push in the standard `aes128gcm` encoding, which browsers take, rather than the
-     * older `aesgcm`. Defaults to false.
-     */
-    readonly standard?: boolean;
-};
+export type PushEndpoint = PushSubscriptionCreate["subscription"];
 
 /** Which notifications to push. What is omitted is not pushed, and pushes are for everyone's. */
-export type PushData = {
-    /** Whether to push each type of notification. */
-    readonly alerts?: Partial<PushAlerts>;
-    /** Whose notifications to push. Defaults to `all`. */
-    readonly policy?: WebPushSubscription["policy"];
-};
+export type PushData = NonNullable<PushSubscriptionCreate["data"]>;
 
 /** Pushing the notifications of the viewer's token to a browser, with Web Push. */
 export class PushMethods {
