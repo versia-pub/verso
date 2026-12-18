@@ -157,7 +157,7 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
         {#each status as line}<p>{line}</p>{/each}
     </div>
     <div class="visually-hidden" role="status">{moved}</div>
-    {#if items.length > 0 && composer.draft.spoiler === ""}
+    {#if items.length > 0 && composer.draft.spoiler === "" && composer.draft.sensitive}
         <Checkbox
             checked={composer.draft.sensitive}
             onChange={(sensitive) => composer.change({ sensitive })}

@@ -242,8 +242,6 @@ const closeDrafts = async (): Promise<void> => {
     {#if draftsOpen}
         <DraftsPanel {composer} onBack={() => void closeDrafts()} />
     {:else}
-        <ComposerNotices {composer} onDescribe={describe} />
-
         <ComposerBody
             bind:this={body}
             bind:ready
@@ -268,6 +266,8 @@ const closeDrafts = async (): Promise<void> => {
 />
             </div>
         {/if}
+
+        <ComposerNotices {composer} onDescribe={describe} />
 
         <footer class="composer-dialog__footer">
             <ComposerTools

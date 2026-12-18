@@ -161,6 +161,11 @@ const mount: Attachment<HTMLElement> = (node) => {
     .editor {
         position: relative;
         min-width: 0;
+
+        @media (width >= 43.75em) {
+            font-size: var(--text-lg);
+            line-height: 1.5;
+        }
     }
 
     .editor__placeholder {

@@ -175,12 +175,6 @@ export const pickMedia = (): void => {
         gap: var(--space-1);
     }
 
-    @media (width < 43.75em) {
-        .composer-tools {
-            gap: 0;
-        }
-    }
-
     /* Below this width the More menu has the text blocks and the footer keeps its room. */
     @media (width < 26em) {
         .composer-tools :global(.composer-tools__style) {

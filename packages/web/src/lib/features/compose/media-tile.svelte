@@ -1,7 +1,6 @@
 <script lang="ts">
 import Check from "@lucide/svelte/icons/check";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
-import TriangleExclamationPoint from "@lucide/svelte/icons/triangle-exclamation-point";
 import { Menu } from "../../ui/menu/mod.ts";
 import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
@@ -72,7 +71,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
                         {#if described}
                             ALT <Check size={14} />
                         {:else}
-                            <TriangleExclamationPoint size={14} /> No alt
+                            No alt
                         {/if}
                     </span>
                 </button>

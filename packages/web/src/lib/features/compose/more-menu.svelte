@@ -148,6 +148,15 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                     <SmilePlus size={20} aria-hidden="true" />
                     Emoji
                 </button>
+                {#if draft.media.length > 0 && draft.spoiler === ""}
+                    <Checkbox
+                        checked={draft.sensitive}
+                        disabled={composer.posting}
+                        onChange={(sensitive) => composer.change({ sensitive })}
+                    >
+                        Hide media behind a warning
+                    </Checkbox>
+                {/if}
                 <Checkbox
                     checked={draft.markdownMode}
                     disabled={composer.posting}

@@ -78,11 +78,11 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
         padding: 0 var(--space-4) 0 var(--space-3);
         border: 1px solid var(--border);
         border-radius: var(--radius-pill);
-        background: var(--soft);
+        background: transparent;
         color: var(--text);
         font-weight: 600;
         transition:
-            filter var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:active {
@@ -128,9 +128,13 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
         font-size: var(--text-sm);
     }
 
+    .visibility-menu__button[aria-expanded="true"] {
+        background-color: var(--soft);
+    }
+
     @media (hover: hover) {
         .visibility-menu__button:hover {
-            filter: brightness(0.96);
+            background-color: var(--soft);
         }
     }
 }

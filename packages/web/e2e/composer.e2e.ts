@@ -586,7 +586,8 @@ test("the command list and format bubble follow the text they belong to", async 
     const list = await box(commands);
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
 
-    expect(Math.abs(list.y - (line.y + line.height + 8))).toBeLessThan(2);
+    // The list hangs from the caret's box, which sits inside the line's half-leading.
+    expect(Math.abs(list.y - (line.y + line.height + 8))).toBeLessThan(4);
     expect(list.x).toBeGreaterThanOrEqual(8);
     expect(list.x + list.width).toBeLessThanOrEqual(viewport.width - 8);
     expect(list.y + list.height).toBeLessThanOrEqual(viewport.height);

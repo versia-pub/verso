@@ -57,7 +57,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
 
 <header class="composer-header">
     {#if wide}
-        <h2 class="composer-header__title">{title}</h2>
+        <h2 class="visually-hidden">{title}</h2>
         {@render picker()}
         {@render drafts()}
         <Button
@@ -95,14 +95,6 @@ export const focusDrafts = (): void => draftsPill?.focus();
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-3) var(--space-5);
-    }
-
-    .composer-header__title {
-        margin: 0;
-        margin-inline-end: var(--space-2);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
     }
 
     :global(.composer-header__close) {

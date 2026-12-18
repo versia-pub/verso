@@ -108,6 +108,24 @@ test("moves a tile with Alt and the arrow keys", async ({ page }) => {
     await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeFocused();
 });
 
+test("hides media from the More menu and shows the row in the body only while it is on", async ({ page }) => {
+    const composer = await withMedia(page, "sensitive");
+    const more = page.getByRole("dialog", { name: "More options" });
+    const row = composer.getByRole("checkbox", { name: "Hide media behind a warning" }).and(
+        composer.locator(".media-list *"),
+    );
+    await expect(row).toBeHidden();
+
+    await composer.getByRole("button", { name: "More options" }).click();
+    await more.getByRole("checkbox", { name: "Hide media behind a warning" }).check();
+    await page.keyboard.press("Escape");
+
+    await expect(row).toBeVisible();
+    // The row leaves with the click, so a check of the new state would find nothing.
+    await row.click();
+    await expect(row).toBeHidden();
+});
+
 test("drags a tile to a new place without opening its menu", async ({ page }) => {
     const composer = await withMedia(page, "drag");
     await pick(page, composer, "Image 2, no description", "Add description");
@@ -192,7 +210,7 @@ test("clicking outside closes the menu, and the tile opens it again", async ({ p
     await tile.click();
     await expect(menu).toBeVisible();
 
-    await composer.getByRole("heading", { name: "New post" }).click();
+    await composer.getByRole("textbox", { name: "Write a post" }).click();
     await expect(menu).toBeHidden();
     await tile.click();
 
