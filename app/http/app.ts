@@ -3,12 +3,9 @@ import { bodyLimit } from "@hono/hono/body-limit";
 import { getLogger } from "@logtape/logtape";
 import { hashToken } from "../kernel/secrets.ts";
 import { isUniqueViolation } from "../db/errors.ts";
-import type { Config } from "../kernel/config.ts";
-import { Instance, Permissions, TimelinesAccess } from "../kernel/config_sections.ts";
+import { Permissions } from "../kernel/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Cidr } from "../kernel/ip.ts";
-import { viewPage, viewPolicy } from "../web/page.tsx";
-import { viewsFor } from "../web/views.ts";
 import type { AppEnv, AppServices } from "./env.ts";
 import { ContentTooLarge, Defederated, HttpError, NotFound } from "./errors.ts";
 import { useHeaders } from "./headers.ts";
@@ -20,6 +17,7 @@ import { checkReply, send } from "./reply.ts";
 import { useRequestLog } from "./request_log.ts";
 import type { Route } from "./route.ts";
 import { signReply, verifyRequest } from "./signatures.ts";
+import { viewPage, viewPolicy } from "./views.tsx";
 import { checkPermission, rateLimitKey, viewerOf, withPermissions } from "./viewer.ts";
 import { opensWebApp, type WebApp, webPrefix } from "./web.ts";
 
@@ -76,10 +74,6 @@ export type AppOptions = {
     readonly metricsToken?: string;
     /** The web app, served at addresses no route serves. Without it, those are 404s. */
     readonly web?: WebApp;
-    /** What the instance says about itself, on its front page. Without it, config's defaults. */
-    readonly instance?: Config["instance"];
-    /** Who may see the public timelines, which pages show. Without it, config's defaults. */
-    readonly timelinesAccess?: TimelinesAccess;
 };
 
 /** Every route the server serves. Tests call its `fetch` directly, with no network in between. */
@@ -231,7 +225,9 @@ export const createApp = (
                 return c.text("Unauthorized", 401, { "www-authenticate": "Bearer" });
             }
 
-            return c.body(await metrics(ctx), 200, { "content-type": metricsType });
+            return c.body(await metrics(ctx, options.services.gauges), 200, {
+                "content-type": metricsType,
+            });
         });
     }
 
@@ -249,12 +245,7 @@ export const createApp = (
     // Pages Verso renders itself, as an anonymous visitor sees them. They're served whatever the
     // request accepts, because link previews often accept anything. One that anonymous visitors may
     // not see is left to the web app, where the visitor may be logged in.
-    const views = viewsFor({
-        instance: options.instance ?? Instance.parse({}),
-        timelines_access: options.timelinesAccess ?? TimelinesAccess.parse({}),
-        permissions,
-    });
-    for (const view of views) {
+    for (const view of options.services.views) {
         app.get(view.path, async (c) => {
             const allowed = view.permission === undefined ||
                 permissions.anonymous.includes(view.permission);

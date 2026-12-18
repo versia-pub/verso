@@ -1,6 +1,4 @@
 import { assertEquals } from "@std/assert";
-import { addFailure, setParkedUntil } from "../instances/reachability_queries.ts";
-import { createInstance } from "../instances/testing.ts";
 import { claim, enqueue, giveUp } from "../jobs/job_queries.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
@@ -54,9 +52,15 @@ Deno.test("metrics are only for those with the token, and only if config gives o
     assertEquals(await read(app, `bearer ${token}`), [200, metricsType]);
 });
 
-Deno.test("metrics say how the queues and other instances are doing", async () => {
+Deno.test("metrics say how the queues are doing, then what other modules add", async () => {
     await using test = await createTestContext();
-    const app = createTestApp(test.ctx, [], { metricsToken: token });
+    const app = createTestApp(test.ctx, [], {
+        metricsToken: token,
+        services: {
+            gauges: () =>
+                Promise.resolve([{ name: "verso_extra", help: "Extra.", samples: [{ value: 3 }] }]),
+        },
+    });
 
     await enqueue(test.ctx, { queue: "deliver", payload: {} });
     await enqueue(test.ctx, { queue: "fetch", payload: {}, maxAttempts: 1 });
@@ -68,14 +72,6 @@ Deno.test("metrics say how the queues and other instances are doing", async () =
         leaseMs: 60_000,
     });
     await giveUp(test.ctx, dying, "invalid");
-
-    await createInstance(test.ctx, "b.example");
-    await createInstance(test.ctx, "c.example");
-    await createInstance(test.ctx, "d.example");
-    await addFailure(test.ctx, "b.example");
-    await addFailure(test.ctx, "c.example");
-    await setParkedUntil(test.ctx, "b.example", new Date(test.clock.now().getTime() + 1));
-    await setParkedUntil(test.ctx, "d.example", test.clock.now());
 
     const response = await app.request("/metrics", {
         headers: { authorization: `Bearer ${token}` },
@@ -89,8 +85,7 @@ Deno.test("metrics say how the queues and other instances are doing", async () =
         'verso_jobs_oldest_due_seconds{queue="fetch"} 0',
         'verso_jobs_dead{queue="deliver"} 0',
         'verso_jobs_dead{queue="fetch"} 1',
-        "verso_instances_parked 1",
-        "verso_instances_unreachable 2",
+        "verso_extra 3",
         "",
     ]);
 });

@@ -14,7 +14,7 @@ import { visibilitiesFor } from "../notes/visibility.ts";
 import { notePageBy } from "../notes/note_queries.ts";
 import { pinnedNotes } from "../notes/pin_queries.ts";
 import { renderStatuses } from "../notes/render.ts";
-import type { View } from "./page.tsx";
+import type { View } from "../http/views.tsx";
 import { StatusEntry } from "./status.tsx";
 import { emojify, escape, fullAcct, nameOf, noindex, oneLine, truncate } from "./text.ts";
 

@@ -7,6 +7,7 @@ import { acceptWhenUnlocked, uncountFollowsOf } from "./graph/follows.ts";
 import { queueMoveImports } from "./graph/move_imports.ts";
 import { queueMoves } from "./graph/moves.ts";
 import type { AppServices } from "./http/env.ts";
+import { instanceGauges } from "./instances/metrics.ts";
 import { instanceKey } from "./instances/keys.ts";
 import { likeDeliveries } from "./interactions/federation.ts";
 import { uncountLikesOf } from "./interactions/likes.ts";
@@ -32,11 +33,15 @@ import { registry } from "./registry.ts";
 import { indexAccountsOf } from "./search/accounts.ts";
 import { indexStatuses } from "./search/notes.ts";
 import { streamStatuses } from "./streaming/statuses.ts";
+import type { FrontSettings } from "./web/front.tsx";
+import { viewsFor } from "./web/views.ts";
 
-/** The services the HTTP app asks for, as Verso's modules provide them. */
-export const appServices = (): AppServices => ({
+/** The services the HTTP app asks for, as Verso's modules provide them, with `front` for pages. */
+export const appServices = (front: FrontSettings): AppServices => ({
     authenticate: authenticateToken,
     permissionsOf: accountPermissions,
+    views: viewsFor(front),
+    gauges: instanceGauges,
 });
 
 /**

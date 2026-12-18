@@ -11,7 +11,7 @@ import type { Context } from "../kernel/context.ts";
 import { seenOf } from "../notes/feed_access.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { publicPage } from "../notes/timeline_queries.ts";
-import type { View } from "./page.tsx";
+import type { View } from "../http/views.tsx";
 import { StatusEntry } from "./status.tsx";
 
 /** How many of the latest local posts the front page shows. */

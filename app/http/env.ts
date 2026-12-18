@@ -4,7 +4,9 @@
  */
 import type { Context } from "../kernel/context.ts";
 import type { Permission } from "../kernel/permissions.ts";
+import type { Gauge } from "./metrics.ts";
 import type { Viewer } from "./route.ts";
+import type { ViewRoute } from "./views.tsx";
 
 /** What Hono carries for each request. */
 export type AppEnv = {
@@ -26,4 +28,8 @@ export type AppServices = {
         accountId: string,
         everyUser: readonly Permission[],
     ) => Promise<ReadonlySet<Permission>>;
+    /** The pages Verso renders itself, which the app serves to anonymous visitors. */
+    readonly views: readonly ViewRoute[];
+    /** The gauges `/metrics` shows after the job queues', as of `now`. */
+    readonly gauges: (ctx: Context, now: Date) => Promise<readonly Gauge[]>;
 };

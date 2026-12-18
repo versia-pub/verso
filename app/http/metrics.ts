@@ -1,5 +1,4 @@
 import { queueStats } from "../jobs/job_queries.ts";
-import { reachabilityCounts } from "../instances/instance_queries.ts";
 import type { Context } from "../kernel/context.ts";
 
 /**
@@ -9,7 +8,7 @@ import type { Context } from "../kernel/context.ts";
 export const metricsType = "application/openmetrics-text; version=1.0.0; charset=utf-8";
 
 /** A gauge and its samples, each with its labels, if any. */
-type Gauge = {
+export type Gauge = {
     readonly name: string;
     readonly help: string;
     readonly unit?: string;
@@ -41,13 +40,15 @@ export const renderGauges = (gauges: readonly Gauge[]): string => {
 };
 
 /**
- * OpenMetrics text for the jobs and other instances. It reads only the database, so any process
+ * OpenMetrics text for the jobs and the `more` gauges. It reads only the database, so any process
  * gives the same answer.
  */
-export const metrics = async (ctx: Context): Promise<string> => {
+export const metrics = async (
+    ctx: Context,
+    more: (ctx: Context, now: Date) => Promise<readonly Gauge[]>,
+): Promise<string> => {
     const now = ctx.clock.now();
     const queues = await queueStats(ctx, now);
-    const instances = await reachabilityCounts(ctx, now);
     const perQueue = (value: (stats: typeof queues[number]) => number) =>
         queues.map((stats) => ({ labels: { queue: stats.queue }, value: value(stats) }));
 
@@ -72,15 +73,6 @@ export const metrics = async (ctx: Context): Promise<string> => {
             help: "Jobs that failed for good, retained for someone to look at.",
             samples: perQueue((stats) => stats.dead),
         },
-        {
-            name: "verso_instances_parked",
-            help: "Instances that nothing is sent to until their wait ends.",
-            samples: [{ value: instances.parked }],
-        },
-        {
-            name: "verso_instances_unreachable",
-            help: "Instances that couldn't be reached the last time Verso tried.",
-            samples: [{ value: instances.unreachable }],
-        },
+        ...await more(ctx, now),
     ]);
 };

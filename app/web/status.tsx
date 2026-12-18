@@ -12,7 +12,7 @@ import type { Context } from "../kernel/context.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { threadOf } from "../notes/threads.ts";
 import { visibleNote } from "../notes/visibility.ts";
-import type { View } from "./page.tsx";
+import type { View } from "../http/views.tsx";
 import { emojify, escape, fullAcct, nameOf, noindex, oneLine, truncate } from "./text.ts";
 
 /** The most of a status's text or content warning a page's title shows, in characters. */

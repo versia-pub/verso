@@ -69,7 +69,11 @@ const serve = (
     const server = Deno.serve(
         { port: config.http.port, onListen, signal },
         createApp(ctx, served, {
-            services: appServices(),
+            services: appServices({
+                instance: config.instance,
+                timelines_access: config.timelines_access,
+                permissions: config.permissions,
+            }),
             rateLimits: {
                 store: config.http.rate_limit.store === "database"
                     ? databaseRateLimitStore(ctx)
@@ -89,8 +93,6 @@ const serve = (
             listening,
             metricsToken: config.metrics.token,
             web,
-            instance: config.instance,
-            timelinesAccess: config.timelines_access,
         }).fetch,
     );
     return server.finished;

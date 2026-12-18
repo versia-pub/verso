@@ -5,10 +5,25 @@
  * @module
  */
 import type { Child } from "@hono/hono/jsx";
-import type { WebApp } from "../http/web.ts";
+import type { Context } from "../kernel/context.ts";
+import type { Permission } from "../kernel/permissions.ts";
+import type { WebApp } from "./web.ts";
 
 /** What a view shows: tags for the page's `<head>`, such as its title, and its content. */
 export type View = { readonly head: Child; readonly body: Child };
+
+/** A page Verso renders itself, for anyone, who is never logged in as far as it knows. */
+export type ViewRoute = {
+    /** In Hono's syntax, such as `/:acct{@[^/]+}`. */
+    readonly path: string;
+    /** What anonymous visitors must be allowed to see the view, if anything. */
+    readonly permission?: Permission;
+    /** The view at the address, with its `params`, or nothing if there is nothing there. */
+    readonly render: (
+        ctx: Context,
+        params: Readonly<Record<string, string>>,
+    ) => Promise<View | undefined>;
+};
 
 /** The page a view is put into when the web app isn't built. */
 const bare = `<!doctype html>

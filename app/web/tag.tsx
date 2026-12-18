@@ -9,7 +9,7 @@ import { type Feeds, seenOf } from "../notes/feed_access.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { hashtagPage, type Origin } from "../notes/timeline_queries.ts";
 import { displayNamesOf } from "../tags/tag_queries.ts";
-import type { View } from "./page.tsx";
+import type { View } from "../http/views.tsx";
 import { StatusEntry } from "./status.tsx";
 
 /** How many of a hashtag's latest posts its page shows. */

@@ -136,8 +136,9 @@ ignored. The token must have the route's `scope`, and the caller its `permission
 [Logging in and permissions](auth.md#permissions-and-roles) explains. A user who moved away is also
 refused, unless the route sets `whileMoved: true`.
 
-The app gets tokens and roles through `AppServices`, which [`app/services.ts`](../app/services.ts)
-provides, so `http/` imports no feature module.
+The app gets tokens, roles, the pages Verso renders itself (`views`) and the extra `/metrics` gauges
+through `AppServices`, which [`app/services.ts`](../app/services.ts) provides, so `http/` imports no
+feature module.
 
 ## Rate limits
 
@@ -170,7 +171,9 @@ commit the new snapshot, so the change shows up in review.
 rate limited nor in the OpenAPI document.
 
 `GET /metrics`, from [`app/http/metrics.ts`](../app/http/metrics.ts), is there only when config sets
-`[metrics] token`, and is rate limited, so the token can't be guessed quickly.
+`[metrics] token`, and is rate limited, so the token can't be guessed quickly. It shows the job
+queues, then the `gauges` from `AppServices`, such as `instanceGauges` in
+[`app/instances/metrics.ts`](../app/instances/metrics.ts).
 
 ## Web app
 
