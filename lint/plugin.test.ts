@@ -79,10 +79,84 @@ Deno.test("query files, the database layer and test helpers may build queries", 
     assertEquals(problemsIn("app/notes/latesting.ts"), 2);
     assertEquals(problemsIn("app/notes/contest.ts"), 2);
     assertEquals(problemsIn("app/notes/note_queries.tsx"), 2);
+    assertEquals(problemsIn("scripts/webapp/db/fix.ts"), 2);
 });
 
 Deno.test("Windows paths to files that may build queries are recognised", () => {
     const source = 'ctx.db.selectFrom("notes");';
 
     assertEquals(Deno.lint.runPlugin(plugin, "app\\db\\paging.ts", source).length, 0);
+});
+
+Deno.test("a module may write to its own tables, aliased or not", () => {
+    const inTags = (source: string) =>
+        Deno.lint.runPlugin(plugin, "app/tags/tag_queries.ts", source).length;
+
+    assertEquals(inTags('ctx.db.insertInto("tags").values(row);'), 0);
+    assertEquals(inTags('ctx.db.updateTable("tags as t").set(row);'), 0);
+    assertEquals(inTags('ctx.db.deleteFrom("featured_tags");'), 0);
+    assertEquals(inTags('ctx.db.selectFrom("accounts").selectAll();'), 0);
+});
+
+Deno.test("writing to another module's table is reported, with its owner named", () => {
+    const messages = (source: string) =>
+        Deno.lint.runPlugin(plugin, "app/trends/trend_queries.ts", source)
+            .map((problem) => problem.message);
+
+    assertEquals(messages('ctx.db.updateTable("tags").set(row);'), [
+        "`trends` doesn't own `tags`; call a function from `tags` instead.",
+    ]);
+    assertEquals(messages('ctx.db.insertInto("accounts").values(row);').length, 1);
+    assertEquals(messages('ctx.db.deleteFrom("preview_cards");').length, 1);
+    assertEquals(messages('ctx.db.updateTable("tags as t").set(row);'), [
+        "`trends` doesn't own `tags`; call a function from `tags` instead.",
+    ]);
+    assertEquals(messages('ctx.db.updateTable(" tags  AS\tt").set(row);').length, 1);
+    assertEquals(messages('ctx.db.insertInto("preview_card_providers").values(row);'), []);
+    assertEquals(messages("ctx.db.updateTable(table).set(row);"), []);
+    assertEquals(messages("ctx.db.insertInto(5);"), []);
+    assertEquals(messages("ctx.db.updateTable(null);"), []);
+});
+
+Deno.test("tests, test helpers and the database layer may write to any table", () => {
+    const source = 'ctx.db.updateTable("tags").set(row);';
+    const problemsIn = (filename: string) =>
+        Deno.lint.runPlugin(plugin, filename, source).filter((problem) =>
+            problem.message.includes("doesn't own")
+        ).length;
+
+    assertEquals(problemsIn("app/trends/review.test.ts"), 0);
+    assertEquals(problemsIn("app/trends/testing.ts"), 0);
+    assertEquals(problemsIn("app/testing/context.ts"), 0);
+    assertEquals(problemsIn("app/db/migrations/0001_init.ts"), 0);
+    assertEquals(problemsIn("app/trends/trend_queries.ts"), 1);
+    assertEquals(problemsIn("app\\trends\\review.test.ts"), 0);
+    assertEquals(problemsIn("app\\db\\paging.ts"), 0);
+});
+
+Deno.test("the module is read from the repository's app folder, as an absolute path or not", () => {
+    const source = 'ctx.db.updateTable("tags").set(row);';
+    const root = new URL("../", import.meta.url).pathname;
+    const problemsIn = (filename: string) =>
+        Deno.lint.runPlugin(plugin, filename, source).filter((problem) =>
+            problem.message.includes("doesn't own")
+        ).length;
+
+    assertEquals(problemsIn(`${root}app/trends/review.ts`), 1);
+    assertEquals(problemsIn(`${root}app/tags/tags.ts`), 0);
+    assertEquals(problemsIn(`${root}packages/web/app/trends/review.ts`), 0);
+    assertEquals(problemsIn("app\\trends\\review.ts"), 1);
+});
+
+Deno.test("files outside app are ignored", () => {
+    const source = 'ctx.db.updateTable("tags").set(row);';
+    const problemsIn = (filename: string) =>
+        Deno.lint.runPlugin(plugin, filename, source).filter((problem) =>
+            problem.message.includes("doesn't own")
+        ).length;
+
+    assertEquals(problemsIn("scripts/fix.ts"), 0);
+    assertEquals(problemsIn("packages/web/fix.ts"), 0);
+    assertEquals(problemsIn("packages/web/app/trends/review.ts"), 0);
+    assertEquals(problemsIn("app/main.ts"), 0);
 });

@@ -50,38 +50,43 @@ their own.
 
 ## Who owns which table
 
-| Table                                                                                   | Module          |
-| --------------------------------------------------------------------------------------- | --------------- |
-| `accounts`, `identities`, `roles`, `account_roles`, `web_preferences`                   | `accounts`      |
-| `apps`, `oauth_flows`, `access_tokens`                                                  | `auth`          |
-| `notes`, `note_mentions`, `note_tags`, `note_versions`, `note_pins`                     | `notes`         |
-| `remote_note_totals`, `reply_backfills`, `async_refreshes`, `bookmarks`, `thread_mutes` | `notes`         |
-| `idempotency_keys`                                                                      | `notes`         |
-| `follows`, `blocks`, `mutes`, `account_domain_blocks`, `account_notes`                  | `graph`         |
-| `endorsements`                                                                          | `graph`         |
-| `likes`, `reactions`                                                                    | `interactions`  |
-| `polls`, `poll_options`, `poll_ballots`, `poll_votes`                                   | `polls`         |
-| `scheduled_notes`                                                                       | `schedules`     |
-| `emojis`, `note_emojis`, `account_emojis`                                               | `emojis`        |
-| `media`, `note_media`, `scheduled_note_media`                                           | `media`         |
-| `notifications`, `notification_policies`, `notification_requests`                       | `notifications` |
-| `notification_permissions`                                                              | `notifications` |
-| `push_subscriptions`, `vapid_keys`                                                      | `push`          |
-| `note_search`, `account_search`                                                         | `search`        |
-| `markers`                                                                               | `markers`       |
-| `preview_cards`, `note_preview_cards`, `preview_card_providers`                         | `previews`      |
-| `tags`, `featured_tags`, `tag_follows`                                                  | `tags`          |
-| `lists`, `list_accounts`                                                                | `lists`         |
-| `filters`, `filter_keywords`, `filter_statuses`                                         | `filters`       |
-| `conversations`, `conversation_notes`                                                   | `conversations` |
-| `instances`, `instance_keys`                                                            | `instances`     |
-| `domain_blocks`                                                                         | `moderation`    |
-| `reports`                                                                               | `reports`       |
-| `announcements`, `announcement_dismissals`                                              | `announcements` |
-| `trending_tags`, `trending_links`, `trending_statuses`                                  | `trends`        |
-| `suggestion_dismissals`                                                                 | `suggestions`   |
-| `rate_limits`                                                                           | `http`          |
-| `jobs`, `job_pauses`                                                                    | `jobs`          |
+| Table                                                                                        | Module          |
+| -------------------------------------------------------------------------------------------- | --------------- |
+| `accounts`, `identities`, `roles`, `account_roles`, `web_preferences`, `account_decorations` | `accounts`      |
+| `apps`, `oauth_flows`, `access_tokens`                                                       | `auth`          |
+| `notes`, `note_mentions`, `note_tags`, `note_versions`, `note_pins`                          | `notes`         |
+| `remote_note_totals`, `reply_backfills`, `async_refreshes`, `bookmarks`, `thread_mutes`      | `notes`         |
+| `idempotency_keys`                                                                           | `notes`         |
+| `follows`, `blocks`, `mutes`, `account_domain_blocks`, `account_notes`                       | `graph`         |
+| `endorsements`, `move_subscribers`                                                           | `graph`         |
+| `likes`, `reactions`                                                                         | `interactions`  |
+| `polls`, `poll_options`, `poll_ballots`, `poll_votes`                                        | `polls`         |
+| `scheduled_notes`                                                                            | `schedules`     |
+| `emojis`, `note_emojis`, `account_emojis`                                                    | `emojis`        |
+| `media`, `note_media`, `scheduled_note_media`                                                | `media`         |
+| `notifications`, `notification_policies`, `notification_requests`                            | `notifications` |
+| `notification_permissions`                                                                   | `notifications` |
+| `push_subscriptions`, `vapid_keys`                                                           | `push`          |
+| `note_search`, `account_search`                                                              | `search`        |
+| `markers`                                                                                    | `markers`       |
+| `preview_cards`, `note_preview_cards`                                                        | `previews`      |
+| `tags`, `featured_tags`, `tag_follows`                                                       | `tags`          |
+| `lists`, `list_accounts`                                                                     | `lists`         |
+| `filters`, `filter_keywords`, `filter_statuses`                                              | `filters`       |
+| `conversations`, `conversation_notes`                                                        | `conversations` |
+| `instances`, `instance_keys`                                                                 | `instances`     |
+| `domain_blocks`                                                                              | `moderation`    |
+| `reports`                                                                                    | `reports`       |
+| `announcements`, `announcement_dismissals`, `announcement_reactions`                         | `announcements` |
+| `trending_tags`, `trending_links`, `trending_statuses`, `preview_card_providers`             | `trends`        |
+| `suggestion_dismissals`                                                                      | `suggestions`   |
+| `rate_limits`                                                                                | `http`          |
+| `jobs`, `job_pauses`                                                                         | `jobs`          |
+| `deleted_entities`, `delivery_bodies`                                                        | `federation`    |
+
+A module writes only to the tables it owns. The `verso/own-tables` lint rule checks this. The one
+exception is the account purge in `app/moderation/account_deletion_queries.ts`, which deletes a
+deleted account's rows from every module's tables.
 
 ## Packages
 
