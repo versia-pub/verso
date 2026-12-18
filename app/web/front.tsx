@@ -6,7 +6,7 @@
  */
 import type { Status } from "@versia/client-api";
 import { banner } from "../accounts/identicon.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import { seenOf } from "../notes/feed_access.ts";
 import { renderStatuses } from "../notes/render.ts";

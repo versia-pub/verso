@@ -4,7 +4,7 @@
  * @module
  */
 import { ValidationError } from "@cliffy/command";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 
 /** What admin commands need from whoever runs them. */

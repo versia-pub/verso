@@ -8,7 +8,7 @@ import { createFilter } from "../filters/filters.ts";
 import { blockDomainFor } from "../graph/domain_blocks.ts";
 import { mute } from "../graph/mutes.ts";
 import { silence, unsilence } from "../moderation/silences.ts";
-import { TimelinesAccess } from "../kernel/config_sections.ts";
+import { TimelinesAccess } from "../config/config_sections.ts";
 import { createInstance } from "../instances/testing.ts";
 import { like } from "../interactions/likes.ts";
 import type { Permission } from "../kernel/permissions.ts";

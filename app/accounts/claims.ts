@@ -1,4 +1,4 @@
-import type { ClaimTest } from "../kernel/config_sections.ts";
+import type { ClaimTest } from "../config/config_sections.ts";
 import type { Claims } from "../kernel/identity.ts";
 
 /** Whether a login's claim equals the value, or is a list that contains it. */

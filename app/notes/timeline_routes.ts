@@ -7,7 +7,7 @@ import { PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
 import { Flag, Strings } from "../http/schemas.ts";
-import { TimelinesAccess } from "../kernel/config_sections.ts";
+import { TimelinesAccess } from "../config/config_sections.ts";
 import { visibleOrigin } from "./feed_access.ts";
 import { statusPage } from "./status_pages.ts";
 import { hashtagPage, homePage, listPage, type Origin, publicPage } from "./timeline_queries.ts";

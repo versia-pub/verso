@@ -5,7 +5,7 @@ import { firstMigratedAt } from "../db/migrate.ts";
 import { CollectionPage } from "../federation/registry.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { versiaJson } from "../http/responses.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import type { Permission } from "../kernel/permissions.ts";
 
 /** Listed whatever the registry has, since the social entities are core to Verso. */

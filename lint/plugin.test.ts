@@ -177,11 +177,12 @@ Deno.test("feature and root wiring imports from http, db and jobs files are repo
     assertEquals(inFile("app/http/app.ts", 'import type { A } from "../accounts/a.ts";'), 1);
 });
 
-Deno.test("kernel, db, http and jobs imports are allowed, and so are non-relative ones", () => {
+Deno.test("kernel, config, db, http and jobs imports are allowed, and so are non-relative ones", () => {
     const inFile = (source: string) =>
         Deno.lint.runPlugin(plugin, "app/http/app.ts", source).length;
 
-    assertEquals(inFile('import { a } from "../kernel/config.ts";'), 0);
+    assertEquals(inFile('import { a } from "../kernel/clock.ts";'), 0);
+    assertEquals(inFile('import { a } from "../config/config.ts";'), 0);
     assertEquals(inFile('import { a } from "../db/paging.ts";'), 0);
     assertEquals(inFile('import { a } from "../jobs/queue.ts";'), 0);
     assertEquals(inFile('import { a } from "./input.ts";'), 0);
@@ -233,7 +234,7 @@ Deno.test("files outside db, http and jobs may import feature modules", () => {
     const problemsIn = (filename: string) => Deno.lint.runPlugin(plugin, filename, source).length;
 
     assertEquals(problemsIn("app/notes/notes.ts"), 0);
-    assertEquals(problemsIn("app/kernel/config.ts"), 0);
+    assertEquals(problemsIn("app/config/config.ts"), 0);
     assertEquals(problemsIn("app/registry.ts"), 0);
     assertEquals(problemsIn("packages/web/app/http/app.ts"), 0);
     assertEquals(problemsIn(`${new URL("../", import.meta.url).pathname}app/http/app.ts`), 1);

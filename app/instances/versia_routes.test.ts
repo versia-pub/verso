@@ -9,7 +9,7 @@ import {
 } from "../accounts/testing.ts";
 import { firstMigratedAt } from "../db/migrate.ts";
 import { createTestApp } from "../testing/app.ts";
-import { Instance } from "../kernel/config_sections.ts";
+import { Instance } from "../config/config_sections.ts";
 import { createTestContext } from "../testing/context.ts";
 import { instanceKey, rotateInstanceKey } from "./keys.ts";
 import { createInstance, keyPair, metadataServer } from "./testing.ts";

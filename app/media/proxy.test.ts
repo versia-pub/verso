@@ -19,7 +19,7 @@ import { mediaProxyRoutes } from "./proxy.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { mediaRoutes } from "./routes.ts";
 import { memoryRateLimitStore } from "../http/rate_limits.ts";
-import { Limits, MediaLimits } from "../kernel/config_sections.ts";
+import { Limits, MediaLimits } from "../config/config_sections.ts";
 
 const png = new Uint8Array(encode({
     width: 8,

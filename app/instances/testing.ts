@@ -6,7 +6,7 @@ import {
     SearchLimits,
     StreamingLimits,
     TimelinesAccess,
-} from "../kernel/config_sections.ts";
+} from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Server } from "../kernel/fake_transport.ts";
 import type { AboutSettings } from "./render.ts";

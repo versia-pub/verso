@@ -3,7 +3,7 @@ import { bodyLimit } from "@hono/hono/body-limit";
 import { getLogger } from "@logtape/logtape";
 import { hashToken } from "../kernel/secrets.ts";
 import { isUniqueViolation } from "../db/errors.ts";
-import { Permissions } from "../kernel/config_sections.ts";
+import { Permissions } from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Cidr } from "../kernel/ip.ts";
 import type { AppEnv, AppServices } from "./env.ts";

@@ -1,8 +1,8 @@
 import { type App, type AppOptions, createApp } from "../http/app.ts";
 import type { AppServices } from "../http/env.ts";
 import type { Route } from "../http/route.ts";
-import { Instance, Permissions, TimelinesAccess } from "../kernel/config_sections.ts";
-import type { Config } from "../kernel/config.ts";
+import { Instance, Permissions, TimelinesAccess } from "../config/config_sections.ts";
+import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import { appServices } from "../services.ts";
 

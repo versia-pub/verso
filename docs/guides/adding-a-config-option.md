@@ -17,9 +17,9 @@ simpler, and every option is one more thing to document, test and maintain.
 
 ## 1. Add it to the schema
 
-Small sections are defined in [`app/kernel/config.ts`](../../app/kernel/config.ts). Larger ones, and
+Small sections are defined in [`app/config/config.ts`](../../app/config/config.ts). Larger ones, and
 ones the code imports by name, are in
-[`app/kernel/config_sections.ts`](../../app/kernel/config_sections.ts):
+[`app/config/config_sections.ts`](../../app/config/config_sections.ts):
 
 ```ts
 /** How Web Push is sent. */
@@ -91,7 +91,7 @@ If it changes how a feature behaves, say so in that feature's doc too, as
 
 ## 4. Test it
 
-In `app/kernel/config.test.ts`, add the default to "a minimal config gets the defaults", and a value
+In `app/config/config.test.ts`, add the default to "a minimal config gets the defaults", and a value
 to the test that sets every setting, which also checks `settingsOf`. A test parses the example
 config too, so a typo there fails.
 

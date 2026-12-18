@@ -4,7 +4,7 @@ import { createLocalAccount, createRole } from "../accounts/testing.ts";
 import { registerTestApp, tokenFor } from "../auth/testing.ts";
 import { issueToken, revokeToken } from "../auth/tokens.ts";
 import { suspend } from "../moderation/suspensions.ts";
-import { StreamingLimits } from "../kernel/config_sections.ts";
+import { StreamingLimits } from "../config/config_sections.ts";
 import type { PubSub } from "../kernel/context.ts";
 import { memoryPubSub } from "../kernel/pubsub.ts";
 import { postNote } from "../notes/notes.ts";

@@ -7,7 +7,7 @@ import denoConfig from "../deno.json" with { type: "json" };
 import { adminCommand, AdminError, missingCommand } from "./admin/cli.ts";
 import { openDatabase } from "./db/database.ts";
 import type { Database } from "./tables.ts";
-import { type Config, readConfig } from "./kernel/config.ts";
+import { type Config, readConfig } from "./config/config.ts";
 import type { Context } from "./kernel/context.ts";
 import { getLogger } from "@logtape/logtape";
 import { setUpLogging } from "./kernel/logging.ts";

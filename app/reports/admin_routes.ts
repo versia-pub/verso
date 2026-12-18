@@ -10,7 +10,7 @@ import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Flag } from "../http/schemas.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import { renderRules } from "../instances/render.ts";
 import { renderAdminReports } from "./admin_render.ts";

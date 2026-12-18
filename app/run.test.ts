@@ -3,7 +3,7 @@ import type { Kysely } from "kysely";
 import type { Database } from "./tables.ts";
 import { testDatabase } from "./db/testing.ts";
 import { fakeTransport } from "./kernel/fake_transport.ts";
-import { parseConfig } from "./kernel/config.ts";
+import { parseConfig } from "./config/config.ts";
 import { memoryPubSub } from "./kernel/pubsub.ts";
 import { contextFor } from "./run.ts";
 

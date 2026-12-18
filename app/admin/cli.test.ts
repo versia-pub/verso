@@ -21,7 +21,7 @@ import { claim, enqueue, giveUp } from "../jobs/job_queries.ts";
 import { createInstance } from "../instances/testing.ts";
 import { insertAttachments } from "../media/attachment_queries.ts";
 import { dayMs } from "../kernel/clock.ts";
-import { Config } from "../kernel/config.ts";
+import { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createNote } from "../notes/testing.ts";

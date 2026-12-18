@@ -4,8 +4,8 @@ Verso reads one TOML file, `config.toml` by default, or the path given with `--c
 [`config.example.toml`](config.example.toml) lists every setting, with its default and what it does.
 [Configuring](admin/configuring.md) is the guide for admins; this page is about the code.
 
-The code is in [`app/kernel/config.ts`](../app/kernel/config.ts), with the larger sections in
-[`app/kernel/config_sections.ts`](../app/kernel/config_sections.ts).
+The code is in [`app/config/config.ts`](../app/config/config.ts), with the larger sections in
+[`app/config/config_sections.ts`](../app/config/config_sections.ts).
 
 ## Reading it
 
@@ -13,7 +13,7 @@ The code is in [`app/kernel/config.ts`](../app/kernel/config.ts), with the large
 config.toml
   │  parse the TOML
   ▼
-fill in ${env:…} and ${file:…} references (kernel/interpolate.ts)
+fill in ${env:…} and ${file:…} references (config/interpolate.ts)
   │
   ▼
 Config.safeParse: a Zod schema, with every default
@@ -38,7 +38,7 @@ new enough. See [Media](media.md).
 
 ## Secrets
 
-[`app/kernel/interpolate.ts`](../app/kernel/interpolate.ts) fills in `${env:…}` and `${file:…}`
+[`app/config/interpolate.ts`](../app/config/interpolate.ts) fills in `${env:…}` and `${file:…}`
 references before the schema sees the config. Only strings are filled in, so numbers such as
 `http.port` can't come from a reference. What a reference reads isn't searched for more references,
 and errors say where the reference is, never what it read.
@@ -55,7 +55,7 @@ again, and nothing reads environment variables except through the config's `${en
 | limits routes check, such as `[search]`    | the module's route function, from `routes`    |
 | the HTTP app: rate limits, trusted proxies | `createApp`'s options, in `run.ts`            |
 
-`ctx.settings` is a [`Settings`](../app/kernel/settings.ts), in the units the code uses, such as
+`ctx.settings` is a [`Settings`](../app/config/settings.ts), in the units the code uses, such as
 `deliveryMs` for `[federation] delivery_hours`. Tests start from `defaultSettings` and only change
 what they test. To add a setting, see [Adding a config option](guides/adding-a-config-option.md).
 
@@ -75,7 +75,7 @@ config's references work unchanged.
 
 ## Tests
 
-[`app/kernel/config.test.ts`](../app/kernel/config.test.ts) checks that `config.example.toml` parses
+[`app/config/config.test.ts`](../app/config/config.test.ts) checks that `config.example.toml` parses
 and that its commented-out permissions match the defaults, so the example can't fall behind the
 schema. It also tests each rule. `parseConfig` takes its environment and files as `sources`, so
 tests don't touch the real ones.

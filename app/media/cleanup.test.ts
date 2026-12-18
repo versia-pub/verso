@@ -8,7 +8,7 @@ import { drain } from "../jobs/worker.ts";
 import { bytesSource } from "../kernel/files.ts";
 import { postNote } from "../notes/notes.ts";
 import { removeNote } from "../notes/removal.ts";
-import type { Settings } from "../kernel/settings.ts";
+import type { Settings } from "../config/settings.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createInstance } from "../instances/testing.ts";
 import { findMedia } from "./media_queries.ts";

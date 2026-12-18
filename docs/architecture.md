@@ -55,7 +55,8 @@ app/                 the server
   routes.ts          every module's routes, in order
   queues.ts          every job queue, with its handler and limits
   tables.ts          every table, as the `Database` type
-  kernel/            ports and small shared pieces: config, clock, ids, events, pubsub, …
+  kernel/            ports and small shared pieces: errors, clock, ids, events, pubsub, …
+  config/            the config file, its parsing, and the settings services read
   db/                Kysely setup, migrations, paging, batches, locking
   http/              Hono app, route definitions, input, responses, OpenAPI, rate limits
   jobs/              the job queue, worker and scheduler

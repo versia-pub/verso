@@ -8,7 +8,7 @@ import { tokenFor } from "../auth/testing.ts";
 import { createInstance } from "../instances/testing.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
-import { Limits, MediaLimits } from "../kernel/config_sections.ts";
+import { Limits, MediaLimits } from "../config/config_sections.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { postNote } from "../notes/notes.ts";
 import { renderStatuses } from "../notes/render.ts";

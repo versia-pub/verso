@@ -4,7 +4,7 @@ import type { Visibility } from "../kernel/visibility.ts";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { block } from "../graph/blocks.ts";
 import { mute } from "../graph/mutes.ts";
-import { TimelinesAccess } from "../kernel/config_sections.ts";
+import { TimelinesAccess } from "../config/config_sections.ts";
 import { createInstance } from "../instances/testing.ts";
 import type { Permission } from "../kernel/permissions.ts";
 import { publish } from "../kernel/pubsub.ts";

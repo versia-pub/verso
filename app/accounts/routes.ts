@@ -5,7 +5,7 @@ import { renderEmojis } from "../emojis/render.ts";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import { Flag, Ids, Strings, Text } from "../http/schemas.ts";
-import { DomainName, type Limits, type MediaLimits } from "../kernel/config_sections.ts";
+import { DomainName, type Limits, type MediaLimits } from "../config/config_sections.ts";
 import { countFollowRequests } from "../graph/follows.ts";
 import type { Context } from "../kernel/context.ts";
 import { MediaDescription } from "../media/routes.ts";

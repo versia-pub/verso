@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { parse as parseToml } from "@std/toml";
-import { dayMs } from "./clock.ts";
+import { dayMs } from "../kernel/clock.ts";
 import { parseConfig } from "./config.ts";
 import { Permissions } from "./config_sections.ts";
 import { settingsOf } from "./settings.ts";

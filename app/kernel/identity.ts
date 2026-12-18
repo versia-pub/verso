@@ -1,4 +1,4 @@
-import type { Config } from "./config.ts";
+import type { Config } from "../config/config.ts";
 
 /** An issuer as configured, with the credentials only its provider uses. */
 export type IssuerConfig = Config["auth"]["issuers"][number];

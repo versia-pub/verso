@@ -6,7 +6,7 @@
  * With `VERSO_DEV_CONTROL_PORT` too, the browser can reach `remote.test` through a control server.
  * @module
  */
-import { parseConfig } from "../app/kernel/config.ts";
+import { parseConfig } from "../app/config/config.ts";
 import { setUpLogging } from "../app/kernel/logging.ts";
 import { run, runMigrations } from "../app/run.ts";
 import { configFor } from "../packages/web/dev/config.ts";

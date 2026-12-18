@@ -3,7 +3,7 @@
  * @module
  */
 import { backup, DatabaseSync } from "node:sqlite";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import { AdminError } from "./admin_io.ts";
 
 /**

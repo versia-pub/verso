@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import type { Viewer } from "../http/route.ts";
-import { StreamingLimits } from "../kernel/config_sections.ts";
+import { StreamingLimits } from "../config/config_sections.ts";
 import { grants, type Scope } from "../kernel/scopes.ts";
 
 /** What a session needs of its WebSocket. */

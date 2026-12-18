@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { Permissions } from "../kernel/config_sections.ts";
+import { Permissions } from "../config/config_sections.ts";
 import type { MediaAttachment } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
 import { createNote, createShare } from "../notes/testing.ts";

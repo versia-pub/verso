@@ -2,7 +2,7 @@ import { getLogger } from "@logtape/logtape";
 import { type Dialect, Kysely, PostgresDialect, sql } from "kysely";
 import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import { jsonValues } from "./json_values.ts";
 import { sqliteDialect } from "./sqlite.ts";
 

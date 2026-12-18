@@ -2,7 +2,7 @@
  * What services read from config as they run, computed once at startup.
  * @module
  */
-import { dayMs, hourMs } from "./clock.ts";
+import { dayMs, hourMs } from "../kernel/clock.ts";
 import type { Config } from "./config.ts";
 
 export type Settings = {

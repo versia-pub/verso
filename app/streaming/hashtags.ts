@@ -4,7 +4,7 @@
  * @see https://docs.joinmastodon.org/methods/streaming/#hashtag
  * @module
  */
-import { TimelinesAccess } from "../kernel/config_sections.ts";
+import { TimelinesAccess } from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import { hashtagStatus } from "../notes/stream_lookups.ts";
 import { hashtagStream } from "./session.ts";

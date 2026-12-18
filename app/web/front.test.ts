@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { Instance, Permissions, TimelinesAccess } from "../kernel/config_sections.ts";
+import { Instance, Permissions, TimelinesAccess } from "../config/config_sections.ts";
 import { createNote } from "../notes/testing.ts";
 import { open, web } from "./testing.ts";
 

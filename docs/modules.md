@@ -41,7 +41,8 @@ their own.
 
 | Module       | What it does                                                                  |
 | ------------ | ----------------------------------------------------------------------------- |
-| `kernel`     | ports and their adapters, config, settings, events, pubsub, ids, clock, HTML  |
+| `kernel`     | ports and their adapters, errors, events, pubsub, ids, clock, HTML            |
+| `config`     | parsing the config file, and the settings computed from it                    |
 | `db`         | opening the database, migrations, column types, paging, batches, row locks    |
 | `http`       | the Hono app, routes, input and responses, OpenAPI, rate limits               |
 | `jobs`       | the job queue, worker and scheduler                                           |

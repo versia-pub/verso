@@ -1,6 +1,6 @@
 import { UserRequired } from "../kernel/errors.ts";
 import type { RouteViewer } from "../http/route.ts";
-import type { FeedAccess, TimelinesAccess } from "../kernel/config_sections.ts";
+import type { FeedAccess, TimelinesAccess } from "../config/config_sections.ts";
 import type { Origin } from "./timeline_queries.ts";
 
 /** Who may see the statuses of one kind of feed, by where they are from. */

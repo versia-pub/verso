@@ -1,5 +1,5 @@
 import type { Clock } from "./clock.ts";
-import type { Config } from "./config.ts";
+import type { Config } from "../config/config.ts";
 import type { FileStore } from "./files.ts";
 import { filesystemFiles } from "./filesystem_files.ts";
 import { s3Files } from "./s3_files.ts";

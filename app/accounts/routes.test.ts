@@ -9,7 +9,7 @@ import { createInstance } from "../instances/testing.ts";
 import { featureTag } from "../tags/featured_tags.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
-import { Limits, MediaLimits, Permissions } from "../kernel/config_sections.ts";
+import { Limits, MediaLimits, Permissions } from "../config/config_sections.ts";
 import type { Scope } from "../kernel/scopes.ts";
 import { createTestContext } from "../testing/context.ts";
 import { accountRoutes } from "./routes.ts";

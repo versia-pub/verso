@@ -17,7 +17,7 @@ import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import { Flag, Strings } from "../http/schemas.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import {
     actOnAccount,

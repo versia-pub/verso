@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { Flag, Integer, Strings, Text } from "../http/schemas.ts";
-import type { Limits } from "../kernel/config_sections.ts";
+import type { Limits } from "../config/config_sections.ts";
 import { countText } from "../kernel/markup.ts";
 import { FocusPoint, MediaDescription } from "../media/routes.ts";
 import { ScheduledAt } from "../schedules/routes.ts";

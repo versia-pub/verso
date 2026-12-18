@@ -15,7 +15,7 @@ import { endPolls } from "./polls/ending.ts";
 import { publishDue } from "./schedules/publishing.ts";
 import { drain } from "./jobs/worker.ts";
 import { fakeClock } from "./kernel/clock.ts";
-import { Instance } from "./kernel/config_sections.ts";
+import { Instance } from "./config/config_sections.ts";
 import { createNote } from "./notes/testing.ts";
 import { refreshTrends } from "./trends/refresh.ts";
 import { fakeTransport } from "./kernel/fake_transport.ts";

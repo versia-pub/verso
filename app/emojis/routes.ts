@@ -7,7 +7,7 @@ import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import { Flag, Text } from "../http/schemas.ts";
-import type { Limits, MediaLimits } from "../kernel/config_sections.ts";
+import type { Limits, MediaLimits } from "../config/config_sections.ts";
 import { shortcodePattern } from "../kernel/markup.ts";
 import { MediaDescription } from "../media/routes.ts";
 import { findLocalEmoji, usableEmojis } from "./emoji_queries.ts";

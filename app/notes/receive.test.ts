@@ -11,7 +11,7 @@ import { removeNote } from "./removal.ts";
 import { renderStatuses } from "./render.ts";
 import { createNote } from "./testing.ts";
 import { sanitizerVersion } from "../kernel/html.ts";
-import type { Settings } from "../kernel/settings.ts";
+import type { Settings } from "../config/settings.ts";
 import type { Context } from "../kernel/context.ts";
 import { attachedTo } from "../media/attachments.ts";
 import { findMedia } from "../media/media_queries.ts";

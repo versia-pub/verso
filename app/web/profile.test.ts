@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createLocalEmoji } from "../emojis/testing.ts";
-import { Permissions } from "../kernel/config_sections.ts";
+import { Permissions } from "../config/config_sections.ts";
 import { createNote, createShare } from "../notes/testing.ts";
 import { open, web } from "./testing.ts";
 

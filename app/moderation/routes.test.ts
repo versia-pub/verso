@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { blockDomain, domainDigest } from "./domain_blocks.ts";

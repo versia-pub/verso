@@ -3,7 +3,7 @@ import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Ids } from "../http/schemas.ts";
-import type { Limits } from "../kernel/config_sections.ts";
+import type { Limits } from "../config/config_sections.ts";
 import { deleteUploads } from "../media/uploads.ts";
 import { unshare } from "../interactions/shares.ts";
 import { DeleteOptions, draft, edit } from "./drafts.ts";

@@ -7,7 +7,7 @@ import { drain, type Queue } from "../jobs/worker.ts";
 import { type FakeClock, fakeClock } from "../kernel/clock.ts";
 import type { Subscriber } from "../kernel/context.ts";
 import { type FakeTransport, fakeTransport } from "../kernel/fake_transport.ts";
-import type { Settings } from "../kernel/settings.ts";
+import type { Settings } from "../config/settings.ts";
 import { createTestContext, type TestContext } from "../testing/context.ts";
 
 /** One instance of the network: a test context, with its app. */

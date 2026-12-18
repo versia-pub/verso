@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { Permissions, TimelinesAccess } from "../kernel/config_sections.ts";
+import { Permissions, TimelinesAccess } from "../config/config_sections.ts";
 import { createTestApp } from "../testing/app.ts";
 import type { RouteViewer } from "../http/route.ts";
 import type { Permission } from "../kernel/permissions.ts";

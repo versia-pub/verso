@@ -3,7 +3,7 @@ import type { v0_7 } from "@versia/protocol";
 import type { Kysely } from "kysely";
 import type { Database } from "../tables.ts";
 import type { Clock } from "./clock.ts";
-import type { Settings } from "./settings.ts";
+import type { Settings } from "../config/settings.ts";
 import type { FileStore } from "./files.ts";
 import type { IdentityProvider } from "./identity.ts";
 import type { IdGenerator } from "./ids.ts";

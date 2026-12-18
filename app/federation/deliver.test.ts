@@ -11,7 +11,7 @@ import { blockDomain } from "../moderation/domain_blocks.ts";
 import { registry } from "../registry.ts";
 import { testDatabaseKind } from "../db/testing.ts";
 import { hearJobWakeups } from "../jobs/wakeups.ts";
-import type { Settings } from "../kernel/settings.ts";
+import type { Settings } from "../config/settings.ts";
 import { createTestContext } from "../testing/context.ts";
 import { addFollowers } from "../graph/testing.ts";
 import { batchesOf } from "../db/batches.ts";

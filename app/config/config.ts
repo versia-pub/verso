@@ -1,6 +1,6 @@
 import { parse } from "@std/toml";
 import { z } from "zod";
-import { CidrText } from "./ip.ts";
+import { CidrText } from "../kernel/ip.ts";
 import { interpolate, type Sources, systemSources } from "./interpolate.ts";
 import {
     DomainName,

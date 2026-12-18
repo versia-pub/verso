@@ -4,7 +4,7 @@ import { ensureInstanceKey } from "../instances/keys.ts";
 import { ensureVapidKey } from "../push/keys.ts";
 import { migrated, migratedTestDatabase } from "../db/testing.ts";
 import { type FakeClock, fakeClock } from "../kernel/clock.ts";
-import { defaultSettings, type Settings } from "../kernel/settings.ts";
+import { defaultSettings, type Settings } from "../config/settings.ts";
 import {
     type Context,
     createContext,

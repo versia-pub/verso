@@ -3,7 +3,7 @@ import { z } from "zod";
 import { publicAccounts } from "../accounts/public.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Integer } from "../http/schemas.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import { dismissSuggestion, suggestionsFor } from "./suggestions.ts";
 
 /** What older apps call the first source of a suggestion. */

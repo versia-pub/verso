@@ -2,7 +2,7 @@ import { DomainBlock } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import { allDomainBlocks, domainDigest, obfuscateDomain } from "./domain_blocks.ts";
 
 /** Who config shows something to, `"none"`, `"users"` or `"all"`. */

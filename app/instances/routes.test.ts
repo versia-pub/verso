@@ -6,7 +6,7 @@ import { updateProfile } from "../accounts/profile.ts";
 import { createLocalAccount, createRole, giveRole } from "../accounts/testing.ts";
 import { createLocalEmoji } from "../emojis/testing.ts";
 import { createTestApp } from "../testing/app.ts";
-import { parseConfig } from "../kernel/config.ts";
+import { parseConfig } from "../config/config.ts";
 import { createTestContext } from "../testing/context.ts";
 import { postNote } from "../notes/notes.ts";
 import { vapidPublicKey } from "../push/keys.ts";

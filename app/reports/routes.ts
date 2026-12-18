@@ -3,7 +3,7 @@ import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Flag, Strings, Text } from "../http/schemas.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import { renderReport } from "./render.ts";
 import { fileReport } from "./reports.ts";
 

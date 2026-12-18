@@ -11,7 +11,7 @@ import { countAccountsWithTokensSince } from "../auth/token_queries.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { cached } from "../kernel/cache.ts";
 import { dayMs } from "../kernel/clock.ts";
-import type { Config } from "../kernel/config.ts";
+import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import { activeWindowMs } from "./render.ts";
 
