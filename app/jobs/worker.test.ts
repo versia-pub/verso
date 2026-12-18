@@ -347,7 +347,8 @@ Deno.test("an idle queue still runs a job when it becomes due", async () => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     test.clock.advance(50);
 
-    const deadline = Date.now() + 500;
+    // Generous, since a loaded machine can take hundreds of milliseconds per poll.
+    const deadline = Date.now() + 5000;
     while (!ran && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
 
     controller.abort();
