@@ -6,6 +6,7 @@ import type { NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { AppError } from "./app-context.ts";
 import Button from "./button.svelte";
+import ListNotice from "./list-notice.svelte";
 import NavIcon from "./nav-icon.svelte";
 import SideNav from "./side-nav.svelte";
 import TabBar from "./tab-bar.svelte";
@@ -66,10 +67,12 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     <main id="main" class="app-shell__main" tabindex="-1">
         <div class="app-shell__alerts">
             {#each errors as error (error.id)}
-                <div class="app-shell__alert">
-                    <p id="app-shell-error-{error.id}" class="app-shell__message" role="alert">
-                        {error.message}
-                    </p>
+                <ListNotice
+                    tone="danger"
+                    id="app-shell-error-{error.id}"
+                    message={error.message}
+                    alert
+                >
                     {#if error.retry !== undefined}
                         <Button
                             variant="soft"
@@ -79,7 +82,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
                             Retry
                         </Button>
                     {/if}
-                </div>
+                </ListNotice>
             {/each}
         </div>
 
@@ -179,23 +182,6 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         max-width: 23.75rem;
     }
 
-    .app-shell__alert {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
-        padding: var(--space-3) var(--space-4);
-        border: 1px solid var(--danger);
-        border-radius: var(--radius-lg);
-        background: color-mix(in srgb, var(--danger) 10%, var(--surface));
-        color: var(--text);
-    }
-
-    .app-shell__message {
-        margin: 0;
-    }
-
     .app-shell__alerts {
         display: grid;
         gap: var(--space-2);
@@ -203,6 +189,10 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         &:empty {
             display: none;
         }
+    }
+
+    .app-shell__alerts :global(.list-notice) {
+        margin: 0;
     }
 
     .app-shell__fab {

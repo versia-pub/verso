@@ -1,20 +1,34 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import Button from "./button.svelte";
 
-type Props = {
-    message: string;
-    /** The label of the button. */
-    action: string;
-    /** Whether a screen reader is told as soon as it shows. */
-    alert?: boolean;
-} & ({ onaction: () => void; href?: never } | { href: string; onaction?: never });
+type Props =
+    & {
+        message: string;
+        /** Whether a screen reader is told as soon as it shows. */
+        alert?: boolean;
+        tone?: "danger";
+        /** The id of the message, for a button's `aria-describedby`. */
+        id?: string;
+    }
+    & (
+        | { action: string; onaction: () => void; href?: never; children?: never }
+        | { action: string; href: string; onaction?: never; children?: never }
+        | { children?: Snippet; action?: never; onaction?: never; href?: never }
+    );
 
-let { message, action, onaction, href, alert = false }: Props = $props();
+let { message, action, onaction, href, alert = false, tone, id, children }: Props = $props();
 </script>
 
-<div class="list-notice" role={alert ? "alert" : undefined}>
-    <p class="list-notice__message">{message}</p>
-    <Button variant="soft" onclick={onaction} {href}>{action}</Button>
+<div class="list-notice" class:list-notice--danger={tone === "danger"}>
+    <p {id} class="list-notice__message" role={alert ? "alert" : undefined}>{message}</p>
+    {#if action !== undefined}
+        <Button variant="soft" onclick={onaction} {href}>{action}</Button>
+    {:else if children !== undefined}
+        <div class="list-notice__actions">
+            {@render children()}
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -40,6 +54,18 @@ let { message, action, onaction, href, alert = false }: Props = $props();
             background: color-mix(in srgb, var(--text) 6%, var(--surface));
             filter: none;
         }
+    }
+
+    .list-notice.list-notice--danger {
+        border: 1px solid var(--danger);
+        background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+        color: var(--text);
+    }
+
+    .list-notice__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
     }
 
     .list-notice__message {

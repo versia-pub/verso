@@ -561,7 +561,7 @@ test("a failed pinned load shows a notice above the posts, and Retry brings the 
         await release.promise;
         await route.continue();
     });
-    await notice.getByRole("button", { name: "Retry" }).click();
+    await main.getByRole("button", { name: "Retry" }).click();
 
     await expect(notice).toBeVisible();
     await expect(posts.filter({ hasText: `Plain ${tag}` })).toBeVisible();
