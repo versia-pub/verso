@@ -61,6 +61,39 @@
         font: inherit;
     }
 
+    .field {
+        display: grid;
+        gap: var(--space-1);
+    }
+
+    .field__label {
+        color: var(--muted);
+        font-size: var(--text-meta);
+        font-weight: 600;
+    }
+
+    .input {
+        box-sizing: border-box;
+        inline-size: 100%;
+        min-block-size: var(--size-target);
+        padding-inline: var(--space-3);
+        /* 3:1 against --surface and --soft in both themes, as a control's edge needs. */
+        border: 1px solid color-mix(in srgb, var(--muted) 70%, var(--border));
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: var(--text-base);
+
+        &::placeholder {
+            color: var(--muted);
+        }
+
+        &:disabled {
+            opacity: var(--opacity-disabled);
+        }
+    }
+
     button {
         padding: 0;
         border: 0;

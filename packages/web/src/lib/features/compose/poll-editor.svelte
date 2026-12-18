@@ -61,7 +61,7 @@ const removeOption = (index: number): void => {
                     <label class="visually-hidden" for="{id}-option-{index}">Option {index + 1}</label>
                     <input
                         id="{id}-option-{index}"
-                        class="poll-editor__input"
+                        class="input poll-editor__input"
                         class:poll-editor__input--hinted={hint !== undefined}
                         type="text"
                         autocomplete="off"
@@ -109,7 +109,7 @@ const removeOption = (index: number): void => {
                 <span class="poll-editor__select-wrap">
                     <select
                         id="{id}-ends"
-                        class="poll-editor__select"
+                        class="input poll-editor__select"
                         value={String(poll.expiresIn)}
                         onchange={(event) => composer.editPoll({ expiresIn: Number(event.currentTarget.value) })}
                     >
@@ -151,26 +151,8 @@ const removeOption = (index: number): void => {
         min-inline-size: 0;
     }
 
-    .poll-editor__input,
-    .poll-editor__select {
-        box-sizing: border-box;
-        min-block-size: var(--size-target);
-        padding-block: 0;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        font: inherit;
-        font-size: var(--text-base);
-    }
-
     .poll-editor__input {
-        inline-size: 100%;
         padding-inline: calc(var(--space-3) + var(--poll-marker) + var(--space-2)) var(--space-3);
-        border-radius: var(--radius-md);
-
-        &::placeholder {
-            color: var(--muted);
-        }
     }
 
     .poll-editor__input--hinted {
@@ -277,6 +259,7 @@ const removeOption = (index: number): void => {
     }
 
     .poll-editor__select {
+        inline-size: auto;
         padding-inline: var(--space-4) calc(var(--space-3) + 16px + var(--space-2));
         border-radius: var(--radius-pill);
         appearance: none;

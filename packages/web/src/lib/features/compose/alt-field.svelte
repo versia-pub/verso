@@ -29,7 +29,7 @@ export const focus = (): void => {
     <textarea
         {id}
         bind:this={input}
-        class="alt-field__input"
+        class="input alt-field__input"
         rows="4"
         aria-label={label}
         {value}
@@ -56,15 +56,8 @@ export const focus = (): void => {
     .alt-field__input {
         --alt-field-rows: 4;
 
-        box-sizing: border-box;
-        width: 100%;
         min-height: calc(var(--alt-field-rows) * 1lh + 2 * var(--space-2));
         padding: var(--space-2) var(--space-3);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        background: var(--soft);
-        color: var(--text);
-        font: inherit;
         field-sizing: content;
         resize: none;
 

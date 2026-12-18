@@ -217,9 +217,9 @@ const focusFirst = (panel: HTMLElement): void => {
                 <Checkbox checked={notifications} onChange={(value) => notifications = value}>
                     Hide notifications too
                 </Checkbox>
-                <div class="profile-menu__field">
-                    <label class="profile-menu__label" for="{id}-duration">Duration</label>
-                    <select id="{id}-duration" class="profile-menu__input" bind:value={seconds}>
+                <div class="field">
+                    <label class="field__label" for="{id}-duration">Duration</label>
+                    <select id="{id}-duration" class="input" bind:value={seconds}>
                         {#each MUTE_DURATIONS as duration (duration.seconds)}
                             <option value={duration.seconds}>{duration.label}</option>
                         {/each}
@@ -343,30 +343,6 @@ const focusFirst = (panel: HTMLElement): void => {
 
     .profile-menu__list-title {
         overflow-wrap: anywhere;
-    }
-
-    .profile-menu__field {
-        display: grid;
-        gap: var(--space-1);
-    }
-
-    .profile-menu__label {
-        color: var(--muted);
-        font-size: var(--text-meta);
-        font-weight: 600;
-    }
-
-    .profile-menu__input {
-        box-sizing: border-box;
-        inline-size: 100%;
-        min-block-size: var(--size-target);
-        padding-inline: var(--space-3);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        background: var(--surface);
-        color: var(--text);
-        font: inherit;
-        font-size: var(--text-base);
     }
 
     .profile-menu__actions {

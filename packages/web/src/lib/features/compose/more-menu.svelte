@@ -72,11 +72,11 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
             ontoggle={onToggle}
         >
             <div class="more-menu">
-                <div class="more-menu__field">
-                    <label class="more-menu__label" for="{id}-schedule">Schedule for</label>
+                <div class="field">
+                    <label class="field__label" for="{id}-schedule">Schedule for</label>
                     <input
                         id="{id}-schedule"
-                        class="more-menu__input"
+                        class="input"
                         type="datetime-local"
                         min={earliest}
                         value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
@@ -85,11 +85,11 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                         composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
                     />
                 </div>
-                <div class="more-menu__field">
-                    <label class="more-menu__label" for="{id}-language">Language</label>
+                <div class="field">
+                    <label class="field__label" for="{id}-language">Language</label>
                     <select
                         id="{id}-language"
-                        class="more-menu__input"
+                        class="input"
                         disabled={composer.posting}
                         onchange={(event) =>
                         composer.change({ language: event.currentTarget.value || null })}
@@ -143,34 +143,6 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         display: grid;
         gap: var(--space-3);
         padding: var(--space-2) var(--space-3);
-    }
-
-    .more-menu__field {
-        display: grid;
-        gap: var(--space-1);
-    }
-
-    .more-menu__label {
-        color: var(--muted);
-        font-size: var(--text-meta);
-        font-weight: 600;
-    }
-
-    .more-menu__input {
-        box-sizing: border-box;
-        inline-size: 100%;
-        min-block-size: var(--size-target);
-        padding-inline: var(--space-3);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        background: var(--surface);
-        color: var(--text);
-        font: inherit;
-        font-size: var(--text-base);
-
-        &:disabled {
-            opacity: var(--opacity-disabled);
-        }
     }
 
     .more-menu__emoji {
