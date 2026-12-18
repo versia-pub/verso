@@ -83,13 +83,7 @@ export { Page, type PageQuery } from "./client/pages.ts";
 export type { PushData, PushEndpoint } from "./client/push.ts";
 export type { RoleChanges, RoleDraft } from "./client/roles.ts";
 export type { SearchQuery } from "./client/search.ts";
-export type {
-    ContentType,
-    PollDraft,
-    ReblogOptions,
-    StatusChanges,
-    StatusDraft,
-} from "./client/statuses.ts";
+export type { ContentType, PollDraft, StatusChanges, StatusDraft } from "./client/statuses.ts";
 export {
     type Closed,
     type ConnectOptions,

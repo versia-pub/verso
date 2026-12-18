@@ -1,4 +1,4 @@
-import { FeaturedTag, Tag } from "@versia/client-api";
+import { FeaturedTag, FeaturedTagCreate, Tag } from "@versia/client-api";
 import { z } from "zod";
 import { findAccount } from "../accounts/account_queries.ts";
 import { NotFound, Unprocessable } from "../kernel/errors.ts";
@@ -67,11 +67,7 @@ export const tagRoutes: readonly Route[] = [
         docs: "https://docs.joinmastodon.org/methods/featured_tags/#feature",
         tags: ["featured_tags"],
         auth: { require: "user", scope: "write:accounts", permission: "owner:account" },
-        body: z.object({
-            name: z.string().meta({
-                description: "The hashtag to be featured, without the hash sign.",
-            }),
-        }),
+        body: FeaturedTagCreate,
         responses: { 200: FeaturedTag },
         handler: async (ctx, { body, viewer }) => {
             const result = await featureTag(ctx, viewer.accountId, body.name);

@@ -3,6 +3,7 @@ import { Account, type Visibility } from "../account.ts";
 import { AsyncRefresh } from "../async_refresh.ts";
 import { ScheduledStatus } from "../scheduled_status.ts";
 import { Context, Status, StatusEdit, StatusReaction, StatusSource } from "../status.ts";
+import type { StatusReblog } from "../requests/statuses.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
 
@@ -63,14 +64,6 @@ export type StatusChanges = {
     readonly language?: string;
     /** Replaces the poll, or with `null`, removes it. A poll that asks anew loses its votes. */
     readonly poll?: PollDraft | null;
-};
-
-/** How to share a status. */
-export type ReblogOptions = {
-    /**
-     * Who sees the share. Defaults to the viewer's default, or followers only if that is direct.
-     */
-    readonly visibility?: Exclude<Visibility, "direct">;
 };
 
 /** Posting, viewing, editing and deleting statuses, and liking, sharing and reacting to them. */
@@ -227,7 +220,7 @@ export class StatusMethods {
      * Shares a public or unlisted status. Gives the share, with the status as its `reblog`.
      * @see https://docs.joinmastodon.org/methods/statuses/#boost
      */
-    reblog(id: string, reblog: ReblogOptions = {}, options?: CallOptions): Promise<Status> {
+    reblog(id: string, reblog: StatusReblog = {}, options?: CallOptions): Promise<Status> {
         return this.act(id, "reblog", { ...options, json: reblog });
     }
 

@@ -1,4 +1,4 @@
-import { Account, Status, StatusReaction } from "@versia/client-api";
+import { Account, Status, StatusReaction, StatusReblog } from "@versia/client-api";
 import { z } from "zod";
 import { publicAccounts } from "../accounts/public.ts";
 import { viewerBlocks } from "../graph/blocks.ts";
@@ -49,14 +49,6 @@ const likeRoute = (action: "favourite" | "unfavourite") =>
             return { status: 200, body: status };
         },
     });
-
-/**
- * Who a boost is for. If omitted, the booster's default.
- * @see https://docs.joinmastodon.org/methods/statuses/#boost
- */
-const ShareOptions = z.object({
-    visibility: z.enum(["public", "unlisted", "private"]).optional(),
-});
 
 /** Versia Server's reaction list routes, which Verso's follow. */
 const versiaServerReactions =
@@ -225,7 +217,7 @@ export const interactionRoutes: readonly Route[] = [
         tags: ["statuses"],
         auth: { require: "user", scope: "write:statuses", permission: "owner:boost" },
         params: z.object({ id: z.string() }),
-        body: ShareOptions,
+        body: StatusReblog,
         responses: { 200: Status },
         handler: async (ctx, { params, body, viewer }) => {
             const result = await share(ctx, viewer.accountId, params.id, body.visibility);

@@ -1,13 +1,9 @@
-import { Flag, Report, ReportCategory, Strings, Text } from "@versia/client-api";
-import { z } from "zod";
+import { Report, ReportCreate } from "@versia/client-api";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import type { Config } from "../config/config.ts";
 import { renderReport } from "./render.ts";
 import { fileReport } from "./reports.ts";
-
-/** Mastodon's limit on the length of a report's comment, in characters. */
-const commentLimit = 1000;
 
 /** Filing reports, with the rules in `instance` to say were broken. */
 export const reportRoutes = (instance: Pick<Config["instance"], "rules">): readonly Route[] => [
@@ -19,15 +15,7 @@ export const reportRoutes = (instance: Pick<Config["instance"], "rules">): reado
         docs: "https://docs.joinmastodon.org/methods/reports/#post",
         tags: ["reports"],
         auth: { require: "user", scope: "write:reports", permission: "owner:report" },
-        body: z.object({
-            account_id: z.string(),
-            status_ids: Strings.default([]),
-            comment: Text(commentLimit).default(""),
-            forward: Flag.default(false),
-            forward_to_domains: Strings.optional(),
-            category: ReportCategory.optional(),
-            rule_ids: Strings.default([]),
-        }),
+        body: ReportCreate,
         responses: { 200: Report },
         handler: async (ctx, { body, viewer }) => {
             const report = await fileReport(ctx, viewer.accountId, {

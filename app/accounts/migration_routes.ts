@@ -1,5 +1,4 @@
-import { AccountMigration } from "@versia/client-api";
-import { z } from "zod";
+import { AccountMigration, AccountMove, PreviousAccountSet } from "@versia/client-api";
 import { NotFound, ValidationFailed } from "../kernel/errors.ts";
 import { type Auth, defineRoute, type Route } from "../http/route.ts";
 import type { Context } from "../kernel/context.ts";
@@ -114,7 +113,7 @@ export const migrationRoutes: readonly Route[] = [
             "Says the user moved from the account at `acct`, so that it can move to theirs.",
         tags: ["migration"],
         auth: ownerWrite,
-        body: z.object({ acct: z.string() }),
+        body: PreviousAccountSet,
         responses: { 200: AccountMigration },
         handler: async (ctx, { viewer, body }) => {
             const previous = await otherAccount(ctx, viewer.accountId, body.acct);
@@ -145,7 +144,7 @@ export const migrationRoutes: readonly Route[] = [
             "Moves the user to the account at `acct`, which must say it moved from theirs. Their followers follow it instead.",
         tags: ["migration"],
         auth: ownerWrite,
-        body: z.object({ acct: z.string() }),
+        body: AccountMove,
         responses: { 200: AccountMigration },
         handler: async (ctx, { viewer, body }) => {
             const to = await currentAccount(ctx, viewer.accountId, body.acct);
