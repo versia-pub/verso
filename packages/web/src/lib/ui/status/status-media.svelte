@@ -207,7 +207,7 @@ const animate = (video: HTMLVideoElement): void => {
         z-index: 1;
         padding: 0.125rem 0.375rem;
         border-radius: var(--radius-xs);
-        background: rgb(18 10 23 / 0.78);
+        background: var(--image-label);
         color: #fff;
         font: inherit;
         font-size: var(--text-2xs);

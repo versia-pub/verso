@@ -122,8 +122,27 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         object-fit: cover;
     }
 
+    .media-tile--pending {
+        overflow: hidden;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: var(--scrim);
+        }
+    }
+
     .media-tile--pending .media-tile__image {
-        opacity: 0.4;
+        filter: blur(6px);
+        scale: 1.1;
+    }
+
+    .media-tile__spinner {
+        z-index: 1;
+        display: flex;
+        color: var(--on-inverse);
+        animation: media-tile-spin 0.9s linear infinite;
     }
 
     .media-tile__button {
@@ -138,10 +157,26 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         -webkit-touch-callout: none;
     }
 
-    /* Text over the image. */
     .media-tile__badge,
     .media-tile__stage {
-        padding: 2px var(--space-2);
+        position: absolute;
+        inset-block-end: var(--space-2);
+        inset-inline-start: var(--space-2);
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        padding: 0.125rem 0.375rem;
+        border-radius: var(--radius-xs);
+        background: var(--image-label);
+        color: var(--on-inverse);
+        font-size: var(--text-2xs);
+        font-weight: 700;
+        pointer-events: none;
+    }
+
+    .media-tile__icon {
+        display: flex;
     }
 
     @keyframes media-tile-spin {
