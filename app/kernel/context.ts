@@ -1,6 +1,7 @@
 import { getLogger } from "@logtape/logtape";
 import type { v0_7 } from "@versia/protocol";
 import type { Kysely } from "kysely";
+import type { VersoEvent } from "../events.ts";
 import type { Database } from "../tables.ts";
 import type { Clock } from "./clock.ts";
 import type { Settings } from "../config/settings.ts";
@@ -90,18 +91,17 @@ export type VapidKey = {
     readonly publicKey: Uint8Array<ArrayBuffer>;
 };
 
-/**
- * Something that happened, as a service tells the rest of Verso. Plain data, with ids rather than
- * rows, so that any module can read it.
- */
-export type DomainEvent = { readonly type: string };
+/** Reacts to one type of event, which it is given narrowed to that type. */
+export type EventHandler<T extends VersoEvent["type"]> = (
+    ctx: Context,
+    event: VersoEvent & { readonly type: T },
+) => Promise<void>;
 
 /**
- * Reacts to events, inside the transaction that emitted them, so what it does commits with the
- * change or not at all. It only writes and enqueues jobs: anything slow, such as fetching from
- * remote instances, belongs in a job.
+ * Reacts to the events it has a handler for, inside the transaction that emitted them. It only
+ * writes and enqueues jobs: anything slow, such as fetching from remote instances, is a job's.
  */
-export type Subscriber = (ctx: Context, event: DomainEvent) => Promise<void>;
+export type Subscriber = { readonly [T in VersoEvent["type"]]?: EventHandler<T> };
 
 /** Hears what is sent on one channel. */
 export type Handler = (payload: string) => Promise<void>;
@@ -152,7 +152,7 @@ export type Context<DB = Database> = {
     readonly federation: Federation;
     /** What config says services do, such as how long to retain jobs. */
     readonly settings: Settings;
-    /** Every subscriber, each notified of every event, such as one for each protocol. */
+    /** Every subscriber, in the order each is notified of the events it handles. */
     readonly subscribers: readonly Subscriber[];
     /** Sends messages to every process, through `publish` and `subscribe`. */
     readonly pubsub: PubSub;

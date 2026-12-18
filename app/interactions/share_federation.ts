@@ -11,7 +11,7 @@ import { type Audience, queueDeliveriesTo } from "../federation/deliver.ts";
 import type { CollectionProvider, EntityType } from "../federation/registry.ts";
 import { hasFollowers } from "../graph/follows.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { everyone, instanceMaySee, instanceMaySeeInteraction } from "../notes/audience.ts";
 import { findNote, findRemoteNote, type NoteRow } from "../notes/note_queries.ts";
 import { countSharesOf, shareIdsOf } from "../notes/share_queries.ts";
@@ -19,7 +19,6 @@ import { canSee } from "../notes/visibility.ts";
 import { knownNoteRow } from "../notes/remote.ts";
 import { noteReferenceMap } from "../notes/versia.ts";
 import { authorityOf, resolveAuthor } from "./authors.ts";
-import { isShareEvent } from "./events.ts";
 import { keepRemoteShare, undoRemoteShare } from "./shares.ts";
 import { queueDelete } from "../federation/tombstones.ts";
 
@@ -63,19 +62,19 @@ const audienceOfShare = async (
 };
 
 /** Sends local users' boosts, and a Delete when they undo one. */
-export const shareDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isShareEvent(event)) return;
+export const shareDeliveries: Subscriber = {
+    "interactions.shared": async (ctx, event) => {
+        const audience = await audienceOfShare(ctx, event.accountId, event.noteId);
 
-    const audience = await audienceOfShare(ctx, event.accountId, event.noteId);
-
-    if (event.type === "interactions.shared") {
         const share = await findNote(ctx, event.shareId);
         const entity = share && await renderVersiaShare(ctx, share);
         if (entity) await queueDeliveriesTo(ctx, entity, audience);
-        return;
-    }
+    },
+    "interactions.unshared": async (ctx, event) => {
+        const audience = await audienceOfShare(ctx, event.accountId, event.noteId);
 
-    await queueDelete(ctx, event.accountId, typeName, event.shareId, audience);
+        await queueDelete(ctx, event.accountId, typeName, event.shareId, audience);
+    },
 };
 
 /**

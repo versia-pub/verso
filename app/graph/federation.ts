@@ -8,7 +8,6 @@
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
 import { findAccount } from "../accounts/account_queries.ts";
-import { isProfileUpdated } from "../accounts/events.ts";
 import {
     hasPicturesProcessing,
     knownUser,
@@ -18,8 +17,7 @@ import {
 import { queueDeliveries, queueDeliveriesTo } from "../federation/deliver.ts";
 import type { CollectionProvider, EntityType } from "../federation/registry.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
-import { isFollowEvent } from "./events.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { countFollows, followIdsFrom, followsFrom, type FollowSide } from "./follow_queries.ts";
 import { acceptFollow, follow, rejectFollow, unfollow } from "./follows.ts";
 import { acceptUnlessSilenced, isMoveSubscriber } from "./move_imports.ts";
@@ -94,34 +92,30 @@ const sendToFollower = (
  * user's Subscribes and Unsubscribes, to the followee's instance, and a local user's responses,
  * to the follower's. A follow between local users needs nothing sent.
  */
-export const followDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isFollowEvent(event)) return;
-    const { followerId, followeeId } = event;
-
-    switch (event.type) {
-        case "graph.follow_requested":
-            return await sendToFollowee(ctx, "Subscribe", followerId, followeeId);
-        case "graph.unfollowed":
-            return await sendToFollowee(ctx, "Unsubscribe", followerId, followeeId);
-        case "graph.follow_accepted":
-            return await sendToFollower(ctx, "SubscribeAccept", followerId, followeeId);
-        case "graph.follow_rejected":
-            return await sendToFollower(ctx, "SubscribeReject", followerId, followeeId);
-    }
+export const followDeliveries: Subscriber = {
+    "graph.follow_requested": (ctx, { followerId, followeeId }) =>
+        sendToFollowee(ctx, "Subscribe", followerId, followeeId),
+    "graph.unfollowed": (ctx, { followerId, followeeId }) =>
+        sendToFollowee(ctx, "Unsubscribe", followerId, followeeId),
+    "graph.follow_accepted": (ctx, { followerId, followeeId }) =>
+        sendToFollower(ctx, "SubscribeAccept", followerId, followeeId),
+    "graph.follow_rejected": (ctx, { followerId, followeeId }) =>
+        sendToFollower(ctx, "SubscribeReject", followerId, followeeId),
 };
 
 /**
  * Sends a local user's changed profile to their followers' instances, once its new pictures are
  * processed; it is sent again then.
  */
-export const profileDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isProfileUpdated(event)) return;
-    if (await hasPicturesProcessing(ctx, event.accountId)) return;
+export const profileDeliveries: Subscriber = {
+    "accounts.profile_updated": async (ctx, event) => {
+        if (await hasPicturesProcessing(ctx, event.accountId)) return;
 
-    const user = await localVersiaUser(ctx, event.accountId);
-    if (user === undefined) return;
+        const user = await localVersiaUser(ctx, event.accountId);
+        if (user === undefined) return;
 
-    await queueDeliveriesTo(ctx, user, { instanceIds: [], followersOf: event.accountId });
+        await queueDeliveriesTo(ctx, user, { instanceIds: [], followersOf: event.accountId });
+    },
 };
 
 /** The instance of the subscriber of an entity, which only it may send. */

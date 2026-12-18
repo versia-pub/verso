@@ -11,10 +11,10 @@ import { isFollowing } from "../graph/follows.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
 import { enqueueAll } from "../jobs/job_queries.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { textOfHtml } from "../kernel/html.ts";
 import { timeoutSignal, userAgent } from "../kernel/transport.ts";
-import { isNotificationCreated, type NotificationCreated } from "../notifications/events.ts";
+import type { NotificationCreated } from "../notifications/events.ts";
 import { shownNotification } from "../notifications/render.ts";
 import { isNotificationType, type NotificationType } from "../notifications/tables.ts";
 import { encryptLegacyPush, encryptPush, randomSender, senderKey } from "./encryption.ts";
@@ -68,24 +68,24 @@ const wants = async (
 };
 
 /** Queues a push of each new notification to each of its user's subscriptions that ask for it. */
-export const queuePushes = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isNotificationCreated(event)) return;
+export const queuePushes: Subscriber = {
+    "notifications.created": async (ctx, event) => {
+        const jobs = [];
 
-    const jobs = [];
+        for (const subscription of await subscriptionsOf(ctx, event.accountId)) {
+            if (!await wants(ctx, subscription, event)) continue;
 
-    for (const subscription of await subscriptionsOf(ctx, event.accountId)) {
-        if (!await wants(ctx, subscription, event)) continue;
+            const payload: PushJob = {
+                subscriptionId: subscription.id,
+                notificationId: event.notificationId,
+            };
+            // So a push service that hangs holds only its own pushes up.
+            const group = new URL(subscription.endpoint).host;
+            jobs.push(pushQueue.job(payload, { group, maxAttempts }));
+        }
 
-        const payload: PushJob = {
-            subscriptionId: subscription.id,
-            notificationId: event.notificationId,
-        };
-        // So a push service that hangs holds only its own pushes up.
-        const group = new URL(subscription.endpoint).host;
-        jobs.push(pushQueue.job(payload, { group, maxAttempts }));
-    }
-
-    await enqueueAll(ctx, jobs);
+        await enqueueAll(ctx, jobs);
+    },
 };
 
 /** Each type's title, in Mastodon's English wording. */

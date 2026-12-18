@@ -8,6 +8,7 @@ import type { NoteDeleted, NoteReceived } from "../notes/events.ts";
 import { editNote, postNote } from "../notes/notes.ts";
 import { removeNote } from "../notes/removal.ts";
 import { createTestContext } from "../testing/context.ts";
+import { handle } from "../kernel/events.ts";
 import { statusMessages, streamStatuses } from "./statuses.ts";
 
 const open = async () => {
@@ -91,7 +92,7 @@ Deno.test("statuses and boosts remote instances send are sent to every process, 
             liked,
         ]
     ) {
-        await streamStatuses(test.ctx, event);
+        await handle(test.ctx, streamStatuses, event);
     }
 
     assertEquals(test.heard, [
@@ -114,6 +115,6 @@ Deno.test("a deleted status's mentions fit in its message, as many as a status m
         quotedAccountId: null,
     };
 
-    await streamStatuses(test.ctx, event);
+    await handle(test.ctx, streamStatuses, event);
     assertEquals(test.heard.length, 1);
 });

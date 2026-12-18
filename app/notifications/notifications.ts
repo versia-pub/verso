@@ -13,28 +13,20 @@ import { findAccount, findAccounts } from "../accounts/account_queries.ts";
 import { staffWith } from "../accounts/role_queries.ts";
 import { batchesOf } from "../db/batches.ts";
 import { followsFrom, notifiedFollowerIds } from "../graph/follow_queries.ts";
-import { type FollowEvent, isFollowEvent } from "../graph/events.ts";
-import {
-    type InteractionReceived,
-    isInteractionReceived,
-    isLikeEvent,
-    isReactionEvent,
-    isShareEvent,
-} from "../interactions/events.ts";
+import type { FollowEvent } from "../graph/events.ts";
+import type { InteractionReceived } from "../interactions/events.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
 import { enqueueAll } from "../jobs/job_queries.ts";
 import { hourMs } from "../kernel/clock.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, EventHandler, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { type Channel, publish } from "../kernel/pubsub.ts";
-import { isNoteEdited, isNotePosted, isNoteReceived } from "../notes/events.ts";
 import { findNote, mentionsOf, type NoteRow } from "../notes/note_queries.ts";
 import { localSharerIds } from "../notes/share_queries.ts";
 import { localQuotesOf } from "../notes/thread_queries.ts";
 import { threadMutersAmong } from "../notes/thread_mute_queries.ts";
-import { isPollEnded, type PollEnded } from "../polls/events.ts";
+import type { PollEnded } from "../polls/events.ts";
 import { localVoterIds } from "../polls/poll_queries.ts";
-import { isReportFiled } from "../reports/events.ts";
 import { findReport, findReports, unresolvedReportIdsAbout } from "../reports/report_queries.ts";
 import {
     deleteFollowNotifications,
@@ -309,26 +301,38 @@ const notifyEdited = async (ctx: Context, note: NoteRow) => {
     await notifyLater(ctx, [...quoters], "quoted_update", note.id);
 };
 
-/**
- * Notifies a local followee of a follow request, or of a follow. Accepting a request deletes its
- * notification instead of notifying of a follow they approved, like Mastodon. A follow that ended
- * is already gone, with its notification.
- */
-const notifyFollow = async (ctx: Context, event: FollowEvent) => {
+/** The follow of `event` and its followee, if the followee is local and the follow still exists. */
+const localFollowOf = async (ctx: Context, event: FollowEvent) => {
     const followee = await findAccount(ctx, event.followeeId);
     const [follow] = await followsFrom(ctx, event.followerId, [event.followeeId]);
 
-    if (followee?.domain !== null || follow === undefined) return;
+    if (followee?.domain !== null || follow === undefined) return undefined;
 
-    if (event.type === "graph.follow_requested") {
-        await notifyAll(ctx, [followee.id], "follow_request", event.followerId, {
-            followId: follow.id,
-        });
-        return;
-    }
+    return { followee, follow };
+};
 
-    if (await deleteFollowNotifications(ctx, follow.id)) return;
-    await notifyAll(ctx, [followee.id], "follow", event.followerId, { followId: follow.id });
+/** Notifies a local followee of a follow request. */
+const followRequested: EventHandler<"graph.follow_requested"> = async (ctx, event) => {
+    const local = await localFollowOf(ctx, event);
+    if (local === undefined) return;
+
+    await notifyAll(ctx, [local.followee.id], "follow_request", event.followerId, {
+        followId: local.follow.id,
+    });
+};
+
+/**
+ * Notifies a local followee of a follow. Accepting a request deletes its notification instead of
+ * notifying of a follow they approved, like Mastodon.
+ */
+const followAccepted: EventHandler<"graph.follow_accepted"> = async (ctx, event) => {
+    const local = await localFollowOf(ctx, event);
+    if (local === undefined) return;
+
+    if (await deleteFollowNotifications(ctx, local.follow.id)) return;
+    await notifyAll(ctx, [local.followee.id], "follow", event.followerId, {
+        followId: local.follow.id,
+    });
 };
 
 /** Notifies of a new status, or of an edit. */
@@ -382,43 +386,33 @@ const interacted = {
 /** A like, boost or reaction: its kind and id, who made it, and what it is to. */
 type Interaction = Pick<InteractionReceived, "kind" | "id" | "accountId" | "noteId">;
 
-/** The like, boost or reaction an event says was made, by a local user or a remote one. */
-const interactionOf = (event: DomainEvent): Interaction | undefined => {
-    if (isInteractionReceived(event)) return event;
+/** Notifies the author of the status of a like, boost or reaction. */
+const notifyInteraction = (ctx: Context, interaction: Interaction) => {
+    const [type, links] = interacted[interaction.kind](interaction.id);
 
-    if (isLikeEvent(event) && event.type === "interactions.liked") {
-        const { likeId: id, accountId, noteId } = event;
-        return { kind: "like", id, accountId, noteId };
-    }
-    if (isShareEvent(event) && event.type === "interactions.shared") {
-        const { shareId: id, accountId, noteId } = event;
-        return { kind: "share", id, accountId, noteId };
-    }
-    if (isReactionEvent(event) && event.type === "interactions.reacted") {
-        const { reactionId: id, accountId, noteId } = event;
-        return { kind: "reaction", id, accountId, noteId };
-    }
+    return notifyAuthor(ctx, interaction.noteId, type, interaction.accountId, links);
 };
 
 /**
  * Notifies local users of what others did, local or remote. Remote statuses Verso fetched notify no
  * one, since they are often old, and their instances didn't send them to Verso's users.
  */
-export const notifyOf = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isFollowEvent(event)) return await notifyFollow(ctx, event);
-
-    const interaction = interactionOf(event);
-    if (interaction !== undefined) {
-        const [type, links] = interacted[interaction.kind](interaction.id);
-        return await notifyAuthor(ctx, interaction.noteId, type, interaction.accountId, links);
-    }
-
-    if (isNotePosted(event) || isNoteEdited(event)) {
-        return await notifyOfNote(ctx, event.noteId, isNoteEdited(event));
-    }
-    if (isNoteReceived(event) && !event.fetched) {
-        return await notifyOfNote(ctx, event.noteId, event.edited);
-    }
-    if (isPollEnded(event)) return await notifyEnded(ctx, event);
-    if (isReportFiled(event)) return await notifyReported(ctx, event.reportId);
+export const notifyOf: Subscriber = {
+    "graph.follow_requested": followRequested,
+    // Not graph.follow_rejected or graph.unfollowed: the follow and its notification are gone.
+    "graph.follow_accepted": followAccepted,
+    "interactions.received": notifyInteraction,
+    "interactions.liked": (ctx, { likeId: id, accountId, noteId }) =>
+        notifyInteraction(ctx, { kind: "like", id, accountId, noteId }),
+    "interactions.shared": (ctx, { shareId: id, accountId, noteId }) =>
+        notifyInteraction(ctx, { kind: "share", id, accountId, noteId }),
+    "interactions.reacted": (ctx, { reactionId: id, accountId, noteId }) =>
+        notifyInteraction(ctx, { kind: "reaction", id, accountId, noteId }),
+    "notes.posted": (ctx, event) => notifyOfNote(ctx, event.noteId, false),
+    "notes.edited": (ctx, event) => notifyOfNote(ctx, event.noteId, true),
+    "notes.received": async (ctx, event) => {
+        if (!event.fetched) await notifyOfNote(ctx, event.noteId, event.edited);
+    },
+    "polls.ended": notifyEnded,
+    "reports.filed": (ctx, event) => notifyReported(ctx, event.reportId),
 };

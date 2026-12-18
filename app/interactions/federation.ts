@@ -10,7 +10,7 @@ import { knownUser, userReferences } from "../accounts/federation.ts";
 import { queueDeliveriesTo } from "../federation/deliver.ts";
 import type { CollectionProvider, EntityType } from "../federation/registry.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { everyone, instanceMaySee, instanceMaySeeInteraction } from "../notes/audience.ts";
 import { findNote, type NoteRow } from "../notes/note_queries.ts";
 import { canSee } from "../notes/visibility.ts";
@@ -18,7 +18,6 @@ import { knownNoteRow } from "../notes/remote.ts";
 import { noteReferenceMap } from "../notes/versia.ts";
 import { audienceOfInteraction } from "./audience.ts";
 import { authorityOf, resolveAuthor } from "./authors.ts";
-import { isLikeEvent } from "./events.ts";
 import {
     countLikesOfNote,
     countNotesLikedBy,
@@ -72,13 +71,11 @@ const maySeeLike = (ctx: Context, note: NoteRow, requester: string) =>
  * Sends a local user's like to the instance of the status's author, and for a status anyone may see,
  * to those of the user's followers. A Delete goes to the same instances when they undo it.
  */
-export const likeDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isLikeEvent(event)) return;
+export const likeDeliveries: Subscriber = {
+    "interactions.liked": async (ctx, event) => {
+        const note = await findNote(ctx, event.noteId);
+        if (note === undefined) return;
 
-    const note = await findNote(ctx, event.noteId);
-    if (note === undefined) return;
-
-    if (event.type === "interactions.liked") {
         const like = await findLocalLike(ctx, event.likeId);
         const entity = like && await renderVersiaLike(ctx, like);
         if (entity) {
@@ -88,19 +85,22 @@ export const likeDeliveries = async (ctx: Context, event: DomainEvent): Promise<
                 await audienceOfInteraction(ctx, like.account_id, note),
             );
         }
-        return;
-    }
+    },
+    "interactions.unliked": async (ctx, event) => {
+        const note = await findNote(ctx, event.noteId);
+        if (note === undefined) return;
 
-    const author = await findAccount(ctx, event.accountId);
-    if (author?.domain !== null) return;
+        const author = await findAccount(ctx, event.accountId);
+        if (author?.domain !== null) return;
 
-    await queueDelete(
-        ctx,
-        author.id,
-        typeNames.like,
-        event.likeId,
-        await audienceOfInteraction(ctx, author.id, note),
-    );
+        await queueDelete(
+            ctx,
+            author.id,
+            typeNames.like,
+            event.likeId,
+            await audienceOfInteraction(ctx, author.id, note),
+        );
+    },
 };
 
 /**

@@ -4,6 +4,7 @@ import { findRemoteAccountAt, setSilencedAt } from "../accounts/account_queries.
 import { createLocalAccount } from "../accounts/testing.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
+import { handle } from "../kernel/events.ts";
 import { addEvilInstance, type EvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
 import { insertBlock } from "./block_queries.ts";
@@ -200,7 +201,7 @@ Deno.test("only a remote account moving to a local one has its subscribers and s
             .execute()).map((row) => row.payload);
     const queue = (accountId: string, movedToId: string) => {
         const moved: AccountMoved = { type: "accounts.moved", accountId, movedToId };
-        return test.a.transaction((tx) => queueMoveImports(tx, moved));
+        return test.a.transaction((tx) => handle(tx, queueMoveImports, moved));
     };
 
     await queue(test.bob, test.carol);

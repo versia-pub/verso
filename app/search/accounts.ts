@@ -6,9 +6,8 @@
  */
 import { type AccountRow, findAccounts } from "../accounts/account_queries.ts";
 import { findAccountByAddress, parseAddress } from "../accounts/addresses.ts";
-import { isAccountCreated, isAccountReceived, isProfileUpdated } from "../accounts/events.ts";
 import { isFollowing } from "../graph/follows.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, EventHandler, Subscriber } from "../kernel/context.ts";
 import { accountIdsMatching } from "./account_search_queries.ts";
 import { indexAccount, unindexedAccountIds } from "./index_queries.ts";
 import { searchWords } from "./words.ts";
@@ -21,11 +20,16 @@ const indexAccounts = async (ctx: Pick<Context, "db">, accountIds: readonly stri
     }
 };
 
+const index: EventHandler<"accounts.created" | "accounts.profile_updated" | "accounts.received"> = (
+    ctx,
+    event,
+) => indexAccounts(ctx, [event.accountId]);
+
 /** Indexes accounts as they are created, changed or received. */
-export const indexAccountsOf = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isAccountCreated(event) || isProfileUpdated(event) || isAccountReceived(event)) {
-        await indexAccounts(ctx, [event.accountId]);
-    }
+export const indexAccountsOf: Subscriber = {
+    "accounts.created": index,
+    "accounts.profile_updated": index,
+    "accounts.received": index,
 };
 
 /** How many accounts are indexed at a time. */

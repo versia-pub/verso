@@ -1,5 +1,4 @@
-import { isAccountDeleting } from "../accounts/events.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import type { NoteDeleted } from "./events.ts";
 import { deleteNote, findNote, mentionsOf } from "./note_queries.ts";
@@ -50,8 +49,8 @@ export const removeNote = (ctx: Context, id: string): Promise<boolean> =>
  * reply counts of the statuses it replied to, the boost counts of the statuses it boosted, and the
  * boost counts of the accounts that boosted its statuses.
  */
-export const uncountNotesOf = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isAccountDeleting(event)) await uncountAmong(ctx, notesOfQuery(ctx, event.accountId));
+export const uncountNotesOf: Subscriber = {
+    "accounts.deleting": (ctx, event) => uncountAmong(ctx, notesOfQuery(ctx, event.accountId)),
 };
 
 /** Decrements the counts that depend on `notes`, like {@link uncountNotesOf}. */

@@ -1,10 +1,12 @@
-import { assertEquals, assertFalse, assertRejects } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { encode } from "fast-png";
 import { Unprocessable } from "../kernel/errors.ts";
 import { createInstance } from "../instances/testing.ts";
 import { createTestContext } from "../testing/context.ts";
+import { recording } from "../testing/events.ts";
+import { handle } from "../kernel/events.ts";
+import type { ProfileUpdated } from "./events.ts";
 import type { MediaProcessed } from "../media/events.ts";
-import { isProfileUpdated } from "./events.ts";
 import { showProcessedPictures, updateProfile } from "./profile.ts";
 import { findAccount, findAccountDecorations } from "./account_queries.ts";
 import { createLocalAccount, createRemoteAccount } from "./testing.ts";
@@ -31,9 +33,9 @@ Deno.test("a remote account's profile isn't changed here", async () => {
 });
 
 Deno.test("each change to a local profile is told, with whether it unlocked it", async () => {
-    const events: unknown[] = [];
+    const { events, subscriber } = recording();
     await using test = await createTestContext({
-        subscribers: [(_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [subscriber],
     });
     await createLocalAccount(test.ctx, "alice");
     await createInstance(test.ctx, "b.example");
@@ -48,7 +50,7 @@ Deno.test("each change to a local profile is told, with whether it unlocked it",
     await updateProfile(test.ctx, "bob", { locked: false });
     await updateProfile(test.ctx, "nobody", {});
 
-    const changed = (unlocked: boolean) => ({
+    const changed = (unlocked: boolean): ProfileUpdated => ({
         type: "accounts.profile_updated",
         accountId: "alice",
         unlocked,
@@ -61,7 +63,6 @@ Deno.test("each change to a local profile is told, with whether it unlocked it",
         changed(false),
         changed(true),
     ]);
-    assertFalse(isProfileUpdated({ type: "graph.unfollowed" }));
 });
 
 /** A grey PNG of `side` pixels, which differs by `shade` so that files aren't the same upload. */
@@ -277,9 +278,9 @@ Deno.test("a decoration that isn't an image is refused", async () => {
 });
 
 Deno.test("a decoration that finishes processing tells the profile changed, and other media doesn't", async () => {
-    const events: unknown[] = [];
+    const { events, subscriber } = recording();
     await using test = await createTestContext({
-        subscribers: [(_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [subscriber],
     });
     await createLocalAccount(test.ctx, "alice");
     await updateProfile(test.ctx, "alice", {
@@ -300,15 +301,14 @@ Deno.test("a decoration that finishes processing tells the profile changed, and 
     // As a subscriber runs, inside the transaction of the event.
     await test.ctx.transaction(async (tx) => {
         for (const { media_id } of decorations) {
-            await showProcessedPictures(tx, processed(media_id));
+            await handle(tx, showProcessedPictures, processed(media_id));
         }
-        await showProcessedPictures(tx, processed("unrelated"));
-        await showProcessedPictures(tx, { type: "graph.unfollowed" });
+        await handle(tx, showProcessedPictures, processed("unrelated"));
     });
 
     assertEquals(
         events,
-        decorations.map(() => ({
+        decorations.map((): ProfileUpdated => ({
             type: "accounts.profile_updated",
             accountId: "alice",
             unlocked: false,

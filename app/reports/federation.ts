@@ -12,12 +12,11 @@ import { type AccountRow, findAccount, findAccounts } from "../accounts/account_
 import { knownUser, userReferences } from "../accounts/federation.ts";
 import { queueDeliveriesTo } from "../federation/deliver.ts";
 import type { EntityType } from "../federation/registry.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, EventHandler, Subscriber } from "../kernel/context.ts";
 import { instanceMaySee } from "../notes/audience.ts";
 import { findNotes, type NoteRow } from "../notes/note_queries.ts";
 import { knownNoteRow } from "../notes/remote.ts";
 import { noteReferenceMap } from "../notes/versia.ts";
-import { isReportForwarded } from "./events.ts";
 import { findReport, insertReceivedReport } from "./report_queries.ts";
 
 const typeName = "pub.versia:reports/Report";
@@ -50,13 +49,7 @@ const forwardInstances = async (
     return [...new Set(instances)];
 };
 
-/**
- * Sends a local user's report of a remote account on to the instances they asked for, without
- * saying who filed it, with its category as its tag. This instance's rules aren't sent.
- */
-export const reportDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isReportForwarded(event)) return;
-
+const sendReport: EventHandler<"reports.forwarded"> = async (ctx, event) => {
     const report = await findReport(ctx, event.reportId);
     const target = report && await findAccount(ctx, report.target_account_id);
     if (report === undefined || target === undefined) return;
@@ -83,6 +76,12 @@ export const reportDeliveries = async (ctx: Context, event: DomainEvent): Promis
     const instanceIds = await forwardInstances(ctx, target, notes, event.domains);
     await queueDeliveriesTo(ctx, entity, { instanceIds });
 };
+
+/**
+ * Sends a local user's report of a remote account on to the instances they asked for, without
+ * saying who filed it, with its category as its tag. This instance's rules aren't sent.
+ */
+export const reportDeliveries: Subscriber = { "reports.forwarded": sendReport };
 
 /** The category of a received report: the first of its tags that is one, other than `violation`. */
 const categoryFromTags = (tags: readonly string[]): ReportCategory =>

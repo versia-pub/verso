@@ -9,10 +9,9 @@ import { z } from "zod";
 import { batchesOf } from "../db/batches.ts";
 import { usableEmojiIds } from "../emojis/emoji_queries.ts";
 import { keepRemoteEmojis, type RemoteEmoji } from "../emojis/emojis.ts";
-import { isEmojiDeleted } from "../emojis/events.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
 import { enqueueAll } from "../jobs/job_queries.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { findNote, type NoteRow } from "../notes/note_queries.ts";
 import { visibleNote, visibleOriginal } from "../notes/visibility.ts";
@@ -140,25 +139,22 @@ const undonePerJob = 100;
  * them, so remote instances are sent Deletes. They are deleted with the emoji, and jobs tell of
  * them a batch at a time, so an emoji many reacted with can be deleted at once.
  */
-export const undoReactionsWithDeletedEmoji = async (
-    ctx: Context,
-    event: DomainEvent,
-): Promise<void> => {
-    if (!isEmojiDeleted(event)) return;
-
-    const reactions = await deleteReactionsWith(ctx, event.emojiId);
-    await enqueueAll(
-        ctx,
-        batchesOf(reactions, undonePerJob).map((batch) => {
-            return undoneReactionsQueue.job({
-                reactions: batch.map((reaction) => ({
-                    id: reaction.id,
-                    accountId: reaction.account_id,
-                    noteId: reaction.note_id,
-                })),
-            });
-        }),
-    );
+export const undoReactionsWithDeletedEmoji: Subscriber = {
+    "emojis.deleted": async (ctx, event) => {
+        const reactions = await deleteReactionsWith(ctx, event.emojiId);
+        await enqueueAll(
+            ctx,
+            batchesOf(reactions, undonePerJob).map((batch) => {
+                return undoneReactionsQueue.job({
+                    reactions: batch.map((reaction) => ({
+                        id: reaction.id,
+                        accountId: reaction.account_id,
+                        noteId: reaction.note_id,
+                    })),
+                });
+            }),
+        );
+    },
 };
 
 /** Tells of the undone reactions in the job, as if their users had undone them. */

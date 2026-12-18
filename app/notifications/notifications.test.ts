@@ -16,6 +16,7 @@ import { createNote, createShare } from "../notes/testing.ts";
 import { setThreadMuted } from "../notes/thread_mutes.ts";
 import { subscribe } from "../kernel/pubsub.ts";
 import { createTestContext } from "../testing/context.ts";
+import { handle } from "../kernel/events.ts";
 import { notified, NotifyJob, notifyOf, notifyQueue } from "./notifications.ts";
 import { groupKeysOf, notificationsOf } from "./testing.ts";
 
@@ -130,7 +131,7 @@ Deno.test("a remote quote of a local status notifies its author", async () => {
         edited: false,
         fetched: false,
     };
-    await test.ctx.transaction((tx) => notifyOf(tx, received));
+    await test.ctx.transaction((tx) => handle(tx, notifyOf, received));
 
     assertEquals(await test.of("alice"), [`quote dave ${quote.id}`]);
 
@@ -265,7 +266,7 @@ Deno.test("remote users a status mentions aren't notified", async () => {
     await using test = await open();
     const note = await createNote(test.ctx, "alice", {}, ["dave", "bob"]);
     const posted: NotePosted = { type: "notes.posted", noteId: note.id };
-    await test.ctx.transaction((tx) => notifyOf(tx, posted));
+    await test.ctx.transaction((tx) => handle(tx, notifyOf, posted));
 
     assertEquals(await test.of("bob"), [`mention alice ${note.id}`]);
     assertEquals(await test.of("dave"), []);

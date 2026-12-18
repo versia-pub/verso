@@ -4,7 +4,7 @@ import { queuedDeliveries } from "../federation/testing.ts";
 import { follow } from "../graph/follows.ts";
 import { createInstance } from "../instances/testing.ts";
 import { share } from "../interactions/shares.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context } from "../kernel/context.ts";
 import { attach } from "../media/attachments.ts";
 import { findMedia } from "../media/media_queries.ts";
 import { upload } from "../media/uploads.ts";
@@ -12,6 +12,7 @@ import { findNote } from "../notes/note_queries.ts";
 import { createNote, createShare } from "../notes/testing.ts";
 import { subscribers } from "../services.ts";
 import { createTestContext } from "../testing/context.ts";
+import { recording } from "../testing/events.ts";
 import { removeStatus } from "./statuses.ts";
 
 /**
@@ -19,9 +20,9 @@ import { removeStatus } from "./statuses.ts";
  * `events` are what happened.
  */
 const open = async () => {
-    const events: DomainEvent[] = [];
+    const { events, subscriber } = recording();
     const test = await createTestContext({
-        subscribers: [...subscribers, (_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [...subscribers, subscriber],
     });
 
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);

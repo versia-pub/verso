@@ -7,6 +7,7 @@ import { drain } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";
+import { recording } from "../testing/events.ts";
 import { block } from "./blocks.ts";
 import { blockDomainFor } from "./domain_blocks.ts";
 import { followsFrom, followsOf, unsilencedRequestIds } from "./follow_queries.ts";
@@ -185,9 +186,9 @@ Deno.test("rejecting removes a request, or a follower, who is then uncounted", a
 });
 
 Deno.test("each change to a follow is told, and nothing else is", async () => {
-    const events: unknown[] = [];
+    const { events, subscriber } = recording();
     await using test = await open({
-        subscribers: [(_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [subscriber],
     });
     await lock(test.ctx, "bob");
 

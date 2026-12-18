@@ -2,10 +2,9 @@
 import { z } from "zod";
 import { findAccount, isAccountSilenced } from "../accounts/account_queries.ts";
 import { countFollow, uncountFollowers, uncountFollowing } from "../accounts/count_queries.ts";
-import { isAccountDeleting, isProfileUpdated } from "../accounts/events.ts";
 import { batchesOf, batchSize } from "../db/batches.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { blockedByAccount } from "./blocks.ts";
 import type { FollowEvent } from "./events.ts";
@@ -168,12 +167,14 @@ export const acceptQueue = defineQueue({
  * Accepts all follow requests to an account once it is unlocked, except silenced accounts', as
  * Mastodon does. A job does it, so an account with many pending requests can be saved at once.
  */
-export const acceptWhenUnlocked = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isProfileUpdated(event) || !event.unlocked) return;
+export const acceptWhenUnlocked: Subscriber = {
+    "accounts.profile_updated": async (ctx, event) => {
+        if (!event.unlocked) return;
 
-    await acceptQueue.enqueue(ctx, { accountId: event.accountId }, {
-        dedupeKey: `accept:${event.accountId}`,
-    });
+        await acceptQueue.enqueue(ctx, { accountId: event.accountId }, {
+            dedupeKey: `accept:${event.accountId}`,
+        });
+    },
 };
 
 /**
@@ -276,10 +277,9 @@ export const hasFollowers = (ctx: Context, accountId: string): Promise<boolean> 
  * Decrements the counts of the accounts on the other side of the follows of an account about to be
  * deleted, before the follows are deleted with it. Follow requests were never counted.
  */
-export const uncountFollowsOf = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isAccountDeleting(event)) return;
-    const { accountId } = event;
-
-    await uncountFollowers(ctx, everyListedQuery(ctx, "following", accountId));
-    await uncountFollowing(ctx, everyListedQuery(ctx, "followers", accountId));
+export const uncountFollowsOf: Subscriber = {
+    "accounts.deleting": async (ctx, { accountId }) => {
+        await uncountFollowers(ctx, everyListedQuery(ctx, "following", accountId));
+        await uncountFollowing(ctx, everyListedQuery(ctx, "followers", accountId));
+    },
 };

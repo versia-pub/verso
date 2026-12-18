@@ -7,10 +7,10 @@
  */
 import { z } from "zod";
 import { defineQueue } from "../jobs/define_queue.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { findNote } from "../notes/note_queries.ts";
-import { isPollVoted, type PollUpdated } from "./events.ts";
+import type { PollUpdated } from "./events.ts";
 import { findPoll, type PollWithOptions } from "./poll_queries.ts";
 import { hasEnded } from "./polls.ts";
 
@@ -40,14 +40,16 @@ const livePoll = async (ctx: Context, pollId: string): Promise<PollWithOptions |
 };
 
 /** Queues the sending of a local poll that someone voted in, unless one is queued already. */
-export const queuePollUpdate = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isPollVoted(event) || await livePoll(ctx, event.pollId) === undefined) return;
+export const queuePollUpdate: Subscriber = {
+    "polls.voted": async (ctx, event) => {
+        if (await livePoll(ctx, event.pollId) === undefined) return;
 
-    await pollUpdatesQueue.enqueue(ctx, { pollId: event.pollId }, {
-        runAt: new Date(ctx.clock.now().getTime() + updateDelayMs),
-        maxAttempts: 3,
-        dedupeKey: `poll-update:${event.pollId}`,
-    });
+        await pollUpdatesQueue.enqueue(ctx, { pollId: event.pollId }, {
+            runAt: new Date(ctx.clock.now().getTime() + updateDelayMs),
+            maxAttempts: 3,
+            dedupeKey: `poll-update:${event.pollId}`,
+        });
+    },
 };
 
 /**

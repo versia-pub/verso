@@ -85,6 +85,9 @@ const moduleOf = (path: string): string | undefined => {
 const isTestFile = (path: string) =>
     path.endsWith(".test.ts") || path.startsWith("app/testing/") || path.endsWith("/testing.ts");
 
+/** Root files of types only, which list every module's tables and events for the kernel. */
+const rootTypes = new Set(["app/tables.ts", "app/events.ts"]);
+
 /** Finds the imports that break the module order, comparing them with the allowed ones. */
 export const moduleOrderProblems = (
     graph: Map<string, Set<string>>,
@@ -100,7 +103,7 @@ export const moduleOrderProblems = (
 
         for (const imported of imports) {
             const to = moduleOf(imported);
-            if (to === undefined || to === from || imported === "app/tables.ts") continue;
+            if (to === undefined || to === from || rootTypes.has(imported)) continue;
 
             const known = [from, to].filter((name) => order.includes(name));
             for (const name of [from, to]) {

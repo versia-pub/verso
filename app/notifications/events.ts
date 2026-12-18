@@ -2,7 +2,6 @@
  * Events about notifications for the rest of Verso.
  * @module
  */
-import type { DomainEvent } from "../kernel/context.ts";
 import type { NotificationType } from "./tables.ts";
 
 /** A local user was notified of something. */
@@ -15,6 +14,3 @@ export type NotificationCreated = {
     /** Who caused it. */
     readonly fromId: string;
 };
-
-export const isNotificationCreated = (event: DomainEvent): event is NotificationCreated =>
-    event.type === "notifications.created";

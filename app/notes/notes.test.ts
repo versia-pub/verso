@@ -8,6 +8,7 @@ import { follow } from "../graph/follows.ts";
 import { createInstance } from "../instances/testing.ts";
 import type { Context } from "../kernel/context.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";
+import { recording } from "../testing/events.ts";
 import { createNetwork } from "../testing/network.ts";
 import { findNote, mentionsOf, tagsOf, versionsOf } from "./note_queries.ts";
 import { type Draft, type Edit, editNote, postNote } from "./notes.ts";
@@ -60,9 +61,9 @@ Deno.test("a note mentions as many accounts as settings allow, and leaves the re
 });
 
 Deno.test("a posted note links who it mentions and its hashtags, and is counted", async () => {
-    const events: unknown[] = [];
+    const { events, subscriber } = recording();
     await using test = await open({
-        subscribers: [(_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [subscriber],
     });
     events.length = 0;
     // Not her id here, so a mention can't give that in its stead.
@@ -163,9 +164,9 @@ Deno.test("a reply is to a note its author may see, which counts it", async () =
 });
 
 Deno.test("an edited note links who it mentions and its hashtags anew, and is marked edited", async () => {
-    const events: unknown[] = [];
+    const { events, subscriber } = recording();
     await using test = await open({
-        subscribers: [(_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [subscriber],
     });
     const note = await post(test.ctx, "alice", "Hi @bob #verso", { language: "en" });
     if (note === undefined) throw new Error("Not posted");
@@ -222,9 +223,9 @@ Deno.test("an edit keeps what the note said before, and when, until the note is 
 });
 
 Deno.test("a note edited to say what it did isn't marked edited", async () => {
-    const events: unknown[] = [];
+    const { events, subscriber } = recording();
     await using test = await open({
-        subscribers: [(_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [subscriber],
     });
     const note = await post(test.ctx, "alice", "Hi", { spoilerText: "Food", language: "en" });
     if (note === undefined) throw new Error("Not posted");
@@ -402,9 +403,9 @@ Deno.test("direct notes aren't counted, and only public and unlisted replies are
 });
 
 Deno.test("deleting a note uncounts it and its reply, and tells who could see it", async () => {
-    const events: unknown[] = [];
+    const { events, subscriber } = recording();
     await using test = await open({
-        subscribers: [(_, event) => Promise.resolve(void events.push(event))],
+        subscribers: [subscriber],
     });
     const parent = await createNote(test.ctx, "bob");
     const reply = await createNote(test.ctx, "alice", {

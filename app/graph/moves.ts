@@ -10,10 +10,9 @@
 import { accountNoteLimit } from "@versia/client-api";
 import { z } from "zod";
 import { type AccountRow, findAccount } from "../accounts/account_queries.ts";
-import { isAccountMoved } from "../accounts/events.ts";
 import { batchSize } from "../db/batches.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { copyListAccounts } from "../lists/list_queries.ts";
 import { accountNotesAbout, accountNotesOn, setAccountNote } from "./account_note_queries.ts";
 import { blockerIdsAfter, insertBlock } from "./block_queries.ts";
@@ -219,16 +218,16 @@ const steps: Record<z.infer<typeof MoveJob>["step"], Step> = {
 };
 
 /** Queues a job for each step when an account moved. */
-export const queueMoves = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isAccountMoved(event)) return;
+export const queueMoves: Subscriber = {
+    "accounts.moved": async (ctx, event) => {
+        for (const step of MoveJob.shape.step.options) {
+            const payload = { step, accountId: event.accountId, movedToId: event.movedToId };
 
-    for (const step of MoveJob.shape.step.options) {
-        const payload = { step, accountId: event.accountId, movedToId: event.movedToId };
-
-        await moveQueue.enqueue(ctx, payload, {
-            dedupeKey: `move:${step}:${event.accountId}:${event.movedToId}`,
-        });
-    }
+            await moveQueue.enqueue(ctx, payload, {
+                dedupeKey: `move:${step}:${event.accountId}:${event.movedToId}`,
+            });
+        }
+    },
 };
 
 /**

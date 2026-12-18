@@ -14,11 +14,10 @@ import {
     findRemoteAccountAt,
     isAccountSilenced,
 } from "../accounts/account_queries.ts";
-import { isAccountMoved } from "../accounts/events.ts";
 import { fetchEntityCollection } from "../federation/collections.ts";
 import { fetchBudget, isRemoteFailure, withDeadline } from "../federation/resolver.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { blockingAny } from "./blocks.ts";
 import { accountTargetQuery } from "./follow_queries.ts";
 import { acceptFollow, follow } from "./follows.ts";
@@ -99,21 +98,21 @@ const enqueueImport = async (ctx: Context, payload: MoveImport, instanceId: stri
  * Queues the fetching of the subscribers and the subscriptions of a remote account that moved to a
  * local one. A move between local accounts, or to a remote one, has nothing to fetch.
  */
-export const queueMoveImports = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isAccountMoved(event)) return;
+export const queueMoveImports: Subscriber = {
+    "accounts.moved": async (ctx, event) => {
+        const from = await findAccount(ctx, event.accountId);
+        const to = await findAccount(ctx, event.movedToId);
+        if (from === undefined || to === undefined) return;
+        if (from.domain === null || from.instance_id === null || to.domain !== null) return;
 
-    const from = await findAccount(ctx, event.accountId);
-    const to = await findAccount(ctx, event.movedToId);
-    if (from === undefined || to === undefined) return;
-    if (from.domain === null || from.instance_id === null || to.domain !== null) return;
-
-    for (const collection of MoveImportJob.shape.collection.options) {
-        await enqueueImport(
-            ctx,
-            { collection, accountId: from.id, movedToId: to.id, offset: 0, walked: 0 },
-            from.instance_id,
-        );
-    }
+        for (const collection of MoveImportJob.shape.collection.options) {
+            await enqueueImport(
+                ctx,
+                { collection, accountId: from.id, movedToId: to.id, offset: 0, walked: 0 },
+                from.instance_id,
+            );
+        }
+    },
 };
 
 /** Whether `accountId` records the account `id` on `host` as a subscriber of its old account. */

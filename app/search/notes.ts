@@ -4,10 +4,9 @@
  * reindexing. A deleted status's words go with it.
  * @module
  */
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, EventHandler, Subscriber } from "../kernel/context.ts";
 import { textOfHtml } from "../kernel/html.ts";
 import { attachmentsOf } from "../media/attachment_queries.ts";
-import { isNoteEdited, isNotePosted, isNoteReceived } from "../notes/events.ts";
 import { findNotes } from "../notes/note_queries.ts";
 import { indexNote, unindexedNoteIds } from "./index_queries.ts";
 import { searchWords } from "./words.ts";
@@ -28,11 +27,14 @@ const indexNotes = async (ctx: Pick<Context, "db">, noteIds: readonly string[]) 
     }
 };
 
+const index: EventHandler<"notes.posted" | "notes.edited" | "notes.received"> = (ctx, event) =>
+    indexNotes(ctx, [event.noteId]);
+
 /** Indexes statuses as they are posted, edited or received. */
-export const indexStatuses = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isNotePosted(event) || isNoteEdited(event) || isNoteReceived(event)) {
-        await indexNotes(ctx, [event.noteId]);
-    }
+export const indexStatuses: Subscriber = {
+    "notes.posted": index,
+    "notes.edited": index,
+    "notes.received": index,
 };
 
 /** How many statuses are indexed at a time. */

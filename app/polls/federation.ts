@@ -11,12 +11,11 @@ import { knownUser, userReferences } from "../accounts/federation.ts";
 import { queueDeliveriesTo } from "../federation/deliver.ts";
 import type { EntityType } from "../federation/registry.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, EventHandler, Subscriber } from "../kernel/context.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { knownNoteRow } from "../notes/remote.ts";
 import { noteReferenceMap } from "../notes/versia.ts";
 import { hasRemoteBallot, receiveBallot, withdrawRemoteBallot } from "./ballots.ts";
-import { isPollVoted } from "./events.ts";
 import {
     ballotOf,
     choicesOf,
@@ -50,14 +49,7 @@ const renderVersiaVote = async (
     };
 };
 
-/**
- * Sends a local user's ballot in a remote poll to the instance of the poll's author, as one Vote
- * with all their choices, because only that instance counts them. It is sent again with more
- * choices. Votes in local polls have no instance to go to, so nothing is sent.
- */
-export const voteDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isPollVoted(event)) return;
-
+const sendVote: EventHandler<"polls.voted"> = async (ctx, event) => {
     const note = await findNote(ctx, event.noteId);
     const audience = note ? await instancesHosting(ctx, [note.account_id]) : [];
     if (note === undefined || audience.length === 0) return;
@@ -68,6 +60,13 @@ export const voteDeliveries = async (ctx: Context, event: DomainEvent): Promise<
 
     await queueDeliveriesTo(ctx, entity, { instanceIds: audience });
 };
+
+/**
+ * Sends a local user's ballot in a remote poll to the instance of the poll's author, as one Vote
+ * with all their choices, because only that instance counts them. It is sent again with more
+ * choices. Votes in local polls have no instance to go to, so nothing is sent.
+ */
+export const voteDeliveries: Subscriber = { "polls.voted": sendVote };
 
 /** The poll of the local status that `vote` is for, if there is one. */
 const votedPoll = async (ctx: Context, vote: v0_7.Vote) => {

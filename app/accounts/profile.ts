@@ -1,10 +1,9 @@
 import { setAccountEmojis, usableEmojiIds } from "../emojis/emoji_queries.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { Unprocessable } from "../kernel/errors.ts";
 import type { Fit } from "../kernel/images.ts";
 import { renderField, scanText } from "../kernel/markup.ts";
-import { isMediaProcessed } from "../media/events.ts";
 import { describeUpload, isPlayable, upload, uploadPicture } from "../media/uploads.ts";
 import {
     type AccountChanges,
@@ -276,17 +275,17 @@ export const updateProfile = async (
  * finished processing, as until then the account showed its default picture or none, and its
  * followers' instances are only sent it once its pictures are ready.
  */
-export const showProcessedPictures = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isMediaProcessed(event)) return;
+export const showProcessedPictures: Subscriber = {
+    "media.processed": async (ctx, event) => {
+        // Only local media is processed, so this is a local account.
+        const accountId = await findAccountByPicture(ctx, event.mediaId);
+        if (accountId === undefined) return;
 
-    // Only local media is processed, so this is a local account.
-    const accountId = await findAccountByPicture(ctx, event.mediaId);
-    if (accountId === undefined) return;
-
-    const updated: ProfileUpdated = {
-        type: "accounts.profile_updated",
-        accountId,
-        unlocked: false,
-    };
-    await emit(ctx, updated);
+        const updated: ProfileUpdated = {
+            type: "accounts.profile_updated",
+            accountId,
+            unlocked: false,
+        };
+        await emit(ctx, updated);
+    },
 };

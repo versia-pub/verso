@@ -7,10 +7,8 @@
  */
 import { z } from "zod";
 import type { Visibility } from "../kernel/visibility.ts";
-import { isInteractionReceived, isShareEvent } from "../interactions/events.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, EventHandler, Subscriber } from "../kernel/context.ts";
 import { type Channel, publish } from "../kernel/pubsub.ts";
-import { isNoteDeleted, isNoteEdited, isNotePosted, isNoteReceived } from "../notes/events.ts";
 
 const visibility: z.ZodType<Visibility> = z.enum(["public", "unlisted", "private", "direct"]);
 
@@ -35,37 +33,41 @@ export const statusMessages: Channel<StatusMessage> = {
     schema: StatusMessage,
 };
 
-/** What `event` means for streams, if anything. */
-const messageOf = (event: DomainEvent): StatusMessage | undefined => {
-    if (isNotePosted(event)) return { event: "update", noteId: event.noteId };
-    if (isNoteEdited(event)) return { event: "status.update", noteId: event.noteId };
-    if (isNoteReceived(event)) {
-        return { event: event.edited ? "status.update" : "update", noteId: event.noteId };
-    }
+const streamUpdate = (ctx: Context, noteId: string) =>
+    publish(ctx, statusMessages, { event: "update", noteId });
 
-    if (isNoteDeleted(event)) {
-        const { noteId, accountId, visibility, mentionIds } = event;
-        return { event: "delete", noteId, accountId, visibility, mentionIds: [...mentionIds] };
-    }
+const streamEdit = (ctx: Context, noteId: string) =>
+    publish(ctx, statusMessages, { event: "status.update", noteId });
 
+const deleted: EventHandler<"notes.deleted"> = (ctx, event) => {
+    const { noteId, accountId, visibility, mentionIds } = event;
+
+    return publish(ctx, statusMessages, {
+        event: "delete",
+        noteId,
+        accountId,
+        visibility,
+        mentionIds: [...mentionIds],
+    });
+};
+
+/** Sends what each event means for streams once the transaction commits, if anything. */
+export const streamStatuses: Subscriber = {
+    "notes.posted": (ctx, event) => streamUpdate(ctx, event.noteId),
+    "notes.edited": (ctx, event) => streamEdit(ctx, event.noteId),
+    "notes.received": (ctx, event) => (event.edited ? streamEdit : streamUpdate)(ctx, event.noteId),
+    "notes.deleted": deleted,
     // A boost is a status of its own.
-    if (isShareEvent(event)) {
-        return event.type === "interactions.shared" ? { event: "update", noteId: event.shareId } : {
+    "interactions.shared": (ctx, event) => streamUpdate(ctx, event.shareId),
+    "interactions.unshared": (ctx, event) =>
+        publish(ctx, statusMessages, {
             event: "delete",
             noteId: event.shareId,
             accountId: event.accountId,
             visibility: event.visibility,
             mentionIds: [],
-        };
-    }
-
-    if (isInteractionReceived(event) && event.kind === "share") {
-        return { event: "update", noteId: event.id };
-    }
-};
-
-/** Sends what `event` means for streams once the transaction commits, if anything. */
-export const streamStatuses = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    const message = messageOf(event);
-    if (message) await publish(ctx, statusMessages, message);
+        }),
+    "interactions.received": async (ctx, event) => {
+        if (event.kind === "share") await streamUpdate(ctx, event.id);
+    },
 };

@@ -9,9 +9,8 @@
 import { z } from "zod";
 import { findAccounts } from "../accounts/account_queries.ts";
 import { hidingAmong } from "../graph/hidden.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { type Channel, publish } from "../kernel/pubsub.ts";
-import { isNoteDeleted, isNotePosted, isNoteReceived } from "../notes/events.ts";
 import { findNote, findNotes, mentionsOf, type NoteRow } from "../notes/note_queries.ts";
 import { mentionedAmong } from "../notifications/notification_queries.ts";
 import {
@@ -120,14 +119,15 @@ export const markConversationAs = async (
  * Keeps conversations as statuses are posted, received and deleted. Edits change none, and remote
  * statuses Verso fetched are added to none, as they notify no one.
  */
-export const trackConversations = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isNotePosted(event)) return await addNote(ctx, event.noteId);
-    if (isNoteReceived(event) && !event.edited && !event.fetched) {
-        return await addNote(ctx, event.noteId);
-    }
+export const trackConversations: Subscriber = {
+    "notes.posted": (ctx, event) => addNote(ctx, event.noteId),
+    "notes.received": async (ctx, event) => {
+        if (!event.edited && !event.fetched) await addNote(ctx, event.noteId);
+    },
+    "notes.deleted": async (ctx, event) => {
+        if (event.visibility !== "direct") return;
 
-    if (isNoteDeleted(event) && event.visibility === "direct") {
         const refreshed = await refreshConversations(ctx, [event.accountId, ...event.mentionIds]);
         for (const row of refreshed) await changed(ctx, row);
-    }
+    },
 };

@@ -12,7 +12,6 @@ import { vipsImages } from "../adapters/vips_images.ts";
 import { fakeBucket, fakeS3 } from "../testing/fake_s3.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";
 import { createInstance } from "../instances/testing.ts";
-import { isMediaProcessed } from "./events.ts";
 import { findMedia } from "./media_queries.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { deleteFileIfUnused } from "./cleanup.ts";
@@ -216,9 +215,11 @@ Deno.test("the same picture uploaded twice is processed once, and kept once", as
 Deno.test("each picture processed is announced, stored or not, even if processed with another", async () => {
     const processed: [string, boolean][] = [];
     await using test = await open({
-        subscribers: [(_, event) => {
-            if (isMediaProcessed(event)) processed.push([event.mediaId, event.stored]);
-            return Promise.resolve();
+        subscribers: [{
+            "media.processed": (_, event) => {
+                processed.push([event.mediaId, event.stored]);
+                return Promise.resolve();
+            },
         }],
     });
     const given = { file: new Blob([png(4, 4)]), mediaType: "image/png" };

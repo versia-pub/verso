@@ -2,7 +2,6 @@
  * Events about the follow graph for the rest of Verso: follows requested, accepted and ended.
  * @module
  */
-import type { DomainEvent } from "../kernel/context.ts";
 
 const followEventTypes = [
     /** A follow is waiting for the followee to accept it. */
@@ -21,7 +20,3 @@ export type FollowEvent = {
     readonly followerId: string;
     readonly followeeId: string;
 };
-
-const types: ReadonlySet<string> = new Set(followEventTypes);
-
-export const isFollowEvent = (event: DomainEvent): event is FollowEvent => types.has(event.type);

@@ -1,6 +1,6 @@
 import { assertEquals, assertExists } from "@std/assert";
 import { tokenFor } from "../auth/testing.ts";
-import type { DomainEvent } from "../kernel/context.ts";
+import { recording } from "../testing/events.ts";
 import { subscribers } from "../services.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
@@ -29,12 +29,9 @@ const user = (id: string, migration?: { previous?: string; destination?: string 
  * nothing, and dave, which says it moved from someone else.
  */
 const open = async () => {
-    const events: DomainEvent[] = [];
+    const { events, subscriber } = recording();
     const network = await createNetwork(["a.test"], {
-        subscribers: [...subscribers, (_, event) => {
-            events.push(event);
-            return Promise.resolve();
-        }],
+        subscribers: [...subscribers, subscriber],
     });
     const a = network.instances["a.test"].ctx;
     const app = network.instances["a.test"].app;

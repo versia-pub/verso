@@ -65,9 +65,9 @@ Deno.test("test files are skipped as importers but still count as targets", () =
     assertEquals(counted.unknown, ["testing"]);
 });
 
-Deno.test("imports of app/tables.ts and paths outside app/ are ignored", () => {
+Deno.test("imports of app/tables.ts, app/events.ts and paths outside app/ are ignored", () => {
     const problems = check({
-        "app/low/a.ts": ["app/tables.ts"],
+        "app/low/a.ts": ["app/tables.ts", "app/events.ts"],
         "packages/p/a.ts": ["app/high/x.ts"],
         "app/high/b.ts": ["packages/p/a.ts"],
     });

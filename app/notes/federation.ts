@@ -9,9 +9,8 @@ import { v0_7 } from "@versia/protocol";
 import { findAccount, findRemoteAccount } from "../accounts/account_queries.ts";
 import { queueDeliveriesTo } from "../federation/deliver.ts";
 import type { CollectionProvider, EntityType, Sender } from "../federation/registry.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { audienceOf, everyone, instanceMaySee } from "./audience.ts";
-import { isNoteDeleted, isNoteEdited, isNotePosted } from "./events.ts";
 import { countNotesBy, findNote, findRemoteNote, mentionsOf, notesBy } from "./note_queries.ts";
 import { countLinkedNotes, linkedNoteIds, type NoteLink } from "./thread_queries.ts";
 import { removeNote, removeNotesOf } from "./removal.ts";
@@ -20,7 +19,6 @@ import { knownNote, prepareNote, receiveNote } from "./remote.ts";
 import { noteReferenceMap, renderVersiaNotes } from "./versia.ts";
 import { queueDelete } from "../federation/tombstones.ts";
 import { blockedByAccount } from "../graph/blocks.ts";
-import { isPollEnded, isPollUpdated } from "../polls/events.ts";
 import { voterInstances } from "../polls/poll_queries.ts";
 
 /**
@@ -56,28 +54,28 @@ const sendNote = async (ctx: Context, noteId: string, pollId?: string) => {
  * ended is sent again, with its results, to its audience and the instances of those who voted. So
  * is one whose votes were counted, a few minutes after the first of them.
  */
-export const noteDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isNotePosted(event) || isNoteEdited(event)) return await sendNote(ctx, event.noteId);
-    if (isPollEnded(event) || isPollUpdated(event)) {
-        return await sendNote(ctx, event.noteId, event.pollId);
-    }
-    if (!isNoteDeleted(event)) return;
+export const noteDeliveries: Subscriber = {
+    "notes.posted": (ctx, event) => sendNote(ctx, event.noteId),
+    "notes.edited": (ctx, event) => sendNote(ctx, event.noteId),
+    "polls.ended": (ctx, event) => sendNote(ctx, event.noteId, event.pollId),
+    "polls.updated": (ctx, event) => sendNote(ctx, event.noteId, event.pollId),
+    "notes.deleted": async (ctx, event) => {
+        const author = await findAccount(ctx, event.accountId);
+        if (author?.domain !== null) return;
 
-    const author = await findAccount(ctx, event.accountId);
-    if (author?.domain !== null) return;
-
-    const note = {
-        account_id: event.accountId,
-        visibility: event.visibility,
-        in_reply_to_account_id: event.inReplyToAccountId,
-    };
-    await queueDelete(
-        ctx,
-        author.id,
-        "pub.versia:social/Note",
-        event.noteId,
-        await audienceOf(ctx, note, event.mentionIds, event.quotedAccountId),
-    );
+        const note = {
+            account_id: event.accountId,
+            visibility: event.visibility,
+            in_reply_to_account_id: event.inReplyToAccountId,
+        };
+        await queueDelete(
+            ctx,
+            author.id,
+            "pub.versia:social/Note",
+            event.noteId,
+            await audienceOf(ctx, note, event.mentionIds, event.quotedAccountId),
+        );
+    },
 };
 
 /**

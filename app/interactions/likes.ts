@@ -3,8 +3,7 @@
  * @see https://versia.pub/extensions/likes
  * @module
  */
-import { isAccountDeleting } from "../accounts/events.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { visibleNote, visibleOriginal } from "../notes/visibility.ts";
 import {
@@ -139,6 +138,6 @@ export const undoRemoteLike = async (
  * Decrements the like counts that depend on an account about to be deleted, before its likes are
  * deleted with it.
  */
-export const uncountLikesOf = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isAccountDeleting(event)) await uncountLikesBy(ctx, event.accountId);
+export const uncountLikesOf: Subscriber = {
+    "accounts.deleting": (ctx, event) => uncountLikesBy(ctx, event.accountId),
 };

@@ -5,8 +5,7 @@ import { deleteAccount } from "../accounts/account_queries.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { recordReached, recordUnreachable } from "../instances/reachability.ts";
 import { createInstance } from "../instances/testing.ts";
-import type { Context, DomainEvent, Subscriber } from "../kernel/context.ts";
-import { emit } from "../kernel/events.ts";
+import type { Context } from "../kernel/context.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { registry } from "../registry.ts";
 import { testDatabaseKind } from "../db/testing.ts";
@@ -31,26 +30,11 @@ import { expiredDeliveryBodies } from "./delivery_body_queries.ts";
 import { deleteEntity } from "./tombstones.ts";
 import { fanOut, queuedDeliveries } from "./testing.ts";
 
-/** An event only these tests emit: an account, to deliver to some recipients. */
-type Tested = DomainEvent & { readonly accountId: string; readonly recipients: string[] };
-
-const isTested = (event: DomainEvent): event is Tested => event.type === "Tested";
-
-/** Delivers the account in each `Tested` event as a User, as a protocol's subscriber would. */
-const deliverTested: Subscriber = async (ctx, event) => {
-    if (!isTested(event)) return;
-
-    const user = await registry.types.get("User")?.find?.(ctx, event.accountId, "");
-    assertExists(user);
-
-    await queueDeliveries(ctx, user, event.recipients);
-};
-
 /**
  * alice is local, two users are on b.example, one on c.example, and one on the blocked d.example.
  */
 const open = async (settings: Partial<Settings> = {}) => {
-    const test = await createTestContext({ subscribers: [deliverTested], settings });
+    const test = await createTestContext({ settings });
     const alice = await createLocalAccount(test.ctx, "alice");
 
     const remote = async (id: string, instance: string) => {
@@ -74,8 +58,12 @@ const open = async (settings: Partial<Settings> = {}) => {
     await blockDomain(test.ctx, "d.example");
 
     const send = (recipients: string[], ctx: Context = test.ctx) => {
-        const event: Tested = { type: "Tested", accountId: alice, recipients };
-        return ctx.transaction((tx) => emit(tx, event));
+        return ctx.transaction(async (tx) => {
+            const user = await registry.types.get("User")?.find?.(tx, alice, "");
+            assertExists(user);
+
+            await queueDeliveries(tx, user, recipients);
+        });
     };
 
     /** The queued deliveries, by domain. */

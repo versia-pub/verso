@@ -4,7 +4,6 @@
  * @module
  */
 import type { Visibility } from "../kernel/visibility.ts";
-import type { DomainEvent } from "../kernel/context.ts";
 
 /** A local user posted a status. */
 export type NotePosted = {
@@ -45,15 +44,3 @@ export type NoteReceived = {
     /** Whether Verso fetched it, rather than its instance sending it unsolicited. */
     readonly fetched: boolean;
 };
-
-export const isNotePosted = (event: DomainEvent): event is NotePosted =>
-    event.type === "notes.posted";
-
-export const isNoteEdited = (event: DomainEvent): event is NoteEdited =>
-    event.type === "notes.edited";
-
-export const isNoteDeleted = (event: DomainEvent): event is NoteDeleted =>
-    event.type === "notes.deleted";
-
-export const isNoteReceived = (event: DomainEvent): event is NoteReceived =>
-    event.type === "notes.received";

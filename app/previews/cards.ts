@@ -8,13 +8,12 @@
  */
 import { z } from "zod";
 import { defineQueue } from "../jobs/define_queue.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { bytesSource } from "../kernel/files.ts";
 import { imageFormatOf } from "../kernel/images.ts";
 import { fetchLimited } from "../kernel/web_fetch.ts";
 import { insertUpload } from "../media/upload_queries.ts";
 import { keepUsed } from "../media/cleanup.ts";
-import { isNoteEdited, isNotePosted, isNoteReceived } from "../notes/events.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { findCard, linkOf, removeLink, saveCard, setLink } from "./card_queries.ts";
 import { decodePage, imageBytes, pageBytes } from "./fetching.ts";
@@ -195,9 +194,8 @@ const queueCard = async (ctx: Context, noteId: string, remote: boolean): Promise
 };
 
 /** Queues the card of each status that is posted, edited or received. */
-export const queueCards = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isNotePosted(event) || isNoteEdited(event)) {
-        return await queueCard(ctx, event.noteId, false);
-    }
-    if (isNoteReceived(event)) return await queueCard(ctx, event.noteId, true);
+export const queueCards: Subscriber = {
+    "notes.posted": (ctx, event) => queueCard(ctx, event.noteId, false),
+    "notes.edited": (ctx, event) => queueCard(ctx, event.noteId, false),
+    "notes.received": (ctx, event) => queueCard(ctx, event.noteId, true),
 };

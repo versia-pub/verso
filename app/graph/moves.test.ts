@@ -4,6 +4,7 @@ import type { AccountMoved } from "../accounts/events.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { createList } from "../lists/lists.ts";
 import { insertListAccount, listAccountsAmong } from "../lists/list_queries.ts";
+import { handle } from "../kernel/events.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
 import { accountNotesOn, setAccountNote } from "./account_note_queries.ts";
@@ -302,7 +303,7 @@ Deno.test("a move is queued once for each account moved to", async () => {
             .execute()).length;
     const queue = (movedToId: string) => {
         const moved: AccountMoved = { type: "accounts.moved", accountId: test.bob, movedToId };
-        return queueMoves(test.a, moved);
+        return handle(test.a, queueMoves, moved);
     };
 
     await queue(test.bob2);

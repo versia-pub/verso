@@ -11,7 +11,7 @@ import { emojiExtensions, remoteEmojisOf } from "../emojis/versia.ts";
 import { queueDeliveriesTo } from "../federation/deliver.ts";
 import type { CollectionProvider, EntityType } from "../federation/registry.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
-import type { Context, DomainEvent } from "../kernel/context.ts";
+import type { Context, Subscriber } from "../kernel/context.ts";
 import { instanceMaySee, instanceMaySeeInteraction } from "../notes/audience.ts";
 import { findNote, type NoteRow } from "../notes/note_queries.ts";
 import { canSee } from "../notes/visibility.ts";
@@ -19,7 +19,6 @@ import { knownNoteRow } from "../notes/remote.ts";
 import { noteReferenceMap } from "../notes/versia.ts";
 import { audienceOfInteraction } from "./audience.ts";
 import { authorityOf, resolveAuthor } from "./authors.ts";
-import { isReactionEvent } from "./events.ts";
 import {
     countReactionsOf,
     findLocalReaction,
@@ -65,21 +64,23 @@ const renderVersiaReaction = async (
 };
 
 /** Sends local users' reactions, and a Delete when they undo one. */
-export const reactionDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isReactionEvent(event)) return;
+export const reactionDeliveries: Subscriber = {
+    "interactions.reacted": async (ctx, event) => {
+        const note = await findNote(ctx, event.noteId);
+        if (note === undefined) return;
+        const audience = await audienceOfInteraction(ctx, event.accountId, note);
 
-    const note = await findNote(ctx, event.noteId);
-    if (note === undefined) return;
-    const audience = await audienceOfInteraction(ctx, event.accountId, note);
-
-    if (event.type === "interactions.reacted") {
         const reaction = await findLocalReaction(ctx, event.reactionId);
         const entity = reaction && await renderVersiaReaction(ctx, reaction);
         if (entity) await queueDeliveriesTo(ctx, entity, audience);
-        return;
-    }
+    },
+    "interactions.unreacted": async (ctx, event) => {
+        const note = await findNote(ctx, event.noteId);
+        if (note === undefined) return;
+        const audience = await audienceOfInteraction(ctx, event.accountId, note);
 
-    await queueDelete(ctx, event.accountId, typeName, event.reactionId, audience);
+        await queueDelete(ctx, event.accountId, typeName, event.reactionId, audience);
+    },
 };
 
 /**
