@@ -11,6 +11,7 @@ import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
 import Sheet from "../../ui/sheet.svelte";
+import "../../ui/tab.css";
 import { statusHtml } from "../../ui/status/html.ts";
 import "../../ui/status/status-html.css";
 import { plainNameOf } from "../../ui/status/name.ts";
@@ -257,7 +258,7 @@ $effect(() => {
                     <LinkTabs label="Profile sections" tabs={links} current={tabHref(param, tab)} />
                 {:else}
                     <div class="profile-page__lists">
-                        <a class="profile-page__back" href={tabHref(param, "posts")}>
+                        <a class="tab" href={tabHref(param, "posts")}>
                             <ArrowLeft size={18} aria-hidden="true" />Posts
                         </a>
                         <LinkTabs label="Follow lists" tabs={sides} current={sideHref(param, side)} />
@@ -308,22 +309,6 @@ $effect(() => {
         flex-wrap: wrap;
         align-items: flex-start;
         column-gap: var(--space-3);
-    }
-
-    .profile-page__back {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-height: 2.75rem;
-        padding-inline: 0.875rem;
-        border-radius: var(--radius-md);
-        color: var(--muted);
-        font-weight: 600;
-        text-decoration: none;
-
-        &:hover {
-            color: var(--text);
-        }
     }
 
     /* Focused only from script, after Retry, to say it is loading. */

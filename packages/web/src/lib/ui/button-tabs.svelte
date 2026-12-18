@@ -1,6 +1,8 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
 import { rove } from "./roving.ts";
+import TabLabel from "./tab-label.svelte";
+import "./tab.css";
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "onselect"> & {
     /** `count` is shown after the label when above 0, and a screen reader reads it as pending. */
@@ -29,13 +31,13 @@ let { tabs, selected, onselect, label, idPrefix, ...rest }: Props = $props();
         <button
             type="button"
             role="tab"
-            class="button-tabs__tab"
+            class="tab"
             id="{idPrefix}-tab-{id}"
             aria-selected={id === selected}
             aria-controls="{idPrefix}-panel"
             tabindex={id === selected ? 0 : -1}
             onclick={() => onselect(id)}
-        >{label}{#if count !== undefined && count > 0}<span aria-hidden="true">&nbsp;· {count}</span><span class="visually-hidden">{count} pending</span>{/if}</button>
+        ><TabLabel {label} {count} /></button>
     {/each}
 </div>
 
@@ -45,30 +47,6 @@ let { tabs, selected, onselect, label, idPrefix, ...rest }: Props = $props();
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
-    }
-
-    .button-tabs__tab {
-        display: flex;
-        align-items: center;
-        min-height: 2.75rem;
-        padding: 0 0.875rem;
-        border-radius: var(--radius-md);
-        color: var(--muted);
-        font: inherit;
-        font-weight: 600;
-        transition: background-color var(--duration-fast) var(--ease-out);
-
-        &[aria-selected="true"] {
-            background: var(--soft);
-            color: var(--text);
-        }
-    }
-
-    @media (hover: hover) {
-        .button-tabs__tab:not([aria-selected="true"]):hover {
-            background: var(--soft);
-            color: var(--text);
-        }
     }
 }
 </style>

@@ -1,0 +1,29 @@
+@layer components {
+    .tab {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 2.75rem;
+        padding: 0 0.875rem;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color var(--duration-fast) var(--ease-out);
+
+        &[aria-current="page"],
+        &[aria-selected="true"] {
+            background: var(--soft);
+            color: var(--text);
+        }
+    }
+
+    @media (hover: hover) {
+        .tab:not([aria-current="page"], [aria-selected="true"]):hover {
+            background: var(--soft);
+            color: var(--text);
+        }
+    }
+}

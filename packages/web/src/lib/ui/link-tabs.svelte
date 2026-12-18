@@ -1,5 +1,7 @@
 <script lang="ts">
 import { page } from "$app/state";
+import TabLabel from "./tab-label.svelte";
+import "./tab.css";
 
 type Props = {
     /** `count` is shown after the label when above 0, and a screen reader reads it as pending. */
@@ -19,9 +21,9 @@ let { tabs, label, current }: Props = $props();
             <li>
                 <a
                     {href}
-                    class="link-tabs__tab"
+                    class="tab"
                     aria-current={(current ?? page.url.pathname) === href ? "page" : undefined}
-                >{label}{#if count !== undefined && count > 0}<span aria-hidden="true">&nbsp;· {count}</span><span class="visually-hidden">{count} pending</span>{/if}</a>
+                ><TabLabel {label} {count} /></a>
             </li>
         {/each}
     </ul>
@@ -37,31 +39,6 @@ let { tabs, label, current }: Props = $props();
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
-    }
-
-    .link-tabs__tab {
-        display: flex;
-        align-items: center;
-        min-height: 2.75rem;
-        padding: 0 0.875rem;
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--muted);
-        font-weight: 600;
-        text-decoration: none;
-        transition: background-color var(--duration-fast) var(--ease-out);
-
-        &[aria-current="page"] {
-            background: var(--soft);
-            color: var(--text);
-        }
-    }
-
-    @media (hover: hover) {
-        .link-tabs__tab:not([aria-current="page"]):hover {
-            background: var(--soft);
-            color: var(--text);
-        }
     }
 
     @media (width < 43.75em) {
