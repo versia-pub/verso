@@ -93,7 +93,7 @@ dependencies without network access, so a task that writes there or downloads an
 | Check                      | Runs                                                                |
 | -------------------------- | ------------------------------------------------------------------- |
 | `fmt`, `lint`, `typecheck` | `deno fmt --check`, `deno lint`, `deno check`                       |
-| `test-pglite`              | the tests on PGlite                                                 |
+| `test-pglite`              | the `app/db/` tests on PGlite                                       |
 | `test-sqlite`              | the tests on SQLite                                                 |
 | `test-postgres`            | the tests on a PostgreSQL started in the build                      |
 | `import-cycles`            | fails on imports that go round in a circle                          |

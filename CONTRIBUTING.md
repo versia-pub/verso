@@ -46,7 +46,7 @@ CI only runs `nix flake check`, which runs the same Deno tasks inside the Nix sa
 network access. If it passes on your machine, it passes in CI.
 
 Tests run on PGlite, an in-process PostgreSQL, by default. `VERSO_TEST_DATABASE` runs them on SQLite
-or a real PostgreSQL server instead, and `nix flake check` runs all three. See
+or a real PostgreSQL server instead, and `nix flake check` runs them on all three. See
 [Testing](docs/testing.md).
 
 The end-to-end tests drive Chromium with Playwright, against a throwaway Verso that keeps its files

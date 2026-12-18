@@ -14,9 +14,9 @@ providers and S3.
 | `VERSO_TEST_DATABASE=sqlite deno task test`                       | every test, on SQLite       |
 | `VERSO_TEST_DATABASE=postgresql://… deno task test --allow-net=…` | on a real Postgres server   |
 
-`nix flake check` runs the whole suite three times, as `test-pglite`, `test-sqlite` and
-`test-postgres`. Tests have to pass on all three. See [Database](database.md#tests) for how each
-gets a database.
+`nix flake check` runs the whole suite on SQLite and PostgreSQL, as `test-sqlite` and
+`test-postgres`, and the `app/db/` tests on PGlite, as `test-pglite`. Tests have to pass on all
+three. See [Database](database.md#tests) for how each gets a database.
 
 ## A test's context
 

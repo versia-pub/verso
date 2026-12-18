@@ -50,10 +50,19 @@ let
       pkgs.lib.fileset.difference ../packages/web ../packages/web/deno.json
     );
   };
+  # `--no-check`, since the typecheck check already checks the test files.
   testTask =
-    name: jobs: args:
+    name: jobs:
+    {
+      dir ? ".",
+      shards ? testShards,
+      ...
+    }@args:
     denoTaskWith name "test" (
-      args
+      removeAttrs args [
+        "dir"
+        "shards"
+      ]
       // {
         source = backendSrc;
         setup = ''
@@ -61,10 +70,10 @@ let
           ${args.setup or ""}
         '';
         run = ''
-          files=$(find . -name '*.test.ts' -not -path './node_modules/*' -not -path './vendor/*' | sort)
-          for shard in $(seq ${toString testShards}); do
-            timeout --kill-after=10 600 deno task test \
-              $(echo "$files" | awk -v n=${toString testShards} -v i="$shard" 'NR % n == i % n')
+          files=$(find ${dir} -name '*.test.ts' -not -path './node_modules/*' -not -path './vendor/*' | sort)
+          for shard in $(seq ${toString shards}); do
+            timeout --kill-after=10 600 deno task test --no-check \
+              $(echo "$files" | awk -v n=${toString shards} -v i="$shard" 'NR % n == i % n')
           done
         '';
       }
@@ -75,7 +84,12 @@ in
   lint = denoTask "lint" "lint";
   typecheck = denoTask "typecheck" "check";
   # Tests process pictures with vips, as Verso does.
-  test-pglite = testTask "test-pglite" 3 { packages = [ vips ]; };
+  # PGlite is PostgreSQL in WebAssembly, so the rest of the suite would repeat test-postgres.
+  test-pglite = testTask "test-pglite" 3 {
+    packages = [ vips ];
+    dir = "./app/db";
+    shards = 1;
+  };
   test-sqlite = testTask "test-sqlite" 4 {
     packages = [ vips ];
     setup = "export VERSO_TEST_DATABASE=sqlite";
