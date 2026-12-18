@@ -6,19 +6,23 @@
  */
 import { getLogger } from "@logtape/logtape";
 import { lockKey } from "../db/locking.ts";
+import { z } from "zod";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { bytesSource } from "../kernel/files.ts";
 import type { Fit } from "../kernel/images.ts";
-import { deleteFileIfUnused } from "./cleanup.ts";
+import { deleteFileIfUnused, keepUsed } from "./cleanup.ts";
 import type { MediaProcessed } from "./events.ts";
 import { findMedia, type MediaRow } from "./media_queries.ts";
 import { finishUpload, type Processed, processedUpload } from "./upload_queries.ts";
-import { keepUsed, MediaJob } from "./uploads.ts";
 
 const logger = getLogger(["verso", "media"]);
+
+/** What a media job processes. */
+const MediaJob = z.object({ mediaId: z.string() });
 
 /** The box the upload `row` is scaled down to fit in, if it has one. */
 const fitOf = (row: MediaRow): Fit | undefined =>
@@ -96,11 +100,8 @@ const reuseProcessed = async (
  * that still fails on the job's last attempt, is marked failed and removed, because it may hold
  * metadata. An upload that was already processed once keeps that result.
  */
-export const mediaHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = MediaJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a media job");
-
-    const row = await findMedia(ctx, payload.data.mediaId);
+const processUpload = async (ctx: Context, payload: z.infer<typeof MediaJob>, job: JobsTable) => {
+    const row = await findMedia(ctx, payload.mediaId);
     if (row === undefined || row.upload_sha256 === null) return;
 
     const uploaded = row.upload_sha256;
@@ -162,3 +163,13 @@ export const mediaHandler: Handler = async (ctx: Context, job: JobsTable): Promi
     const unused = finished ? [uploaded] : [kept.sha256, preview.sha256];
     for (const key of unused) await deleteFileIfUnused(ctx, key);
 };
+
+/** The queue that processes uploaded images. */
+export const mediaQueue = defineQueue({
+    name: "media",
+    payload: MediaJob,
+    // Each job runs vips a few times, a minute each at most, and uses memory while it does.
+    concurrency: 2,
+    leaseMs: 15 * 60_000,
+    handler: (ctx, payload, job) => processUpload(ctx, payload, job),
+});

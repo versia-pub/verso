@@ -7,6 +7,7 @@ import { defineQueue } from "../jobs/define_queue.ts";
 import { z } from "zod";
 import { lockKey } from "../db/locking.ts";
 import type { Context } from "../kernel/context.ts";
+import type { FileSource } from "../kernel/files.ts";
 import { deleteUnusedMedia, isFileUsed, type MediaCursor } from "./upload_queries.ts";
 
 /** The queue that removes unused media. */
@@ -26,6 +27,21 @@ export const fileCleanupQueue = defineQueue({
     concurrency: 2,
     handler: (ctx, payload) => removeUnusedFiles(ctx, payload),
 });
+
+/**
+ * Ensures that `file`, which was stored before the transaction `tx`, is still stored, by taking the
+ * lock on its key. Removal of unused files takes the same lock, so until `tx` commits nothing that
+ * finds the file unused can remove it, and if something already did, it is stored again. Run it
+ * before anything in `tx` that starts using the file.
+ */
+export const keepUsed = async (
+    tx: Context,
+    file: FileSource,
+    mediaType: string,
+): Promise<void> => {
+    await lockKey(tx.db, file.sha256);
+    if (!await tx.files.has(file.sha256)) await tx.files.put(file, mediaType);
+};
 
 /** How many uploads are removed at once. */
 const removalBatch = 100;

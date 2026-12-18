@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { recordUnreachable } from "../instances/reachability.ts";
 import { postponeGroup } from "../jobs/job_pause_queries.ts";
-import { deliverQueue } from "./deliver.ts";
+import { deliverQueue } from "./deliver_worker.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
 import { deleteEntity, userEntity } from "./testing.ts";
@@ -56,7 +56,7 @@ Deno.test("an instance that sends something can be reached again", async () => {
     await using test = await open();
     await test.send(JSON.stringify(user));
     for (let n = 0; n < 5; n++) await recordUnreachable(test.a, "evil.test");
-    await postponeGroup(test.a, deliverQueue, "evil.test", new Date(Date.UTC(2100, 0)));
+    await postponeGroup(test.a, deliverQueue.name, "evil.test", new Date(Date.UTC(2100, 0)));
 
     await test.send(JSON.stringify({ ...user, username: "alice2" }));
 

@@ -19,7 +19,6 @@ import { enqueue } from "../jobs/job_queries.ts";
 import type { JobsTable } from "../jobs/tables.ts";
 import {
     deleteExpiredDeliveryBodies,
-    deliverQueue,
     dropDeliveriesBy,
     dropDeliveriesOf,
     fanOutDeadPayload,
@@ -27,6 +26,7 @@ import {
     queueDeliveries,
     queueDeliveriesTo,
 } from "./deliver.ts";
+import { deliverQueue } from "./deliver_worker.ts";
 import { expiredDeliveryBodies } from "./delivery_body_queries.ts";
 import { deleteEntity } from "./tombstones.ts";
 import { fanOut, queuedDeliveries } from "./testing.ts";
@@ -102,7 +102,7 @@ Deno.test("an entity is queued once for each instance its recipients are on", as
     // The entity is stored once, and each job refers to it.
     const [bodyId] = await test.bodies();
     const payloads = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", deliverQueue).execute();
+        .where("queue", "=", deliverQueue.name).execute();
     assertEquals(payloads.map((job) => Object.keys(job.payload).sort()), [
         ["bodyId", "domain", "queuedAt"],
         ["bodyId", "domain", "queuedAt"],
@@ -126,7 +126,7 @@ Deno.test({
         await using wakeups = hearJobWakeups(test.ctx);
         let woken = false;
         let fannedOut = false;
-        wakeups.addEventListener(deliverQueue, () => woken = true);
+        wakeups.addEventListener(deliverQueue.name, () => woken = true);
         wakeups.addEventListener(fanOutQueue.name, () => fannedOut = true);
 
         await test.send(["b1", "c1"]);
@@ -288,7 +288,7 @@ Deno.test("sending to followers queues one job, without reading who they are", a
         followersOf: test.alice,
     });
     assertEquals(
-        await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue)
+        await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue.name)
             .execute(),
         [],
     );
@@ -458,7 +458,7 @@ Deno.test("a fan-out of an entity dropped since it was queued queues nothing", a
 
     assertEquals(await fanOut(test.ctx), 1);
     assertEquals(
-        await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue)
+        await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue.name)
             .execute(),
         [],
     );
@@ -481,7 +481,7 @@ Deno.test("a fan-out of an entity dropped after it was read queues nothing", asy
     await fanOutQueue.handler(racing, job);
 
     assertEquals(
-        await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue)
+        await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue.name)
             .execute(),
         [],
     );
@@ -496,7 +496,7 @@ Deno.test("a fan-out writes when the entity was stored into each delivery", asyn
     await fanOut(test.ctx);
 
     const payloads = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", deliverQueue).execute();
+        .where("queue", "=", deliverQueue.name).execute();
     assertEquals(payloads.map((row) => row.payload.queuedAt), [
         stored.toISOString(),
         stored.toISOString(),
@@ -512,11 +512,11 @@ Deno.test("a fan-out run again queues no delivery twice", async () => {
     await fanOutQueue.handler(test.ctx, job);
 
     const keys = await test.ctx.db.selectFrom("jobs").select("dedupe_key")
-        .where("queue", "=", deliverQueue).orderBy("dedupe_key").execute();
+        .where("queue", "=", deliverQueue.name).orderBy("dedupe_key").execute();
     const [bodyId] = await test.bodies();
     assertEquals(keys.map((row) => row.dedupe_key), [
-        `${deliverQueue}:${bodyId}:b.example`,
-        `${deliverQueue}:${bodyId}:c.example`,
+        `${deliverQueue.name}:${bodyId}:b.example`,
+        `${deliverQueue.name}:${bodyId}:c.example`,
     ]);
 });
 
@@ -533,7 +533,7 @@ Deno.test("entities are sent in the order they were queued, whichever fans out f
     await fanOutQueue.handler(test.ctx, earlier);
 
     const deliveries = await test.ctx.db.selectFrom("jobs").select(["payload", "run_at"])
-        .where("queue", "=", deliverQueue).orderBy("run_at").orderBy("id").execute();
+        .where("queue", "=", deliverQueue.name).orderBy("run_at").orderBy("id").execute();
     assertEquals(deliveries.map((row) => row.payload.bodyId)[0], first);
     assertEquals(deliveries.map((row) => row.run_at), [earlier.created_at, later.created_at]);
 });

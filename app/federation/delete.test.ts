@@ -7,7 +7,7 @@ import { findNote } from "../notes/note_queries.ts";
 import { createNote } from "../notes/testing.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
-import { deleteType, goneHandler, goneQueue, queueGone } from "./delete.ts";
+import { deleteType, goneQueue, queueGone } from "./delete.ts";
 import { createRegistry, type EntityType } from "./registry.ts";
 import { fetchBudget } from "./resolver.ts";
 import { deleteEntity as localDelete } from "./tombstones.ts";
@@ -265,11 +265,12 @@ const spyType = (held: boolean, calls: string[], deletable = true): EntityType =
 const openGone = async (type: EntityType) => {
     const test = await open();
     const run = async () => {
-        await queueGone(test.a, { domain: "evil.test", type: "Thing", id: "1" });
+        const registry = createRegistry([type]);
+        await queueGone(test.a, registry, { domain: "evil.test", type: "Thing", id: "1" });
         const queued = await test.a.db.selectFrom("jobs").selectAll()
-            .where("queue", "=", goneQueue).executeTakeFirstOrThrow();
+            .where("queue", "=", goneQueue(registry).name).executeTakeFirstOrThrow();
 
-        await goneHandler(createRegistry([type]))(test.a, queued);
+        await goneQueue(registry).handler(test.a, queued);
     };
     const sender = async () => ({
         domain: "evil.test",
@@ -282,15 +283,16 @@ const openGone = async (type: EntityType) => {
 
 Deno.test("a gone job is queued once for each domain, type and id", async () => {
     await using test = await open();
+    const registry = createRegistry([]);
     const count = async () =>
-        (await test.a.db.selectFrom("jobs").select("id").where("queue", "=", goneQueue).execute())
-            .length;
+        (await test.a.db.selectFrom("jobs").select("id")
+            .where("queue", "=", goneQueue(registry).name).execute()).length;
 
-    await queueGone(test.a, { domain: "evil.test", type: "User", id: "alice" });
-    await queueGone(test.a, { domain: "evil.test", type: "User", id: "alice" });
+    await queueGone(test.a, registry, { domain: "evil.test", type: "User", id: "alice" });
+    await queueGone(test.a, registry, { domain: "evil.test", type: "User", id: "alice" });
     assertEquals(await count(), 1);
 
-    await queueGone(test.a, { domain: "evil.test", type: "User", id: "bob" });
+    await queueGone(test.a, registry, { domain: "evil.test", type: "User", id: "bob" });
     assertEquals(await count(), 2);
 });
 

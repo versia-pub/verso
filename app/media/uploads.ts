@@ -4,11 +4,7 @@
  * previews. Anything else is stored as uploaded.
  * @module
  */
-import { z } from "zod";
-import { lockKey } from "../db/locking.ts";
-import { enqueue } from "../jobs/job_queries.ts";
 import type { Context } from "../kernel/context.ts";
-import type { FileSource } from "../kernel/files.ts";
 import {
     type Fit,
     formatHeadLength,
@@ -19,14 +15,9 @@ import {
 import { spool } from "../kernel/spool.ts";
 import type { MediaRow } from "./media_queries.ts";
 import { unattachedUploads } from "./attachment_queries.ts";
-import { deleteFileIfUnused } from "./cleanup.ts";
+import { deleteFileIfUnused, keepUsed } from "./cleanup.ts";
+import { mediaQueue } from "./processing.ts";
 import { deleteMedia, findUpload, insertUpload, updateUpload } from "./upload_queries.ts";
-
-/** The queue that processes uploaded images. */
-export const mediaQueue = "media";
-
-/** What a media job processes. */
-export const MediaJob = z.object({ mediaId: z.string() });
 
 /** A file being uploaded. */
 export type NewUpload = {
@@ -100,21 +91,6 @@ const keptTypeOf = (format: ImageFormat | undefined, claimed: string) =>
 const claimedTypeOf = (mediaType: string) =>
     /^[\w.+-]+\/[\w.+-]+$/.test(mediaType) ? mediaType.toLowerCase() : "application/octet-stream";
 
-/**
- * Ensures that `file`, which was stored before the transaction `tx`, is still stored, by taking the
- * lock on its key. Removal of unused files takes the same lock, so until `tx` commits nothing that
- * finds the file unused can remove it, and if something already did, it is stored again. Run it
- * before anything in `tx` that starts using the file.
- */
-export const keepUsed = async (
-    tx: Context,
-    file: FileSource,
-    mediaType: string,
-): Promise<void> => {
-    await lockKey(tx.db, file.sha256);
-    if (!await tx.files.has(file.sha256)) await tx.files.put(file, mediaType);
-};
-
 /** The image format of `file`, from its first bytes, or `undefined` if it isn't an image. */
 const formatOf = async (file: Blob) => imageFormatOf(await file.slice(0, formatHeadLength).bytes());
 
@@ -173,8 +149,7 @@ const store = async (
 
         if (format === undefined) return;
 
-        const payload: z.infer<typeof MediaJob> = { mediaId: row.id };
-        await enqueue(tx, { queue: mediaQueue, payload, maxAttempts: 3 });
+        await mediaQueue.enqueue(tx, { mediaId: row.id }, { maxAttempts: 3 });
     });
 
     return row;

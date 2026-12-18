@@ -8,21 +8,18 @@ status author's followers 100 at a time. Read
 
 ```text
 subscriber, in the transaction        worker, later
-  enqueueAll(notify jobs) ──────────►   notifyHandler(ctx, job)
+  enqueueAll(notify jobs) ──────────►   notifyQueue.handler(ctx, job)
                                           parse the payload
                                           ctx.transaction(…): notify each user
 ```
 
-## 1. Name the queue and its payload
+## 1. Write the payload schema
 
 Do this in the module the work belongs to:
 
 ```ts
-export const notifyQueue = "notify";
-
-/** Some of the local users a job notifies of a status, and of what. */
 export const NotifyJob = z.object({
-    type: z.enum(["status", "update"]),
+    type: z.enum(["status", "update", "quoted_update"]),
     noteId: z.string(),
     accountIds: z.array(z.string()),
 });
@@ -38,11 +35,10 @@ must still parse them. Add optional fields instead of renaming or removing field
 ## 2. Write the handler
 
 ```ts
-export const notifyHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = NotifyJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a notify job");
-
-    const { type, noteId, accountIds } = payload.data;
+const notify = async (
+    ctx: Context,
+    { type, noteId, accountIds }: z.infer<typeof NotifyJob>,
+): Promise<void> => {
     await ctx.transaction(async (tx) => {
         const note = await findNote(tx, noteId);
         if (note === undefined) return;
@@ -52,18 +48,25 @@ export const notifyHandler: Handler = async (ctx: Context, job: JobsTable): Prom
 };
 ```
 
-[Handlers](../events-and-jobs.md#handlers) explains the rules this follows: the payload is
-validated, the handler is idempotent, it does nothing if the status is gone, and it opens its own
-transaction to write. Don't hold a transaction open while calling other servers. To decide how it
-fails, see [A job's life](../events-and-jobs.md#a-jobs-life).
+[Handlers](../events-and-jobs.md#handlers) explains the rules this follows: the handler is
+idempotent, it does nothing if the status is gone, and it opens its own transaction to write. Don't
+hold a transaction open while calling other servers. To decide how it fails, see
+[A job's life](../events-and-jobs.md#a-jobs-life).
 
-## 3. Add the queue
+## 3. Define the queue
 
-Add it to `queues` in [`app/queues.ts`](../../app/queues.ts):
+Define it next to the handler with `defineQueue`, which gives the handler the parsed payload:
 
 ```ts
-[notifyQueue]: { handler: notifyHandler, concurrency: 2 },
+export const notifyQueue = defineQueue({
+    name: "notify",
+    payload: NotifyJob,
+    concurrency: 2,
+    handler: (ctx, payload) => notify(ctx, payload),
+});
 ```
+
+Then add it to `defined` in [`app/queues.ts`](../../app/queues.ts).
 
 Pick `concurrency` to suit the work. Deliveries, which mostly wait on other servers, run 8 at once
 per worker, and media processing, which uses a lot of memory, runs 2. Use `perGroup` so one slow
@@ -79,21 +82,20 @@ they only exist if the change commits:
 ```ts
 await enqueueAll(
     ctx,
-    batchesOf(accountIds, notifiedPerJob).map((batch) => {
-        const payload: z.infer<typeof NotifyJob> = { type, noteId, accountIds: batch };
-        return { queue: notifyQueue, payload };
-    }),
+    batchesOf(accountIds, notifiedPerJob).map((batch) =>
+        notifyQueue.job({ type, noteId, accountIds: batch })
+    ),
 );
 ```
 
-Use `enqueue` for a single job. A `dedupeKey` stops the same work from being queued twice, and
-`runAt` delays it. [Jobs](../events-and-jobs.md#jobs) lists every option.
+Use `notifyQueue.enqueue(ctx, payload, options)` for a single job. A `dedupeKey` stops the same work
+from being queued twice, and `runAt` delays it. [Jobs](../events-and-jobs.md#jobs) lists every
+option.
 
 ## Recurring jobs
 
-For scheduled work, such as a cleanup, define a queue with `every` next to the work, as
-[`app/federation/tombstones.ts`](../../app/federation/tombstones.ts) does, and add it to `defined`
-in `queues.ts`:
+For scheduled work, such as a cleanup, give the queue `every`, as
+[`app/federation/tombstones.ts`](../../app/federation/tombstones.ts) does:
 
 ```ts
 export const tombstonesCleanupQueue = defineQueue({
@@ -120,9 +122,9 @@ test a missing subject, delete it before draining and check nothing happens. Wit
 
 ## Checklist
 
-- [ ] The payload has a Zod schema, carries ids, and old payloads still parse.
+- [ ] The payload schema carries ids, and old payloads still parse.
 - [ ] The handler is idempotent, and does nothing if its subject is gone.
 - [ ] It throws `PermanentFailure` only when retrying can't help.
-- [ ] The queue is in `queues.ts`, with limits that suit the work.
+- [ ] The queue is in `defined` in `queues.ts`, with limits that suit the work.
 - [ ] Jobs are enqueued in the transaction of the change that causes them.
 - [ ] Tests run it with `drain`, including a retry and a missing subject.

@@ -54,7 +54,7 @@ queueEntity (inbox.ts)
 
   ⋮  later, in a worker
 
-inboxHandler (inbox_worker.ts)
+inboxQueue (inbox_worker.ts)
   │  sender blocked since? drop it
   │  check the entity again, in case Verso changed since
   │  authority(entity) is the sender? otherwise give up

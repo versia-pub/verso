@@ -4,17 +4,50 @@
  * @module
  */
 import { getLogger } from "@logtape/logtape";
+import { z } from "zod";
 import { parkedUntil, recordReached, recordUnreachable } from "../instances/reachability.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { DeadPayload } from "../jobs/job_queries.ts";
 import { postponeGroup, resumeGroup } from "../jobs/job_pause_queries.ts";
 import type { JobPayload, JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure, RetryAt } from "../jobs/worker.ts";
+import { PermanentFailure, RetryAt } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { versiaUrl } from "../kernel/urls.ts";
-import { DeliverJob, deliverQueue, deliveryBody } from "./deliver.ts";
+import { selectDeliveryBody } from "./delivery_body_queries.ts";
 import { type FederationReply, sendSigned, Unreachable, verifyReply } from "./request.ts";
 
 const logger = getLogger(["verso", "federation"]);
+
+/** The payload of a delivery job. */
+export const DeliverJob = z.union([
+    z.object({
+        /** The domain of the instance to send it to. */
+        domain: z.string(),
+        /** The entity's row in `delivery_bodies`, shared by its deliveries to every instance. */
+        bodyId: z.string(),
+        /** When the entity was stored, if known: jobs queued earlier lack it. */
+        queuedAt: z.string().optional(),
+    }),
+    // Queued before bodies were stored once: the entity itself.
+    z.object({ domain: z.string(), body: z.string() }),
+]);
+export type DeliverJob = z.infer<typeof DeliverJob>;
+
+/**
+ * The entity a delivery job sends, and when it was queued. It is `undefined` if the entity was
+ * deleted, which happens once its deliveries are given up on.
+ */
+export const deliveryBody = async (
+    ctx: Context,
+    job: DeliverJob,
+    queuedAt: Date,
+): Promise<{ body: string; queuedAt: Date } | undefined> => {
+    if ("body" in job) return { body: job.body, queuedAt };
+
+    const row = await selectDeliveryBody(ctx, job.bodyId);
+
+    return row && { body: row.body, queuedAt: row.created_at };
+};
 
 /** When `Retry-After` says to retry, in seconds or as a date, if present. */
 export const retryAfter = (headers: Headers, now: Date): Date | undefined => {
@@ -59,10 +92,8 @@ export const deliverDeadPayload: DeadPayload = (payload: JobPayload): JobPayload
  *    `resumeGroup` deletes the pause and makes the waiting deliveries due now. Otherwise the pause
  *    just ends at its time, and the deliveries are claimed again.
  */
-export const deliverHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = DeliverJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a delivery job");
-    const { domain } = payload.data;
+const deliver = async (ctx: Context, payload: DeliverJob, job: JobsTable): Promise<void> => {
+    const { domain } = payload;
 
     if (await ctx.federation.isBlocked(ctx, domain)) {
         logger.info("Dropping a delivery to {domain}, since it is now blocked", { domain });
@@ -70,12 +101,12 @@ export const deliverHandler: Handler = async (ctx: Context, job: JobsTable): Pro
     }
 
     const tried = `${ctx.settings.deliveryMs / 3_600_000} hours`;
-    const entity = await deliveryBody(ctx, payload.data, job.created_at);
+    const entity = await deliveryBody(ctx, payload, job.created_at);
     if (!entity) {
         // A body goes when its entity is dropped, or once its deliveries are given up on, counted
         // from when it was stored.
-        const queuedAt = "queuedAt" in payload.data && payload.data.queuedAt !== undefined
-            ? new Date(payload.data.queuedAt)
+        const queuedAt = "queuedAt" in payload && payload.queuedAt !== undefined
+            ? new Date(payload.queuedAt)
             : job.created_at;
         const age = ctx.clock.now().getTime() - queuedAt.getTime();
         if (age < ctx.settings.deliveryMs) {
@@ -97,14 +128,14 @@ export const deliverHandler: Handler = async (ctx: Context, job: JobsTable): Pro
 
     const parked = await parkedUntil(ctx, domain);
     if (parked) {
-        await postponeGroup(ctx, deliverQueue, domain, parked);
+        await postponeGroup(ctx, deliverQueue.name, domain, parked);
         throw new RetryAt(parked, `${domain} can't be reached, so it is left alone for now`);
     }
 
     /** Records the failure, and parks every delivery to the instance if it is now parked. */
     const unreachable = async () => {
         const until = await recordUnreachable(ctx, domain);
-        if (until) await postponeGroup(ctx, deliverQueue, domain, until);
+        if (until) await postponeGroup(ctx, deliverQueue.name, domain, until);
     };
 
     const url = versiaUrl(domain, "/inbox");
@@ -119,7 +150,7 @@ export const deliverHandler: Handler = async (ctx: Context, job: JobsTable): Pro
 
     // Any response other than a server failure shows the instance is up, so its deliveries can go.
     if (status >= 500 || status === 408) await unreachable();
-    else if (await recordReached(ctx, domain)) await resumeGroup(ctx, deliverQueue, domain);
+    else if (await recordReached(ctx, domain)) await resumeGroup(ctx, deliverQueue.name, domain);
 
     const delivered = status >= 200 && status <= 299 && await verifyReply(ctx, "POST", url, reply);
     if (delivered) return;
@@ -135,7 +166,7 @@ export const deliverHandler: Handler = async (ctx: Context, job: JobsTable): Pro
         throw new PermanentFailure(`${domain} asked to wait past ${tried}`);
     }
     if (runAt && runAt > now) {
-        await postponeGroup(ctx, deliverQueue, domain, runAt);
+        await postponeGroup(ctx, deliverQueue.name, domain, runAt);
         throw new RetryAt(runAt, `${domain} asked to wait (${status})`);
     }
 
@@ -145,3 +176,13 @@ export const deliverHandler: Handler = async (ctx: Context, job: JobsTable): Pro
             : `${domain} answered ${status}`,
     );
 };
+
+/** Versia's own queue, so deliveries of other protocols can't hold it up. */
+export const deliverQueue = defineQueue({
+    name: "versia-deliver",
+    payload: DeliverJob,
+    concurrency: 8,
+    perGroup: 2,
+    deadPayload: deliverDeadPayload,
+    handler: (ctx, payload, job) => deliver(ctx, payload, job),
+});

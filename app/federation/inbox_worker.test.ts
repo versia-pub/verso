@@ -7,8 +7,8 @@ import { listBlockedDomains } from "../moderation/domain_block_queries.ts";
 import { createTestContext } from "../testing/context.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
-import { inboxQueue, queueEntity } from "./inbox.ts";
-import { inboxDeadPayload, inboxHandler } from "./inbox_worker.ts";
+import { queueEntity } from "./inbox.ts";
+import { inboxDeadPayload, inboxQueue } from "./inbox_worker.ts";
 import { createRegistry, type EntityType, type Sender } from "./registry.ts";
 
 const Thing = z.object({ type: z.literal("Thing"), id: z.string(), author: z.string() });
@@ -67,7 +67,7 @@ const open = async () => {
             "",
         );
         await drain(test.ctx, {
-            [inboxQueue]: { handler: inboxHandler(registry), concurrency: 1 },
+            [inboxQueue(registry).name]: { ...inboxQueue(registry), concurrency: 1 },
         });
 
         return await test.ctx.db.selectFrom("jobs").selectAll().orderBy("created_at", "desc")
@@ -135,8 +135,12 @@ Deno.test("a job whose entity no longer checks out is given up on", async () => 
         { body: "{}" },
     ];
 
-    for (const payload of payloads) await enqueue(test.ctx, { queue: inboxQueue, payload });
-    await drain(test.ctx, { [inboxQueue]: { handler: inboxHandler(registry), concurrency: 1 } });
+    for (const payload of payloads) {
+        await enqueue(test.ctx, { queue: inboxQueue(registry).name, payload });
+    }
+    await drain(test.ctx, {
+        [inboxQueue(registry).name]: { ...inboxQueue(registry), concurrency: 1 },
+    });
 
     const jobs = await test.ctx.db.selectFrom("jobs").selectAll().execute();
     assertEquals(jobs.map((job) => job.attempts === job.max_attempts), [true, true, true]);
@@ -149,7 +153,7 @@ Deno.test("an entity from an instance blocked since it was queued is dropped", a
     await queueEntity(test.ctx, test.registry, "b.example", body, "");
     await blockDomain(test.ctx, "b.example");
     await drain(test.ctx, {
-        [inboxQueue]: { handler: inboxHandler(test.registry), concurrency: 1 },
+        [inboxQueue(test.registry).name]: { ...inboxQueue(test.registry), concurrency: 1 },
     });
 
     const job = await test.ctx.db.selectFrom("jobs").selectAll().executeTakeFirstOrThrow();

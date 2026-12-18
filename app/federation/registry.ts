@@ -6,7 +6,7 @@
  */
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
-import { Gone, NotFound } from "../kernel/errors.ts";
+import { BadRequest, Gone, NotFound, ValidationFailed } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { versiaJson } from "../http/responses.ts";
 import type { Budget, Context } from "../kernel/context.ts";
@@ -220,3 +220,46 @@ const routesOf = (type: EntityType): Route[] => {
 /** The routes where remote instances fetch local entities, for every type that can be fetched. */
 export const entityRoutes = (registry: Registry): readonly Route[] =>
     [...registry.types.values()].flatMap(routesOf);
+
+const Typed = z.object({ type: z.string() });
+
+/** Extension types are namespaced, like `pub.versia:likes/Like`; core ones aren't. */
+const isExtensionType = (type: string) => type.includes(":");
+
+/** A schema's problems by field path, as the client API reports them. */
+const detailsOf = (error: z.ZodError) => {
+    const details: Record<string, string[]> = {};
+    for (const issue of error.issues) {
+        (details[["body", ...issue.path.map(String)].join(".")] ??= []).push(issue.message);
+    }
+
+    return details;
+};
+
+/** An entity and its type, once validated. */
+export type Checked = { readonly type: EntityType; readonly entity: unknown };
+
+/**
+ * Validates an entity's body: it must be Versia JSON, of a type in `registry`, matching its schema.
+ * It throws when it isn't, and returns `undefined` for an extension type Verso doesn't know, which
+ * the spec says to drop.
+ * @see https://versia.pub/extensions
+ */
+export const checkEntity = (registry: Registry, body: Uint8Array): Checked | undefined => {
+    const parsed = v0_7.parseJson(body);
+    if (!parsed.ok) throw new BadRequest(`The body isn't valid Versia JSON: ${parsed.reason}`);
+
+    const typed = Typed.safeParse(parsed.value);
+    if (!typed.success) throw new ValidationFailed(detailsOf(typed.error));
+
+    const type = registry.types.get(typed.data.type);
+    if (!type) {
+        if (isExtensionType(typed.data.type)) return undefined;
+        throw new ValidationFailed({ "body.type": [`Unknown type ${typed.data.type}`] });
+    }
+
+    const checked = type.schema.safeParse(parsed.value);
+    if (!checked.success) throw new ValidationFailed(detailsOf(checked.error));
+
+    return { type, entity: checked.data };
+};

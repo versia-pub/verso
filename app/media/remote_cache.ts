@@ -14,7 +14,7 @@ import { bytesSource, type FileSource } from "../kernel/files.ts";
 import { formatHeadLength, imageFormatOf } from "../kernel/images.ts";
 import { domainOf } from "../instances/instance_queries.ts";
 import { fetchLimited } from "../kernel/web_fetch.ts";
-import { deleteFileIfUnused, enqueueFileCleanup } from "./cleanup.ts";
+import { deleteFileIfUnused, enqueueFileCleanup, keepUsed } from "./cleanup.ts";
 import {
     deleteMediaAmong,
     findMedia,
@@ -23,7 +23,7 @@ import {
     storeRemoteMedia,
 } from "./media_queries.ts";
 import { finishCaching } from "./upload_queries.ts";
-import { isCacheable, keepUsed, pictureTypes } from "./uploads.ts";
+import { isCacheable, pictureTypes } from "./uploads.ts";
 
 const logger = getLogger(["verso", "media"]);
 

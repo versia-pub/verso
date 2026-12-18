@@ -8,25 +8,25 @@ import { getLogger } from "@logtape/logtape";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
 import { findInstanceId } from "../instances/instance_queries.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { type DefinedQueue, defineQueue } from "../jobs/define_queue.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import type { EntityType, Registry, Sender } from "./registry.ts";
 
 const logger = getLogger(["verso", "federation"]);
 
-/** Deletes an entity its instance answered `410 Gone` for, as a received Delete would. */
-export const goneQueue = "versia-gone";
-
 const GoneJob = z.object({ domain: z.string(), type: z.string(), id: z.string() });
 type GoneJob = z.infer<typeof GoneJob>;
 
 /** Queues the deletion of the `type` `id` on `domain`, unless it is already queued. */
-export const queueGone = async (ctx: Context, job: GoneJob): Promise<void> => {
-    await enqueue(ctx, {
-        queue: goneQueue,
-        payload: job,
-        dedupeKey: `${goneQueue}:${job.domain}:${job.type}:${job.id}`,
+export const queueGone = async (
+    ctx: Context,
+    registry: Registry,
+    job: GoneJob,
+): Promise<void> => {
+    const queue = goneQueue(registry);
+    await queue.enqueue(ctx, job, {
+        dedupeKey: `${queue.name}:${job.domain}:${job.type}:${job.id}`,
     });
 };
 
@@ -48,13 +48,10 @@ const deleteHeld = async (ctx: Context, type: EntityType, id: string, sender: Se
 };
 
 /**
- * The handler of {@link goneQueue}, for the types in `registry`. It drops a job whose domain is now
- * blocked.
+ * Runs gone jobs, for the types in `registry`. It drops a job whose domain is now blocked.
  */
-export const goneHandler = (registry: Registry): Handler => async (ctx, job) => {
-    const payload = GoneJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a gone job");
-    const { domain, type: typeName, id } = payload.data;
+const gone = async (ctx: Context, registry: Registry, payload: GoneJob): Promise<void> => {
+    const { domain, type: typeName, id } = payload;
 
     if (await ctx.federation.isBlocked(ctx, domain)) {
         logger.info("Not deleting the {type} {id}, since {domain} is now blocked", {
@@ -75,6 +72,15 @@ export const goneHandler = (registry: Registry): Handler => async (ctx, job) => 
     await prepareHeld(ctx, type, id, sender);
     await ctx.transaction((tx) => deleteHeld(tx, type, id, sender));
 };
+
+/** Deletes an entity its instance answered `410 Gone` for, as a received Delete would. */
+export const goneQueue = (registry: Registry): DefinedQueue<typeof GoneJob> =>
+    defineQueue({
+        name: "versia-gone",
+        payload: GoneJob,
+        concurrency: 2,
+        handler: (ctx, payload) => gone(ctx, registry, payload),
+    });
 
 /**
  * Deletes for the entities of `types`. A Delete is sent by its author's instance, or by the

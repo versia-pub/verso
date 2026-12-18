@@ -373,7 +373,11 @@ const openGone = async () => {
     network.clock.advance(day);
 
     const queued = async () =>
-        (await a.db.selectFrom("jobs").select("payload").where("queue", "=", goneQueue)
+        (await a.db.selectFrom("jobs").select("payload").where(
+            "queue",
+            "=",
+            goneQueue(registry).name,
+        )
             .execute()).map((job) => job.payload);
     const usernames = async () =>
         (await a.db.selectFrom("accounts").select("username").execute())
@@ -475,7 +479,11 @@ Deno.test("a signed 410 for a stored entity of a type that can't be deleted queu
 
     assertEquals(await resolve(a, { host: "evil.test", id: "1" }, "Thing"), undefined);
 
-    const jobs = await a.db.selectFrom("jobs").select("id").where("queue", "=", goneQueue)
+    const jobs = await a.db.selectFrom("jobs").select("id").where(
+        "queue",
+        "=",
+        goneQueue(registry).name,
+    )
         .execute();
     assertEquals(jobs, []);
 });

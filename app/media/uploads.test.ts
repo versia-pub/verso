@@ -17,7 +17,8 @@ import { findMedia } from "./media_queries.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { deleteFileIfUnused } from "./cleanup.ts";
 import { finishUpload } from "./upload_queries.ts";
-import { mediaQueue, processingFailed, upload, uploadPicture } from "./uploads.ts";
+import { mediaQueue } from "./processing.ts";
+import { processingFailed, upload, uploadPicture } from "./uploads.ts";
 
 /** A `width`×`height` PNG, entirely red. */
 const png = (width: number, height: number) =>
@@ -61,7 +62,7 @@ const open = async (options: TestContextOptions = {}) => {
 
     const jobs = () =>
         test.ctx.db.selectFrom("jobs").select(["queue", "attempts", "finished_at"])
-            .where("queue", "=", mediaQueue)
+            .where("queue", "=", mediaQueue.name)
             .execute();
 
     return { ...test, file, jobs };
@@ -154,7 +155,7 @@ Deno.test("a picture is processed by a job, which keeps it without its metadata"
     assertEquals(row.processed_at, null);
     assertEquals(row.media_type, "image/jpeg");
     assertEquals([row.focus_x, row.focus_y], [0.5, -0.25]);
-    assertEquals(await test.jobs(), [{ queue: mediaQueue, attempts: 0, finished_at: null }]);
+    assertEquals(await test.jobs(), [{ queue: mediaQueue.name, attempts: 0, finished_at: null }]);
 
     await drain(test.ctx, queues);
 

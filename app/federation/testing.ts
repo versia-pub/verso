@@ -1,6 +1,7 @@
 import { drain } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import { DeliverJob, deliverQueue, deliveryBody, fanOutQueue } from "./deliver.ts";
+import { fanOutQueue } from "./deliver.ts";
+import { DeliverJob, deliverQueue, deliveryBody } from "./deliver_worker.ts";
 
 /** Stores `body` as an entity queued now, and returns a delivery of it to `domain`. */
 export const deliveryOf = async (
@@ -31,7 +32,7 @@ export const queuedDeliveries = async (
     await fanOut(ctx);
 
     const jobs = await ctx.db.selectFrom("jobs").select(["payload", "created_at"])
-        .where("queue", "=", deliverQueue).orderBy("run_at").orderBy("id").execute();
+        .where("queue", "=", deliverQueue.name).orderBy("run_at").orderBy("id").execute();
 
     const deliveries = [];
     for (const job of jobs) {

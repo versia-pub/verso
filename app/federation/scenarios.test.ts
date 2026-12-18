@@ -13,7 +13,8 @@ import { blockDomain } from "../moderation/domain_blocks.ts";
 import { registry } from "../registry.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork, type Network } from "../testing/network.ts";
-import { deliverQueue, queueDeliveries } from "./deliver.ts";
+import { queueDeliveries } from "./deliver.ts";
+import { deliverQueue } from "./deliver_worker.ts";
 import { deliveryOf } from "./testing.ts";
 
 const minute = 60_000;
@@ -190,7 +191,7 @@ Deno.test("a blocked instance is neither asked, delivered to, nor heard", async 
     await network.drain();
     await queueDeliveries(a.ctx, await userOf(a.ctx, alice), [bob]);
     const deliveries = await a.ctx.db.selectFrom("jobs").select("id")
-        .where("queue", "=", deliverQueue).execute();
+        .where("queue", "=", deliverQueue.name).execute();
     assertEquals(deliveries, []);
 
     // Nor is it queried about its users.
@@ -202,11 +203,11 @@ Deno.test("a blocked instance is neither asked, delivered to, nor heard", async 
 
     // What it sends is rejected, so it gives up.
     const payload = await deliveryOf(b, "a.test", JSON.stringify(await userOf(b, carol)));
-    await enqueue(b, { queue: deliverQueue, payload, group: "a.test" });
+    await enqueue(b, { queue: deliverQueue.name, payload, group: "a.test" });
     await network.drain();
 
     const sent = await b.db.selectFrom("jobs").select("last_error")
-        .where("queue", "=", deliverQueue).executeTakeFirstOrThrow();
+        .where("queue", "=", deliverQueue.name).executeTakeFirstOrThrow();
     assertStringIncludes(sent.last_error ?? "", "a.test refused the delivery (403)");
     assertEquals(await remoteNames(a.ctx), { bob: "" });
 });

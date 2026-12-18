@@ -10,14 +10,13 @@ import { registry } from "../registry.ts";
 import type { Settings } from "../config/settings.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createNetwork } from "../testing/network.ts";
-import { type DeliverJob, deliverQueue } from "./deliver.ts";
 import { deliveryOf } from "./testing.ts";
-import { deliverDeadPayload, deliverHandler, retryAfter } from "./deliver_worker.ts";
+import { deliverDeadPayload, type DeliverJob, deliverQueue, retryAfter } from "./deliver_worker.ts";
 import { requestTarget } from "./request.ts";
 
 const minute = 60_000;
 const hour = 60 * minute;
-const queues = { [deliverQueue]: { handler: deliverHandler, concurrency: 1 } };
+const queues = { [deliverQueue.name]: { ...deliverQueue, concurrency: 1 } };
 
 /**
  * b.example answering deliveries as `answer` says, signed unless `signs` is false, and recording
@@ -64,7 +63,7 @@ const open = async (settings: Partial<Settings> = {}) => {
     const queue = async (payload?: DeliverJob) => {
         payload ??= await deliveryOf(test.ctx, "b.example", '{"type": "Thing"}');
         const id = await enqueue(test.ctx, {
-            queue: deliverQueue,
+            queue: deliverQueue.name,
             payload,
             maxAttempts: 100,
             group: "b.example",
@@ -111,7 +110,7 @@ Deno.test("an entity is delivered, signed, and its instance takes it in", async 
     await updateProfile(a, alice, { displayName: "Alice" });
     const user = await registry.types.get("User")?.find?.(a, alice, "");
     const payload = await deliveryOf(a, "b.test", JSON.stringify(user));
-    await enqueue(a, { queue: deliverQueue, payload });
+    await enqueue(a, { queue: deliverQueue.name, payload });
     await network.drain();
 
     const saved = await b.db.selectFrom("accounts").select(["display_name", "remote_id"])
@@ -266,7 +265,7 @@ Deno.test("an instance that can't be reached is left alone, but for a probe", as
     const payload = await deliveryOf(test.ctx, "b.example", "{}");
     const runAt = new Date(test.clock.now().getTime() + hour);
     ids.push(
-        await enqueue(test.ctx, { queue: deliverQueue, payload, group: "b.example", runAt }) ??
+        await enqueue(test.ctx, { queue: deliverQueue.name, payload, group: "b.example", runAt }) ??
             "",
     );
     test.transport.down.delete("b.example");

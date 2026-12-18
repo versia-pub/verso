@@ -4,7 +4,7 @@
  */
 import { Command, ValidationError } from "@cliffy/command";
 import { v0_7 } from "@versia/protocol";
-import { deliverQueue } from "../federation/deliver.ts";
+import { deliverQueue } from "../federation/deliver_worker.ts";
 import { findInstanceId } from "../instances/instance_queries.ts";
 import { recordReached } from "../instances/reachability.ts";
 import { resumeGroup } from "../jobs/job_pause_queries.ts";
@@ -73,7 +73,7 @@ export const domainsCommand = (io: AdminIo): Command<{ config: string }> =>
                     }
 
                     const wasFailing = await recordReached(tx, name);
-                    await resumeGroup(tx, deliverQueue, name);
+                    await resumeGroup(tx, deliverQueue.name, name);
 
                     return { domain: name, was_failing: wasFailing };
                 }));

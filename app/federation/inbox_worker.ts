@@ -8,15 +8,24 @@ import { HttpError } from "../kernel/errors.ts";
 import { findInstanceId } from "../instances/instance_queries.ts";
 import type { DeadPayload } from "../jobs/job_queries.ts";
 import type { JobPayload } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { type DefinedQueue, defineQueue } from "../jobs/define_queue.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { bySuspendedUser } from "./authors.ts";
-import { checkEntity, InboxJob } from "./inbox.ts";
 import { queueMessage } from "./messaging.ts";
-import type { Registry } from "./registry.ts";
+import { checkEntity, type Registry } from "./registry.ts";
 import { fetchBudget } from "./resolver.ts";
 
 const logger = getLogger(["verso", "federation"]);
+
+/** The payload of an inbox job: an entity as it arrived, for the inbox worker. */
+export const InboxJob = z.object({
+    /** The domain of the instance that sent it. */
+    signer: z.string(),
+    /** The body exactly as signed, already validated against its type's schema. */
+    body: z.string(),
+});
+export type InboxJob = z.output<typeof InboxJob>;
 
 /**
  * How long a job may spend fetching what an entity refers to. The fetch in progress when it runs
@@ -58,10 +67,8 @@ export const inboxDeadPayload: DeadPayload = (payload: JobPayload): JobPayload =
  * sender is told why if it accepts instance messages; any other failure, like a database error, is
  * retried.
  */
-export const inboxHandler = (registry: Registry): Handler => async (ctx, job) => {
-    const payload = InboxJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't an inbox job");
-    const { signer, body } = payload.data;
+const inbox = async (ctx: Context, registry: Registry, payload: InboxJob): Promise<void> => {
+    const { signer, body } = payload;
 
     if (await ctx.federation.isBlocked(ctx, signer)) {
         logger.info("Dropping what {signer} sent, since it is now blocked", { signer });
@@ -127,3 +134,13 @@ const apply = async (ctx: Context, registry: Registry, signer: string, body: str
     );
     await ctx.transaction((tx) => type.receive(tx, entity, sender));
 };
+
+/** The queue of inbox jobs, for the types in `registry`. */
+export const inboxQueue = (registry: Registry): DefinedQueue<typeof InboxJob> =>
+    defineQueue({
+        name: "inbox",
+        payload: InboxJob,
+        concurrency: 4,
+        deadPayload: inboxDeadPayload,
+        handler: (ctx, payload) => inbox(ctx, registry, payload),
+    });

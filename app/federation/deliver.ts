@@ -14,6 +14,7 @@ import { allInstanceIds, reachableDomainsOf } from "../instances/instance_querie
 import { type DeadPayload, enqueueAll } from "../jobs/job_queries.ts";
 import type { JobPayload, JobsTable } from "../jobs/tables.ts";
 import type { Context } from "../kernel/context.ts";
+import { deliverQueue } from "./deliver_worker.ts";
 import { authorReference, byRemovedUser, bySuspendedUser } from "./authors.ts";
 import {
     deleteDeliveryBodiesBy,
@@ -24,24 +25,6 @@ import {
     lockDeliveryBody,
     selectDeliveryBody,
 } from "./delivery_body_queries.ts";
-
-/** Versia's own queue, so deliveries of other protocols can't hold it up. */
-export const deliverQueue = "versia-deliver";
-
-/** The payload of a delivery job. */
-export const DeliverJob = z.union([
-    z.object({
-        /** The domain of the instance to send it to. */
-        domain: z.string(),
-        /** The entity's row in `delivery_bodies`, shared by its deliveries to every instance. */
-        bodyId: z.string(),
-        /** When the entity was stored, if known: jobs queued earlier lack it. */
-        queuedAt: z.string().optional(),
-    }),
-    // Queued before bodies were stored once: the entity itself.
-    z.object({ domain: z.string(), body: z.string() }),
-]);
-export type DeliverJob = z.infer<typeof DeliverJob>;
 
 /** The payload of a fan-out job: where an entity is sent. */
 export const FanOutJob = z.object({
@@ -224,34 +207,18 @@ const fanOut = async (ctx: Context, payload: FanOutJob, job: JobsTable): Promise
 
         await enqueueAll(
             tx,
-            domains.map((domain) => ({
-                queue: deliverQueue,
-                payload: { domain, bodyId, queuedAt } satisfies DeliverJob,
-                runAt: job.created_at,
-                maxAttempts,
-                dedupeKey: `${deliverQueue}:${bodyId}:${domain}`,
-                group: domain,
-                // Deliveries are numerous, so workers find them by polling.
-                wake: false,
-            })),
+            domains.map((domain) =>
+                deliverQueue.job({ domain, bodyId, queuedAt }, {
+                    runAt: job.created_at,
+                    maxAttempts,
+                    dedupeKey: `${deliverQueue.name}:${bodyId}:${domain}`,
+                    group: domain,
+                    // Deliveries are numerous, so workers find them by polling.
+                    wake: false,
+                })
+            ),
         );
     });
-};
-
-/**
- * The entity a delivery job sends, and when it was queued. It is `undefined` if the entity was
- * deleted, which happens once its deliveries are given up on.
- */
-export const deliveryBody = async (
-    ctx: Context,
-    job: DeliverJob,
-    queuedAt: Date,
-): Promise<{ body: string; queuedAt: Date } | undefined> => {
-    if ("body" in job) return { body: job.body, queuedAt };
-
-    const row = await selectDeliveryBody(ctx, job.bodyId);
-
-    return row && { body: row.body, queuedAt: row.created_at };
 };
 
 /**

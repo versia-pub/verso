@@ -14,8 +14,7 @@ import type { Budget, Context, Resolver } from "../kernel/context.ts";
 import { lru } from "../kernel/lru.ts";
 import { entityUrl } from "../kernel/urls.ts";
 import { queueGone } from "./delete.ts";
-import { checkEntity } from "./inbox.ts";
-import type { EntityType, Known, Registry } from "./registry.ts";
+import { checkEntity, type EntityType, type Known, type Registry } from "./registry.ts";
 import { BadReply, fetchSigned, Unreachable, verifyReply } from "./request.ts";
 
 const logger = getLogger(["verso", "federation"]);
@@ -136,7 +135,7 @@ export const createResolver = (registry: Registry, options: ResolverOptions = {}
                 reply.status === 410 && known && type.deleteRemote &&
                 await verifyReply(withDeadline(ctx, budget), "GET", url, reply)
             ) {
-                await queueGone(ctx, { domain: host, type: type.type, id });
+                await queueGone(ctx, registry, { domain: host, type: type.type, id });
             }
             missing.set(key, ctx.clock.now().getTime() + missingMs);
             return undefined;

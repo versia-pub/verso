@@ -13,7 +13,7 @@ import { bytesSource } from "../kernel/files.ts";
 import { imageFormatOf } from "../kernel/images.ts";
 import { fetchLimited } from "../kernel/web_fetch.ts";
 import { insertUpload } from "../media/upload_queries.ts";
-import { keepUsed } from "../media/uploads.ts";
+import { keepUsed } from "../media/cleanup.ts";
 import { isNoteEdited, isNotePosted, isNoteReceived } from "../notes/events.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { findCard, linkOf, removeLink, saveCard, setLink } from "./card_queries.ts";
