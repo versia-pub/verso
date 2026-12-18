@@ -3,28 +3,7 @@
  * `deno info --json` gives the graph as Deno resolves it, so this doesn't parse imports itself.
  */
 
-const skipped = new Set(["vendor", "node_modules", ".git", ".direnv", ".svelte-kit", "build"]);
-
-const typeScriptFiles = async (directory: string): Promise<string[]> => {
-    const files: string[] = [];
-
-    for await (const entry of Deno.readDir(directory)) {
-        const path = `${directory}/${entry.name}`;
-        if (entry.isDirectory && !skipped.has(entry.name)) {
-            files.push(...await typeScriptFiles(path));
-        } else if (entry.isFile && entry.name.endsWith(".ts")) {
-            files.push(path);
-        }
-    }
-
-    return files;
-};
-
-type Dependency = {
-    readonly code?: { readonly specifier: string };
-    readonly type?: { readonly specifier: string };
-};
-type Info = { readonly modules: { specifier: string; dependencies?: Dependency[] }[] };
+import { moduleGraph, skipped, typeScriptFiles } from "./module_graph.ts";
 
 const root = new URL(`file://${Deno.cwd()}/`);
 
@@ -39,29 +18,15 @@ const ownPath = (specifier: string) => {
 /** Each file's imports of other files in the repository. */
 const graph = new Map<string, Set<string>>();
 
-const addGraphOf = async (file: string) => {
-    const output = await new Deno.Command("deno", { args: ["info", "--json", file] }).output();
-    if (!output.success) {
-        throw new Error(`deno info failed for ${file}: ${new TextDecoder().decode(output.stderr)}`);
-    }
+for (const module of await moduleGraph(await typeScriptFiles("."))) {
+    const from = ownPath(module.specifier);
+    if (from === undefined) continue;
 
-    const info: Info = JSON.parse(new TextDecoder().decode(output.stdout));
-
-    for (const module of info.modules) {
-        const from = ownPath(module.specifier);
-        if (from === undefined || graph.has(from)) continue;
-
-        const imports = (module.dependencies ?? [])
-            .flatMap((dependency) => [dependency.code?.specifier, dependency.type?.specifier])
-            .flatMap((specifier) => specifier === undefined ? [] : [ownPath(specifier)])
-            .filter((path) => path !== undefined);
-        graph.set(from, new Set(imports));
-    }
-};
-
-// One `deno info` covers everything a file reaches, so only files not reached yet need their own.
-for (const file of await typeScriptFiles(".")) {
-    if (!graph.has(file.slice("./".length))) await addGraphOf(file);
+    const imports = (module.dependencies ?? [])
+        .flatMap((dependency) => [dependency.code?.specifier, dependency.type?.specifier])
+        .flatMap((specifier) => specifier === undefined ? [] : [ownPath(specifier)])
+        .filter((path) => path !== undefined);
+    graph.set(from, new Set(imports));
 }
 
 /**
