@@ -11,17 +11,38 @@ const exemptFile = /\.test\.ts$|(^|\/)app\/db\/|(^|\/)testing(\.ts$|\/)/;
 
 const repoRoot = new URL("../", import.meta.url).pathname;
 
-/** The module an `app/<module>/` file is in, or `undefined` for a file elsewhere. */
-const moduleOf = (filename: string): string | undefined => {
+/** The repo-relative path of a file, or the path as given when it isn't under the repo. */
+const repoPath = (filename: string): string => {
     const path = filename.replaceAll("\\", "/");
-    const relative = path.startsWith(repoRoot) ? path.slice(repoRoot.length) : path;
 
-    return /^app\/([^/]+)\//.exec(relative)?.[1];
+    return path.startsWith(repoRoot) ? path.slice(repoRoot.length) : path;
 };
+
+/** The module an `app/<module>/` file is in, or `undefined` for a file elsewhere. */
+const moduleOf = (filename: string): string | undefined =>
+    /^app\/([^/]+)\//.exec(repoPath(filename))?.[1];
 
 /** Files that may build queries: query modules, and the exempt files. */
 const mayQuery = (filename: string) =>
     /_queries\.ts$/.test(filename) || exemptFile.test(filename.replaceAll("\\", "/"));
+
+/** The shared layers, which may import only each other and the kernel. */
+const sharedLayerFile = /^app\/(db|http|jobs)\//;
+
+const sharedLayerTarget = /^app\/(db|http|jobs|kernel)\//;
+
+/** Whether an import or export brings in types only. */
+const isTypeOnly = (node: Deno.lint.Node): boolean => {
+    if (node.type === "ImportDeclaration") {
+        return node.importKind === "type" ||
+            (node.specifiers.length > 0 &&
+                node.specifiers.every((item) =>
+                    item.type === "ImportSpecifier" && item.importKind === "type"
+                ));
+    }
+
+    return node.type === "ExportNamedDeclaration" && node.exportKind === "type";
+};
 
 const plugin: Deno.lint.Plugin = {
     name: "verso",
@@ -105,6 +126,46 @@ const plugin: Deno.lint.Plugin = {
                             });
                         }
                     },
+                };
+            },
+        },
+
+        // `app/db/`, `app/http/` and `app/jobs/` are shared layers every module builds on, so they
+        // mustn't depend on the modules.
+        "no-feature-imports": {
+            create(context) {
+                const from = repoPath(context.filename);
+
+                if (
+                    !sharedLayerFile.test(from) ||
+                    /\.test\.tsx?$|(^|\/)testing(\.ts$|\/)/.test(from)
+                ) {
+                    return {};
+                }
+
+                const check = (node: Deno.lint.Node, source: Deno.lint.Node | null) => {
+                    const specifier = source?.type === "Literal" ? source.value : undefined;
+
+                    if (typeof specifier !== "string" || !/^\.\.?\//.test(specifier)) return;
+
+                    const target = new URL(specifier, `file:///${from}`).pathname.slice(1);
+
+                    // Data such as `deno.json` isn't a module.
+                    if (target.endsWith(".json") || sharedLayerTarget.test(target)) return;
+                    if (target === "app/tables.ts" && isTypeOnly(node)) return;
+
+                    context.report({
+                        node,
+                        message:
+                            `\`${specifier}\` is outside the infrastructure layers, which don't import feature modules. Wire it at the app root and pass it in through \`AppServices\` or the root files.`,
+                    });
+                };
+
+                return {
+                    ImportDeclaration: (node) => check(node, node.source),
+                    ExportNamedDeclaration: (node) => check(node, node.source),
+                    ExportAllDeclaration: (node) => check(node, node.source),
+                    ImportExpression: (node) => check(node, node.source),
                 };
             },
         },

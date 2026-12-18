@@ -107,6 +107,11 @@ the `verso/queries-only` lint rule checks. Other files may import Kysely types. 
 named for what they do, like `findLocalAccount` or `rolesOf`. There's no generic "find where"
 helper, so callers can't forget a condition such as who may see a row.
 
+`app/db/`, `app/http/` and `app/jobs/` import no feature module, which the
+`verso/no-feature-imports` lint rule checks. The root files (`registry.ts`, `services.ts`,
+`routes.ts`, `queues.ts`) wire the modules together, and `AppServices` carries what the HTTP app
+needs from them.
+
 A module only writes its own tables, and other modules call its functions. A query may read another
 module's table when that saves a query, as long as its comment says so. Search is the main example:
 it's a read model over statuses, accounts and the follow graph.

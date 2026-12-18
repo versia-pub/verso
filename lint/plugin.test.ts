@@ -160,3 +160,90 @@ Deno.test("files outside app are ignored", () => {
     assertEquals(problemsIn("packages/web/app/trends/review.ts"), 0);
     assertEquals(problemsIn("app/main.ts"), 0);
 });
+
+Deno.test("feature and root wiring imports from http, db and jobs files are reported", () => {
+    const inFile = (filename: string, source: string) =>
+        Deno.lint.runPlugin(plugin, filename, source).filter((problem) =>
+            problem.message.includes("infrastructure layers")
+        ).length;
+
+    assertEquals(inFile("app/http/app.ts", 'import { a } from "../accounts/tables.ts";'), 1);
+    assertEquals(inFile("app/db/paging.ts", 'import { a } from "../accounts/tables.ts";'), 1);
+    assertEquals(inFile("app/jobs/worker.ts", 'import { a } from "../notes/notes.ts";'), 1);
+    assertEquals(inFile("app/http/app.ts", 'import { a } from "../registry.ts";'), 1);
+    assertEquals(inFile("app/jobs/worker.ts", 'import type { A } from "../services.ts";'), 1);
+    assertEquals(inFile("app/http/app.ts", 'import { a } from "../routes.ts";'), 1);
+    assertEquals(inFile("app/jobs/worker.ts", 'import { a } from "../queues.ts";'), 1);
+    assertEquals(inFile("app/http/app.ts", 'import type { A } from "../accounts/a.ts";'), 1);
+});
+
+Deno.test("kernel, db, http and jobs imports are allowed, and so are non-relative ones", () => {
+    const inFile = (source: string) =>
+        Deno.lint.runPlugin(plugin, "app/http/app.ts", source).length;
+
+    assertEquals(inFile('import { a } from "../kernel/config.ts";'), 0);
+    assertEquals(inFile('import { a } from "../db/paging.ts";'), 0);
+    assertEquals(inFile('import { a } from "../jobs/queue.ts";'), 0);
+    assertEquals(inFile('import { a } from "./input.ts";'), 0);
+    assertEquals(inFile('import { a } from "./nested/input.ts";'), 0);
+    assertEquals(inFile('import { Hono } from "jsr:@hono/hono";'), 0);
+    assertEquals(inFile('import { z } from "zod";'), 0);
+});
+
+Deno.test("the Database type may be imported as a type, but not as a value", () => {
+    const inFile = (source: string) =>
+        Deno.lint.runPlugin(plugin, "app/db/paging.ts", source).length;
+
+    assertEquals(inFile('import type { Database } from "../tables.ts";'), 0);
+    assertEquals(inFile('import { type Database } from "../tables.ts";'), 0);
+    assertEquals(inFile('import { Database } from "../tables.ts";'), 1);
+    assertEquals(inFile('import { type Database, other } from "../tables.ts";'), 1);
+    assertEquals(inFile('import "../tables.ts";'), 1);
+    assertEquals(inFile('import type { A } from "../tables_extra.ts";'), 1);
+    assertEquals(inFile('import { a } from "../../vendor/app/db/paging.ts";'), 1);
+});
+
+Deno.test("export from a feature module is reported", () => {
+    const inFile = (source: string) =>
+        Deno.lint.runPlugin(plugin, "app/jobs/index.ts", source).length;
+
+    assertEquals(inFile('export { a } from "../notes/notes.ts";'), 1);
+    assertEquals(inFile('export * from "../notes/notes.ts";'), 1);
+    assertEquals(inFile('const a = await import("../notes/notes.ts");'), 1);
+    assertEquals(inFile('export type { Database } from "../tables.ts";'), 0);
+    assertEquals(inFile('export { Database } from "../tables.ts";'), 1);
+    assertEquals(inFile('export { a } from "../kernel/clock.ts";'), 0);
+    assertEquals(inFile("export const a = 1;"), 0);
+});
+
+Deno.test("test files and testing helpers may import feature modules", () => {
+    const source = 'import { a } from "../accounts/tables.ts";';
+    const problemsIn = (filename: string) => Deno.lint.runPlugin(plugin, filename, source).length;
+
+    assertEquals(problemsIn("app/http/app.test.ts"), 0);
+    assertEquals(problemsIn("app/http/views.test.tsx"), 0);
+    assertEquals(problemsIn("app/db/testing.ts"), 0);
+    assertEquals(problemsIn("app/jobs/testing/context.ts"), 0);
+    assertEquals(problemsIn("app/http/app.ts"), 1);
+    assertEquals(problemsIn("app/http/latesting.ts"), 1);
+});
+
+Deno.test("files outside db, http and jobs may import feature modules", () => {
+    const source = 'import { a } from "../accounts/tables.ts";';
+    const problemsIn = (filename: string) => Deno.lint.runPlugin(plugin, filename, source).length;
+
+    assertEquals(problemsIn("app/notes/notes.ts"), 0);
+    assertEquals(problemsIn("app/kernel/config.ts"), 0);
+    assertEquals(problemsIn("app/registry.ts"), 0);
+    assertEquals(problemsIn("packages/web/app/http/app.ts"), 0);
+    assertEquals(problemsIn(`${new URL("../", import.meta.url).pathname}app/http/app.ts`), 1);
+    assertEquals(problemsIn("app\\http\\app.ts"), 1);
+});
+
+Deno.test("a JSON import is not a feature import, but a TSX module is", () => {
+    const inFile = (source: string) =>
+        Deno.lint.runPlugin(plugin, "app/http/openapi.ts", source).length;
+
+    assertEquals(inFile('import config from "../../deno.json" with { type: "json" };'), 0);
+    assertEquals(inFile('import { frontView } from "../web/front.tsx";'), 1);
+});
