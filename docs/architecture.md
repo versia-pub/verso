@@ -124,6 +124,10 @@ it's a read model over statuses, accounts and the follow graph.
 `packages/protocol` imports nothing from `app/` and does no I/O, so it can be tested and published
 on its own. There are no import cycles anywhere, which `deno task import-cycles` and CI check.
 
+Modules import only the modules below them in the order in
+[`scripts/module_order.ts`](../scripts/module_order.ts), and `deno task import-cycles` checks that
+too. The known exceptions are listed there and are meant to be removed over time.
+
 ## A module's files
 
 Most modules split their code the same way. Small modules may merge some of these.

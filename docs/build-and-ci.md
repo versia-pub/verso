@@ -96,7 +96,7 @@ dependencies without network access, so a task that writes there or downloads an
 | `test-pglite`              | the `app/db/` tests on PGlite                                       |
 | `test-sqlite`              | the tests on SQLite                                                 |
 | `test-postgres`            | the tests on a PostgreSQL started in the build                      |
-| `import-cycles`            | fails on imports that go round in a circle                          |
+| `import-cycles`            | fails on import cycles, or a module importing one above it in order |
 | `unused-dependencies`      | fails on dependencies nothing imports                               |
 | `deps-hash`                | fails if `deno.lock` changed but the hash in `deps.nix` didn't      |
 | `agent-files`              | fails on files meant for AI tools                                   |

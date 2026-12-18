@@ -1,9 +1,16 @@
 /**
- * Fails if the repository's TypeScript files import each other in a cycle, even through types.
- * `deno info --json` gives the graph as Deno resolves it, so this doesn't parse imports itself.
+ * Fails if the repository's TypeScript files import each other in a cycle, even through types, or
+ * if a module in `app/` imports one after it in the order in `module_order.ts`. `deno info --json`
+ * gives the graph as Deno resolves it, so this doesn't parse imports itself.
  */
 
 import { moduleGraph, skipped, typeScriptFiles } from "./module_graph.ts";
+import {
+    allowedBackEdges,
+    formatOrderProblems,
+    moduleOrderProblems,
+    order,
+} from "./module_order.ts";
 
 const root = new URL(`file://${Deno.cwd()}/`);
 
@@ -76,6 +83,8 @@ const cycles = (): string[][] => {
 const isFixture = (file: string) => /(^|\/)testing\/fixture-[^/]+\.ts$/.test(file);
 const found = cycles().filter((group) => !group.every(isFixture));
 
+const reports: string[] = [];
+
 if (found.length > 0) {
     const report = found.map((group) =>
         group.map((file) => {
@@ -85,7 +94,14 @@ if (found.length > 0) {
         }).join("\n")
     );
 
+    reports.push(`Import cycles:\n${report.join("\n\n")}`);
+}
+
+const orderReport = formatOrderProblems(moduleOrderProblems(graph, order, allowedBackEdges));
+if (orderReport !== "") reports.push(orderReport);
+
+if (reports.length > 0) {
     // deno-lint-ignore no-console -- this script's whole output is its report
-    console.error(`Import cycles:\n${report.join("\n\n")}`);
+    console.error(reports.join("\n\n"));
     Deno.exit(1);
 }
