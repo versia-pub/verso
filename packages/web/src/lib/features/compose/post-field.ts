@@ -1,4 +1,4 @@
-import type { EmojiSuggestion } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 
 /** The field a post is written in: the rich editor or the Markdown textarea. */
 export type PostField = {
@@ -7,7 +7,7 @@ export type PostField = {
     /** Whether the field has focus. */
     hasFocus(): boolean;
     /** Inserts `emoji` at the cursor in place of the selection, and returns whether it could. */
-    insertEmoji(emoji: EmojiSuggestion): boolean;
+    insertEmoji(emoji: Emoji): boolean;
     /** Replaces the text and forgets its undo history. */
     setMarkdown(markdown: string): void;
 };

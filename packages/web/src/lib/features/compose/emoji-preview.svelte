@@ -1,12 +1,12 @@
 <script lang="ts">
 import { Menu, MenuContent } from "../../ui/menu/mod.ts";
-import type { PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 import { emojiChar, toneHand, toneLabel } from "./picker-view.ts";
 import { type SkinTone, skinTones } from "./skin-tone.ts";
 
 type Props = {
     /** The emoji with the cursor, if any. */
-    emoji: PickerEmoji | undefined;
+    emoji: Emoji | undefined;
     tone: SkinTone;
     /** Called with the tone chosen. */
     onTone: (tone: SkinTone) => void;

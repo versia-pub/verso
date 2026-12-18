@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { emojiInsertion } from "./emoji-insertion.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 
 type Props = {
     composer: ComposerState;
@@ -25,7 +25,7 @@ export const focus = (): void => textarea?.focus();
 
 export const hasFocus = (): boolean => document.activeElement === textarea;
 
-export const insertEmoji = (emoji: EmojiSuggestion): boolean => {
+export const insertEmoji = (emoji: Emoji): boolean => {
     if (textarea === undefined) return false;
 
     const { value, selectionStart, selectionEnd } = textarea;

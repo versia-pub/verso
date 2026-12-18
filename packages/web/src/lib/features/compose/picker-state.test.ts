@@ -1,9 +1,8 @@
 import { assertEquals } from "@std/assert";
-import type { EmojiSection, PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import type { EmojiState } from "./emoji-state.svelte.ts";
 import type { PickerSource } from "./picker-load.ts";
 import { recentId } from "./picker-view.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
 import { settle } from "../../live/testing.ts";
 import { importRunes } from "../../testing/runes.ts";
 
@@ -24,7 +23,7 @@ const deferred = <T>(): Deferred<T> => {
     return { promise, resolve, reject };
 };
 
-const emoji = (shortcode: string): PickerEmoji => ({
+const emoji = (shortcode: string): Emoji => ({
     shortcode,
     label: shortcode,
     text: shortcode,
@@ -34,16 +33,16 @@ const section = (id: string, count: number): EmojiSection => ({
     label: id.toUpperCase(),
     emoji: Array.from({ length: count }, (_, index) => emoji(`${id}${index}`)),
 });
-const suggestion = (shortcode: string): EmojiSuggestion => ({
-    kind: "emoji",
+const suggestion = (shortcode: string): Emoji => ({
     shortcode,
+    label: shortcode,
     text: `:${shortcode}:`,
 });
 
 /** A catalog whose calls stay pending until the test settles them, in the order they were made. */
 const fakeCatalog = () => {
     const sections: Deferred<EmojiSection[]>[] = [];
-    const searches: { query: string; call: Deferred<PickerEmoji[]> }[] = [];
+    const searches: { query: string; call: Deferred<Emoji[]> }[] = [];
     const source: PickerSource = {
         sections: () => {
             const call = deferred<EmojiSection[]>();
@@ -52,7 +51,7 @@ const fakeCatalog = () => {
             return call.promise;
         },
         search: (query) => {
-            const call = deferred<PickerEmoji[]>();
+            const call = deferred<Emoji[]>();
             searches.push({ query, call });
 
             return call.promise;
@@ -67,7 +66,7 @@ type Catalog = ReturnType<typeof fakeCatalog>;
 /** A picker over a catalog, 2 columns wide, whose recent emoji and catalog the test can change. */
 const world = () => {
     const catalog = fakeCatalog();
-    const state: { catalog: Catalog; recent: EmojiSuggestion[] } = { catalog, recent: [] };
+    const state: { catalog: Catalog; recent: Emoji[] } = { catalog, recent: [] };
     const fake = {
         get catalog() {
             return state.catalog.source;

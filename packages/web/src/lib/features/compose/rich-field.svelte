@@ -10,7 +10,7 @@ import FormatBubble from "./format-bubble.svelte";
 import InsertButton from "./insert-button.svelte";
 import { makeInserts } from "./inserts.ts";
 import SuggestionList from "./suggestion-list.svelte";
-import type { EmojiSuggestion } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 
 type Props = {
     composer: ComposerState;
@@ -52,7 +52,7 @@ export const focus = (): void => view?.focus();
 
 export const hasFocus = (): boolean => view?.hasFocus() ?? false;
 
-export const insertEmoji = (emoji: EmojiSuggestion): boolean => {
+export const insertEmoji = (emoji: Emoji): boolean => {
     if (view === undefined) return false;
 
     const { $from: start, $to: end } = view.state.selection;

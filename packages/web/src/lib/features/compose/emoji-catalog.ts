@@ -6,16 +6,14 @@ import type { Client, CustomEmoji } from "../../api/mod.ts";
 import { compare, rank, type Ranked } from "./emoji-rank.ts";
 import type { Toned } from "./skin-tone.ts";
 
-/** An emoji to show and insert. `text` is what goes in the post. */
-export type PickerEmoji = {
+/** An emoji to show and insert. `text` is what goes in the post: a character or a custom code. */
+export type Emoji = {
     /** Without the colons. */
     readonly shortcode: string;
     readonly label: string;
     readonly text: string;
     /** The picture of a custom emoji. */
     readonly url?: string;
-    /** The character of a Unicode emoji. */
-    readonly unicode?: string;
     /** The Unicode emoji's variants, for `withTone`. */
     readonly toned?: Toned;
 };
@@ -24,7 +22,7 @@ export type PickerEmoji = {
 export type EmojiSection = {
     readonly id: string;
     readonly label: string;
-    readonly emoji: readonly PickerEmoji[];
+    readonly emoji: readonly Emoji[];
 };
 
 /** An entry of `emojibase-data`'s compact dataset. */
@@ -58,7 +56,7 @@ export type EmojiCatalogLoaders = {
 };
 
 /** A Unicode emoji with the words that find it, each with how much worse than a name it ranks. */
-type Indexed = { emoji: PickerEmoji; terms: { term: string; penalty: number }[] };
+type Indexed = { emoji: Emoji; terms: { term: string; penalty: number; shortcode: boolean }[] };
 
 type UnicodeData = { sections: EmojiSection[]; index: Indexed[] };
 
@@ -89,7 +87,7 @@ const toUnicodeData = (
         // The bare skin-tone modifiers and hair components are only parts of other emoji.
         if (group.key === "component") continue;
 
-        const emoji: PickerEmoji[] = [];
+        const emoji: Emoji[] = [];
         const entries = compact.filter((entry) => entry.group === group.order).sort((a, b) =>
             (a.order ?? 0) - (b.order ?? 0)
         );
@@ -97,11 +95,10 @@ const toUnicodeData = (
         for (const entry of entries) {
             const found = shortcodes[entry.hexcode] ?? [];
             const names = Array.isArray(found) ? found : [found];
-            const picked: PickerEmoji = {
+            const picked: Emoji = {
                 shortcode: names[0] ?? entry.label.replaceAll(" ", "_"),
                 label: entry.label,
                 text: entry.unicode,
-                unicode: entry.unicode,
                 toned: entry,
             };
 
@@ -109,11 +106,13 @@ const toUnicodeData = (
             index.push({
                 emoji: picked,
                 terms: [
-                    ...[...names, entry.label.replaceAll(" ", "_")].map((term) => ({
+                    ...names.map((term) => ({ term, penalty: 0, shortcode: true })),
+                    { term: entry.label.replaceAll(" ", "_"), penalty: 0, shortcode: false },
+                    ...(entry.tags ?? []).map((term) => ({
                         term,
-                        penalty: 0,
+                        penalty: tagPenalty,
+                        shortcode: false,
                     })),
-                    ...(entry.tags ?? []).map((term) => ({ term, penalty: tagPenalty })),
                 ],
             });
         }
@@ -125,7 +124,7 @@ const toUnicodeData = (
     return { sections, index };
 };
 
-const pickerEmoji = (emoji: CustomEmoji): PickerEmoji => ({
+const pickerEmoji = (emoji: CustomEmoji): Emoji => ({
     shortcode: emoji.shortcode,
     label: emoji.shortcode,
     text: `:${emoji.shortcode}:`,
@@ -133,7 +132,7 @@ const pickerEmoji = (emoji: CustomEmoji): PickerEmoji => ({
 });
 
 const customSections = (custom: readonly CustomEmoji[]): EmojiSection[] => {
-    const byCategory = new Map<string | null, PickerEmoji[]>();
+    const byCategory = new Map<string | null, Emoji[]>();
 
     for (const emoji of custom) {
         if (!emoji.visible_in_picker) continue;
@@ -194,13 +193,13 @@ export class EmojiCatalog {
      * The emoji whose shortcode, name or tag fits `query`, best first. Custom emoji match by
      * shortcode, and a tag fits worse than a name. Throws if a load fails.
      */
-    async search(query: string): Promise<PickerEmoji[]> {
+    async search(query: string): Promise<Emoji[]> {
         // Names are kept with underscores for spaces, like shortcodes.
         const wanted = query.trim().toLowerCase().replaceAll(/\s+/g, "_");
         if (wanted === "") return [];
 
         const [custom, unicode] = await Promise.all([this.#customEmojis(), this.#unicodeData()]);
-        const found: (Ranked & { emoji: PickerEmoji })[] = [];
+        const found: (Ranked & { emoji: Emoji })[] = [];
 
         for (const emoji of custom) {
             const fit = emoji.visible_in_picker ? rank(emoji.shortcode, wanted) : undefined;
@@ -215,16 +214,28 @@ export class EmojiCatalog {
         }
 
         for (const { emoji, terms } of unicode.index) {
-            let best: Ranked | undefined;
+            let best: (Ranked & { named: boolean }) | undefined;
 
-            for (const { term, penalty } of terms) {
+            for (const { term, penalty, shortcode } of terms) {
                 const fit = rank(term, wanted);
                 if (fit === undefined) continue;
 
-                const candidate = { rank: fit + penalty, custom: false, shortcode: term };
+                const candidate = {
+                    rank: fit + penalty,
+                    custom: false,
+                    shortcode: term,
+                    named: shortcode,
+                };
                 if (!best || compare(candidate, best) < 0) best = candidate;
             }
-            if (best) found.push({ ...best, emoji });
+            if (!best) continue;
+
+            found.push({
+                rank: best.rank,
+                custom: false,
+                shortcode: best.shortcode,
+                emoji: best.named ? { ...emoji, shortcode: best.shortcode } : emoji,
+            });
         }
 
         return found.sort(compare).map(({ emoji }) => emoji);

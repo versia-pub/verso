@@ -2,7 +2,7 @@
  * The rows the emoji picker's virtual list shows.
  * @module
  */
-import { type EmojiSection, type PickerEmoji, rowsOf } from "./emoji-catalog.ts";
+import { type Emoji, type EmojiSection, rowsOf } from "./emoji-catalog.ts";
 
 /** A section's title or a row of its emoji. */
 export type PickerItem =
@@ -11,7 +11,7 @@ export type PickerItem =
         readonly kind: "row";
         readonly key: string;
         readonly sectionId: string;
-        readonly emoji: readonly PickerEmoji[];
+        readonly emoji: readonly Emoji[];
     };
 
 /** The list's items, and where each section's heading is among them. */
@@ -21,7 +21,7 @@ export type PickerRows = {
     readonly headings: ReadonlyMap<string, number>;
 };
 
-const rowItems = (sectionId: string, emoji: readonly PickerEmoji[], columns: number) =>
+const rowItems = (sectionId: string, emoji: readonly Emoji[], columns: number) =>
     rowsOf(emoji, columns).map((row, index): PickerItem => ({
         kind: "row",
         key: `${sectionId}:${index}`,
@@ -45,7 +45,7 @@ export const pickerRows = (sections: readonly EmojiSection[], columns: number): 
 };
 
 /** Search results in rows of `columns`, with no headings. */
-export const searchRows = (emoji: readonly PickerEmoji[], columns: number): PickerRows => ({
+export const searchRows = (emoji: readonly Emoji[], columns: number): PickerRows => ({
     items: rowItems("search", emoji, columns),
     headings: new Map(),
 });

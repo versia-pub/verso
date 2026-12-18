@@ -1,7 +1,6 @@
 import { assertEquals } from "@std/assert";
-import type { EmojiSection } from "./emoji-catalog.ts";
+import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import { emojiChar, toneHand, toneLabel, withRecentSection } from "./picker-view.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
 
 const smileys: EmojiSection = {
     id: "smileys-emotion",
@@ -9,13 +8,13 @@ const smileys: EmojiSection = {
     emoji: [{ shortcode: "smile", label: "smile", text: "😄" }],
 };
 
-const blob: EmojiSuggestion = {
-    kind: "emoji",
+const blob: Emoji = {
     shortcode: "blob",
+    label: "blob",
     text: ":blob:",
     url: "https://social.example/blob.png",
 };
-const wave: EmojiSuggestion = { kind: "emoji", shortcode: "wave", text: "👋🏽", unicode: "👋🏽" };
+const wave: Emoji = { shortcode: "wave", label: "wave", text: "👋🏽" };
 
 Deno.test("recent emoji come first as a section of their own, as they were used", () => {
     const [recent, ...rest] = withRecentSection([smileys], [blob, wave]);
@@ -29,20 +28,19 @@ Deno.test("recent emoji come first as a section of their own, as they were used"
             text: ":blob:",
             url: "https://social.example/blob.png",
         },
-        { shortcode: "wave", label: "wave", text: "👋🏽", unicode: "👋🏽" },
+        { shortcode: "wave", label: "wave", text: "👋🏽" },
     ]);
 });
 
 Deno.test("recent custom and Unicode emoji keep their order, and the input is left alone", () => {
-    const heart: EmojiSuggestion = { kind: "emoji", shortcode: "heart", text: "❤️" };
+    const heart: Emoji = { shortcode: "heart", label: "heart", text: "❤️" };
     const recent = [wave, blob, heart];
     const sections = [smileys];
     const result = withRecentSection(sections, recent);
 
     assertEquals(result[0].emoji.map((emoji) => emoji.shortcode), ["wave", "blob", "heart"]);
     assertEquals(result[0].emoji[0].url, undefined);
-    assertEquals(result[0].emoji[1].unicode, undefined);
-    assertEquals("unicode" in result[0].emoji[2], false);
+    assertEquals("url" in result[0].emoji[2], false);
     assertEquals(result.slice(1), sections);
     assertEquals(recent, [wave, blob, heart]);
     assertEquals(sections, [smileys]);
@@ -57,7 +55,6 @@ Deno.test("an emoji with skin tones shows in the tone, one without shows as it i
         shortcode: "wave",
         label: "waving hand",
         text: "👋",
-        unicode: "👋",
         toned: {
             hexcode: "1F44B",
             unicode: "👋",
@@ -68,7 +65,7 @@ Deno.test("an emoji with skin tones shows in the tone, one without shows as it i
     assertEquals(emojiChar(toned, 4), "👋🏾");
     assertEquals(emojiChar(toned, "default"), "👋");
     assertEquals(
-        emojiChar({ shortcode: "heart", label: "heart", text: "❤️", unicode: "❤️" }, 4),
+        emojiChar({ shortcode: "heart", label: "heart", text: "❤️" }, 4),
         "❤️",
     );
 });

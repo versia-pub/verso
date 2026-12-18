@@ -6,10 +6,9 @@
 import type { Client } from "../../api/mod.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import { StoredState } from "../../session/stored.svelte.ts";
-import { EmojiCatalog } from "./emoji-catalog.ts";
+import { type Emoji, EmojiCatalog } from "./emoji-catalog.ts";
 import { recentEmoji, withRecent } from "./recent-emoji.ts";
 import { type SkinTone, skinTone } from "./skin-tone.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
 
 type Options = {
     store: KeyValueStore;
@@ -23,7 +22,7 @@ type Options = {
 export class EmojiState {
     readonly #options: Options;
     readonly #tone: StoredState<SkinTone>;
-    readonly #recent: StoredState<EmojiSuggestion[]>;
+    readonly #recent: StoredState<Emoji[]>;
     #warned = false;
 
     /** The emoji of the client's instance, once there is a client. */
@@ -43,7 +42,7 @@ export class EmojiState {
     }
 
     /** The emoji the account used last, the latest first, none if the device won't say. */
-    get recent(): EmojiSuggestion[] {
+    get recent(): Emoji[] {
         try {
             return this.#recent.current;
         } catch {
@@ -66,7 +65,7 @@ export class EmojiState {
     }
 
     /** Puts `emoji` first among the recent ones. */
-    use(emoji: EmojiSuggestion): void {
+    use(emoji: Emoji): void {
         this.#keep(() => this.#recent.current = withRecent(this.#recent.current, emoji));
     }
 

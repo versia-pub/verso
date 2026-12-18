@@ -91,7 +91,6 @@ Deno.test("the Unicode groups come in emojibase order, each emoji in its order",
         shortcode: "blush",
         label: "smiling face with smiling eyes",
         text: "😊",
-        unicode: "😊",
         toned: compact[1],
     });
 });
@@ -152,6 +151,15 @@ Deno.test("a match on a name ranks above one on a tag", async () => {
     assertEquals((await catalog.search("face")).map(({ text }) => text), ["😀", "😊"]);
 });
 
+Deno.test("a Unicode emoji found by a shortcode has it, and by a name or tag keeps its first", async () => {
+    const { catalog } = setup();
+    const shortcodeOf = async (query: string) => (await catalog.search(query))[0].shortcode;
+
+    assertEquals(await shortcodeOf("smile_eyes"), "smile_eyes");
+    assertEquals(await shortcodeOf("smiling_face"), "blush");
+    assertEquals(await shortcodeOf("hello"), "wave");
+});
+
 Deno.test("the data is loaded once and shared, and a failed load is tried again", async () => {
     const { catalog, counts } = setup([new Error("down"), []]);
 
@@ -182,6 +190,13 @@ Deno.test("the real data has sections, and finds an emoji by shortcode", async (
     assertEquals(sections[0].label, "Smileys & emotion");
     assertEquals(sections.some(({ id }) => id === "component"), false);
     assertEquals((await catalog.search("thumbsu"))[0].text, "👍");
+});
+
+Deno.test("the real data gives a text-style emoji its emoji presentation selector", async () => {
+    const catalog = new EmojiCatalog({ emojis: { list: () => Promise.resolve([]) } });
+    const heart = (await catalog.search("heart")).find(({ shortcode }) => shortcode === "heart");
+
+    assertEquals(heart?.text, "\u2764\uFE0F");
 });
 
 Deno.test("rows hold the given number of items, the last maybe fewer", () => {

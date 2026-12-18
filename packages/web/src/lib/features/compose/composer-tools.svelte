@@ -6,7 +6,7 @@ import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
 import Button from "../../ui/button.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import EmojiPicker from "./emoji-picker.svelte";
-import type { EmojiSuggestion } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 
 type Props = {
     composer: ComposerState;
@@ -19,7 +19,7 @@ type Props = {
     /** Called to add or remove the poll. */
     onPoll: () => void;
     /** Called with an emoji picked, to put in the post. */
-    onEmoji: (emoji: EmojiSuggestion) => void;
+    onEmoji: (emoji: Emoji) => void;
 };
 
 let { composer, anchor, spoilerShown, onSpoiler, onPoll, onEmoji }: Props = $props();

@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert";
-import type { EmojiSection, PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import { pickerRows, searchRows } from "./picker-rows.ts";
 
-const emoji = (code: string): PickerEmoji => ({ shortcode: code, label: code, text: code });
+const emoji = (code: string): Emoji => ({ shortcode: code, label: code, text: code });
 const section = (id: string, count: number): EmojiSection => ({
     id,
     label: id.toUpperCase(),

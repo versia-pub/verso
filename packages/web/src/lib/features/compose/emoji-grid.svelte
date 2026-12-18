@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Attachment } from "svelte/attachments";
 import { VList, type VListHandle } from "virtua/svelte";
-import type { PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 import { cellId, sectionAt } from "./picker-nav.ts";
 import type { ActiveCell } from "./picker-state.svelte.ts";
 import type { PickerItem, PickerRows } from "./picker-rows.ts";
@@ -20,7 +20,7 @@ type Props = {
     /** The id of the active cell while it is on the page, which the list drops when it scrolls away. */
     activeId?: string;
     /** Called with whether Shift was held, which keeps the picker open. */
-    onPick: (emoji: PickerEmoji, keepOpen: boolean) => void;
+    onPick: (emoji: Emoji, keepOpen: boolean) => void;
     /** Called when the pointer moves over the cell at `col` of the row at item `index`. */
     onPoint: (index: number, col: number) => void;
     /** Called with the section at the top of the list as it scrolls. */

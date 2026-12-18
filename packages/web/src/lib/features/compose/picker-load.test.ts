@@ -1,5 +1,5 @@
 import { assertEquals, assertStrictEquals } from "@std/assert";
-import type { EmojiSection, PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import { type Loaded, PickerLoader, type PickerSource } from "./picker-load.ts";
 
 type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void; reject: () => void };
@@ -15,7 +15,7 @@ const deferred = <T>(): Deferred<T> => {
     return { promise, resolve, reject };
 };
 
-const emoji = (shortcode: string): PickerEmoji => ({
+const emoji = (shortcode: string): Emoji => ({
     shortcode,
     label: shortcode,
     text: shortcode,
@@ -25,7 +25,7 @@ const section = (id: string): EmojiSection => ({ id, label: id, emoji: [emoji(id
 /** A catalog whose calls stay pending until the test settles them, in the order they were made. */
 const fakeCatalog = () => {
     const sections: Deferred<EmojiSection[]>[] = [];
-    const searches: { query: string; call: Deferred<PickerEmoji[]> }[] = [];
+    const searches: { query: string; call: Deferred<Emoji[]> }[] = [];
     const source: PickerSource = {
         sections: () => {
             const call = deferred<EmojiSection[]>();
@@ -34,7 +34,7 @@ const fakeCatalog = () => {
             return call.promise;
         },
         search: (query) => {
-            const call = deferred<PickerEmoji[]>();
+            const call = deferred<Emoji[]>();
             searches.push({ query, call });
 
             return call.promise;

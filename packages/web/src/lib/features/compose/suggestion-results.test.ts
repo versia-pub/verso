@@ -9,7 +9,10 @@ Deno.test("a suggestion's key is its account id, hashtag name or emoji shortcode
         "account:7",
     );
     assertEquals(keyOf({ kind: "hashtag", name: "alice", text: "#alice" }), "hashtag:alice");
-    assertEquals(keyOf({ kind: "emoji", shortcode: "smile", text: ":smile:" }), "emoji:smile");
+    assertEquals(
+        keyOf({ kind: "emoji", shortcode: "smile", label: "smile", text: ":smile:" }),
+        "emoji::smile:",
+    );
 });
 
 const items: Suggestion[] = [{ kind: "hashtag", name: "alice", text: "#alice" }];

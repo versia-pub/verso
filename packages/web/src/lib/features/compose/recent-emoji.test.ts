@@ -2,24 +2,23 @@ import { assertEquals, assertThrows } from "@std/assert";
 import type { KeyValueStore } from "../../session/context.ts";
 import { memoryStore } from "../../session/testing.ts";
 import { recentEmoji, withRecent } from "./recent-emoji.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 
-const unicode = (shortcode: string, text: string): EmojiSuggestion => ({
-    kind: "emoji",
+const unicode = (shortcode: string, text: string): Emoji => ({
     shortcode,
+    label: shortcode,
     text,
-    unicode: text,
 });
 
-const custom = (shortcode: string): EmojiSuggestion => ({
-    kind: "emoji",
+const custom = (shortcode: string): Emoji => ({
     shortcode,
+    label: shortcode,
     text: `:${shortcode}:`,
     url: `https://social.example/emojis/${shortcode}.png`,
 });
 
 /** Uses `emoji` for the account: puts it first among the stored ones. */
-const use = (store: KeyValueStore, accountId: string, emoji: EmojiSuggestion): void => {
+const use = (store: KeyValueStore, accountId: string, emoji: Emoji): void => {
     const recent = recentEmoji(store, accountId);
 
     recent.set(withRecent(recent.get(), emoji));
@@ -57,11 +56,24 @@ Deno.test("only the latest 32 are kept", () => {
     assertEquals(recent[31].shortcode, "e8");
 });
 
-Deno.test("an emoji is kept as the picture or the character that shows it", () => {
-    const extra = { ...custom("a"), unicode: "x" };
+Deno.test("an emoji is kept as what shows it, without its skin tone variants", () => {
+    const extra: Emoji = { ...custom("a"), toned: { hexcode: "1", unicode: "x" } };
 
     assertEquals(withRecent([], extra), [custom("a")]);
     assertEquals(withRecent([extra], unicode("b", "b")), [unicode("b", "b"), custom("a")]);
+});
+
+Deno.test("a label that differs from the shortcode is kept", () => {
+    const wave: Emoji = { shortcode: "wave", label: "waving hand", text: "👋" };
+
+    assertEquals(withRecent([], wave), [wave]);
+});
+
+Deno.test("entries with the same shortcode but different text both stay", () => {
+    const wave = unicode("wave", "👋");
+    const toned = unicode("wave", "👋🏽");
+
+    assertEquals(withRecent([wave], toned), [toned, wave]);
 });
 
 Deno.test("a list is not changed by adding to it", () => {
@@ -89,18 +101,30 @@ Deno.test("each account has its own recent emoji", () => {
     assertEquals(recentEmoji(store, "2").get().map(({ text }) => text), [":b:"]);
 });
 
+Deno.test("entries stored with a unicode field and no label still load", () => {
+    const old = JSON.stringify([
+        { shortcode: "sunny", text: "☀️", unicode: "☀️" },
+        { shortcode: "b", label: "Bee", text: ":b:", url: "https://social.example/b.png" },
+    ]);
+
+    assertEquals(recentEmoji(memoryStore({ "verso.recent-emoji.1": old }), "1").get(), [
+        { shortcode: "sunny", label: "sunny", text: "☀️" },
+        { shortcode: "b", label: "Bee", text: ":b:", url: "https://social.example/b.png" },
+    ]);
+});
+
 Deno.test("what is stored but is not an emoji is left out, and bad data reads as none", () => {
     const good = { shortcode: "a", text: ":a:", url: "https://social.example/a.png" };
     const mixed = JSON.stringify([
         good,
-        { shortcode: "b", text: "b" },
+        { shortcode: 2, text: "b" },
         { shortcode: 1, text: "c", unicode: "c" },
         "d",
         null,
     ]);
 
     assertEquals(recentEmoji(memoryStore({ "verso.recent-emoji.1": mixed }), "1").get(), [
-        { kind: "emoji", ...good },
+        { shortcode: "a", label: "a", text: ":a:", url: "https://social.example/a.png" },
     ]);
 
     for (const raw of ["{", "", '{"a":1}', "3"]) {

@@ -19,7 +19,8 @@ import { composeLimits } from "./limits.ts";
 import { SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
 import { canSubmit, submit, type Submitted } from "./submit.ts";
 import { EmojiState } from "./emoji-state.svelte.ts";
-import { type EmojiSuggestion, Suggestions } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
+import { Suggestions } from "./suggestions.ts";
 
 /** What a composer reads of the app. */
 export type ComposerApp = Pick<App, "session" | "instance" | "client" | "toasts">;
@@ -90,7 +91,11 @@ export class ComposerState {
     readonly emoji: EmojiState;
     readonly suggestions = $derived(
         this.client &&
-            new Suggestions(this.client, this.accountId, { recent: () => this.emoji.recent }),
+            new Suggestions(this.client, this.accountId, {
+                recent: () => this.emoji.recent,
+                catalog: () => this.emoji.catalog,
+                tone: () => this.emoji.tone,
+            }),
     );
 
     constructor(options: ComposerOptions) {
@@ -389,7 +394,7 @@ export class ComposerState {
     }
 
     /** Records `emoji` as used. */
-    readonly useEmoji = (emoji: EmojiSuggestion): void => this.emoji.use(emoji);
+    readonly useEmoji = (emoji: Emoji): void => this.emoji.use(emoji);
 
     #load(): Draft {
         const { session, toasts } = this.#app;

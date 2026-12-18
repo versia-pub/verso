@@ -2,7 +2,7 @@
  * What the emoji picker has loaded from the catalog: the sections, or the results of a search.
  * @module
  */
-import type { EmojiCatalog, EmojiSection, PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji, EmojiCatalog, EmojiSection } from "./emoji-catalog.ts";
 
 /** What the picker needs from the catalog. */
 export type PickerSource = Pick<EmojiCatalog, "sections" | "search">;
@@ -13,7 +13,7 @@ export type Loaded = {
     readonly source: PickerSource | undefined;
     readonly sections: readonly EmojiSection[] | undefined;
     /** The results for the latest search, none while it is loading or if nothing is searched. */
-    readonly results: readonly PickerEmoji[] | undefined;
+    readonly results: readonly Emoji[] | undefined;
     /** Whether the latest load failed. */
     readonly failed: boolean;
 };

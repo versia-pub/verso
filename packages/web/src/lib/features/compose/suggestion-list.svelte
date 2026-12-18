@@ -7,7 +7,8 @@ import EditorPopup from "./editor-popup.svelte";
 import { nextIndex } from "../../ui/roving.ts";
 import { type Found, keyOf, suggestionsFor } from "./suggestion-results.ts";
 import SuggestionRow from "./suggestion-row.svelte";
-import type { EmojiSuggestion, Suggestion, Suggestions } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
+import type { Suggestion, Suggestions } from "./suggestions.ts";
 
 type Props = {
     view: EditorView | undefined;
@@ -15,7 +16,7 @@ type Props = {
     /** Finds what to suggest. Nothing is suggested without it. */
     suggestions: Suggestions | undefined;
     /** Called with an emoji once it is accepted. */
-    onEmoji?: (emoji: EmojiSuggestion) => void;
+    onEmoji?: (emoji: Emoji) => void;
 };
 
 let { view, editorState, suggestions, onEmoji }: Props = $props();

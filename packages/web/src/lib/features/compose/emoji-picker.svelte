@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ComposerState } from "./composer-state.svelte.ts";
-import type { PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 import EmojiGrid from "./emoji-grid.svelte";
 import EmojiJumpBar from "./emoji-jump-bar.svelte";
 import EmojiMessage from "./emoji-message.svelte";
@@ -9,7 +9,6 @@ import EmojiSearch from "./emoji-search.svelte";
 import { pickedEmoji } from "./emoji-pick.ts";
 import { movesGrid } from "./picker-nav.ts";
 import { PickerState } from "./picker-state.svelte.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
 
 type Props = {
     composer: ComposerState;
@@ -20,7 +19,7 @@ type Props = {
     /** Whether it is open. */
     open?: boolean;
     /** Called with the emoji picked, to put in the post. */
-    onPick: (emoji: EmojiSuggestion) => void;
+    onPick: (emoji: Emoji) => void;
 };
 
 let { composer, id, anchor, open = $bindable(false), onPick }: Props = $props();
@@ -64,7 +63,7 @@ const onToggle = (event: ToggleEvent): void => {
     focusEntry();
 };
 
-const pick = (emoji: PickerEmoji, keepOpen: boolean): void => {
+const pick = (emoji: Emoji, keepOpen: boolean): void => {
     onPick(pickedEmoji(emoji, composer.emoji.tone));
 
     if (keepOpen) field?.focus();

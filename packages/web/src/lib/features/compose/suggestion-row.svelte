@@ -27,7 +27,7 @@ let { suggestion }: Props = $props();
         {#if suggestion.url !== undefined}
             <img class="suggestion-row__emoji" src={suggestion.url} alt="" />
         {:else}
-            <span class="suggestion-row__emoji" aria-hidden="true">{suggestion.unicode}</span>
+            <span class="suggestion-row__emoji" aria-hidden="true">{suggestion.text}</span>
         {/if}
         <span class="suggestion-row__name">:{suggestion.shortcode}:</span>
     {/if}

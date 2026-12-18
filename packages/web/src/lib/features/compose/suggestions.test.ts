@@ -1,7 +1,9 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import type { Account, CustomEmoji } from "../../api/mod.ts";
 import { account } from "../../../../../client-api/testing.ts";
-import { type EmojiSuggestion, Suggestions, type SuggestionsApi } from "./suggestions.ts";
+import { type CompactEmoji, type Emoji, EmojiCatalog } from "./emoji-catalog.ts";
+import type { SkinTone } from "./skin-tone.ts";
+import { Suggestions, type SuggestionsApi } from "./suggestions.ts";
 
 const customEmoji = (shortcode: string, fields: Partial<CustomEmoji> = {}): CustomEmoji => ({
     shortcode,
@@ -12,16 +14,27 @@ const customEmoji = (shortcode: string, fields: Partial<CustomEmoji> = {}): Cust
     ...fields,
 });
 
-const unicode = {
-    "1F44D": ["+1", "thumbsup"],
-    "2600": "sunny",
-    "1F60A": "blush",
-    "1F604": ["smile", "smiley_face"],
-    "1F63A": "smiley_cat",
-    "1F3F3-FE0F-200D-1F308": "rainbow_flag",
-    "1F441-200D-1F5E8": "eye_speech_bubble",
-    "1F308": "rainbow",
-};
+const compact: CompactEmoji[] = [
+    {
+        hexcode: "1F44D",
+        label: "thumbs up",
+        unicode: "👍",
+        group: 0,
+        order: 1,
+        skins: [{ hexcode: "1F44D-1F3FD", unicode: "👍🏽" }],
+    },
+    {
+        hexcode: "1F604",
+        label: "grinning face with smiling eyes",
+        unicode: "😄",
+        group: 0,
+        order: 2,
+    },
+];
+
+const messages = { groups: [{ key: "smileys", message: "smileys", order: 0 }] };
+
+const shortcodes = { "1F44D": ["+1", "thumbsup"], "1F604": ["smile"] };
 
 const person = (id: string, acct: string, display_name: string): Account => ({
     ...account,
@@ -32,12 +45,12 @@ const person = (id: string, acct: string, display_name: string): Account => ({
 });
 
 /**
- * Suggestions over a fake API that records its calls and answers with `emojis` in turn. `hook`
+ * Suggestions over a fake API that records its calls and answers with `emojis` as the custom emoji. `hook`
  * runs at each pause, `onRequest` at each search, and `followed` is who the account follows, or
  * why it can't be known. `following` has the calls for that, apart from the others.
  */
 const setup = (
-    emojis: (CustomEmoji[] | Error)[] = [[]],
+    emojis: CustomEmoji[] = [],
     hook: () => void = () => {},
     onRequest: () => void = () => {},
     followed: Account[] | Error = [],
@@ -79,34 +92,40 @@ const setup = (
                 }],
             });
         },
+    };
+    const emojiApi = {
         emojis: {
             list: () => {
                 calls.push(["emojis.list"]);
-                const next = (emojis.length > 1 ? emojis.shift() : undefined) ?? emojis[0];
 
-                return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+                return Promise.resolve(emojis);
             },
         },
     };
+    const catalog = new EmojiCatalog(emojiApi, {
+        loadCompact: () => Promise.resolve(compact),
+        loadMessages: () => Promise.resolve(messages),
+        loadShortcodes: () => Promise.resolve(shortcodes),
+    });
     const sleeps: number[] = [];
-    const recent: EmojiSuggestion[] = [];
-    let loads = 0;
+    const recent: Emoji[] = [];
+    const state: { tone: SkinTone; catalog: EmojiCatalog | undefined } = {
+        tone: "default",
+        catalog,
+    };
     const suggestions = new Suggestions(api, "1", {
         recent: () => recent,
+        catalog: () => state.catalog,
+        tone: () => state.tone,
         sleep: (ms) => {
             sleeps.push(ms);
             hook();
 
             return Promise.resolve();
         },
-        loadUnicode: () => {
-            loads++;
-
-            return Promise.resolve(unicode);
-        },
     });
 
-    return { suggestions, calls, following, sleeps, recent, loads: () => loads };
+    return { suggestions, calls, following, sleeps, recent, state, catalog };
 };
 
 const texts = async (
@@ -146,7 +165,7 @@ Deno.test("a hashtag searches hashtags after a pause and offers their names", as
 
 Deno.test("a search aborted during the pause makes no request", async () => {
     const controller = new AbortController();
-    const { suggestions, calls } = setup([[]], () => controller.abort());
+    const { suggestions, calls } = setup([], () => controller.abort());
 
     await assertRejects(() =>
         suggestions.find({ kind: "mention", query: "al" }, controller.signal)
@@ -159,7 +178,7 @@ Deno.test("a search aborted during the pause makes no request", async () => {
 
 Deno.test("a search aborted while its request runs throws instead of answering", async () => {
     let controller = new AbortController();
-    const { calls, suggestions } = setup([[]], () => {}, () => controller.abort());
+    const { calls, suggestions } = setup([], () => {}, () => controller.abort());
 
     for (const kind of ["mention", "hashtag"] as const) {
         controller = new AbortController();
@@ -174,108 +193,72 @@ Deno.test("a failed request throws", async () => {
         {
             accounts: { search: down, following: down },
             search: down,
-            emojis: { list: down },
         },
         "1",
-        { sleep: () => Promise.resolve(), loadUnicode: () => Promise.resolve(unicode) },
+        { sleep: () => Promise.resolve() },
     );
 
     await assertRejects(() => failing.find({ kind: "mention", query: "a" }), Error, "down");
     await assertRejects(() => failing.find({ kind: "hashtag", query: "a" }), Error, "down");
-    await assertRejects(() => failing.find({ kind: "emoji", query: "sun" }), Error, "down");
 });
 
 Deno.test("emoji are found without a pause and custom ones come as shortcodes", async () => {
-    const { suggestions, sleeps } = setup([[customEmoji("blobcat")]]);
+    const { suggestions, sleeps } = setup([customEmoji("blobcat")]);
     const found = await suggestions.find({ kind: "emoji", query: "blob" });
 
     assertEquals(sleeps, []);
     assertEquals(found, [{
         kind: "emoji",
         shortcode: "blobcat",
+        label: "blobcat",
         text: ":blobcat:",
         url: "https://social.example/emojis/blobcat.png",
     }]);
 });
 
-Deno.test("the emoji are loaded once, and again after a load fails", async () => {
-    const { suggestions, calls, loads } = setup([new Error("down"), [customEmoji("blobcat")]]);
+Deno.test("a Unicode emoji is suggested once, by its best shortcode", async () => {
+    const { suggestions } = setup();
 
-    await assertRejects(() => texts(suggestions, "blob"), Error, "down");
-    assertEquals(await texts(suggestions, "blob"), [":blobcat:"]);
-    assertEquals(await texts(suggestions, "cat"), ["😺", ":blobcat:"]);
-    assertEquals(calls.filter(([name]) => name === "emojis.list").length, 2);
-    assertEquals(loads(), 1);
+    assertEquals(await suggestions.find({ kind: "emoji", query: "thumbsup" }), [{
+        kind: "emoji",
+        shortcode: "thumbsup",
+        label: "thumbs up",
+        text: "👍",
+    }]);
+    assertEquals(await texts(suggestions, "+1"), ["👍"]);
 });
 
-Deno.test("a custom emoji the picker hides isn't suggested", async () => {
-    const { suggestions } = setup([[customEmoji("hidden", { visible_in_picker: false })]]);
-
-    assertEquals(await texts(suggestions, "hid"), []);
-});
-
-Deno.test("emoji are ranked by prefix, word start, then substring, custom first on a tie", async () => {
-    const { suggestions } = setup([[customEmoji("smile"), customEmoji("my_smile")]]);
-
-    assertEquals(await texts(suggestions, "smile"), [
-        ":smile:",
-        "😄",
-        "😺",
-        ":my_smile:",
-    ]);
-    assertEquals(await texts(suggestions, "mile"), [":smile:", ":my_smile:", "😄", "😺"]);
-    assertEquals(await texts(suggestions, "SMILE"), await texts(suggestions, "smile"));
-});
-
-Deno.test("at most eight emoji are suggested, the shortest first", async () => {
-    const names = [
-        "ab",
-        "abc",
-        "abcd",
-        "abcde",
-        "abcdef",
-        "abcdefg",
-        "abcdefgh",
-        "abcdefghi",
-        "abcdefghij",
-    ];
-    const { suggestions } = setup([names.toReversed().map((name) => customEmoji(name))]);
+Deno.test("at most eight emoji are suggested", async () => {
+    const names = Array.from({ length: 10 }, (_, index) => `ab${"c".repeat(index)}`);
+    const { suggestions } = setup(
+        ["xab", ...[...names].reverse()].map((name) => customEmoji(name)),
+    );
 
     assertEquals(await texts(suggestions, "ab"), names.slice(0, 8).map((name) => `:${name}:`));
 });
 
-Deno.test("a Unicode emoji is suggested once, by its best shortcode", async () => {
-    const { suggestions } = setup();
-    const found = await suggestions.find({ kind: "emoji", query: "thumbsup" });
+Deno.test("without a tone option, a Unicode emoji that has tones comes back untoned", async () => {
+    const { catalog } = setup();
+    const suggestions = new Suggestions({} as SuggestionsApi, "1", { catalog: () => catalog });
 
-    assertEquals(found, [{ kind: "emoji", shortcode: "thumbsup", text: "👍", unicode: "👍" }]);
-    assertEquals(await texts(suggestions, "+1"), ["👍"]);
-    assertEquals((await texts(suggestions, "mile")).filter((text) => text === "😄"), ["😄"]);
+    assertEquals(await texts(suggestions, "thumbsu"), ["👍"]);
 });
 
-Deno.test("a text-style Unicode emoji gets the variation selector", async () => {
-    const { suggestions } = setup();
+Deno.test("the skin tone is applied to Unicode emoji but not to custom ones", async () => {
+    const { suggestions, state } = setup([customEmoji("thumbs")]);
+    state.tone = 3;
 
-    assertEquals(await texts(suggestions, "sunny"), ["☀️"]);
-    assertEquals(await texts(suggestions, "rainbow_f"), ["\u{1F3F3}️‍\u{1F308}"]);
-    assertEquals(await texts(suggestions, "rainbow"), ["🌈", "\u{1F3F3}️‍\u{1F308}"]);
-    assertEquals(await texts(suggestions, "eye_s"), ["\u{1F441}‍\u{1F5E8}"]);
+    assertEquals(await texts(suggestions, "thumbs"), [":thumbs:", "👍🏽"]);
 });
 
-Deno.test("a failed Unicode load is tried again", async () => {
-    let loads = 0;
-    const api = { emojis: { list: () => Promise.resolve([]) } } as unknown as SuggestionsApi;
-    const suggestions = new Suggestions(api, "1", {
-        loadUnicode: () =>
-            ++loads === 1 ? Promise.reject(new Error("offline")) : Promise.resolve(unicode),
-    });
+Deno.test("an emoji search without a catalog finds nothing", async () => {
+    const { suggestions, state } = setup([customEmoji("blobcat")]);
+    state.catalog = undefined;
 
-    await assertRejects(() => texts(suggestions, "sunny"), Error, "offline");
-    assertEquals(await texts(suggestions, "sunny"), ["☀️"]);
-    assertEquals(loads, 2);
+    assertEquals(await texts(suggestions, "blob"), []);
 });
 
-Deno.test("an emoji search aborted while loading throws", async () => {
+Deno.test("an emoji search aborted while it runs throws", async () => {
     const { suggestions } = setup();
     const controller = new AbortController();
     const found = suggestions.find({ kind: "emoji", query: "su" }, controller.signal);
@@ -285,15 +268,13 @@ Deno.test("an emoji search aborted while loading throws", async () => {
     await assertRejects(() => found);
 });
 
-Deno.test("the real shortcodes find an emoji", async () => {
-    const unused = () => Promise.reject(new Error("unused"));
-    const suggestions = new Suggestions({
-        accounts: { search: unused, following: unused },
-        search: unused,
-        emojis: { list: () => Promise.resolve([]) },
-    }, "1");
+Deno.test("suggestions and the catalog share one load of the custom emoji", async () => {
+    const { suggestions, catalog, calls } = setup([customEmoji("smile")]);
 
-    assertEquals((await suggestions.find({ kind: "emoji", query: "thumbsu" }))[0].text, "👍");
+    await suggestions.find({ kind: "emoji", query: "sm" });
+    await catalog.sections();
+
+    assertEquals(calls.filter(([name]) => name === "emojis.list").length, 1);
 });
 
 Deno.test("a bare @ suggests the followed accounts, without a pause or a search", async () => {
@@ -301,7 +282,7 @@ Deno.test("a bare @ suggests the followed accounts, without a pause or a search"
         { length: 10 },
         (_, i) => person(`${i + 2}`, `user${i}`, `User ${i}`),
     );
-    const { suggestions, calls, following, sleeps } = setup([[]], () => {}, () => {}, followed);
+    const { suggestions, calls, following, sleeps } = setup([], () => {}, () => {}, followed);
     const found = await suggestions.find({ kind: "mention", query: "" });
 
     assertEquals(
@@ -314,13 +295,13 @@ Deno.test("a bare @ suggests the followed accounts, without a pause or a search"
 });
 
 Deno.test("the followed accounts are fetched once, and again after a fetch fails", async () => {
-    const { suggestions, following } = setup([[]], () => {}, () => {}, new Error("down"));
+    const { suggestions, following } = setup([], () => {}, () => {}, new Error("down"));
 
     await assertRejects(() => suggestions.find({ kind: "mention", query: "" }), Error, "down");
     await assertRejects(() => suggestions.find({ kind: "mention", query: "" }), Error, "down");
     assertEquals(following.length, 2);
 
-    const kept = setup([[]], () => {}, () => {}, [person("2", "bob", "Bob")]);
+    const kept = setup([], () => {}, () => {}, [person("2", "bob", "Bob")]);
 
     await kept.suggestions.find({ kind: "mention", query: "" });
     await kept.suggestions.find({ kind: "mention", query: "b" });
@@ -333,7 +314,7 @@ Deno.test("a short mention lists the followed accounts that fit, then the server
         person("3", "carol", "Alicia"),
         person("4", "dave", "Dave"),
     ];
-    const { suggestions, sleeps } = setup([[]], () => {}, () => {}, followed);
+    const { suggestions, sleeps } = setup([], () => {}, () => {}, followed);
     const found = await suggestions.find({ kind: "mention", query: "AL" });
 
     assertEquals(sleeps, [150]);
@@ -350,7 +331,7 @@ Deno.test("a short mention lists the followed accounts that fit, then the server
 
 Deno.test("a server result that is also followed comes once, in the followed place", async () => {
     const alice = person("1", "alice", "Alice");
-    const { suggestions } = setup([[]], () => {}, () => {}, [alice]);
+    const { suggestions } = setup([], () => {}, () => {}, [alice]);
     const found = await suggestions.find({ kind: "mention", query: "ali" });
 
     assertEquals(found.map((suggestion) => suggestion.text), ["@alice", "@alice@remote.example"]);
@@ -359,13 +340,13 @@ Deno.test("a server result that is also followed comes once, in the followed pla
 Deno.test("a mention gets at most eight accounts", async () => {
     const followed = Array.from({ length: 6 }, (_, i) => person(`${i + 2}`, `ab${i}`, `X${i}`));
     const results = Array.from({ length: 5 }, (_, i) => person(`${i + 20}`, `ab_s${i}`, `Y${i}`));
-    const { suggestions } = setup([[]], () => {}, () => {}, followed, results);
+    const { suggestions } = setup([], () => {}, () => {}, followed, results);
 
     assertEquals((await suggestions.find({ kind: "mention", query: "ab" })).length, 8);
 });
 
 Deno.test("a mention of four characters or more is the server's alone", async () => {
-    const { suggestions, following } = setup([[]], () => {}, () => {}, [
+    const { suggestions, following } = setup([], () => {}, () => {}, [
         person("2", "alicia", "A"),
     ]);
     const found = await suggestions.find({ kind: "mention", query: "alic" });
@@ -376,7 +357,7 @@ Deno.test("a mention of four characters or more is the server's alone", async ()
 
 Deno.test("if the server search fails, a short mention gets the followed accounts that fit", async () => {
     const down = new Error("down");
-    const { suggestions } = setup([[]], () => {}, () => {}, [person("2", "bob", "Bob")], down);
+    const { suggestions } = setup([], () => {}, () => {}, [person("2", "bob", "Bob")], down);
 
     assertEquals((await suggestions.find({ kind: "mention", query: "bo" })).map((s) => s.text), [
         "@bob",
@@ -386,7 +367,7 @@ Deno.test("if the server search fails, a short mention gets the followed account
 });
 
 Deno.test("if the followed accounts can't be fetched, a short mention is the server's alone", async () => {
-    const { suggestions } = setup([[]], () => {}, () => {}, new Error("down"));
+    const { suggestions } = setup([], () => {}, () => {}, new Error("down"));
     const found = await suggestions.find({ kind: "mention", query: "al" });
 
     assertEquals(found.map((suggestion) => suggestion.text), ["@alice@remote.example", "@alice"]);
@@ -395,7 +376,7 @@ Deno.test("if the followed accounts can't be fetched, a short mention is the ser
 Deno.test("an aborted search throws even when followed accounts fit", async () => {
     const controller = new AbortController();
     const { suggestions } = setup(
-        [[]],
+        [],
         () => {},
         () => controller.abort(),
         [person("2", "bob", "Bob")],
@@ -407,30 +388,25 @@ Deno.test("an aborted search throws even when followed accounts fit", async () =
     );
 });
 
-Deno.test("a bare colon suggests the recent emoji, without loading any", async () => {
-    const { suggestions, calls, recent, loads } = setup();
+Deno.test("a bare colon suggests the recent emoji, without searching", async () => {
+    const { suggestions, calls, recent } = setup();
 
     assertEquals(await suggestions.find({ kind: "emoji", query: "" }), []);
-    recent.push({ kind: "emoji", shortcode: "sunny", text: "☀️", unicode: "☀️" });
+    recent.push({ shortcode: "sunny", label: "sun", text: "☀️" });
 
-    assertEquals(await suggestions.find({ kind: "emoji", query: "" }), recent);
+    assertEquals(await suggestions.find({ kind: "emoji", query: "" }), [
+        { kind: "emoji", shortcode: "sunny", label: "sun", text: "☀️" },
+    ]);
     assertEquals(calls, []);
-    assertEquals(loads(), 0);
 });
 
 Deno.test("a bare colon suggests only the eight latest recent emoji", async () => {
     const { suggestions, recent } = setup();
     for (let index = 0; index < 10; index++) {
-        recent.push({ kind: "emoji", shortcode: `e${index}`, text: `:e${index}:` });
+        recent.push({ shortcode: `e${index}`, label: `e${index}`, text: `:e${index}:` });
     }
 
     const found = await suggestions.find({ kind: "emoji", query: "" });
 
-    assertEquals(found, recent.slice(0, 8));
-});
-
-Deno.test("an emoji of one character is ranked like any other", async () => {
-    const { suggestions } = setup([[customEmoji("blobcat")]]);
-
-    assertEquals((await texts(suggestions, "b")).slice(0, 3), [":blobcat:", "😊", "👁‍🗨"]);
+    assertEquals(found.map(({ text }) => text), recent.slice(0, 8).map(({ text }) => text));
 });

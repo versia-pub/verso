@@ -13,7 +13,7 @@ import SpoilerField from "./spoiler-field.svelte";
 import type { PostField } from "./post-field.ts";
 import RichField from "./rich-field.svelte";
 import { replyExcerpt } from "./reply-excerpt.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
+import type { Emoji } from "./emoji-catalog.ts";
 
 type Props = {
     composer: ComposerState;
@@ -64,7 +64,7 @@ $effect.pre(() => {
 });
 
 /** Inserts `emoji` at the cursor, in place of the selection, and records that it was used. */
-export const insertEmoji = (emoji: EmojiSuggestion): void => {
+export const insertEmoji = (emoji: Emoji): void => {
     if (field?.insertEmoji(emoji)) composer.useEmoji(emoji);
 };
 

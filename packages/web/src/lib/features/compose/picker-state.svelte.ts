@@ -3,13 +3,12 @@
  * cell.
  * @module
  */
-import type { EmojiSection, PickerEmoji } from "./emoji-catalog.ts";
+import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import type { EmojiState } from "./emoji-state.svelte.ts";
 import { type Loaded, PickerLoader } from "./picker-load.ts";
 import { gridMap, moveInGrid } from "./picker-nav.ts";
 import { type PickerRows, pickerRows, searchRows } from "./picker-rows.ts";
 import { withRecentSection } from "./picker-view.ts";
-import type { EmojiSuggestion } from "./suggestions.ts";
 
 /** The cell with the cursor: a row's index among the items, and a column in it. */
 type Active = { readonly rows: PickerRows; readonly index: number; readonly col: number };
@@ -19,7 +18,7 @@ export type ActiveCell = {
     readonly key: string;
     readonly index: number;
     readonly col: number;
-    readonly emoji: PickerEmoji;
+    readonly emoji: Emoji;
 };
 
 /** The emoji picker's state for one composer. */
@@ -27,7 +26,7 @@ export class PickerState {
     readonly #emoji: () => EmojiState;
     readonly #loader = new PickerLoader((state) => (this.#loaded = state));
     #loaded = $state.raw<Loaded>(this.#loader.state);
-    #recent = $state.raw<EmojiSuggestion[]>([]);
+    #recent = $state.raw<Emoji[]>([]);
     #active = $state.raw<Active>();
 
     /** What is typed in the search field. */

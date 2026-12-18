@@ -11,7 +11,7 @@ export const keyOf = (suggestion: Suggestion): string =>
         ? `account:${suggestion.account.id}`
         : suggestion.kind === "hashtag"
         ? `hashtag:${suggestion.name}`
-        : `emoji:${suggestion.shortcode}`;
+        : `emoji:${suggestion.text}`;
 
 /** The match a search was made for. */
 export type SearchedMatch = Pick<SuggestionMatch, "kind" | "query" | "from">;
