@@ -2,7 +2,7 @@
  * The sections of the config file that stand on their own, which `Config` assembles.
  * @module
  */
-import { Permission } from "../kernel/permissions.ts";
+import { Permission } from "@versia/client-api";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
 

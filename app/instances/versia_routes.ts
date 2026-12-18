@@ -6,7 +6,7 @@ import { CollectionPage } from "../federation/registry.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { versiaJson } from "../http/responses.ts";
 import type { Config } from "../config/config.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 
 /** Listed whatever the registry has, since the social entities are core to Verso. */
 const alwaysSupported = "pub.versia:social";

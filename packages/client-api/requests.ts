@@ -1,4 +1,5 @@
 export * from "./requests/accounts.ts";
+export * from "./requests/admin.ts";
 export * from "./requests/emojis.ts";
 export * from "./requests/fields.ts";
 export * from "./requests/filters.ts";
@@ -11,5 +12,6 @@ export * from "./requests/notifications.ts";
 export * from "./requests/oauth.ts";
 export * from "./requests/polls.ts";
 export * from "./requests/reports.ts";
+export * from "./requests/roles.ts";
 export * from "./requests/statuses.ts";
 export * from "./requests/tags.ts";

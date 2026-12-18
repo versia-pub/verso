@@ -8,7 +8,7 @@
 import { type AccountRow, findAccount } from "../accounts/account_queries.ts";
 import { rolesOf } from "../accounts/role_queries.ts";
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import {
     findReport,
     resolveReportsBy,

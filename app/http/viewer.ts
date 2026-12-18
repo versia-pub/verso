@@ -2,11 +2,11 @@
  * Who is calling, by their access token, and what they may do.
  * @module
  */
+import type { Permission } from "@versia/client-api";
 import type { Context as HonoContext } from "@hono/hono";
 import type { Permissions } from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import { type Cidr, parseIp } from "../kernel/ip.ts";
-import type { Permission } from "../kernel/permissions.ts";
 import { grants } from "../kernel/scopes.ts";
 import { clientIp } from "./client_ip.ts";
 import type { AppEnv, AppServices } from "./env.ts";

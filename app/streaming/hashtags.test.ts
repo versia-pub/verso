@@ -6,7 +6,7 @@ import { block } from "../graph/blocks.ts";
 import { mute } from "../graph/mutes.ts";
 import { TimelinesAccess } from "../config/config_sections.ts";
 import { createInstance } from "../instances/testing.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import { publish } from "../kernel/pubsub.ts";
 import type { NotesTable } from "../notes/tables.ts";
 import { createNote, createShare } from "../notes/testing.ts";

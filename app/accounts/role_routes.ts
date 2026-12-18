@@ -1,10 +1,9 @@
-import { Flag, Integer, Text, VersiaRole } from "@versia/client-api";
+import { RoleCreate, RoleUpdate, VersiaRole } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound, NotPermitted, ValidationFailed } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import type { Context } from "../kernel/context.ts";
 import { type AccountRow, findAccount } from "./account_queries.ts";
-import { Permission } from "../kernel/permissions.ts";
 import { findRoleById, listRoles, type RoleRow, rolesOf } from "./role_queries.ts";
 import {
     changeManagedRole,
@@ -12,26 +11,11 @@ import {
     deleteManagedRole,
     type Managed,
     roleManager,
-    RoleName,
     updateManagedRole,
 } from "./roles.ts";
 
 const Id = z.object({ id: z.string() });
 const AccountAndRole = z.object({ id: z.string(), role_id: z.string() });
-
-/** What a role is made of, as clients send it. */
-const RoleFields = z.object({
-    name: RoleName,
-    permissions: z.array(Permission),
-    priority: Integer,
-    description: z.string().trim().pipe(Text(1024)),
-    visible: Flag,
-    color: z.union([
-        z.literal(""),
-        z.string().regex(/^#[0-9a-f]{6}$/i, { error: "Must be a hex colour, such as #ff3838" }),
-    ]),
-    icon: z.url({ protocol: /^https?$/ }).nullable(),
-});
 
 /** A role as Versia's role endpoints render it. */
 export const renderVersiaRole = (role: RoleRow): VersiaRole => ({
@@ -92,7 +76,7 @@ export const roleRoutes: readonly Route[] = [
         summary: "Create role",
         tags: ["roles"],
         auth: { require: "user", scope: "write:accounts", permission: "roles" },
-        body: RoleFields.partial().required({ name: true }),
+        body: RoleCreate,
         responses: { 201: VersiaRole },
         handler: async (ctx, { viewer, body }) => {
             const role = {
@@ -129,7 +113,7 @@ export const roleRoutes: readonly Route[] = [
         tags: ["roles"],
         auth: { require: "user", scope: "write:accounts", permission: "roles" },
         params: Id,
-        body: RoleFields.partial(),
+        body: RoleUpdate,
         responses: { 200: VersiaRole },
         handler: async (ctx, { viewer, params, body }) => {
             const manager = await managerOf(ctx, viewer);

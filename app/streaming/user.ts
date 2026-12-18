@@ -6,13 +6,13 @@
  * @see https://docs.joinmastodon.org/methods/streaming/#user
  * @module
  */
+import type { Permission } from "@versia/client-api";
 import { findPublishedAnnouncement } from "../announcements/announcement_queries.ts";
 import { reactionsOf } from "../announcements/reaction_queries.ts";
 import { renderAnnouncements, renderReaction } from "../announcements/render.ts";
 import { batchesOf } from "../db/batches.ts";
 import { followersAmong } from "../graph/follows.ts";
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
 import { grants } from "../kernel/scopes.ts";
 import { homeNote, homeReachOf, statusesFor } from "../notes/stream_lookups.ts";
 import type { NoteRow } from "../notes/note_queries.ts";

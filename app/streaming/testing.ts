@@ -1,6 +1,5 @@
-import type { Scope } from "@versia/client-api";
+import type { Permission, Scope } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
 import type { StreamViewer } from "./dispatcher.ts";
 
 /** A viewer, with a token with `scopes`, who has `permissions`. */

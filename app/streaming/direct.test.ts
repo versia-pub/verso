@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { markConversationAs } from "../conversations/conversations.ts";
 import { conversationPage } from "../conversations/conversation_queries.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import { editNote, postNote } from "../notes/notes.ts";
 import { removeNote } from "../notes/removal.ts";
 import { defaultPolicy, savePolicy } from "../notifications/policy_queries.ts";

@@ -1,9 +1,8 @@
 import { getLogger } from "@logtape/logtape";
-import { Text } from "@versia/client-api";
 import { z } from "zod";
 import type { Context } from "../kernel/context.ts";
 import type { Claims, Issuer } from "../kernel/identity.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import { type Channel, publish, subscribe } from "../kernel/pubsub.ts";
 import { claimContains } from "./claims.ts";
 import {
@@ -162,11 +161,6 @@ const notFound = { ok: false, reason: "not-found" } as const;
 const nameTaken = { ok: false, reason: "name-taken" } as const;
 const notPermitted = (description: string) =>
     ({ ok: false, reason: "not-permitted", description }) as const;
-
-/** A role's name: trimmed, and from 1 to 128 characters, as Versia Server allows. */
-export const RoleName: z.ZodType<string, string> = z.string().trim().pipe(
-    z.string().min(1, { error: "A role needs a name" }).pipe(Text(128)),
-);
 
 /** The role with this id, if `manager` may change it: it is below their highest. */
 const managedRole = async (

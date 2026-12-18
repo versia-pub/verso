@@ -6,7 +6,7 @@
  */
 import type { Child } from "@hono/hono/jsx";
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import type { WebApp } from "./web.ts";
 
 /** What a view shows: tags for the page's `<head>`, such as its title, and its content. */

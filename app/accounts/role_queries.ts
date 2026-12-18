@@ -1,7 +1,7 @@
 import type { Selectable } from "kysely";
 import { countAll, readCount } from "../db/count.ts";
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import type { RolesTable } from "./tables.ts";
 
 export type RoleRow = Selectable<RolesTable>;

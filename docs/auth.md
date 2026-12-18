@@ -117,9 +117,9 @@ handler
 ```
 
 Permission names come from Versia Server, and are in
-[`app/kernel/permissions.ts`](../app/kernel/permissions.ts). `owner:` permissions cover the user's
-own things, such as `owner:note`, `read:` ones cover viewing, and bare ones such as `roles` cover
-everyone's. A permission is only added once a route checks it.
+[`packages/client-api/requests/roles.ts`](../packages/client-api/requests/roles.ts). `owner:`
+permissions cover the user's own things, such as `owner:note`, `read:` ones cover viewing, and bare
+ones such as `roles` cover everyone's. A permission is only added once a route checks it.
 
 `[permissions]` in config sets what everyone can do (see
 [Configuring](admin/configuring.md#permissions)). Roles add more. Each role has permissions and a

@@ -1,4 +1,4 @@
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 
 /**
  * The flag each permission sets in Mastodon's role bitmask, or 0 for none.

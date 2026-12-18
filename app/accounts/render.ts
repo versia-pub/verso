@@ -8,6 +8,7 @@ import type {
     CustomEmoji,
     FeaturedTag,
     Field,
+    Permission,
     Preferences,
     Profile,
     Role,
@@ -17,7 +18,7 @@ import { entityUrl } from "../kernel/urls.ts";
 import { shownHtml } from "../kernel/html.ts";
 import { fileUrl, mediaUrl } from "../media/render.ts";
 import type { AccountRow, ShownDecoration } from "./account_queries.ts";
-import { type Permission, permissionNames } from "../kernel/permissions.ts";
+import { permissionNames } from "../kernel/permissions.ts";
 import { mastodonPermissions } from "./permissions.ts";
 import type { RoleRow } from "./role_queries.ts";
 import type { DecorationKind, ProfileField } from "./tables.ts";

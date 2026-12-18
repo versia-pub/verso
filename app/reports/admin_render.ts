@@ -3,10 +3,9 @@
  * @see https://docs.joinmastodon.org/methods/admin/reports/
  * @module
  */
-import type { AdminReport, Rule } from "@versia/client-api";
+import type { AdminReport, Permission, Rule } from "@versia/client-api";
 import { renderAdminAccounts } from "../accounts/admin_render.ts";
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
 import { findNotes } from "../notes/note_queries.ts";
 import { renderStatuses } from "../notes/render.ts";
 import type { ReportRow } from "./report_queries.ts";

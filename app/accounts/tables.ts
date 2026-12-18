@@ -1,5 +1,5 @@
 import type { Generated } from "kysely";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import type { Visibility } from "../kernel/visibility.ts";
 
 /** What a user wrote text in, which decides how it becomes HTML. */

@@ -4,7 +4,11 @@
  * @see https://docs.joinmastodon.org/methods/admin/domain_blocks/
  * @module
  */
-import { AdminDomainBlock, Flag } from "@versia/client-api";
+import {
+    AdminDomainBlock,
+    AdminDomainBlockCreate,
+    AdminDomainBlockUpdate,
+} from "@versia/client-api";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
 import { HttpError, NotFound, NotPermitted, Unprocessable } from "../kernel/errors.ts";
@@ -42,16 +46,6 @@ const configPrefix = "config:";
 const configCreatedAt = new Date(0);
 
 const Id = z.object({ id: z.string() });
-
-/** What creating or changing a block notes. Verso only blocks with `suspend`. */
-const Notes = z.object({
-    severity: z.enum(["silence", "suspend", "noop"]).optional(),
-    reject_media: Flag.optional(),
-    reject_reports: Flag.optional(),
-    private_comment: z.string().nullable().optional(),
-    public_comment: z.string().nullable().optional(),
-    obfuscate: Flag.optional(),
-});
 
 /** A create that would block a domain twice. Mastodon's body names the block there is. */
 class AlreadyBlocked extends HttpError {
@@ -120,7 +114,7 @@ const pageOf = <T extends { readonly id: string }>(blocks: readonly T[], query: 
 };
 
 /** What `body` notes, as the stored block keeps it. */
-const notesOf = (body: z.output<typeof Notes>): DomainBlockNotes => ({
+const notesOf = (body: z.output<typeof AdminDomainBlockUpdate>): DomainBlockNotes => ({
     reason: body.public_comment === undefined ? undefined : body.public_comment ?? "",
     privateComment: body.private_comment,
     obfuscate: body.obfuscate,
@@ -221,7 +215,7 @@ export const adminDomainBlockRoutes = (configured: readonly string[]): readonly 
             docs: `${docs}/#create`,
             tags: ["admin"],
             auth: write,
-            body: Notes.extend({ domain: z.string() }),
+            body: AdminDomainBlockCreate,
             responses: { 200: AdminDomainBlock },
             handler: async (ctx, { body }) => {
                 const domain = v0_7.canonicalizeDomain(body.domain);
@@ -251,7 +245,7 @@ export const adminDomainBlockRoutes = (configured: readonly string[]): readonly 
             tags: ["admin"],
             auth: write,
             params: Id,
-            body: Notes,
+            body: AdminDomainBlockUpdate,
             responses: { 200: AdminDomainBlock },
             handler: async (ctx, { params, body }) => {
                 const block = await stored(ctx, params.id);

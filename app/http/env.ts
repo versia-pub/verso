@@ -3,7 +3,7 @@
  * @module
  */
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import type { Gauge } from "./metrics.ts";
 import type { Viewer } from "./route.ts";
 import type { ViewRoute } from "./views.tsx";

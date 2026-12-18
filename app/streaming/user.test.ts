@@ -1,4 +1,4 @@
-import type { Scope } from "@versia/client-api";
+import type { Permission, Scope } from "@versia/client-api";
 import { configure, type LogRecord, reset } from "@logtape/logtape";
 import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
@@ -12,7 +12,6 @@ import { announce } from "../announcements/testing.ts";
 import { createLocalEmoji } from "../emojis/testing.ts";
 import { follow } from "../graph/follows.ts";
 import { mute } from "../graph/mutes.ts";
-import type { Permission } from "../kernel/permissions.ts";
 import { editNote, postNote } from "../notes/notes.ts";
 import { removeNote } from "../notes/removal.ts";
 import { publish } from "../kernel/pubsub.ts";

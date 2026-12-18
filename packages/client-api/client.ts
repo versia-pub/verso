@@ -51,12 +51,7 @@ export type {
     DirectoryQuery,
     WebPreferences,
 } from "./client/accounts.ts";
-export type {
-    AdminAccountAction,
-    AdminAccountsQuery,
-    AdminDomainBlockNotes,
-    AdminReportsQuery,
-} from "./client/admin.ts";
+export type { AdminAccountsQuery, AdminReportsQuery } from "./client/admin.ts";
 export { ApiError, type CallOptions, type RateLimit, UnexpectedResponse } from "./client/http.ts";
 export type {
     GroupedNotificationsQuery,
@@ -77,7 +72,6 @@ export {
 } from "./client/oauth.ts";
 export { Page, type PageQuery } from "./client/pages.ts";
 export type { PushData, PushEndpoint } from "./client/push.ts";
-export type { RoleChanges, RoleDraft } from "./client/roles.ts";
 export type { SearchQuery } from "./client/search.ts";
 export {
     type Closed,

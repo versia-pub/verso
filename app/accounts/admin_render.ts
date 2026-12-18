@@ -3,9 +3,8 @@
  * @see https://docs.joinmastodon.org/entities/Admin_Account/
  * @module
  */
-import type { AdminAccount } from "@versia/client-api";
+import type { AdminAccount, Permission } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
-import type { Permission } from "../kernel/permissions.ts";
 import { type AccountRow, findAccounts } from "./account_queries.ts";
 import { publicAccountsOf } from "./public.ts";
 import { renderRole } from "./render.ts";

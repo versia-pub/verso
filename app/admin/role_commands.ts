@@ -3,9 +3,8 @@
  * @module
  */
 import { Command, EnumType, ValidationError } from "@cliffy/command";
+import { permissions, RoleName } from "@versia/client-api";
 import { createRole, listRoles } from "../accounts/role_queries.ts";
-import { RoleName } from "../accounts/roles.ts";
-import { permissions } from "../kernel/permissions.ts";
 import { AdminError, type AdminIo, missingCommand, runAndPrint } from "./admin_io.ts";
 
 /** The `roles` group of commands. */

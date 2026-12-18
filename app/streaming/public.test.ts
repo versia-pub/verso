@@ -11,7 +11,7 @@ import { silence, unsilence } from "../moderation/silences.ts";
 import { TimelinesAccess } from "../config/config_sections.ts";
 import { createInstance } from "../instances/testing.ts";
 import { like } from "../interactions/likes.ts";
-import type { Permission } from "../kernel/permissions.ts";
+import type { Permission } from "@versia/client-api";
 import { publish } from "../kernel/pubsub.ts";
 import { insertAttachments } from "../media/attachment_queries.ts";
 import { saveRemoteMedia } from "../media/remote_cache.ts";

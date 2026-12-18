@@ -82,7 +82,8 @@ with `docs`, adding nothing. Say what Verso does differently in
 
 The scope in `auth` is the one Mastodon's docs give, and the permission says what kind of user may
 call the route. Only add a new permission to
-[`app/kernel/permissions.ts`](../../app/kernel/permissions.ts) if no existing one fits. Then:
+[`packages/client-api/requests/roles.ts`](../../packages/client-api/requests/roles.ts) if no
+existing one fits. Then:
 
 - map it to Mastodon's role flag in
   [`app/accounts/permissions.ts`](../../app/accounts/permissions.ts);

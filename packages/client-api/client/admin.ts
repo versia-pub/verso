@@ -1,4 +1,5 @@
 import { AdminAccount, AdminDomainBlock, AdminReport } from "../admin.ts";
+import type { AdminAccountAction, AdminDomainBlockUpdate } from "../requests/admin.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
 
@@ -82,13 +83,6 @@ export type AdminAccountsQuery = PageQuery & {
     readonly ip?: string;
 };
 
-/** What a moderator does to an account, as `accounts.act` takes it. */
-export type AdminAccountAction = {
-    readonly type: "silence" | "suspend";
-    /** A report to act on. Every unresolved report about the account is resolved. */
-    readonly report_id?: string;
-};
-
 /** Moderating accounts, for moderators with the `accounts` permission. */
 export class AdminAccountMethods {
     constructor(private readonly http: Http) {}
@@ -148,15 +142,6 @@ export class AdminAccountMethods {
     }
 }
 
-/** What a domain block notes, as `domainBlocks.create` and `update` take it. */
-export type AdminDomainBlockNotes = {
-    /** Verso only blocks with `suspend`, and needs it when creating a block. */
-    readonly severity?: "suspend";
-    readonly private_comment?: string;
-    readonly public_comment?: string;
-    readonly obfuscate?: boolean;
-};
-
 /** Blocking instances, for moderators with the `federation` permission. */
 export class AdminDomainBlockMethods {
     constructor(private readonly http: Http) {}
@@ -185,7 +170,7 @@ export class AdminDomainBlockMethods {
      */
     create(
         domain: string,
-        notes: AdminDomainBlockNotes = {},
+        notes: AdminDomainBlockUpdate = {},
         options?: CallOptions,
     ): Promise<AdminDomainBlock> {
         return this.http.json(AdminDomainBlock, "POST", "/api/v1/admin/domain_blocks", {
@@ -200,7 +185,7 @@ export class AdminDomainBlockMethods {
      */
     update(
         id: string,
-        notes: AdminDomainBlockNotes,
+        notes: AdminDomainBlockUpdate,
         options?: CallOptions,
     ): Promise<AdminDomainBlock> {
         return this.http.json(

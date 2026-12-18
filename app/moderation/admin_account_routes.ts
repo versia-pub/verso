@@ -3,7 +3,7 @@
  * @see https://docs.joinmastodon.org/methods/admin/accounts/
  * @module
  */
-import { AdminAccount, Flag, Strings } from "@versia/client-api";
+import { AdminAccount, AdminAccountAction, Flag, Strings } from "@versia/client-api";
 import { z } from "zod";
 import {
     type AdminAccountFilter,
@@ -192,13 +192,7 @@ export const adminAccountRoutes = (settings: {
             tags: ["admin"],
             auth: write,
             params: Id,
-            body: z.object({
-                type: z.enum(["silence", "suspend"]),
-                report_id: z.string().optional(),
-                warning_preset_id: z.string().optional(),
-                text: z.string().optional(),
-                send_email_notification: Flag.optional(),
-            }),
+            body: AdminAccountAction,
             responses: { 200: z.strictObject({}) },
             handler: async (ctx, { params, body, viewer }) => {
                 const moderator = await moderatorOf(viewer);
