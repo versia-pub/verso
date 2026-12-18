@@ -3,10 +3,14 @@ import ChartBar from "@lucide/svelte/icons/chart-bar";
 import ImagePlus from "@lucide/svelte/icons/image-plus";
 import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
+import Type from "@lucide/svelte/icons/type";
 import Button from "../../ui/button.svelte";
+import { Menu, MenuContent, MenuItem } from "../../ui/menu/mod.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import EmojiPicker from "./emoji-picker.svelte";
 import type { Emoji } from "./emoji-catalog.ts";
+import { insertIcons } from "./insert-icons.ts";
+import type { Insert } from "./inserts.ts";
 
 type Props = {
     composer: ComposerState;
@@ -20,9 +24,28 @@ type Props = {
     onPoll: () => void;
     /** Called with an emoji picked, to put in the post. */
     onEmoji: (emoji: Emoji) => void;
+    /** The text blocks the post's field offers, none when it takes plain text. */
+    blocks: readonly Insert[];
+    /** Called with a block picked, to turn the cursor's line into it. */
+    onBlock: (insert: Insert) => void;
+    /** Whether the post's field has focus. */
+    editorFocused: () => boolean;
+    /** Called to put the cursor in the post's field. */
+    onEditor: () => void;
 };
 
-let { composer, anchor, spoilerShown, onSpoiler, onPoll, onEmoji }: Props = $props();
+let {
+    composer,
+    anchor,
+    spoilerShown,
+    onSpoiler,
+    onPoll,
+    onEmoji,
+    blocks,
+    onBlock,
+    editorFocused,
+    onEditor,
+}: Props = $props();
 
 const id = $props.id();
 const pickerId = `${id}-emoji`;
@@ -33,6 +56,8 @@ const draft = $derived(composer.draft);
 let input = $state<HTMLInputElement>();
 let picker = $state<ReturnType<typeof EmojiPicker>>();
 let emojiOpen = $state(false);
+// Whether the cursor was in the field when the Text style menu opened, which Escape returns it to.
+let fromEditor = false;
 
 const emojiOff = $derived(composer.emoji.catalog === undefined || composer.posting);
 
@@ -86,6 +111,45 @@ export const pickMedia = (): void => {
     >
         <TriangleAlert size={20} aria-hidden="true" />
     </Button>
+    {#if blocks.length > 0}
+        <Menu>
+            {#snippet children(trigger)}
+                <Button
+                    variant="icon"
+                    class="composer-tools__style"
+                    {...trigger}
+                    popovertarget={composer.posting ? undefined : trigger.popovertarget}
+                    aria-label="Text style"
+                    aria-disabled={composer.posting}
+                    onmousedown={(event) => event.preventDefault()}
+                    onclick={() => (fromEditor = editorFocused())}
+                >
+                    <Type size={20} aria-hidden="true" />
+                </Button>
+                <MenuContent
+                    placement="above"
+                    aria-label="Text style"
+                    style="--popover-width: 15rem"
+                    onkeydown={(event) => {
+                        // The menu has just focused the button, but the cursor belongs in the field.
+                        if (event.key === "Escape" && fromEditor) onEditor();
+                    }}
+                >
+                    {#each blocks as insert (insert.id)}
+                        {@const Icon = insertIcons[insert.id]}
+                        <MenuItem
+                            onclickcapture={() => {
+                                if (!composer.posting) onBlock(insert);
+                            }}
+                        >
+                            <Icon size={20} aria-hidden="true" />
+                            {insert.label}
+                        </MenuItem>
+                    {/each}
+                </MenuContent>
+            {/snippet}
+        </Menu>
+    {/if}
     <Button
         variant="icon"
         class="composer-tools__emoji"
@@ -114,6 +178,13 @@ export const pickMedia = (): void => {
     @media (width < 43.75em) {
         .composer-tools {
             gap: 0;
+        }
+    }
+
+    /* Below this width the More menu has the text blocks and the footer keeps its room. */
+    @media (width < 26em) {
+        .composer-tools :global(.composer-tools__style) {
+            display: none;
         }
     }
 

@@ -1,5 +1,5 @@
 /**
- * The formatting commands and queries behind the composer's bubble and inserter.
+ * The formatting commands and queries behind the composer's bubble and Text style menu.
  * @module
  */
 import { setBlockType, toggleMark, wrapIn } from "prosemirror-commands";
@@ -82,19 +82,6 @@ export const afterDeleting =
 
         return true;
     };
-
-/** The position before the top-level paragraph that is empty and holds the cursor, if there is one. */
-export const emptyParagraphAt = (state: EditorState): number | undefined => {
-    const { selection } = state;
-    if (!(selection instanceof TextSelection) || !selection.$cursor) return undefined;
-
-    const { $cursor } = selection;
-
-    return $cursor.depth === 1 && $cursor.parent.type === nodes.paragraph &&
-            $cursor.parent.content.size === 0
-        ? $cursor.before()
-        : undefined;
-};
 
 /** The address of the link under the selection, if any. */
 export const linkAt = (state: EditorState): string | undefined => {

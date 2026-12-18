@@ -2,6 +2,7 @@
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { emojiInsertion } from "./emoji-insertion.ts";
 import type { Emoji } from "./emoji-catalog.ts";
+import type { Insert } from "./inserts.ts";
 
 type Props = {
     composer: ComposerState;
@@ -42,6 +43,9 @@ export const insertEmoji = (emoji: Emoji): boolean => {
 
     return true;
 };
+
+/** The text blocks the field can turn a line into: none, since it takes plain text. */
+export const blocks = (): readonly Insert[] => [];
 
 // The textarea shows the draft's text as it is.
 export const setMarkdown = (): void => {};

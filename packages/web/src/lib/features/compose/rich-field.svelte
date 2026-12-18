@@ -7,8 +7,7 @@ import Editor from "./editor.svelte";
 import { suggestionAt } from "./editor/suggest.ts";
 import { emojiInsertion } from "./emoji-insertion.ts";
 import FormatBubble from "./format-bubble.svelte";
-import InsertButton from "./insert-button.svelte";
-import { makeInserts } from "./inserts.ts";
+import { type Insert, makeInserts } from "./inserts.ts";
 import SuggestionList from "./suggestion-list.svelte";
 import type { Emoji } from "./emoji-catalog.ts";
 
@@ -39,14 +38,18 @@ $effect(() => {
     ready = view !== undefined;
 });
 
-const inserts = $derived(
-    composer.posting ? [] : makeInserts(() => view, {
+const all = $derived(
+    makeInserts(() => view, {
         poll: composer.canStartPoll,
         media: composer.canAddMedia,
         onPoll,
         onMedia,
     }),
 );
+const inserts = $derived(composer.posting ? [] : all);
+
+/** The inserts that are editor commands: the text blocks. */
+export const blocks = (): readonly Insert[] => all.filter((insert) => insert.command !== undefined);
 
 export const focus = (): void => view?.focus();
 
@@ -105,7 +108,6 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         onSuggestionKey={(event, match) =>
         (match.kind === "command" ? commandList : list)?.handleKey(event) ?? false}
     />
-    <InsertButton {view} {editorState} {inserts} />
 </div>
 <FormatBubble {view} {editorState} {focused} />
 <SuggestionList

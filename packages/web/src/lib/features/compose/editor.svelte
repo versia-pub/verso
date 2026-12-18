@@ -186,28 +186,17 @@ const mount: Attachment<HTMLElement> = (node) => {
         position: relative;
     }
 
-    /* Out of the flow, so the caret sits at the line's start; the end is left to the inserter's button. */
+    /* Out of the flow, so the caret sits at the line's start. */
     .editor__surface :global(.ProseMirror.ProseMirror-focused .editor__hint)::before {
         content: attr(data-hint);
         position: absolute;
         inset-block-start: 0;
-        inset-inline: 0 var(--space-6);
+        inset-inline: 0;
         overflow: hidden;
         color: var(--muted);
         text-overflow: ellipsis;
         white-space: nowrap;
         pointer-events: none;
-    }
-
-    /* The inserter's button sits at the line's end on phones, so the text stops short of it. */
-    @media (width < 43.75em) {
-        .editor__placeholder {
-            padding-inline-end: var(--size-target);
-        }
-
-        .editor__surface :global(.ProseMirror.ProseMirror-focused .editor__hint)::before {
-            inset-inline-end: var(--size-target);
-        }
     }
 
     .editor--locked .editor__surface :global(.ProseMirror) {

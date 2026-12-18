@@ -15,6 +15,7 @@ import ComposerTools from "./composer-tools.svelte";
 import { readExtra, writeExtra } from "./composer-height.ts";
 import CountRing from "./count-ring.svelte";
 import DraftsPanel from "./drafts-panel.svelte";
+import type { Insert } from "./inserts.ts";
 import MoreMenu from "./more-menu.svelte";
 import ResizeGrip from "./resize-grip.svelte";
 import ScheduleChip from "./schedule-chip.svelte";
@@ -69,6 +70,7 @@ const composer = new ComposerState({
 });
 
 const title = $derived(composer.draft.inReplyToId === null ? "New post" : "Reply");
+const blocks = $derived(body?.blocks() ?? []);
 const otherDrafts = $derived(composer.otherDrafts());
 const spoilerShown = $derived(spoilerOn || composer.draft.spoiler !== "");
 
@@ -94,6 +96,12 @@ const togglePoll = (): void => {
 
     composer.startPoll();
     void body?.focusPollOption(0);
+};
+
+// Before the menu closes, so the field has focus again when it does.
+const pickBlock = (insert: Insert): void => {
+    body?.focus();
+    insert.run();
 };
 
 const describe = (): void => {
@@ -270,8 +278,19 @@ const closeDrafts = async (): Promise<void> => {
                 onSpoiler={() => void toggleSpoiler()}
                 onPoll={togglePoll}
                 onEmoji={(emoji) => body?.insertEmoji(emoji)}
+                {blocks}
+                onBlock={pickBlock}
+                editorFocused={() => body?.hasFocus() ?? false}
+                onEditor={() => body?.focus()}
             />
-            <MoreMenu bind:this={more} {composer} {emojiAnchor} onEmoji={() => tools?.openEmoji()} />
+            <MoreMenu
+                bind:this={more}
+                {composer}
+                {emojiAnchor}
+                {blocks}
+                onBlock={pickBlock}
+                onEmoji={() => tools?.openEmoji()}
+            />
             <VisibilityMenu
                 value={composer.draft.visibility}
                 onChange={(visibility) => composer.change({ visibility })}

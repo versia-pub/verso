@@ -14,6 +14,7 @@ import type { PostField } from "./post-field.ts";
 import RichField from "./rich-field.svelte";
 import { replyExcerpt } from "./reply-excerpt.ts";
 import type { Emoji } from "./emoji-catalog.ts";
+import type { Insert } from "./inserts.ts";
 
 type Props = {
     composer: ComposerState;
@@ -62,6 +63,12 @@ $effect.pre(() => {
     const hadFocus = field?.hasFocus() ?? false;
     if (hadFocus) void tick().then(focus);
 });
+
+/** Whether the post's field has focus. */
+export const hasFocus = (): boolean => field?.hasFocus() ?? false;
+
+/** The text blocks the post's field can turn a line into, none in Markdown mode. */
+export const blocks = (): readonly Insert[] => field?.blocks() ?? [];
 
 /** Inserts `emoji` at the cursor, in place of the selection, and records that it was used. */
 export const insertEmoji = (emoji: Emoji): void => {
@@ -189,8 +196,6 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
             0px,
             min(var(--composer-grow), calc(100dvh - 2 * var(--composer-gap) - 2 * var(--composer-body-min)))
         );
-        /* The wide inserter's size, which the gutter makes room for. */
-        --composer-inserter: 28px;
 
         & :global(.ProseMirror) {
             max-height: none;
@@ -243,18 +248,13 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     }
 
     @media (width >= 43.75em) {
-        /* Room for the inserter, with a gap on both sides. */
         .composer-body {
             --composer-grow: var(--composer-editor-extra, 0px);
-
-            padding-inline-start: calc(var(--space-2) + var(--composer-inserter) + var(--space-2));
         }
     }
 
     @media (width < 43.75em) {
         .composer-body {
-            /* The inserter is taller than the first line, and this box clips what overflows it. */
-            padding-block-start: var(--space-4);
             padding-inline: var(--space-4);
             /* iOS zooms into a field under 16px when it takes focus. */
             font-size: var(--text-base);

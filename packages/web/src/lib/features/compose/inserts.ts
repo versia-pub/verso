@@ -1,5 +1,5 @@
 /**
- * The blocks the composer's inserter offers, for its "+" button and its "/" commands.
+ * The blocks a post can hold, for the toolbar's Text style menu and the "/" commands.
  * @module
  */
 import type { Command } from "prosemirror-state";
@@ -20,7 +20,7 @@ export type Insert = {
     run: () => void;
 };
 
-/** What the inserter leaves to the dialog. */
+/** What the inserts leave to the dialog. */
 export type InsertOptions = {
     /** Whether a poll can be added now. */
     poll: boolean;

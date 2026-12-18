@@ -331,6 +331,34 @@ test("switches between the rich editor and Markdown, and posts bold text", async
     expect(status.content).toContain(`<strong>${word}</strong>`);
 });
 
+test("the text style button hides in Markdown mode and shows again in the rich editor", async ({ page }) => {
+    await start(page, "stylemd");
+    const composer = await openComposer(page);
+    const button = composer.getByRole("button", { name: "Text style" });
+    await expect(button).toBeVisible();
+
+    await composer.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("checkbox", { name: "Write in Markdown" }).check();
+
+    await expect(button).toBeHidden();
+
+    await page.getByRole("checkbox", { name: "Write in Markdown" }).uncheck();
+
+    await expect(button).toBeVisible();
+});
+
+test("typing a slash in the editor lists the Poll and Media commands", async ({ page }) => {
+    await start(page, "slash");
+    const composer = await openComposer(page);
+    await composer.getByRole("textbox", { name: "Write a post" }).click();
+
+    await page.keyboard.type("/");
+
+    const commands = page.getByRole("listbox", { name: "Commands" });
+    await expect(commands.getByRole("option", { name: "Poll" })).toBeVisible();
+    await expect(commands.getByRole("option", { name: "Media" })).toBeVisible();
+});
+
 test("posts in the language picked from the list", async ({ page }) => {
     await start(page, "language");
     const token = await tokenOf(page);
@@ -367,23 +395,25 @@ test("inserts an emoji from the picker at the cursor", async ({ page }) => {
     await expect(editor).toHaveText("a👍b");
 });
 
-test("the insert menu focuses its first item, returns focus to the editor and inserts a heading", async ({ page }) => {
-    await start(page, "insert");
+test("the text style menu focuses its first item, returns focus to the editor and makes a heading", async ({ page }) => {
+    await start(page, "style");
     const composer = await openComposer(page);
     const editor = composer.getByRole("textbox", { name: "Write a post" });
-    const menu = page.getByRole("menu", { name: "Insert a block" });
+    const menu = page.getByRole("menu", { name: "Text style" });
+    const button = composer.getByRole("button", { name: "Text style" });
     await editor.click();
 
-    await composer.getByRole("button", { name: /^Insert a block/ }).click();
+    await button.click();
 
     await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem")).toHaveText([
+        "Heading",
+        "Bulleted list",
+        "Numbered list",
+        "Quote",
+        "Code block",
+    ]);
     await expect(menu.getByRole("menuitem").first()).toBeFocused();
-
-    // The button fades out with its menu unless it stays shown while focus is in the menu.
-    await composer.locator(".insert-button").evaluate((button) =>
-        Promise.all(button.getAnimations().map(({ finished }) => finished))
-    );
-    await expect(menu).toBeVisible();
 
     await page.keyboard.press("ArrowDown");
     await expect(menu.getByRole("menuitem").nth(1)).toBeFocused();
@@ -393,11 +423,35 @@ test("the insert menu focuses its first item, returns focus to the editor and in
     await expect(composer).toBeVisible();
     await expect(editor).toBeFocused();
 
-    await composer.getByRole("button", { name: /^Insert a block/ }).click();
+    await button.click();
     await menu.getByRole("menuitem", { name: "Heading" }).click();
     await page.keyboard.type("Title");
 
     await expect(editor.getByRole("heading", { name: "Title" })).toBeVisible();
+});
+
+test("the text style menu opened from the keyboard returns focus to its button and acts at the cursor", async ({ page }) => {
+    await start(page, "styleboard");
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+    const menu = page.getByRole("menu", { name: "Text style" });
+    const button = composer.getByRole("button", { name: "Text style" });
+    await editor.fill("Title");
+
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(menu.getByRole("menuitem").first()).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(editor.getByRole("heading", { name: "Title" })).toBeVisible();
+    await expect(editor).toBeFocused();
 });
 
 test("the skin tone menu closes alone and keeps the emoji picker open", async ({ page }) => {
@@ -667,19 +721,54 @@ test.describe("on a phone", () => {
     });
 });
 
+test.describe("just above the narrow breakpoint", () => {
+    test.use({ viewport: { width: 420, height: 800 } });
+
+    test("the toolbar shows the text style button", async ({ page }) => {
+        await logIn(page, newUsername("above"));
+        const composer = await openComposer(page);
+
+        await expect(composer.getByRole("button", { name: "Text style" })).toBeVisible();
+    });
+});
+
+test.describe("just below the narrow breakpoint", () => {
+    test.use({ viewport: { width: 410, height: 800 } });
+
+    test("the toolbar hides the text style button and the More menu has the group", async ({ page }) => {
+        await logIn(page, newUsername("below"));
+        const composer = await openComposer(page);
+
+        await expect(composer.getByRole("button", { name: "Text style" })).toBeHidden();
+
+        await composer.getByRole("button", { name: "More options" }).click();
+
+        await expect(page.getByRole("group", { name: "Text style" })).toBeVisible();
+    });
+});
+
 test.describe("on the narrowest phone", () => {
     test.use({ viewport: { width: 320, height: 640 } });
 
-    test("shows the whole insert button beside the first line", async ({ page }) => {
+    test("keeps the footer inside the dialog and offers the text styles in the More menu", async ({ page }) => {
         await logIn(page, newUsername("clip"));
         const composer = await openComposer(page);
-        await composer.getByRole("textbox", { name: "Write a post" }).click();
+        const editor = composer.getByRole("textbox", { name: "Write a post" });
+        await editor.fill("Title");
 
-        const button = await composer.getByRole("button", { name: /^Insert a block/ })
-            .boundingBox();
+        await expect(composer.getByRole("button", { name: "Text style" })).toBeHidden();
+        const footer = composer.locator(".composer-dialog__footer");
+        const fits = await footer.evaluate((node) => node.scrollWidth <= node.clientWidth);
+        expect(fits).toBe(true);
 
-        const body = await composer.locator(".composer-body").boundingBox();
-        expect(button?.y).toBeGreaterThanOrEqual(body?.y ?? Infinity);
+        await composer.getByRole("button", { name: "More options" }).click();
+        await page.getByRole("group", { name: "Text style" }).getByRole("button", {
+            name: "Heading",
+        }).click();
+
+        await expect(page.getByRole("dialog", { name: "More options" })).toBeHidden();
+        await expect(editor.getByRole("heading", { name: "Title" })).toBeVisible();
+        await expect(editor).toBeFocused();
     });
 
     test("inserts an emoji picked from the More menu", async ({ page }) => {

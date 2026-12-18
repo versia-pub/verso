@@ -4,7 +4,6 @@ import { AllSelection } from "prosemirror-state";
 import {
     afterDeleting,
     blockActive,
-    emptyParagraphAt,
     insertBreak,
     linkAt,
     markActive,
@@ -194,37 +193,6 @@ Deno.test("only the paragraph at the cursor becomes a code block", () => {
 
 Deno.test("a code block can't be made of one that already is", () => {
     assertEquals(apply(stateFor("```\na\n```", 2), setCodeBlock), undefined);
-});
-
-Deno.test("an empty paragraph holding the cursor at the top level has a position", () => {
-    const doc = stateFor("a", 2);
-    const empty = doc.apply(doc.tr.split(2));
-
-    assertEquals(emptyParagraphAt(empty), 3);
-    assertEquals(emptyParagraphAt(stateFor("a\n\nb", 1)), undefined);
-    assertEquals(emptyParagraphAt(stateFor("", 1, 1)), 0);
-});
-
-Deno.test("an empty paragraph in a quote or list, or an empty heading, has no position", () => {
-    const quote = stateFor("> a", 2);
-    const inQuote = quote.apply(quote.tr.split(2));
-
-    assertEquals(inQuote.selection.$from.depth, 2);
-    assertEquals(emptyParagraphAt(inQuote), undefined);
-
-    const list = stateFor("- a", 4);
-    const inList = list.apply(list.tr.split(4));
-
-    assertEquals(inList.selection.$from.parent.content.size, 0);
-    assertEquals(emptyParagraphAt(inList), undefined);
-
-    const heading = stateFor("## a", 2);
-
-    assertEquals(emptyParagraphAt(heading.apply(heading.tr.delete(1, 2))), undefined);
-});
-
-Deno.test("a range selection has no empty paragraph", () => {
-    assertEquals(emptyParagraphAt(stateFor("a\n\nb", 1, 4)), undefined);
 });
 
 Deno.test("deleting text and running a command is one transaction that one undo takes back", () => {

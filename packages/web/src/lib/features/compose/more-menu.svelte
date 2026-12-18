@@ -8,17 +8,23 @@ import { Menu, MenuContent } from "../../ui/menu/mod.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { normaliseMarkdown } from "./editor/markdown.ts";
 import { Languages } from "./languages.svelte.ts";
+import { insertIcons } from "./insert-icons.ts";
+import type { Insert } from "./inserts.ts";
 import { fromLocalInput, SCHEDULE_LEAD_MS, toLocalInput } from "./schedule.ts";
 
 type Props = {
     composer: ComposerState;
     /** The `anchor-name` of the emoji picker, which this button carries where the Emoji button is hidden. */
     emojiAnchor: string;
+    /** The text blocks the post's field offers, which this menu lists where the footer has no room for their button. */
+    blocks: readonly Insert[];
+    /** Called with a block picked, to turn the cursor's line into it. */
+    onBlock: (insert: Insert) => void;
     /** Called to open the emoji picker. */
     onEmoji: () => void;
 };
 
-let { composer, emojiAnchor, onEmoji }: Props = $props();
+let { composer, emojiAnchor, blocks, onBlock, onEmoji }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
@@ -111,6 +117,26 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                         {/if}
                     </select>
                 </div>
+                {#if blocks.length > 0}
+                    <div class="field more-menu__blocks">
+                        <span class="field__label" id="{id}-blocks">Text style</span>
+                        <div class="more-menu__row" role="group" aria-labelledby="{id}-blocks">
+                            {#each blocks as insert (insert.id)}
+                                {@const Icon = insertIcons[insert.id]}
+                                <Button
+                                    variant="icon"
+                                    aria-label={insert.label}
+                                    aria-disabled={composer.posting}
+                                    onclick={() => {
+                                        if (!composer.posting) onBlock(insert);
+                                    }}
+                                >
+                                    <Icon size={20} aria-hidden="true" />
+                                </Button>
+                            {/each}
+                        </div>
+                    </div>
+                {/if}
                 <button
                     type="button"
                     class="more-menu__emoji"
@@ -143,6 +169,19 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         display: grid;
         gap: var(--space-3);
         padding: var(--space-2) var(--space-3);
+    }
+
+    .more-menu__blocks {
+        display: none;
+
+        @media (width < 26em) {
+            display: grid;
+        }
+    }
+
+    .more-menu__row {
+        display: flex;
+        gap: var(--space-1);
     }
 
     .more-menu__emoji {
