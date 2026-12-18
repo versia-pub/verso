@@ -1,7 +1,58 @@
 /** Verso's own lint rules, for conventions `deno lint` has no built-in rule for. */
+
+const builders = new Set(["selectFrom", "insertInto", "updateTable", "deleteFrom"]);
+
+/** Files that may build queries: query modules, the database layer and test helpers. */
+const mayQuery = (filename: string) =>
+    /(_queries|\.test)\.ts$|(^|\/)app\/db\/|(^|\/)testing(\.ts$|\/)/.test(
+        filename.replaceAll("\\", "/"),
+    );
+
 const plugin: Deno.lint.Plugin = {
     name: "verso",
     rules: {
+        // Queries live in `*_queries.ts`, so every query a module runs is in one place.
+        "queries-only": {
+            create(context) {
+                if (mayQuery(context.filename)) return {};
+
+                return {
+                    CallExpression(node) {
+                        const callee = node.callee;
+
+                        if (
+                            callee.type === "MemberExpression" &&
+                            callee.property.type === "Identifier" &&
+                            builders.has(callee.property.name)
+                        ) {
+                            context.report({
+                                node,
+                                message:
+                                    `Move \`${callee.property.name}\` into a \`*_queries.ts\` file.`,
+                            });
+                        }
+                    },
+
+                    ImportDeclaration(node) {
+                        const values = node.specifiers.filter((specifier) =>
+                            specifier.type !== "ImportSpecifier" || specifier.importKind !== "type"
+                        );
+
+                        if (
+                            node.source.value === "kysely" && node.importKind !== "type" &&
+                            values.length > 0
+                        ) {
+                            context.report({
+                                node,
+                                message:
+                                    "Import only types from `kysely` here, and build queries in a `*_queries.ts` file.",
+                            });
+                        }
+                    },
+                };
+            },
+        },
+
         // Arrow functions only, so there's one way to write a function. Methods and generators are
         // left alone, since they have no arrow form.
         "prefer-arrow-functions": {

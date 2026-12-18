@@ -92,15 +92,17 @@ Mastodon API in and out        Versia entities in and out      run what was queu
 ```
 
 Routes and federation code only translate. A route reads the request, calls a service and renders
-the result. `federation.ts` and `versia.ts` turn Versia entities into service calls, and rows into
-entities. Neither has rules of its own.
+the result. It may call a query function directly when there's no rule to apply, like reading a page
+of rows or setting a marker. `federation.ts` and `versia.ts` turn Versia entities into service
+calls, and rows into entities. Neither has rules of its own.
 
 Services hold the rules. They're plain functions that take a `Context` first and return plain data.
 They never import Hono or call `fetch`, and reach the outside world through ports.
 
-Only `*_queries.ts` files use Kysely. Query functions are named for what they do, like
-`findLocalAccount` or `rolesOf`. There's no generic "find where" helper, so callers can't forget a
-condition such as who may see a row.
+Only `*_queries.ts` files, `app/db/` and test helpers build queries or import Kysely values, which
+the `verso/queries-only` lint rule checks. Other files may import Kysely types. Query functions are
+named for what they do, like `findLocalAccount` or `rolesOf`. There's no generic "find where"
+helper, so callers can't forget a condition such as who may see a row.
 
 A module only writes its own tables, and other modules call its functions. A query may read another
 module's table when that saves a query, as long as its comment says so. Search is the main example:
