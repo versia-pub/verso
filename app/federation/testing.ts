@@ -1,4 +1,3 @@
-import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { DeliverJob, deliverQueue, deliveryBody, fanOutQueue } from "./deliver.ts";
@@ -19,7 +18,7 @@ export const deliveryOf = async (
 
 /** Runs the fan-out jobs queued, which queue deliveries, as a worker would. */
 export const fanOut = async (ctx: Context): Promise<number> =>
-    await drain(ctx, { [fanOutQueue]: queues[fanOutQueue] });
+    await drain(ctx, { [fanOutQueue.name]: fanOutQueue });
 
 /**
  * The deliveries queued, in the order they were queued, each with the entity it sends, once the

@@ -12,7 +12,6 @@ import { blockDomainFor } from "./domain_blocks.ts";
 import { followsFrom, followsOf, unsilencedRequestIds } from "./follow_queries.ts";
 import {
     acceptFollow,
-    acceptHandler,
     acceptQueue,
     follow,
     followerInstances,
@@ -232,7 +231,7 @@ Deno.test("unlocking an account accepts everyone asking to follow it", async () 
 
     // A job accepts them, after the profile is saved, except silenced ones.
     assertEquals(await accepted(), [false, false, false]);
-    const queues = { [acceptQueue]: { handler: acceptHandler, concurrency: 1 } };
+    const queues = { [acceptQueue.name]: { ...acceptQueue, concurrency: 1 } };
     assertEquals(await drain(test.ctx, queues), 1);
     assertEquals(await accepted(), [true, true, false]);
     assertEquals((await followsOf(test.ctx, "bob", ["dave"]))[0]?.accepted, false);

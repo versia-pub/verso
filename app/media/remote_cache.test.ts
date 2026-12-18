@@ -2,7 +2,6 @@ import { assert, assertEquals } from "@std/assert";
 import { encode } from "fast-png";
 import { defaultSettings } from "../config/settings.ts";
 import { createInstance } from "../instances/testing.ts";
-import { enqueue } from "../jobs/job_queries.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { hourMs } from "../kernel/clock.ts";
@@ -56,7 +55,7 @@ const withFiles = async (
 
 const cacheJobs = (test: { ctx: Context }) =>
     test.ctx.db.selectFrom("jobs").select(["payload", "group_key", "dedupe_key"])
-        .where("queue", "=", remoteMediaQueue)
+        .where("queue", "=", remoteMediaQueue.name)
         .where("finished_at", "is", null)
         .execute();
 
@@ -461,10 +460,7 @@ Deno.test("a job for media already cached fetches nothing", async () => {
     await drain(test.ctx, queues);
     const cached = await findMedia(test.ctx, id);
 
-    await enqueue(test.ctx, {
-        queue: remoteMediaQueue,
-        payload: { mediaId: id, url: "https://b.example/bob.png" },
-    });
+    await remoteMediaQueue.enqueue(test.ctx, { mediaId: id, url: "https://b.example/bob.png" });
     await drain(test.ctx, queues);
 
     assertEquals(test.transport.sent.length, 1);

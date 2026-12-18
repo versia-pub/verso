@@ -7,9 +7,7 @@
  * @module
  */
 import { z } from "zod";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { bytesSource } from "../kernel/files.ts";
 import { imageFormatOf } from "../kernel/images.ts";
@@ -23,10 +21,16 @@ import { decodePage, imageBytes, pageBytes } from "./fetching.ts";
 import { firstLink } from "./links.ts";
 import { readPage } from "./page.ts";
 
-/** The queue that makes the preview cards of statuses. */
-export const cardsQueue = "preview-cards";
-
 const CardJob = z.object({ noteId: z.string() });
+
+/** The queue that makes the preview cards of statuses. */
+export const cardsQueue = defineQueue({
+    name: "preview-cards",
+    payload: CardJob,
+    // Each job fetches a page and an image, and runs vips on the image.
+    concurrency: 2,
+    handler: (ctx, payload) => makeCard(ctx, payload),
+});
 
 /** The box a card's image is scaled down to fit in. It's the size Mastodon uses. */
 const imageBox = { width: 640, height: 360 };
@@ -149,11 +153,8 @@ const cardFor = async (ctx: Context, link: string): Promise<string | undefined> 
  * Makes the card of the status in the job: its first link's, or none if it has no link or the page
  * gives no title. It does nothing if the status already shows the card of that link.
  */
-export const cardHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = CardJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a card job");
-
-    const note = await findNote(ctx, payload.data.noteId);
+const makeCard = async (ctx: Context, payload: z.infer<typeof CardJob>): Promise<void> => {
+    const note = await findNote(ctx, payload.noteId);
     if (note === undefined || note.reblog_of_id !== null) return;
 
     const link = firstLink(note.content_html, ctx.urls.domain);
@@ -184,11 +185,7 @@ const queueCard = async (ctx: Context, noteId: string, remote: boolean): Promise
     const link = firstLink(note.content_html, ctx.urls.domain);
     if (link === (await linkOf(ctx, note.id))?.url) return;
 
-    const payload: z.infer<typeof CardJob> = { noteId };
-
-    await enqueue(ctx, {
-        queue: cardsQueue,
-        payload,
+    await cardsQueue.enqueue(ctx, { noteId }, {
         runAt: remote
             ? new Date(ctx.clock.now().getTime() + (1 + Math.random() * 58) * 1000)
             : undefined,

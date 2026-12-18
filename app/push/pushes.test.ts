@@ -8,20 +8,20 @@ import { follow } from "../graph/follows.ts";
 import { mute } from "../graph/mutes.ts";
 import { suspend } from "../moderation/suspensions.ts";
 import { drain, PermanentFailure } from "../jobs/worker.ts";
-import { notifyHandler, notifyQueue } from "../notifications/notifications.ts";
+import { notifyQueue } from "../notifications/notifications.ts";
 import { editNote, postNote } from "../notes/notes.ts";
 import { fileReport } from "../reports/reports.ts";
 import type { Context } from "../kernel/context.ts";
 import { createTestContext } from "../testing/context.ts";
 import { vapidKey } from "./keys.ts";
-import { pushHandler, pushQueue } from "./pushes.ts";
+import { pushQueue } from "./pushes.ts";
 import { findSubscriptionById, replaceSubscription } from "./subscription_queries.ts";
 import { unsubscribedId } from "./unsubscribe.ts";
 import type { PushAlert, PushPolicy } from "./tables.ts";
 
 const queues = {
-    [pushQueue]: { handler: pushHandler, concurrency: 1 },
-    [notifyQueue]: { handler: notifyHandler, concurrency: 1 },
+    [pushQueue.name]: { ...pushQueue, concurrency: 1 },
+    [notifyQueue.name]: { ...notifyQueue, concurrency: 1 },
 };
 
 const base64url = (bytes: Uint8Array) =>
@@ -544,7 +544,7 @@ Deno.test("a push stops being waited for once its worker stops, to be retried", 
             request.signal.addEventListener("abort", () => reject(request.signal.reason));
         }));
     const stopping = new AbortController();
-    const pushing = pushHandler({ ...test.ctx, signal: stopping.signal }, job);
+    const pushing = pushQueue.handler({ ...test.ctx, signal: stopping.signal }, job);
     stopping.abort(new DOMException("Stopping", "AbortError"));
 
     const error = await assertRejects(() => pushing, DOMException);
@@ -567,7 +567,7 @@ Deno.test("a push service has as long to answer as settings give it", async () =
     const started = performance.now();
 
     await assertRejects(
-        () => pushHandler({ ...test.ctx, settings }, job),
+        () => pushQueue.handler({ ...test.ctx, settings }, job),
         PermanentFailure,
         "took over 10 ms",
     );

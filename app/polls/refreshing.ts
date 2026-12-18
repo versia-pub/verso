@@ -4,18 +4,23 @@
  * @module
  */
 import { z } from "zod";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context } from "../kernel/context.ts";
 import { domainsOf } from "../instances/instance_queries.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { pollOf } from "./poll_queries.ts";
 
-/** The queue whose jobs fetch remote polls again. */
-export const pollRefreshQueue = "polls-refresh";
-
 const RefreshJob = z.object({ noteId: z.string() });
+
+/** The queue whose jobs fetch remote polls again. */
+export const pollRefreshQueue = defineQueue({
+    name: "polls-refresh",
+    payload: RefreshJob,
+    concurrency: 4,
+    // By the poll's instance.
+    perGroup: 2,
+    handler: (ctx, payload) => refreshRemotePoll(ctx, payload),
+});
 
 /**
  * How long a remote poll is shown before a user opening it triggers a fetch. Mastodon waits as
@@ -50,10 +55,7 @@ export const refreshPoll = async (ctx: Context, noteId: string): Promise<void> =
     const note = await staleStatus(ctx, noteId);
     if (note === undefined) return;
 
-    const payload: z.infer<typeof RefreshJob> = { noteId };
-    await enqueue(ctx, {
-        queue: pollRefreshQueue,
-        payload,
+    await pollRefreshQueue.enqueue(ctx, { noteId }, {
         group: note.instance_id ?? undefined,
         maxAttempts: 3,
         dedupeKey: `poll-refresh:${noteId}`,
@@ -64,11 +66,11 @@ export const refreshPoll = async (ctx: Context, noteId: string): Promise<void> =
  * Fetches the remote status in the job again, which saves its poll's votes like any status Verso
  * receives. A status that was deleted, or whose poll isn't stale by now, is left alone.
  */
-export const pollRefreshHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = RefreshJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a poll refresh job");
-
-    const note = await staleStatus(ctx, payload.data.noteId);
+const refreshRemotePoll = async (
+    ctx: Context,
+    payload: z.infer<typeof RefreshJob>,
+): Promise<void> => {
+    const note = await staleStatus(ctx, payload.noteId);
     if (note === undefined || note.instance_id === null || note.remote_id === null) return;
 
     const [domain] = await domainsOf(ctx, [note.instance_id], "versia");

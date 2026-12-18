@@ -162,7 +162,7 @@ Deno.test("editing a status notifies the authors of its quotes, once each", asyn
     await editNote(test.ctx, "alice", note.id, { text: "Hi again" });
     // One job tells alice, bob and carol, who quoted it, bob twice. The remote quoter isn't told.
     const jobs = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", notifyQueue)
+        .where("queue", "=", notifyQueue.name)
         .execute();
     assertEquals(
         jobs.map((job) => NotifyJob.parse(job.payload)).filter((job) =>
@@ -207,7 +207,7 @@ Deno.test("a quoted_update job notifies only the users it names", async () => {
             noteId: note.id,
             accountIds,
         };
-        await enqueue(test.ctx, { queue: notifyQueue, payload });
+        await notifyQueue.enqueue(test.ctx, payload);
     }
 
     assertEquals(await test.of("bob"), []);
@@ -347,7 +347,7 @@ Deno.test("followers and boosters are notified by jobs, 100 to a job, after the 
     await editNote(test.ctx, "alice", note.id, { text: "Hi @bob again" });
 
     const jobs = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", notifyQueue)
+        .where("queue", "=", notifyQueue.name)
         .execute();
     const queued = jobs.map((job) => NotifyJob.parse(job.payload))
         .map(({ type, accountIds }) => `${type} ${accountIds.length}`);
@@ -372,7 +372,7 @@ Deno.test("a job notifies no one of a status deleted before it ran", async () =>
     if (note === undefined) throw new Error("Not posted");
 
     const queued = () =>
-        test.ctx.db.selectFrom("jobs").select("last_error").where("queue", "=", notifyQueue)
+        test.ctx.db.selectFrom("jobs").select("last_error").where("queue", "=", notifyQueue.name)
             .execute();
     assertEquals((await queued()).length, 1);
 
@@ -385,11 +385,11 @@ Deno.test("a job notifies no one of a status deleted before it ran", async () =>
 
 Deno.test("a job that isn't a notify job is given up on", async () => {
     await using test = await open();
-    await enqueue(test.ctx, { queue: notifyQueue, payload: { noteId: "n1" } });
+    await enqueue(test.ctx, { queue: notifyQueue.name, payload: { noteId: "n1" } });
 
     await drain(test.ctx, queues);
     const jobs = await test.ctx.db.selectFrom("jobs").select("last_error")
-        .where("queue", "=", notifyQueue)
+        .where("queue", "=", notifyQueue.name)
         .execute();
     assertEquals(
         jobs.map((job) => job.last_error?.split("\n")[0]),

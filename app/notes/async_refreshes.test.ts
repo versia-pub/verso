@@ -4,7 +4,7 @@ import { tokenFor } from "../auth/testing.ts";
 import type { JobsTable } from "../jobs/tables.ts";
 import { createNetwork } from "../testing/network.ts";
 import { contextRefresh, countResults, finishRefresh, startRefresh } from "./async_refreshes.ts";
-import { backfillHandler, backfillLater } from "./backfill.ts";
+import { backfillLater, backfillQueue } from "./backfill.ts";
 import { findNote, type NoteRow } from "./note_queries.ts";
 import { createNote } from "./testing.ts";
 
@@ -185,6 +185,6 @@ Deno.test("a refresh finishes even when its fetch fails", async () => {
     await startRefresh(test.a, contextRefresh(test.copy.id));
 
     const job = { payload: { noteId: test.copy.id } } as unknown as JobsTable;
-    await assertRejects(() => backfillHandler(test.a, job));
+    await assertRejects(() => backfillQueue.handler(test.a, job));
     assertEquals((await test.refresh()).status, "finished");
 });

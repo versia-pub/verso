@@ -17,9 +17,7 @@ import {
 import { isAccountMoved } from "../accounts/events.ts";
 import { fetchEntityCollection } from "../federation/collections.ts";
 import { fetchBudget, isRemoteFailure, withDeadline } from "../federation/resolver.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { blockingAny } from "./blocks.ts";
 import { accountTargetQuery } from "./follow_queries.ts";
@@ -31,9 +29,6 @@ import {
     selectMoveSubscribersBefore,
 } from "./move_subscriber_queries.ts";
 
-/** The queue that fetches the collections of accounts that moved to local ones. */
-export const moveImportQueue = "move-imports";
-
 const MoveImportJob = z.object({
     collection: z.enum(["subscribers", "subscriptions"]),
     accountId: z.string(),
@@ -43,6 +38,16 @@ const MoveImportJob = z.object({
 });
 
 type MoveImport = z.infer<typeof MoveImportJob>;
+
+/** The queue that fetches the collections of accounts that moved to local ones. */
+export const moveImportQueue = defineQueue({
+    name: "move-imports",
+    payload: MoveImportJob,
+    concurrency: 2,
+    // By the instance of the account that moved, which each job fetches from.
+    perGroup: 1,
+    handler: (ctx, payload) => importCollection(ctx, payload),
+});
 
 /**
  * How long one job fetches for, within the 5 minutes a job may take before another worker claims
@@ -83,9 +88,7 @@ const pageSize = 40;
 const enqueueImport = async (ctx: Context, payload: MoveImport, instanceId: string) => {
     const { collection, accountId, movedToId, offset } = payload;
 
-    await enqueue(ctx, {
-        queue: moveImportQueue,
-        payload,
+    await moveImportQueue.enqueue(ctx, payload, {
         group: instanceId,
         maxAttempts: 3,
         dedupeKey: `move-import:${collection}:${accountId}:${movedToId}:${offset}`,
@@ -167,7 +170,8 @@ const importSubscription = async (
 };
 
 /**
- * Walks the collection in the job, from its offset, `pageSize` references at a time, for at most 4
+ * Does nothing unless both accounts are still there and the remote one still says it moved to the
+ * other, as a local user may cancel its move. Walks the collection in the job, from its offset, `pageSize` references at a time, for at most 4
  * minutes, and does what it says for each, up to the limit for that collection. If the time runs
  * out first, queues a job for the rest. A failure to fetch a page is thrown, so the job is retried.
  */
@@ -231,17 +235,6 @@ export const importCollection = async (
         offset += parsed.data.items.length;
         if (parsed.data.items.length === 0 || offset >= parsed.data.total) return;
     }
-};
-
-/**
- * Fetches a collection of an account that moved, if both accounts are still there, and it still
- * says it moved to the other, as a local user may cancel its move.
- */
-export const moveImportHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = MoveImportJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a move import job");
-
-    await importCollection(ctx, payload.data);
 };
 
 /** Deletes the subscribers recorded over 30 days ago, `batchSize` at a time. */

@@ -10,9 +10,8 @@ import { z } from "zod";
 import { defineRoute, type Route } from "../http/route.ts";
 import { NoBody } from "../http/responses.ts";
 import { takesMessages } from "../instances/instance_queries.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { versiaUrl } from "../kernel/urls.ts";
 import { postUnsigned } from "./request.ts";
@@ -50,14 +49,21 @@ export const messagingRoute: Route = defineRoute({
     },
 });
 
-export const messageQueue = "versia-messages";
-
 /** The payload of a message job: what to tell an instance. */
 export const MessageJob = z.object({
     domain: z.string(),
     text: z.string(),
 });
 export type MessageJob = z.output<typeof MessageJob>;
+
+/** The queue that sends messages to other instances. */
+export const messageQueue = defineQueue({
+    name: "versia-messages",
+    payload: MessageJob,
+    concurrency: 2,
+    perGroup: 1,
+    handler: (ctx, payload) => sendMessage(ctx, payload),
+});
 
 /**
  * How long a message counts as already sent to an instance, so an instance that sends the same
@@ -77,9 +83,7 @@ export const queueMessage = async (ctx: Context, domain: string, text: string): 
     );
     const payload: MessageJob = { domain, text };
 
-    await enqueue(ctx, {
-        queue: messageQueue,
-        payload,
+    await messageQueue.enqueue(ctx, payload, {
         maxAttempts,
         dedupeKey: `message:${domain}:${digest.toHex()}`,
         group: domain,
@@ -92,11 +96,7 @@ export const queueMessage = async (ctx: Context, domain: string, text: string): 
  * is dropped. If the instance rejects it with a 4xx, it is given up on; any other failure is
  * retried a few times.
  */
-export const messageHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = MessageJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a message job");
-    const { domain, text } = payload.data;
-
+const sendMessage = async (ctx: Context, { domain, text }: MessageJob): Promise<void> => {
     if (await ctx.federation.isBlocked(ctx, domain)) return;
 
     const { status } = await postUnsigned(

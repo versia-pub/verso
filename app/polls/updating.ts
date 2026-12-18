@@ -6,9 +6,7 @@
  * @module
  */
 import { z } from "zod";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { findNote } from "../notes/note_queries.ts";
@@ -16,10 +14,15 @@ import { isPollVoted, type PollUpdated } from "./events.ts";
 import { findPoll, type PollWithOptions } from "./poll_queries.ts";
 import { hasEnded } from "./polls.ts";
 
-/** The queue whose jobs send local polls again with their votes. */
-export const pollUpdatesQueue = "polls-updated";
-
 const UpdateJob = z.object({ pollId: z.string() });
+
+/** The queue whose jobs send local polls again with their votes. */
+export const pollUpdatesQueue = defineQueue({
+    name: "polls-updated",
+    payload: UpdateJob,
+    concurrency: 2,
+    handler: (ctx, payload) => updatePoll(ctx, payload),
+});
 
 /** How long after a vote the poll is sent. The spec asks for about one a minute. */
 export const updateDelayMs = 60_000;
@@ -40,10 +43,7 @@ const livePoll = async (ctx: Context, pollId: string): Promise<PollWithOptions |
 export const queuePollUpdate = async (ctx: Context, event: DomainEvent): Promise<void> => {
     if (!isPollVoted(event) || await livePoll(ctx, event.pollId) === undefined) return;
 
-    const payload: z.infer<typeof UpdateJob> = { pollId: event.pollId };
-    await enqueue(ctx, {
-        queue: pollUpdatesQueue,
-        payload,
+    await pollUpdatesQueue.enqueue(ctx, { pollId: event.pollId }, {
         runAt: new Date(ctx.clock.now().getTime() + updateDelayMs),
         maxAttempts: 3,
         dedupeKey: `poll-update:${event.pollId}`,
@@ -54,12 +54,9 @@ export const queuePollUpdate = async (ctx: Context, event: DomainEvent): Promise
  * Emits that the poll in the job is to be sent again. A poll that was deleted, ended or changed to
  * hide its totals since the vote isn't.
  */
-export const pollUpdateHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = UpdateJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a poll update job");
-
+const updatePoll = async (ctx: Context, payload: z.infer<typeof UpdateJob>): Promise<void> => {
     await ctx.transaction(async (tx) => {
-        const poll = await livePoll(tx, payload.data.pollId);
+        const poll = await livePoll(tx, payload.pollId);
         if (poll === undefined) return;
 
         const event: PollUpdated = {

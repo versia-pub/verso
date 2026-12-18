@@ -11,9 +11,8 @@ import { batchesOf } from "../db/batches.ts";
 import { instancesHosting } from "../accounts/account_queries.ts";
 import { followerInstances } from "../graph/follows.ts";
 import { allInstanceIds, reachableDomainsOf } from "../instances/instance_queries.ts";
-import { type DeadPayload, enqueue, enqueueAll } from "../jobs/job_queries.ts";
+import { type DeadPayload, enqueueAll } from "../jobs/job_queries.ts";
 import type { JobPayload, JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { authorReference, byRemovedUser, bySuspendedUser } from "./authors.ts";
 import {
@@ -28,9 +27,6 @@ import {
 
 /** Versia's own queue, so deliveries of other protocols can't hold it up. */
 export const deliverQueue = "versia-deliver";
-
-/** The queue of fan-out jobs, which each queue an entity's deliveries. */
-export const fanOutQueue = "versia-fan-out";
 
 /** The payload of a delivery job. */
 export const DeliverJob = z.union([
@@ -70,6 +66,16 @@ export const fanOutDeadPayload: DeadPayload = (payload: JobPayload): JobPayload 
     const job = FanOutJob.safeParse(payload);
     return job.success ? { bodyId: job.data.bodyId } : {};
 };
+
+/** The queue of fan-out jobs, which each queue an entity's deliveries. */
+export const fanOutQueue = defineQueue({
+    name: "versia-fan-out",
+    payload: FanOutJob,
+    // One at a time, so entities are queued for delivery in the order they were sent.
+    concurrency: 1,
+    deadPayload: fanOutDeadPayload,
+    handler: (ctx, payload, job) => fanOut(ctx, payload, job),
+});
 
 /**
  * More than are ever made: deliveries are given up on by age, after as long as the settings say (at
@@ -112,7 +118,7 @@ export const queueDeliveriesTo = async (
     if (followersOf !== undefined) payload.followersOf = followersOf;
     if (unblockedFollowers === true) payload.unblockedFollowers = true;
     if (everyInstance === true) payload.everyInstance = true;
-    await enqueue(ctx, { queue: fanOutQueue, payload });
+    await fanOutQueue.enqueue(ctx, payload);
 };
 
 /**
@@ -195,16 +201,14 @@ const withheld = async (ctx: Context, row: { body: string }) => {
  * may queue one that was already sent again. The deliveries are due when the job was queued, so
  * the entities queued earlier are sent first.
  */
-export const fanOutHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = FanOutJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a fan-out job");
-    const { bodyId } = payload.data;
+const fanOut = async (ctx: Context, payload: FanOutJob, job: JobsTable): Promise<void> => {
+    const { bodyId } = payload;
 
     // Gone if its entity was deleted, so there is nothing to send.
     const row = await selectDeliveryBody(ctx, bodyId);
     if (row === undefined) return;
 
-    const domains = await withheld(ctx, row) ? [] : await domainsOf(ctx, payload.data);
+    const domains = await withheld(ctx, row) ? [] : await domainsOf(ctx, payload);
 
     const queuedAt = row.created_at.toISOString();
 

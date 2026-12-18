@@ -2,7 +2,6 @@ import { assert, assertEquals } from "@std/assert";
 import { encode } from "fast-png";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { enqueue } from "../jobs/job_queries.ts";
 import { drain } from "../jobs/worker.ts";
 import { emit } from "../kernel/events.ts";
 import { fakeTransport } from "../testing/fake_transport.ts";
@@ -12,7 +11,7 @@ import { findNote } from "../notes/note_queries.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { createNote, createShare } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
-import { cardHandler, cardsQueue, queueCards } from "./cards.ts";
+import { cardsQueue, queueCards } from "./cards.ts";
 
 const png = (width: number, height: number) =>
     new Uint8Array(encode({
@@ -43,7 +42,7 @@ const story = article(`<title>Story</title><meta property="og:image" content="/c
 
 const cover = () => new Response(png(1280, 720), { headers: { "content-type": "image/png" } });
 
-const queues = { [cardsQueue]: { handler: cardHandler, concurrency: 1 } };
+const queues = { [cardsQueue.name]: { ...cardsQueue, concurrency: 1 } };
 
 const open = async (
     servers: Parameters<typeof fakeTransport>[0] = {},
@@ -377,7 +376,7 @@ Deno.test("a job for a status that already has the card of its link doesn't fetc
     const sent = test.transport.sent.length;
     test.clock.advance(15 * 24 * 60 * 60_000);
 
-    await enqueue(test.ctx, { queue: cardsQueue, payload: { noteId: id } });
+    await cardsQueue.enqueue(test.ctx, { noteId: id });
 
     assertEquals(await drain(test.ctx, queues), 1);
     assertEquals(test.transport.sent.length, sent);
@@ -393,7 +392,7 @@ Deno.test("a job for a boost makes no card", async () => {
     }).where("id", "=", boost.id).execute();
     const sent = test.transport.sent.length;
 
-    await enqueue(test.ctx, { queue: cardsQueue, payload: { noteId: boost.id } });
+    await cardsQueue.enqueue(test.ctx, { noteId: boost.id });
 
     assertEquals(await drain(test.ctx, queues), 1);
     assertEquals(test.transport.sent.length, sent);

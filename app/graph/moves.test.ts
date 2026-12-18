@@ -11,7 +11,7 @@ import { insertBlock } from "./block_queries.ts";
 import { blockDomainFor } from "./domain_blocks.ts";
 import { acceptFollow, follow } from "./follows.ts";
 import { followsFrom, insertFollow } from "./follow_queries.ts";
-import { moveHandler, moveQueue, queueMoves } from "./moves.ts";
+import { moveQueue, queueMoves } from "./moves.ts";
 import { mutesOf, upsertMute } from "./mute_queries.ts";
 
 /** A user `id`, with `previous` as the account it says it moved from, if any. */
@@ -180,7 +180,7 @@ Deno.test("a follower that blocks the account moved to, or can't follow it, keep
         .where("id", "=", test.bob2).execute();
     await test.a.db.updateTable("accounts").set({ moved_to_account_id: test.bob2 })
         .where("id", "=", test.bob).execute();
-    await moveHandler(test.a, {
+    await moveQueue.handler(test.a, {
         payload: { step: "follows", accountId: test.bob, movedToId: test.bob2 },
     } as never);
 
@@ -283,7 +283,7 @@ Deno.test("notes on a user that moved are copied to the account it moved to, onc
     ]);
 
     // Done again, as a job tried again would, it changes nothing.
-    await moveHandler(a, {
+    await moveQueue.handler(a, {
         payload: { step: "relationships", accountId: bob, movedToId: bob2 },
     } as never);
 
@@ -298,7 +298,7 @@ Deno.test("notes on a user that moved are copied to the account it moved to, onc
 Deno.test("a move is queued once for each account moved to", async () => {
     await using test = await open();
     const jobs = async () =>
-        (await test.a.db.selectFrom("jobs").select("payload").where("queue", "=", moveQueue)
+        (await test.a.db.selectFrom("jobs").select("payload").where("queue", "=", moveQueue.name)
             .execute()).length;
     const queue = (movedToId: string) => {
         const moved: AccountMoved = { type: "accounts.moved", accountId: test.bob, movedToId };

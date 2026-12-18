@@ -12,7 +12,7 @@ import type { Scope } from "../kernel/scopes.ts";
 import { fileReport } from "../reports/reports.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
-import { accountDeletionHandler, accountDeletionQueue } from "./account_deletions.ts";
+import { accountDeletionQueue } from "./account_deletions.ts";
 import { adminAccountRoutes } from "./admin_account_routes.ts";
 import { silence } from "./silences.ts";
 import { suspend } from "./suspensions.ts";
@@ -402,10 +402,10 @@ Deno.test("deleting a suspended user below the moderator queues it, which keeps 
     assertEquals((await test.row("alice")).deleted_at, null);
 
     const jobs = await test.ctx.db.selectFrom("jobs").selectAll()
-        .where("queue", "=", accountDeletionQueue).execute();
+        .where("queue", "=", accountDeletionQueue.name).execute();
     assertEquals(jobs.map((job) => job.payload), [{ accountId: "alice" }]);
 
-    await accountDeletionHandler(test.ctx, jobs[0]);
+    await accountDeletionQueue.handler(test.ctx, jobs[0]);
 
     assert((await test.row("alice")).deleted_at !== null);
 });
@@ -423,7 +423,7 @@ Deno.test("only suspended local users below the moderator can be deleted", async
     assertEquals((await test.call("DELETE", "/api/v1/admin/accounts/nobody")).status, 404);
     assertEquals(
         await test.ctx.db.selectFrom("jobs").selectAll()
-            .where("queue", "=", accountDeletionQueue).execute(),
+            .where("queue", "=", accountDeletionQueue.name).execute(),
         [],
     );
 });
@@ -447,7 +447,7 @@ Deno.test("each account's deletion is queued once", async () => {
     }
 
     const jobs = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", accountDeletionQueue).execute();
+        .where("queue", "=", accountDeletionQueue.name).execute();
 
     assertEquals(
         jobs.map((job) => (job.payload as { accountId: string }).accountId).toSorted(),

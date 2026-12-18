@@ -6,7 +6,6 @@ import { queuedDeliveries } from "../federation/testing.ts";
 import { fetchSigned } from "../federation/request.ts";
 import { isDeleted } from "../federation/tombstones.ts";
 import { follow } from "../graph/follows.ts";
-import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { createInstance } from "../instances/testing.ts";
 import type { Context } from "../kernel/context.ts";
@@ -283,7 +282,7 @@ Deno.test("local users' reactions with a deleted emoji are undone, and remote in
     );
     // Told by a job.
     assertEquals((await sent(test.ctx)).length, before);
-    await drain(test.ctx, { [undoneReactionsQueue]: queues[undoneReactionsQueue] });
+    await drain(test.ctx, { [undoneReactionsQueue.name]: undoneReactionsQueue });
 
     const deletes = (await sent(test.ctx)).filter(([, each]) => each.type === "Delete");
     assertEquals(deletes.map(([domain, each]) => [domain, each.type, each.deleted]), [
@@ -310,7 +309,7 @@ Deno.test("the reactions undone with a deleted emoji are told of 100 to a job", 
     await deleteEmoji(test.ctx, { accountId: "admin", managesEmojis: true }, emoji.id);
 
     const jobs = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", undoneReactionsQueue)
+        .where("queue", "=", undoneReactionsQueue.name)
         .execute();
     const told = jobs.map((job) => UndoneReactionsJob.parse(job.payload).reactions.length);
     assertEquals(told.toSorted((a, b) => b - a), [100, 1]);

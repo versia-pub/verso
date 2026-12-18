@@ -10,9 +10,8 @@ import { z } from "zod";
 import { fetchEntityCollection } from "../federation/collections.ts";
 import { fetchBudget, isRemoteFailure, withDeadline } from "../federation/resolver.ts";
 import { domainsOf } from "../instances/instance_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { contextRefresh, countResults, finishRefresh, startRefresh } from "./async_refreshes.ts";
 import type { AsyncRefreshRow } from "./async_refresh_queries.ts";
@@ -21,10 +20,17 @@ import { findNote, findRemoteNoteAt, type NoteRow } from "./note_queries.ts";
 
 const logger = getLogger(["verso", "notes"]);
 
-/** The queue that fetches the replies of remote statuses. */
-export const backfillQueue = "reply-backfill";
-
 const BackfillJob = z.object({ noteId: z.string() });
+
+/** The queue that fetches the replies of remote statuses. */
+export const backfillQueue = defineQueue({
+    name: "reply-backfill",
+    payload: BackfillJob,
+    concurrency: 2,
+    // By the instance of the status whose replies are fetched.
+    perGroup: 1,
+    handler: (ctx, payload) => backfill(ctx, payload),
+});
 
 /** How old a status must be before its replies are fetched, so that it has some. */
 const initialWaitMs = 5 * 60_000;
@@ -74,10 +80,7 @@ export const backfillLater = async (
 
     const refresh = await startRefresh(ctx, contextRefresh(note.id));
 
-    const payload: z.infer<typeof BackfillJob> = { noteId: note.id };
-    await enqueue(ctx, {
-        queue: backfillQueue,
-        payload,
+    await backfillQueue.enqueue(ctx, { noteId: note.id }, {
         group: note.instance_id,
         maxAttempts: 3,
         dedupeKey: `replies:${note.id}`,
@@ -177,14 +180,11 @@ export const fetchReplies = async (
  * Fetches the replies of the status in the job, unless it has been deleted since, and then marks
  * its refresh finished, whether or not it failed.
  */
-export const backfillHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = BackfillJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a reply backfill job");
-
+const backfill = async (ctx: Context, payload: z.infer<typeof BackfillJob>): Promise<void> => {
     try {
-        const note = await findNote(ctx, payload.data.noteId);
+        const note = await findNote(ctx, payload.noteId);
         if (note !== undefined) await fetchReplies(ctx, note);
     } finally {
-        await finishRefresh(ctx, contextRefresh(payload.data.noteId));
+        await finishRefresh(ctx, contextRefresh(payload.noteId));
     }
 };

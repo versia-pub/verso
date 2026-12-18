@@ -8,26 +8,28 @@
 import { z } from "zod";
 import { fetchEntityCollection } from "../federation/collections.ts";
 import { domainsOf } from "../instances/instance_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { findNote, type NoteRow } from "./note_queries.ts";
 import { saveTotals, totalsOf } from "./total_queries.ts";
 
-/** The queue that fetches the totals of remote statuses. */
-export const totalsQueue = "note-totals";
-
 const TotalsJob = z.object({ noteId: z.string() });
+
+/** The queue that fetches the totals of remote statuses. */
+export const totalsQueue = defineQueue({
+    name: "note-totals",
+    payload: TotalsJob,
+    concurrency: 4,
+    perGroup: 2,
+    handler: (ctx, payload) => fetchTotals(ctx, payload),
+});
 
 /** Queues a job to fetch the totals of `note`, a remote status, unless one is already queued. */
 export const fetchTotalsLater = async (ctx: Context, note: NoteRow): Promise<void> => {
     if (note.instance_id === null) return;
 
-    const payload: z.infer<typeof TotalsJob> = { noteId: note.id };
-    await enqueue(ctx, {
-        queue: totalsQueue,
-        payload,
+    await totalsQueue.enqueue(ctx, { noteId: note.id }, {
         group: note.instance_id,
         maxAttempts: 3,
         dedupeKey: `totals:${note.id}`,
@@ -90,11 +92,8 @@ const fetchTotal = async (ctx: Context, domain: string, remoteId: string, name: 
  * Fetches the totals of the status in the job from its instance. A status deleted since, or a
  * boost, has none, and nor does one on a blocked instance.
  */
-export const totalsHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = TotalsJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a note totals job");
-
-    const note = await findNote(ctx, payload.data.noteId);
+const fetchTotals = async (ctx: Context, payload: z.infer<typeof TotalsJob>): Promise<void> => {
+    const note = await findNote(ctx, payload.noteId);
     if (note === undefined || note.instance_id === null || note.remote_id === null) return;
     if (note.reblog_of_id !== null) return;
 

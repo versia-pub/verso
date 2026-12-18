@@ -2,7 +2,6 @@ import { assertEquals, assertExists } from "@std/assert";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { queuedDeliveries } from "../federation/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { postNote } from "../notes/notes.ts";
 import { createNote } from "../notes/testing.ts";
@@ -34,7 +33,7 @@ const open = async (hideTotals = false) => {
     /** The poll updates queued, when each runs. */
     const queued = async () =>
         (await test.ctx.db.selectFrom("jobs").select(["run_at", "payload"])
-            .where("queue", "=", pollUpdatesQueue).orderBy("run_at").execute())
+            .where("queue", "=", pollUpdatesQueue.name).orderBy("run_at").execute())
             .map((job) => [job.run_at.getTime() - test.clock.now().getTime(), job.payload]);
 
     /** The notes queued for delivery, which a poll update sends. */
@@ -54,7 +53,7 @@ Deno.test("a vote queues one update of a poll, a minute later, for all the votes
 
     const before = await test.sendsOf();
     test.clock.advance(updateDelayMs - 20_000);
-    await drain(test.ctx, { [pollUpdatesQueue]: queues[pollUpdatesQueue] });
+    await drain(test.ctx, { [pollUpdatesQueue.name]: pollUpdatesQueue });
 
     assertEquals(await test.sendsOf() - before, 1);
 });
@@ -71,7 +70,7 @@ Deno.test("a poll that hides its totals, or that ended, is not updated", async (
     // Its results are sent when it ends, so the update is not.
     const before = await test.sendsOf();
     test.clock.advance(3600_000);
-    await drain(test.ctx, { [pollUpdatesQueue]: queues[pollUpdatesQueue] });
+    await drain(test.ctx, { [pollUpdatesQueue.name]: pollUpdatesQueue });
     assertEquals((await test.queued()).length, 0);
     assertEquals(await test.sendsOf(), before);
 });
@@ -82,7 +81,7 @@ Deno.test("the update of a poll that was deleted is not sent", async () => {
 
     await test.ctx.db.deleteFrom("polls").where("id", "=", test.poll.id).execute();
     test.clock.advance(updateDelayMs);
-    await drain(test.ctx, { [pollUpdatesQueue]: queues[pollUpdatesQueue] });
+    await drain(test.ctx, { [pollUpdatesQueue.name]: pollUpdatesQueue });
 
     assertEquals(await test.queued(), []);
 });
@@ -105,7 +104,7 @@ Deno.test("a vote in a remote poll queues no update", async () => {
     const jobs = await test.ctx.db.selectFrom("jobs").select("id").where(
         "queue",
         "=",
-        pollUpdatesQueue,
+        pollUpdatesQueue.name,
     ).execute();
     assertEquals(jobs, []);
 });

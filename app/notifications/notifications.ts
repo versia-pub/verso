@@ -21,9 +21,8 @@ import {
     isReactionEvent,
     isShareEvent,
 } from "../interactions/events.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import { enqueueAll } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import { hourMs } from "../kernel/clock.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
@@ -182,9 +181,6 @@ const notifyAll = async (
     }
 };
 
-/** The queue that notifies a status's followers of it, or its boosters of an edit. */
-export const notifyQueue = "notify";
-
 /**
  * Some of the local users a job notifies of a status, and of what. Those told of a `quoted_update`
  * are the authors of statuses that quote it.
@@ -193,6 +189,14 @@ export const NotifyJob = z.object({
     type: z.enum(["status", "update", "quoted_update"]),
     noteId: z.string(),
     accountIds: z.array(z.string()),
+});
+
+/** The queue that notifies a status's followers of it, or its boosters of an edit. */
+export const notifyQueue = defineQueue({
+    name: "notify",
+    payload: NotifyJob,
+    concurrency: 2,
+    handler: (ctx, payload) => notify(ctx, payload),
 });
 
 /** How many users a job notifies. */
@@ -207,20 +211,17 @@ const notifyLater = async (
 ) => {
     await enqueueAll(
         ctx,
-        batchesOf(accountIds, notifiedPerJob).map((batch) => {
-            const payload: z.infer<typeof NotifyJob> = { type, noteId, accountIds: batch };
-            return { queue: notifyQueue, payload };
-        }),
+        batchesOf(accountIds, notifiedPerJob).map((batch) =>
+            notifyQueue.job({ type, noteId, accountIds: batch })
+        ),
     );
 };
 
 /** Notifies the users in the job of its status, unless the status has gone since. */
-export const notifyHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = NotifyJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a notify job");
-
-    const { type, noteId, accountIds } = payload.data;
-
+const notify = async (
+    ctx: Context,
+    { type, noteId, accountIds }: z.infer<typeof NotifyJob>,
+): Promise<void> => {
     await ctx.transaction(async (tx) => {
         const note = await findNote(tx, noteId);
         if (note === undefined) return;

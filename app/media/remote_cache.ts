@@ -7,9 +7,8 @@
  */
 import { getLogger } from "@logtape/logtape";
 import { z } from "zod";
-import { enqueue } from "../jobs/job_queries.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { bytesSource, type FileSource } from "../kernel/files.ts";
 import { formatHeadLength, imageFormatOf } from "../kernel/images.ts";
@@ -28,10 +27,18 @@ import { isCacheable, keepUsed, pictureTypes } from "./uploads.ts";
 
 const logger = getLogger(["verso", "media"]);
 
-/** The queue that caches remote media, grouped by the host the file is fetched from. */
-export const remoteMediaQueue = "remote-media";
-
 const CacheJob = z.object({ mediaId: z.string(), url: z.string() });
+
+/** The queue that caches remote media, grouped by the host the file is fetched from. */
+export const remoteMediaQueue = defineQueue({
+    name: "remote-media",
+    payload: CacheJob,
+    // Each job fetches a file, and runs vips on an image.
+    concurrency: 4,
+    perGroup: 1,
+    leaseMs: 15 * 60_000,
+    handler: (ctx, payload, job) => cacheRemoteMedia(ctx, payload, job),
+});
 
 /** Mastodon's limit on the size of a video or audio file that is cached. */
 const playableBytes = 99 * 1024 * 1024;
@@ -49,12 +56,9 @@ export const saveRemoteMedia = async (
 ): Promise<string> => {
     const saved = await storeRemoteMedia(ctx, instanceId, current, media);
     if (saved.uncached && ctx.settings.cacheRemoteMedia && isCacheable(media.mediaType)) {
-        const payload: z.infer<typeof CacheJob> = { mediaId: saved.id, url: media.url };
-        await enqueue(ctx, {
-            queue: remoteMediaQueue,
-            payload,
+        await remoteMediaQueue.enqueue(ctx, { mediaId: saved.id, url: media.url }, {
             maxAttempts: 3,
-            dedupeKey: `${remoteMediaQueue}:${saved.id}:${media.url}`,
+            dedupeKey: `${remoteMediaQueue.name}:${saved.id}:${media.url}`,
             group: new URL(media.url).host,
         });
     }
@@ -214,11 +218,12 @@ export const cacheNow = async (
  * Caches the remote media in the job, like {@link cacheNow}, unless it was cached already, or its
  * URL changed, which queues caching the new one.
  */
-export const remoteMediaHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = CacheJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a remote media job");
-
-    const { mediaId, url } = payload.data;
+const cacheRemoteMedia = async (
+    ctx: Context,
+    payload: z.infer<typeof CacheJob>,
+    job: JobsTable,
+): Promise<void> => {
+    const { mediaId, url } = payload;
     const row = await findMedia(ctx, mediaId);
     if (row === undefined || row.instance_id === null || row.processed_at !== null) return;
     if (row.url !== url) return;

@@ -61,7 +61,7 @@ const rowsOf = async (ctx: Context, table: string, column = "account_id") =>
 /** The Deletes of users queued for every instance, by the user they delete. */
 const userDeletes = async (ctx: Context) => {
     const jobs = await ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", fanOutQueue).execute();
+        .where("queue", "=", fanOutQueue.name).execute();
     const bodies = await ctx.db.selectFrom("delivery_bodies").select(["id", "body"]).execute();
     const bodyOf = new Map(bodies.map((row) => [row.id, JSON.parse(row.body)]));
 
@@ -213,7 +213,7 @@ Deno.test("a deleted account is kept empty and suspended, with its login and the
     // Bob's reaction with alice's emoji is undone, so other instances are told.
     const queues = await test.ctx.db.selectFrom("jobs").select("queue").execute();
     assertEquals(
-        queues.filter((job) => job.queue === undoneReactionsQueue).length,
+        queues.filter((job) => job.queue === undoneReactionsQueue.name).length,
         1,
     );
     assertEquals(await rowsOf(test.ctx, "identities"), 1);

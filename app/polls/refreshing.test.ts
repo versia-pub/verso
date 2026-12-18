@@ -6,7 +6,7 @@ import type { Context } from "../kernel/context.ts";
 import { createNote, createShare } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { insertPoll } from "./poll_queries.ts";
-import { pollRefreshHandler, pollRefreshQueue, refreshPoll, staleMs } from "./refreshing.ts";
+import { pollRefreshQueue, refreshPoll, staleMs } from "./refreshing.ts";
 
 const hour = 3600_000;
 
@@ -40,7 +40,7 @@ const open = async (ageMs: number, endsInMs: number | null = hour) => {
     /** The refreshes queued, with their groups. */
     const queued = async () =>
         (await test.ctx.db.selectFrom("jobs").select(["payload", "group_key"])
-            .where("queue", "=", pollRefreshQueue).execute())
+            .where("queue", "=", pollRefreshQueue.name).execute())
             .map((job) => [job.payload, job.group_key]);
 
     return { ...test, note, resolved, queued };
@@ -112,14 +112,14 @@ Deno.test("the job fetches the status again, unless its poll isn't stale by then
     await using test = await open(staleMs);
     const job = (noteId: string) => ({ payload: { noteId } }) as unknown as JobsTable;
 
-    await pollRefreshHandler(test.ctx, job(test.note.id));
+    await pollRefreshQueue.handler(test.ctx, job(test.note.id));
     assertEquals(test.resolved, [{ host: "b.example", id: "q1" }]);
 
     // The status was received since the job was queued.
     await test.ctx.db.updateTable("notes").set({ fetched_at: test.clock.now() })
         .where("id", "=", test.note.id).execute();
-    await pollRefreshHandler(test.ctx, job(test.note.id));
-    await pollRefreshHandler(test.ctx, job("missing"));
+    await pollRefreshQueue.handler(test.ctx, job(test.note.id));
+    await pollRefreshQueue.handler(test.ctx, job("missing"));
 
     assertEquals(test.resolved.length, 1);
 });

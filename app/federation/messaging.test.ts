@@ -1,7 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { configure, type LogRecord, reset } from "@logtape/logtape";
 import { createLocalAccount } from "../accounts/testing.ts";
-import { enqueue } from "../jobs/job_queries.ts";
 import { drain } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { createNote } from "../notes/testing.ts";
@@ -9,7 +8,7 @@ import { registry } from "../registry.ts";
 import { createTestContext } from "../testing/context.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork, type Network } from "../testing/network.ts";
-import { messageHandler, type MessageJob, messageQueue } from "./messaging.ts";
+import { type MessageJob, messageQueue } from "./messaging.ts";
 
 /** a.test, and the messages it logs, until disposed. */
 const open = async () => {
@@ -149,7 +148,7 @@ Deno.test("an instance that doesn't take messages isn't sent any", async () => {
 
 Deno.test("a message is given up on if its instance refuses it, retried if it fails, and dropped if it is blocked", async () => {
     await using test = await createTestContext();
-    const queues = { [messageQueue]: { handler: messageHandler, concurrency: 1 } };
+    const queues = { [messageQueue.name]: { ...messageQueue, concurrency: 1 } };
     const answers: Record<string, number> = { "b.test": 404, "c.test": 500, "d.test": 200 };
     for (const [domain, status] of Object.entries(answers)) {
         test.transport.servers.set(domain, () => new Response(null, { status }));
@@ -158,7 +157,7 @@ Deno.test("a message is given up on if its instance refuses it, retried if it fa
     /** Sends a message to `domain` once, and says what became of it. */
     const send = async (domain: string, ctx: Context = test.ctx) => {
         const payload: MessageJob = { domain, text: "Hi" };
-        const id = await enqueue(ctx, { queue: messageQueue, payload, maxAttempts: 3 });
+        const id = await messageQueue.enqueue(ctx, payload, { maxAttempts: 3 });
         if (id === undefined) throw new Error("Not queued");
         await drain(ctx, queues);
 

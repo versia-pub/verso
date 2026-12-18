@@ -6,9 +6,6 @@
 import { defineQueue } from "../jobs/define_queue.ts";
 import { z } from "zod";
 import { lockKey } from "../db/locking.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { deleteUnusedMedia, isFileUsed, type MediaCursor } from "./upload_queries.ts";
 
@@ -20,10 +17,15 @@ export const unusedMediaQueue = defineQueue({
     handler: (ctx) => removeUnusedMedia(ctx),
 });
 
-/** The queue that removes files that media stopped using, once that change has committed. */
-export const fileCleanupQueue = "media-files";
-
 const FileCleanupJob = z.object({ keys: z.array(z.string()) });
+
+/** The queue that removes files that media stopped using, once that change has committed. */
+export const fileCleanupQueue = defineQueue({
+    name: "media-files",
+    payload: FileCleanupJob,
+    concurrency: 2,
+    handler: (ctx, payload) => removeUnusedFiles(ctx, payload),
+});
 
 /** How many uploads are removed at once. */
 const removalBatch = 100;
@@ -54,16 +56,15 @@ export const enqueueFileCleanup = async (
     const kept = [...new Set(keys)].filter((key) => key !== null);
     if (kept.length === 0) return;
 
-    const payload: z.infer<typeof FileCleanupJob> = { keys: kept };
-    await enqueue(ctx, { queue: fileCleanupQueue, payload });
+    await fileCleanupQueue.enqueue(ctx, { keys: kept });
 };
 
 /** Removes the files in the job that nothing uses. */
-export const fileCleanupHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = FileCleanupJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a file cleanup job");
-
-    for (const key of payload.data.keys) await deleteFileIfUnused(ctx, key);
+const removeUnusedFiles = async (
+    ctx: Context,
+    payload: z.infer<typeof FileCleanupJob>,
+): Promise<void> => {
+    for (const key of payload.keys) await deleteFileIfUnused(ctx, key);
 };
 
 /**

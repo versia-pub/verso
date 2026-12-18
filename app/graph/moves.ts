@@ -11,9 +11,7 @@ import { z } from "zod";
 import { type AccountRow, findAccount } from "../accounts/account_queries.ts";
 import { isAccountMoved } from "../accounts/events.ts";
 import { batchSize } from "../db/batches.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { copyListAccounts } from "../lists/list_queries.ts";
 import { accountNoteLimit } from "./account_notes.ts";
@@ -25,9 +23,6 @@ import { accountTargetQuery, followsFrom, localFollowsOf } from "./follow_querie
 import { acceptUnlessSilenced } from "./move_imports.ts";
 import { mutesAfter, mutesOf, upsertMute } from "./mute_queries.ts";
 
-/** The queue of the jobs that move what local accounts have with an account that moved. */
-export const moveQueue = "account-moves";
-
 /** What each step moves, from the account that moved to the one it moved to. */
 type Step = (ctx: Context, from: AccountRow, to: AccountRow) => Promise<void>;
 
@@ -35,6 +30,14 @@ const MoveJob = z.object({
     step: z.enum(["follows", "relationships"]),
     accountId: z.string(),
     movedToId: z.string(),
+});
+
+/** The queue of the jobs that move what local accounts have with an account that moved. */
+export const moveQueue = defineQueue({
+    name: "account-moves",
+    payload: MoveJob,
+    concurrency: 2,
+    handler: (ctx, payload) => moveStep(ctx, payload),
 });
 
 /**
@@ -220,15 +223,9 @@ export const queueMoves = async (ctx: Context, event: DomainEvent): Promise<void
     if (!isAccountMoved(event)) return;
 
     for (const step of MoveJob.shape.step.options) {
-        const payload: z.infer<typeof MoveJob> = {
-            step,
-            accountId: event.accountId,
-            movedToId: event.movedToId,
-        };
+        const payload = { step, accountId: event.accountId, movedToId: event.movedToId };
 
-        await enqueue(ctx, {
-            queue: moveQueue,
-            payload,
+        await moveQueue.enqueue(ctx, payload, {
             dedupeKey: `move:${step}:${event.accountId}:${event.movedToId}`,
         });
     }
@@ -238,11 +235,10 @@ export const queueMoves = async (ctx: Context, event: DomainEvent): Promise<void
  * Runs a step of a move, if both accounts are still there, and the account still says it moved to
  * the other, as a local user may cancel its move.
  */
-export const moveHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = MoveJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a move job");
-    const { step, accountId, movedToId } = payload.data;
-
+const moveStep = async (
+    ctx: Context,
+    { step, accountId, movedToId }: z.infer<typeof MoveJob>,
+): Promise<void> => {
     const from = await findAccount(ctx, accountId);
     const to = await findAccount(ctx, movedToId);
     if (from === undefined || to === undefined || from.moved_to_account_id !== to.id) return;

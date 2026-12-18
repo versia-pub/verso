@@ -105,7 +105,7 @@ Deno.test("instance metadata is refreshed from an hourly start, one fetch per in
 });
 
 Deno.test("each worker fans out one entity at a time, so they are sent in order", () => {
-    assertEquals(queues[fanOutQueue].concurrency, 1);
+    assertEquals(queues[fanOutQueue.name].concurrency, 1);
 });
 
 Deno.test("stored remote HTML is sanitised again from an hourly start, one job at a time", () => {

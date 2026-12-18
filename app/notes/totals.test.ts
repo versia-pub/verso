@@ -188,7 +188,8 @@ Deno.test("only another instance's note that is still there, and not blocked, ha
     await fetchTotalsLater(test.a, local);
 
     assertEquals(
-        await test.a.db.selectFrom("jobs").select("id").where("queue", "=", totalsQueue).execute(),
+        await test.a.db.selectFrom("jobs").select("id").where("queue", "=", totalsQueue.name)
+            .execute(),
         [],
     );
 

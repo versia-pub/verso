@@ -23,7 +23,6 @@ import {
     dropDeliveriesBy,
     dropDeliveriesOf,
     fanOutDeadPayload,
-    fanOutHandler,
     fanOutQueue,
     queueDeliveries,
     queueDeliveriesTo,
@@ -128,7 +127,7 @@ Deno.test({
         let woken = false;
         let fannedOut = false;
         wakeups.addEventListener(deliverQueue, () => woken = true);
-        wakeups.addEventListener(fanOutQueue, () => fannedOut = true);
+        wakeups.addEventListener(fanOutQueue.name, () => fannedOut = true);
 
         await test.send(["b1", "c1"]);
 
@@ -258,7 +257,7 @@ Deno.test("old entities are found by when they were queued", async () => {
 
 /** The fan-out jobs queued, oldest first. */
 const fanOutJobs = async (ctx: Context): Promise<JobsTable[]> =>
-    await ctx.db.selectFrom("jobs").selectAll().where("queue", "=", fanOutQueue).orderBy("id")
+    await ctx.db.selectFrom("jobs").selectAll().where("queue", "=", fanOutQueue.name).orderBy("id")
         .execute();
 
 Deno.test("sending to followers queues one job, without reading who they are", async () => {
@@ -351,7 +350,7 @@ Deno.test("followers on more instances than a query can name are all sent it", a
         queueDeliveriesTo(tx, { type: "Tested" }, { instanceIds: [], followersOf: test.alice })
     );
     const [job] = await fanOutJobs(test.ctx);
-    await fanOutHandler({ ...test.ctx, db: test.ctx.db.withPlugin(counting) }, job);
+    await fanOutQueue.handler({ ...test.ctx, db: test.ctx.db.withPlugin(counting) }, job);
 
     assertEquals((await test.queued()).length, domains.length);
     // Looked up a batch at a time, so no query names too many.
@@ -479,7 +478,7 @@ Deno.test("a fan-out of an entity dropped after it was read queues nothing", asy
             return await test.ctx.transaction(work);
         },
     };
-    await fanOutHandler(racing, job);
+    await fanOutQueue.handler(racing, job);
 
     assertEquals(
         await test.ctx.db.selectFrom("jobs").select("id").where("queue", "=", deliverQueue)
@@ -509,8 +508,8 @@ Deno.test("a fan-out run again queues no delivery twice", async () => {
     await test.send(["b1", "c1"]);
     const [job] = await fanOutJobs(test.ctx);
 
-    await fanOutHandler(test.ctx, job);
-    await fanOutHandler(test.ctx, job);
+    await fanOutQueue.handler(test.ctx, job);
+    await fanOutQueue.handler(test.ctx, job);
 
     const keys = await test.ctx.db.selectFrom("jobs").select("dedupe_key")
         .where("queue", "=", deliverQueue).orderBy("dedupe_key").execute();
@@ -530,8 +529,8 @@ Deno.test("entities are sent in the order they were queued, whichever fans out f
     const [earlier, later] = await fanOutJobs(test.ctx);
 
     test.clock.advance(1000);
-    await fanOutHandler(test.ctx, later);
-    await fanOutHandler(test.ctx, earlier);
+    await fanOutQueue.handler(test.ctx, later);
+    await fanOutQueue.handler(test.ctx, earlier);
 
     const deliveries = await test.ctx.db.selectFrom("jobs").select(["payload", "run_at"])
         .where("queue", "=", deliverQueue).orderBy("run_at").orderBy("id").execute();
@@ -549,9 +548,9 @@ Deno.test("a fan-out that dies keeps only its entity", () => {
 
 Deno.test("a job that isn't a fan-out is given up on", async () => {
     await using test = await open();
-    await enqueue(test.ctx, { queue: fanOutQueue, payload: { domain: "b.example" } });
+    await enqueue(test.ctx, { queue: fanOutQueue.name, payload: { domain: "b.example" } });
 
     assertEquals(await fanOut(test.ctx), 1);
     const [dead] = await fanOutJobs(test.ctx);
-    assertStringIncludes(dead.last_error ?? "", "isn't a fan-out job");
+    assertStringIncludes(dead.last_error ?? "", "isn't a versia-fan-out job");
 });

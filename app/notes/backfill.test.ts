@@ -6,7 +6,7 @@ import { PermanentFailure } from "../jobs/worker.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { addEvilInstance } from "../testing/evil.ts";
 import { createNetwork } from "../testing/network.ts";
-import { backfillHandler, backfillLater, type BackfillLimits, fetchReplies } from "./backfill.ts";
+import { backfillLater, type BackfillLimits, backfillQueue, fetchReplies } from "./backfill.ts";
 import { findNote, findRemoteNoteAt, type NoteRow } from "./note_queries.ts";
 import { createNote } from "./testing.ts";
 import { threadOf } from "./threads.ts";
@@ -149,7 +149,7 @@ Deno.test("replies fetched to backfill have their totals fetched only when opene
     await fetchReplies(test.a, test.copy);
 
     const jobs = await test.a.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", totalsQueue)
+        .where("queue", "=", totalsQueue.name)
         .execute();
     assertEquals(jobs.map((job) => job.payload), [{ noteId: test.copy.id }]);
 });
@@ -202,7 +202,7 @@ Deno.test("a status deleted before its replies are fetched has none fetched", as
     await using test = await open();
     const job = { payload: { noteId: "gone" } } as unknown as JobsTable;
 
-    await backfillHandler(test.a, job);
+    await backfillQueue.handler(test.a, job);
     assertEquals(test.asked(test.root.id), 0);
 });
 

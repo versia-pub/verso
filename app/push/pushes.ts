@@ -8,9 +8,9 @@
 import type { Notification } from "@versia/client-api";
 import { z } from "zod";
 import { isFollowing } from "../graph/follows.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import { enqueueAll } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { textOfHtml } from "../kernel/html.ts";
 import { timeoutSignal, userAgent } from "../kernel/transport.ts";
@@ -27,11 +27,19 @@ import {
 import { unsubscribeUrl } from "./unsubscribe.ts";
 import { vapidAuthorization, vapidJwt } from "./vapid.ts";
 
-export const pushQueue = "push";
-
 /** The payload of a push job: what to push, and where. */
 export const PushJob = z.object({ subscriptionId: z.string(), notificationId: z.string() });
 export type PushJob = z.output<typeof PushJob>;
+
+/** The queue that sends notifications to users' push services. */
+export const pushQueue = defineQueue({
+    name: "push",
+    payload: PushJob,
+    // By the push service's host.
+    concurrency: 8,
+    perGroup: 2,
+    handler: (ctx, payload) => pushNotification(ctx, payload),
+});
 
 /** Mastodon's value for how long push services keep a push for an offline device: two days. */
 const ttlSeconds = 2 * 24 * 60 * 60;
@@ -74,7 +82,7 @@ export const queuePushes = async (ctx: Context, event: DomainEvent): Promise<voi
         };
         // So a push service that hangs holds only its own pushes up.
         const group = new URL(subscription.endpoint).host;
-        jobs.push({ queue: pushQueue, payload, group, maxAttempts });
+        jobs.push(pushQueue.job(payload, { group, maxAttempts }));
     }
 
     await enqueueAll(ctx, jobs);
@@ -182,17 +190,14 @@ const encoded = async (
  * aren't shown it, like one from an account they have muted since. A subscription its push service
  * says has gone is deleted. A push service that takes too long isn't tried again.
  */
-export const pushHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = PushJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a push job");
-
-    const subscription = await findSubscriptionById(ctx, payload.data.subscriptionId);
+const pushNotification = async (ctx: Context, payload: PushJob): Promise<void> => {
+    const subscription = await findSubscriptionById(ctx, payload.subscriptionId);
     if (!subscription) return;
 
     const notification = await shownNotification(
         ctx,
         subscription.account_id,
-        payload.data.notificationId,
+        payload.notificationId,
     );
     // Verso renders only its own types of notification, which are among Mastodon's.
     if (!notification || !isNotificationType(notification.type)) return;

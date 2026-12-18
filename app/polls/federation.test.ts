@@ -200,7 +200,7 @@ const open = async (options: { multiple?: boolean; visibility?: Visibility } = {
 
     /** How many sendings of the poll are queued. */
     const updates = async () =>
-        (await a.db.selectFrom("jobs").select("id").where("queue", "=", pollUpdatesQueue)
+        (await a.db.selectFrom("jobs").select("id").where("queue", "=", pollUpdatesQueue.name)
             .execute()).length;
 
     return {

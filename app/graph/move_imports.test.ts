@@ -13,7 +13,6 @@ import { followsFrom } from "./follow_queries.ts";
 import {
     deleteExpiredMoveSubscribers,
     importCollection,
-    moveImportHandler,
     moveImportQueue,
     queueMoveImports,
 } from "./move_imports.ts";
@@ -193,7 +192,11 @@ const open = async () => {
 Deno.test("only a remote account moving to a local one has its subscribers and subscriptions fetched", async () => {
     await using test = await open();
     const queued = async () =>
-        (await test.a.db.selectFrom("jobs").select("payload").where("queue", "=", moveImportQueue)
+        (await test.a.db.selectFrom("jobs").select("payload").where(
+            "queue",
+            "=",
+            moveImportQueue.name,
+        )
             .execute()).map((row) => row.payload);
     const queue = (accountId: string, movedToId: string) => {
         const moved: AccountMoved = { type: "accounts.moved", accountId, movedToId };
@@ -376,7 +379,7 @@ Deno.test("a job past its 4 minutes queues the next offset, which carries on", a
 
     assertEquals(await test.recorded(), ["c.test:carol"]);
     const queued = await test.a.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", moveImportQueue).execute();
+        .where("queue", "=", moveImportQueue.name).execute();
     assertEquals(queued.map((row) => row.payload), [test.job("subscribers", 1, 1)]);
 
     await test.network.drain();
@@ -410,7 +413,7 @@ Deno.test("a job that runs out of time between pages queues the offset after the
 
     assertEquals(await test.recorded(), ["c.test:carol"]);
     const queued = await test.a.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", moveImportQueue).execute();
+        .where("queue", "=", moveImportQueue.name).execute();
     assertEquals(queued.map((row) => row.payload), [test.job("subscribers", 1, 1)]);
 });
 
@@ -444,7 +447,7 @@ Deno.test("a page that isn't references is a permanent failure", async () => {
         PermanentFailure,
     );
     await assertRejects(
-        () => moveImportHandler(test.a, { payload: { collection: "x" } } as never),
+        () => moveImportQueue.handler(test.a, { payload: { collection: "x" } } as never),
         PermanentFailure,
     );
 });

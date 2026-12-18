@@ -12,9 +12,7 @@ import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { dropDeliveriesBy } from "../federation/deliver.ts";
 import { queueDelete } from "../federation/tombstones.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import { deleteFileIfUnused } from "../media/cleanup.ts";
 import { deleteMediaOf } from "../media/upload_queries.ts";
 import { removeNotesOf } from "../notes/removal.ts";
@@ -66,28 +64,29 @@ export const deleteLocalAccount = async (
     return deleted;
 };
 
-/** The queue of the jobs that delete local accounts for moderators. */
-export const accountDeletionQueue = "account-deletions";
-
 const AccountDeletionJob = z.object({ accountId: z.string() });
+
+/** The queue of the jobs that delete local accounts for moderators. */
+export const accountDeletionQueue = defineQueue({
+    name: "account-deletions",
+    payload: AccountDeletionJob,
+    // Each job deletes all a user has, which takes a while for a busy one.
+    concurrency: 1,
+    leaseMs: 15 * 60_000,
+    handler: (ctx, payload) => deleteQueuedAccount(ctx, payload),
+});
 
 /** Queues the deletion of the local account `accountId`, with a tombstone, unless it is queued. */
 export const queueAccountDeletion = async (ctx: Context, accountId: string): Promise<void> => {
-    const payload: z.infer<typeof AccountDeletionJob> = { accountId };
-    await enqueue(ctx, {
-        queue: accountDeletionQueue,
-        payload,
+    await accountDeletionQueue.enqueue(ctx, { accountId }, {
         dedupeKey: `account-deletion:${accountId}`,
     });
 };
 
 /** Deletes a local account, keeping a tombstone, as {@link queueAccountDeletion} asked. */
-export const accountDeletionHandler: Handler = async (
+const deleteQueuedAccount = async (
     ctx: Context,
-    job: JobsTable,
+    payload: z.infer<typeof AccountDeletionJob>,
 ): Promise<void> => {
-    const payload = AccountDeletionJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't an account deletion job");
-
-    await deleteLocalAccount(ctx, payload.data.accountId, { tombstone: true });
+    await deleteLocalAccount(ctx, payload.accountId, { tombstone: true });
 };

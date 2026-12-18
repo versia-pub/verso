@@ -4,9 +4,7 @@ import { findAccount, isAccountSilenced } from "../accounts/account_queries.ts";
 import { countFollow, uncountFollowers, uncountFollowing } from "../accounts/count_queries.ts";
 import { isAccountDeleting, isProfileUpdated } from "../accounts/events.ts";
 import { batchesOf, batchSize } from "../db/batches.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { blockedByAccount } from "./blocks.ts";
@@ -156,10 +154,15 @@ export const unfollow = (ctx: Context, followerId: string, followeeId: string): 
 export const countFollowRequests = (ctx: Context, accountId: string): Promise<number> =>
     countFollows(ctx, "requests", accountId);
 
-/** The queue that accepts all follow requests to an account that was unlocked. */
-export const acceptQueue = "follow-requests";
-
 const AcceptJob = z.object({ accountId: z.string() });
+
+/** The queue that accepts all follow requests to an account that was unlocked. */
+export const acceptQueue = defineQueue({
+    name: "follow-requests",
+    payload: AcceptJob,
+    concurrency: 2,
+    handler: (ctx, payload) => acceptRequests(ctx, payload),
+});
 
 /**
  * Accepts all follow requests to an account once it is unlocked, except silenced accounts', as
@@ -168,18 +171,18 @@ const AcceptJob = z.object({ accountId: z.string() });
 export const acceptWhenUnlocked = async (ctx: Context, event: DomainEvent): Promise<void> => {
     if (!isProfileUpdated(event) || !event.unlocked) return;
 
-    const payload: z.infer<typeof AcceptJob> = { accountId: event.accountId };
-    await enqueue(ctx, { queue: acceptQueue, payload, dedupeKey: `accept:${event.accountId}` });
+    await acceptQueue.enqueue(ctx, { accountId: event.accountId }, {
+        dedupeKey: `accept:${event.accountId}`,
+    });
 };
 
 /**
  * Accepts the follow requests to the account in the job, one batch at a time, until none are left.
  */
-export const acceptHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = AcceptJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a follow request job");
-    const { accountId } = payload.data;
-
+const acceptRequests = async (
+    ctx: Context,
+    { accountId }: z.infer<typeof AcceptJob>,
+): Promise<void> => {
     for (;;) {
         const followerIds = await unsilencedRequestIds(ctx, accountId, batchSize);
         if (followerIds.length === 0) return;

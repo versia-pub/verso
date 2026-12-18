@@ -218,6 +218,6 @@ Deno.test("files no longer used are queued for removal once each", async () => {
     await enqueueFileCleanup(test.ctx, [null]);
 
     const jobs = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", fileCleanupQueue).execute();
+        .where("queue", "=", fileCleanupQueue.name).execute();
     assertEquals(jobs, [{ payload: { keys: ["a", "b"] } }]);
 });
