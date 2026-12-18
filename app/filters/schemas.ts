@@ -2,9 +2,9 @@
  * What the filter routes accept: their path parameters, bodies and the limits on them.
  * @module
  */
+import { Flag, Integer, notBlank, Strings, Text } from "@versia/client-api";
 import { z } from "zod";
 import { Unprocessable } from "../kernel/errors.ts";
-import { Flag, Integer, notBlank, Strings, Text } from "../http/schemas.ts";
 import type { KeywordChange } from "./filters.ts";
 import { filterActions, filterContexts } from "./tables.ts";
 

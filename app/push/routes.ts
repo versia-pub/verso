@@ -1,8 +1,7 @@
-import { WebPushSubscription } from "@versia/client-api";
+import { Flag, WebPushSubscription } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Flag } from "../http/schemas.ts";
 import { bearerToken } from "../http/viewer.ts";
 import { alertNames, renderSubscription } from "./render.ts";
 import { unsubscribedId } from "./unsubscribe.ts";

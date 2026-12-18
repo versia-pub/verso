@@ -3,13 +3,12 @@ import { NotFound } from "../kernel/errors.ts";
 import { PageQuery } from "../http/paging.ts";
 import { defineRoute } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
-import { Flag } from "../http/schemas.ts";
+import { Flag, Status } from "@versia/client-api";
 import { notePageBy } from "./note_queries.ts";
 import { pinnedNotes } from "./pin_queries.ts";
 import { renderStatuses } from "./render.ts";
 import { statusPage } from "./status_pages.ts";
 import { visibilitiesFor } from "./visibility.ts";
-import { Status } from "@versia/client-api";
 import { z } from "zod";
 
 /**

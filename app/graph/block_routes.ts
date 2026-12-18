@@ -3,7 +3,7 @@ import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
-import { Flag } from "../http/schemas.ts";
+import { Account, Flag, MutedAccount, Relationship } from "@versia/client-api";
 import { blockPage } from "./block_queries.ts";
 import { block, unblock } from "./blocks.ts";
 import { domainBlockPage } from "./domain_block_queries.ts";
@@ -11,7 +11,6 @@ import { blockDomainFor, unblockDomainFor } from "./domain_blocks.ts";
 import { mutePage } from "./mute_queries.ts";
 import { mute, unmute } from "./mutes.ts";
 import { relationshipReply } from "./relationships.ts";
-import { Account, MutedAccount, Relationship } from "@versia/client-api";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
 

@@ -1,9 +1,8 @@
-import { Account, Search } from "@versia/client-api";
+import { Account, Flag, Integer, Search, Text } from "@versia/client-api";
 import { z } from "zod";
 import { publicAccountsOf } from "../accounts/public.ts";
 import { HttpError } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Flag, Integer, Text } from "../http/schemas.ts";
 import type { SearchLimits } from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import { renderStatuses } from "../notes/render.ts";

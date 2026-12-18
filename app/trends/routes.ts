@@ -1,11 +1,10 @@
-import { Status, Tag, TrendsLink } from "@versia/client-api";
+import { Integer, Status, Tag, TrendsLink } from "@versia/client-api";
 import { z } from "zod";
 import { viewerHidden } from "../graph/hidden.ts";
 import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, offsetsOf, PageQuery } from "../http/paging.ts";
 import { Offset, Paged } from "../http/responses.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Integer } from "../http/schemas.ts";
 import type { Config } from "../config/config.ts";
 import { TimelinesAccess } from "../config/config_sections.ts";
 import { visibleOrigin } from "../notes/feed_access.ts";

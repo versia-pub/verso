@@ -3,7 +3,7 @@
  * @see https://docs.joinmastodon.org/methods/admin/accounts/
  * @module
  */
-import { AdminAccount } from "@versia/client-api";
+import { AdminAccount, Flag, Strings } from "@versia/client-api";
 import { z } from "zod";
 import {
     type AdminAccountFilter,
@@ -16,7 +16,6 @@ import { NotFound, NotPermitted } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
-import { Flag, Strings } from "../http/schemas.ts";
 import type { Config } from "../config/config.ts";
 import type { Context } from "../kernel/context.ts";
 import {

@@ -3,8 +3,8 @@
  * it.
  * @module
  */
+import { Flag, Integer, Strings, Text } from "@versia/client-api";
 import { z } from "zod";
-import { Flag, Integer, Strings, Text } from "../http/schemas.ts";
 import type { Limits } from "../config/config_sections.ts";
 import { countText } from "../kernel/markup.ts";
 import { FocusPoint, MediaDescription } from "../media/routes.ts";

@@ -1,4 +1,4 @@
-import { Account, List } from "@versia/client-api";
+import { Account, Flag, Ids, Integer, List, notBlank, Text } from "@versia/client-api";
 import { z } from "zod";
 import { findAccount } from "../accounts/account_queries.ts";
 import { publicAccounts } from "../accounts/public.ts";
@@ -6,7 +6,6 @@ import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Flag, Ids, Integer, notBlank, Text } from "../http/schemas.ts";
 import {
     deleteList,
     findList,

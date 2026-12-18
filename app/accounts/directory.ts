@@ -3,10 +3,9 @@
  * @see https://docs.joinmastodon.org/methods/directory/
  * @module
  */
-import { Account } from "@versia/client-api";
+import { Account, Flag, Integer } from "@versia/client-api";
 import { z } from "zod";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Flag, Integer } from "../http/schemas.ts";
 import { directoryIds } from "./directory_queries.ts";
 import { publicAccounts } from "./public.ts";
 

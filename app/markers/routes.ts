@@ -1,7 +1,6 @@
-import { Markers } from "@versia/client-api";
+import { Markers, Strings } from "@versia/client-api";
 import { z } from "zod";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Strings } from "../http/schemas.ts";
 import { type MarkerRow, markersOf, setMarker } from "./marker_queries.ts";
 import { renderMarkers } from "./render.ts";
 import { isTimeline, timelines } from "./tables.ts";

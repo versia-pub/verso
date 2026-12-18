@@ -1,8 +1,7 @@
-import { Poll } from "@versia/client-api";
+import { Integer, Poll } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Integer } from "../http/schemas.ts";
 import type { Context } from "../kernel/context.ts";
 import { visibleNote } from "../notes/visibility.ts";
 import { findPoll } from "./poll_queries.ts";

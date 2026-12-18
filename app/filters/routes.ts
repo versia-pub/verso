@@ -1,8 +1,7 @@
-import { Filter, FilterKeyword, FilterStatus } from "@versia/client-api";
+import { Filter, FilterKeyword, FilterStatus, notBlank } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { notBlank } from "../http/schemas.ts";
 import {
     filtersOf,
     filterStatusesOf,

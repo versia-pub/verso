@@ -1,4 +1,4 @@
-import { Status } from "@versia/client-api";
+import { Flag, Status, Strings } from "@versia/client-api";
 import { z } from "zod";
 import { viewerHidden } from "../graph/hidden.ts";
 import { NotFound } from "../kernel/errors.ts";
@@ -6,7 +6,6 @@ import { findList } from "../lists/list_queries.ts";
 import { PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
-import { Flag, Strings } from "../http/schemas.ts";
 import { TimelinesAccess } from "../config/config_sections.ts";
 import { visibleOrigin } from "./feed_access.ts";
 import { statusPage } from "./status_pages.ts";

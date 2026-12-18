@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { notBlank } from "./schemas.ts";
+import { notBlank } from "./fields.ts";
 
 Deno.test("notBlank refuses text that is empty or only whitespace", () => {
     const [check] = notBlank("Title");

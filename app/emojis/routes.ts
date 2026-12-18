@@ -2,11 +2,10 @@
  * The client API's custom emojis.
  * @module
  */
-import { CustomEmoji, VersiaEmoji } from "@versia/client-api";
+import { CustomEmoji, Flag, Text, VersiaEmoji } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
-import { Flag, Text } from "../http/schemas.ts";
 import type { Limits, MediaLimits } from "../config/config_sections.ts";
 import { shortcodePattern } from "../kernel/markup.ts";
 import { MediaDescription } from "../media/routes.ts";

@@ -1,4 +1,4 @@
-import { Account, FamiliarFollowers, Relationship } from "@versia/client-api";
+import { Account, FamiliarFollowers, Flag, Ids, Relationship, Text } from "@versia/client-api";
 import { z } from "zod";
 import { findAccount, findAccounts } from "../accounts/account_queries.ts";
 import { publicAccounts, publicAccountsOf } from "../accounts/public.ts";
@@ -7,7 +7,6 @@ import type { Context } from "../kernel/context.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
-import { Flag, Ids, Text } from "../http/schemas.ts";
 import { accountNoteLimit, noteAccount } from "./account_notes.ts";
 import { familiarFollows, followPage, type FollowSide } from "./follow_queries.ts";
 import { acceptFollow, follow, rejectFollow, unfollow } from "./follows.ts";

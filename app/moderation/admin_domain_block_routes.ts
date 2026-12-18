@@ -4,14 +4,13 @@
  * @see https://docs.joinmastodon.org/methods/admin/domain_blocks/
  * @module
  */
-import { AdminDomainBlock } from "@versia/client-api";
+import { AdminDomainBlock, Flag } from "@versia/client-api";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
 import { HttpError, NotFound, NotPermitted, Unprocessable } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Flag } from "../http/schemas.ts";
 import type { Context } from "../kernel/context.ts";
 import {
     type DomainBlock,

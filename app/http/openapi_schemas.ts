@@ -3,7 +3,7 @@
  * its components, and referred to by name.
  * @module
  */
-import * as clientApi from "@versia/client-api";
+import * as entitySchemas from "@versia/client-api/schemas";
 import { z } from "zod";
 
 export type JsonSchema = z.core.JSONSchema.JSONSchema;
@@ -16,7 +16,7 @@ export type JsonSchema = z.core.JSONSchema.JSONSchema;
 export const naming = (): Naming => {
     const entities = new Map<z.ZodType, string>();
 
-    for (const [id, schema] of Object.entries(clientApi)) {
+    for (const [id, schema] of Object.entries(entitySchemas)) {
         // A schema exported under two names keeps the first.
         if (schema instanceof z.ZodType && !entities.has(schema)) entities.set(schema, id);
     }

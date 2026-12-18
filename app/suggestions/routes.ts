@@ -1,8 +1,7 @@
-import { Suggestion } from "@versia/client-api";
+import { Integer, Suggestion } from "@versia/client-api";
 import { z } from "zod";
 import { publicAccounts } from "../accounts/public.ts";
 import { defineRoute, type Route } from "../http/route.ts";
-import { Integer } from "../http/schemas.ts";
 import type { Config } from "../config/config.ts";
 import { dismissSuggestion, suggestionsFor } from "./suggestions.ts";
 

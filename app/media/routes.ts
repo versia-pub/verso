@@ -1,9 +1,8 @@
-import { MediaAttachment } from "@versia/client-api";
+import { MediaAttachment, Text } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Binary, Redirect } from "../http/responses.ts";
-import { Text } from "../http/schemas.ts";
 import type { Limits, MediaLimits } from "../config/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import type { MediaRow } from "./media_queries.ts";

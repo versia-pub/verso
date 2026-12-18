@@ -1,10 +1,9 @@
-import { Notification } from "@versia/client-api";
+import { Flag, Notification, Strings } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";
-import { Flag, Strings } from "../http/schemas.ts";
 import type { Context } from "../kernel/context.ts";
 import { markersOf } from "../markers/marker_queries.ts";
 import {

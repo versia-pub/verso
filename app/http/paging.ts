@@ -3,9 +3,9 @@
  * @see https://docs.joinmastodon.org/api/guidelines/#pagination
  * @module
  */
+import { Integer } from "@versia/client-api";
 import { z } from "zod";
 import type { Cursors, Offsets } from "./responses.ts";
-import { Integer } from "./schemas.ts";
 
 type PageFields = {
     max_id: z.ZodOptional<z.ZodString>;

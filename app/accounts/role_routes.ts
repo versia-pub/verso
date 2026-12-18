@@ -1,8 +1,7 @@
-import { VersiaRole } from "@versia/client-api";
+import { Flag, Integer, Text, VersiaRole } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound, NotPermitted, ValidationFailed } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
-import { Flag, Integer, Text } from "../http/schemas.ts";
 import type { Context } from "../kernel/context.ts";
 import { type AccountRow, findAccount } from "./account_queries.ts";
 import { Permission } from "../kernel/permissions.ts";

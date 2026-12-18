@@ -1,6 +1,6 @@
 import { getLogger } from "@logtape/logtape";
+import { Text } from "@versia/client-api";
 import { z } from "zod";
-import { Text } from "../http/schemas.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Claims, Issuer } from "../kernel/identity.ts";
 import type { Permission } from "../kernel/permissions.ts";

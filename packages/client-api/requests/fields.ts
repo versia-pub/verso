@@ -1,3 +1,7 @@
+/**
+ * Fields for request bodies in Mastodon's formats, which come as JSON or as a form.
+ * @module
+ */
 import { z } from "zod";
 
 /** A check for `.refine(...notBlank("Title"))`: text that isn't blank, named `name` in errors. */

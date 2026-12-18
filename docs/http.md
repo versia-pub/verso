@@ -87,9 +87,10 @@ with `require: "user"`, `viewer.accountId` is a string, and without `auth` there
 ## Input
 
 Query and form values are always strings. The helpers in
-[`app/http/schemas.ts`](../app/http/schemas.ts) handle Mastodon's formats: `Integer`, `Flag` for
-booleans, `Strings` for a key given more than once or as `key[]`, `Ids(max)` for a list of ids, and
-`Text(max)`.
+[`packages/client-api/requests/fields.ts`](../packages/client-api/requests/fields.ts) handle
+Mastodon's formats: `Integer`, `Flag` for booleans, `Strings` for a key given more than once or as
+`key[]`, `Ids(max)` for a list of ids, and `Text(max)`. Only the entities in `schemas.ts` become
+named OpenAPI components; request schemas are written inline.
 
 Limits from config reach routes as arguments. `routes(ctx.settings)` passes each module the sections
 it needs, such as `searchRoutes(settings.search)`, and the module builds its schemas from that.
