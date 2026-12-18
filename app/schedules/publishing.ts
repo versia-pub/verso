@@ -3,7 +3,7 @@
  * @module
  */
 import { getLogger } from "@logtape/logtape";
-import { HttpError } from "../http/errors.ts";
+import { HttpError } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { insertDraft, prepareDraft } from "../notes/notes.ts";
 import { deleteScheduled, dueScheduled, type ScheduledNoteRow } from "./schedule_queries.ts";

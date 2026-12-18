@@ -11,7 +11,7 @@ import type { TextFormat } from "../accounts/tables.ts";
 import { isWider, type Visibility } from "../kernel/visibility.ts";
 import { setNoteEmojis, usableEmojiIds } from "../emojis/emoji_queries.ts";
 import { fetchBudget } from "../federation/resolver.ts";
-import { NotFound, Unprocessable, ValidationFailed } from "../http/errors.ts";
+import { NotFound, Unprocessable, ValidationFailed } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import { type Found, type Mention, renderText, scanText } from "../kernel/markup.ts";

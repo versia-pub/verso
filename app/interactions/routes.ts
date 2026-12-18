@@ -2,7 +2,7 @@ import { Account, Status, StatusReaction } from "@versia/client-api";
 import { z } from "zod";
 import { publicAccounts } from "../accounts/public.ts";
 import { viewerBlocks } from "../graph/blocks.ts";
-import { NotFound, NotPermitted, Unprocessable } from "../http/errors.ts";
+import { NotFound, NotPermitted, Unprocessable } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";

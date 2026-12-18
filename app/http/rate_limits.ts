@@ -6,7 +6,7 @@
  */
 import type { Context as HonoContext, Env, MiddlewareHandler } from "@hono/hono";
 import type { Clock } from "../kernel/clock.ts";
-import { TooManyRequests } from "./errors.ts";
+import { TooManyRequests } from "../kernel/errors.ts";
 
 /** A key's requests in its current window. */
 export type Hits = {

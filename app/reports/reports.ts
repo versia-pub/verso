@@ -7,7 +7,7 @@
 import type { ReportCategory } from "@versia/client-api";
 import { v0_7 } from "@versia/protocol";
 import { type AccountRow, findAccount, findAccounts } from "../accounts/account_queries.ts";
-import { TooManyRequests, ValidationFailed } from "../http/errors.ts";
+import { TooManyRequests, ValidationFailed } from "../kernel/errors.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";

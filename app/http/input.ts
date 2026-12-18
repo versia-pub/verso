@@ -7,7 +7,7 @@ import type { Context as HonoContext } from "@hono/hono";
 import { getCookie } from "@hono/hono/cookie";
 import qs from "qs";
 import { z } from "zod";
-import { BadRequest, HttpError, UnsupportedMediaType, ValidationFailed } from "./errors.ts";
+import { BadRequest, HttpError, UnsupportedMediaType, ValidationFailed } from "../kernel/errors.ts";
 import type { Route } from "./route.ts";
 
 /** Parses each part of the input, reporting every problem in all parts at once. */

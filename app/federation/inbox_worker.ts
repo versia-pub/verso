@@ -4,7 +4,7 @@
  */
 import { getLogger } from "@logtape/logtape";
 import { z } from "zod";
-import { HttpError } from "../http/errors.ts";
+import { HttpError } from "../kernel/errors.ts";
 import { findInstanceId } from "../instances/instance_queries.ts";
 import type { DeadPayload } from "../jobs/job_queries.ts";
 import type { JobPayload } from "../jobs/tables.ts";

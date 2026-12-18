@@ -1,6 +1,6 @@
 import { Status } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound, NotPermitted } from "../http/errors.ts";
+import { NotFound, NotPermitted } from "../kernel/errors.ts";
 import { viewerHidden } from "../graph/hidden.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";

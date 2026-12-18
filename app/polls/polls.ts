@@ -4,7 +4,7 @@
  */
 import { lockKey } from "../db/locking.ts";
 import { blocksBetween } from "../graph/block_queries.ts";
-import { NotPermitted, Unprocessable } from "../http/errors.ts";
+import { NotPermitted, Unprocessable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import type { NoteRow } from "../notes/note_queries.ts";

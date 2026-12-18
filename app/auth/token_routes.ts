@@ -2,7 +2,7 @@ import { OAuthServerMetadata, Token, UserInfo } from "@versia/client-api";
 import { z } from "zod";
 import { findAccount } from "../accounts/account_queries.ts";
 import { publicAccount } from "../accounts/public.ts";
-import { HttpError, NotFound } from "../http/errors.ts";
+import { HttpError, NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { scopes } from "../kernel/scopes.ts";
 import {

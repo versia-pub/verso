@@ -1,6 +1,6 @@
 import { assertEquals, assertFalse, assertRejects } from "@std/assert";
 import { encode } from "fast-png";
-import { Unprocessable } from "../http/errors.ts";
+import { Unprocessable } from "../kernel/errors.ts";
 import { createInstance } from "../instances/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import type { MediaProcessed } from "../media/events.ts";

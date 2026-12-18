@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createTestApp } from "../testing/app.ts";
-import { NotFound } from "./errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { layout } from "./page.ts";
 import { cursorsOf, PageQuery } from "./paging.ts";
 import { defineRoute } from "./route.ts";

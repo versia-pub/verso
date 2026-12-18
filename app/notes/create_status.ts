@@ -1,6 +1,6 @@
 import type { ScheduledStatus, Status } from "@versia/client-api";
 import type { z } from "zod";
-import { NotFound, ServiceUnavailable } from "../http/errors.ts";
+import { NotFound, ServiceUnavailable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { renderScheduled } from "../schedules/render.ts";
 import { findScheduled } from "../schedules/schedule_queries.ts";

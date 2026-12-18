@@ -4,7 +4,7 @@
  * @module
  */
 import { lockKey } from "../db/locking.ts";
-import { NotFound, Unprocessable } from "../http/errors.ts";
+import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import { reserve } from "../media/attachments.ts";

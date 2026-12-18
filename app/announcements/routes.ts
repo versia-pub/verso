@@ -1,6 +1,6 @@
 import { Announcement } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound, Unprocessable } from "../http/errors.ts";
+import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { publishedAnnouncements } from "./announcement_queries.ts";
 import { dismissAnnouncement } from "./announcements.ts";

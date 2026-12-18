@@ -10,7 +10,7 @@ import { blockDomain, domainBlocks } from "../moderation/domain_blocks.ts";
 import { blockedDomainNames } from "../moderation/domain_block_queries.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createTestApp } from "../testing/app.ts";
-import { NotFound } from "./errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { memoryRateLimitStore, type RateLimits } from "./rate_limits.ts";
 import { defineRoute } from "./route.ts";
 import { requestTargetOf } from "./signatures.ts";

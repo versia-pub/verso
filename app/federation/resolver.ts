@@ -7,7 +7,7 @@
 import { getLogger } from "@logtape/logtape";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
-import { HttpError } from "../http/errors.ts";
+import { HttpError } from "../kernel/errors.ts";
 import { findInstanceId } from "../instances/instance_queries.ts";
 import { isParked } from "../instances/reachability.ts";
 import type { Budget, Context, Resolver } from "../kernel/context.ts";

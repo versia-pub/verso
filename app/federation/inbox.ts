@@ -6,7 +6,7 @@
  */
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
-import { BadRequest, ValidationFailed } from "../http/errors.ts";
+import { BadRequest, ValidationFailed } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { NoBody } from "../http/responses.ts";
 import { recordReached } from "../instances/reachability.ts";

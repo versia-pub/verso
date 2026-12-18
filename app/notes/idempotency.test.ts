@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "@std/assert";
-import { ServiceUnavailable } from "../http/errors.ts";
+import { ServiceUnavailable } from "../kernel/errors.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { defaultSettings } from "../instances/testing.ts";

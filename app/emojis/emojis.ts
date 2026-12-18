@@ -5,7 +5,7 @@
  * @see https://versia.pub/extensions/custom-emojis
  * @module
  */
-import { NotPermitted, Unprocessable } from "../http/errors.ts";
+import { NotPermitted, Unprocessable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
 import type { Fit } from "../kernel/images.ts";

@@ -92,7 +92,7 @@ call the route. Only add a new permission to
 
 Query values are strings, so use `z.coerce` for numbers. Writes go in `ctx.transaction`, with an
 event for anything other modules should do, as in [Adding a side effect](adding-a-side-effect.md).
-For errors, throw `NotFound`, `Unprocessable` and so on from `app/http/errors.ts`.
+For errors, throw `NotFound`, `Unprocessable` and so on from `app/kernel/errors.ts`.
 
 ## 5. Register it
 

@@ -1,6 +1,6 @@
 import { Poll } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Integer } from "../http/schemas.ts";
 import type { Context } from "../kernel/context.ts";

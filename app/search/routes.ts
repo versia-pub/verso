@@ -1,7 +1,7 @@
 import { Account, Search } from "@versia/client-api";
 import { z } from "zod";
 import { publicAccountsOf } from "../accounts/public.ts";
-import { HttpError } from "../http/errors.ts";
+import { HttpError } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Flag, Integer, Text } from "../http/schemas.ts";
 import type { SearchLimits } from "../kernel/config_sections.ts";

@@ -100,7 +100,10 @@ of rows or setting a marker. `federation.ts` and `versia.ts` turn Versia entitie
 calls, and rows into entities. Neither has rules of its own.
 
 Services hold the rules. They're plain functions that take a `Context` first and return plain data.
-They never import Hono or call `fetch`, and reach the outside world through ports.
+They never import Hono or call `fetch`, and reach the outside world through ports. They fail by
+throwing the errors in [`app/kernel/errors.ts`](../app/kernel/errors.ts), whose text is Mastodon's.
+That's on purpose: the error text is part of the API, so routes pass these errors through as they
+are.
 
 Only `*_queries.ts` files, `app/db/` and test helpers build queries or import Kysely values, which
 the `verso/queries-only` lint rule checks. Other files may import Kysely types. Query functions are

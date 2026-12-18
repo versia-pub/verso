@@ -7,7 +7,7 @@ import { Permissions } from "../kernel/config_sections.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Cidr } from "../kernel/ip.ts";
 import type { AppEnv, AppServices } from "./env.ts";
-import { ContentTooLarge, Defederated, HttpError, NotFound } from "./errors.ts";
+import { ContentTooLarge, Defederated, HttpError, NotFound } from "../kernel/errors.ts";
 import { useHeaders } from "./headers.ts";
 import { asOAuthError, inputOf } from "./input.ts";
 import { metrics, metricsType } from "./metrics.ts";

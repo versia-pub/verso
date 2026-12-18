@@ -123,7 +123,7 @@ validates every reply against its declared schema.
 
 ## Errors
 
-To fail, throw one of the errors in [`app/http/errors.ts`](../app/http/errors.ts), such as
+To fail, throw one of the errors in [`app/kernel/errors.ts`](../app/kernel/errors.ts), such as
 `NotFound`, `NotPermitted` or `Unprocessable`. Services throw them too, so routes don't need to
 translate errors. The app sends them as `{ "error": "…", "error_description": "…" }`. Any other
 error is logged and sent as a 500 with no details.

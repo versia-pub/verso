@@ -1,6 +1,6 @@
 import { Status } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { renderStatuses } from "./render.ts";
 import { setThreadMuted } from "./thread_mutes.ts";

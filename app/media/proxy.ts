@@ -5,7 +5,7 @@
  * @module
  */
 import { z } from "zod";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Redirect } from "../http/responses.ts";
 import type { Context } from "../kernel/context.ts";

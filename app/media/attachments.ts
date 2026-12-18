@@ -4,7 +4,7 @@
  * a scheduled status, until it is posted with them.
  * @module
  */
-import { Unprocessable } from "../http/errors.ts";
+import { Unprocessable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import type { VersionMedia } from "../notes/tables.ts";
 import {

@@ -7,7 +7,7 @@
 import { AdminDomainBlock } from "@versia/client-api";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
-import { HttpError, NotFound, NotPermitted, Unprocessable } from "../http/errors.ts";
+import { HttpError, NotFound, NotPermitted, Unprocessable } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route } from "../http/route.ts";

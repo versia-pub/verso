@@ -1,6 +1,6 @@
 import { Report, ReportCategory } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Flag, Strings, Text } from "../http/schemas.ts";
 import type { Config } from "../kernel/config.ts";

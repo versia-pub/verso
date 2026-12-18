@@ -10,7 +10,13 @@ import type { Permission } from "../kernel/permissions.ts";
 import { grants } from "../kernel/scopes.ts";
 import { clientIp } from "./client_ip.ts";
 import type { AppEnv, AppServices } from "./env.ts";
-import { Forbidden, LoginDisabled, NotPermitted, Unauthorized, UserRequired } from "./errors.ts";
+import {
+    Forbidden,
+    LoginDisabled,
+    NotPermitted,
+    Unauthorized,
+    UserRequired,
+} from "../kernel/errors.ts";
 import type { Route, RouteViewer, Viewer } from "./route.ts";
 
 /**

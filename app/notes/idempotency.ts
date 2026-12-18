@@ -1,4 +1,4 @@
-import { ServiceUnavailable } from "../http/errors.ts";
+import { ServiceUnavailable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import {
     deleteKeysBefore,

@@ -1,7 +1,7 @@
 import { FeaturedTag, Tag } from "@versia/client-api";
 import { z } from "zod";
 import { findAccount } from "../accounts/account_queries.ts";
-import { NotFound, Unprocessable } from "../http/errors.ts";
+import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route } from "../http/route.ts";

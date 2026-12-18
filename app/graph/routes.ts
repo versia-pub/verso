@@ -2,7 +2,7 @@ import { Account, FamiliarFollowers, Relationship } from "@versia/client-api";
 import { z } from "zod";
 import { findAccount, findAccounts } from "../accounts/account_queries.ts";
 import { publicAccounts, publicAccountsOf } from "../accounts/public.ts";
-import { NotFound, NotPermitted } from "../http/errors.ts";
+import { NotFound, NotPermitted } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";

@@ -7,7 +7,7 @@ import type { Context as HonoContext } from "@hono/hono";
 import { v0_7 } from "@versia/protocol";
 import type { Context, KeyStore } from "../kernel/context.ts";
 import { checkSignature } from "../kernel/signatures.ts";
-import { BadSignature, Defederated } from "./errors.ts";
+import { BadSignature, Defederated } from "../kernel/errors.ts";
 
 /**
  * The request target of a request URL, as sent: everything from the first `/` after `://`. It is

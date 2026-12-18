@@ -6,7 +6,7 @@
  * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/lib/search_query_transformer.rb
  * @module
  */
-import { HttpError } from "../http/errors.ts";
+import { HttpError } from "../kernel/errors.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { NoteScope, NoteTerm } from "./note_search_queries.ts";
 import { searchWords } from "./words.ts";

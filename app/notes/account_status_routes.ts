@@ -1,5 +1,5 @@
 import { findAccount } from "../accounts/account_queries.ts";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { PageQuery } from "../http/paging.ts";
 import { defineRoute } from "../http/route.ts";
 import { Paged } from "../http/responses.ts";

@@ -1,7 +1,7 @@
 import { Status, Tag, TrendsLink } from "@versia/client-api";
 import { z } from "zod";
 import { viewerHidden } from "../graph/hidden.ts";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, offsetsOf, PageQuery } from "../http/paging.ts";
 import { Offset, Paged } from "../http/responses.ts";
 import { defineRoute, type Route } from "../http/route.ts";

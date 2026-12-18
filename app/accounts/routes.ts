@@ -2,7 +2,7 @@ import { Account, CredentialAccount, Preferences, Profile } from "@versia/client
 import { z } from "zod";
 import { emojisOfAccounts } from "../emojis/emoji_queries.ts";
 import { renderEmojis } from "../emojis/render.ts";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import { Flag, Ids, Strings, Text } from "../http/schemas.ts";
 import { DomainName, type Limits, type MediaLimits } from "../kernel/config_sections.ts";

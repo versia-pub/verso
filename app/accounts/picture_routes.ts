@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Binary } from "../http/responses.ts";
 import { lru } from "../kernel/lru.ts";

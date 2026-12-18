@@ -6,7 +6,7 @@
  */
 import type { v0_7 } from "@versia/protocol";
 import { isDiscardedVersion } from "../federation/versions.ts";
-import { HttpError } from "../http/errors.ts";
+import { HttpError } from "../kernel/errors.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";

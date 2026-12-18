@@ -3,7 +3,7 @@
  * @module
  */
 import { existingAccountIds } from "../accounts/account_queries.ts";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import type { RouteViewer } from "../http/route.ts";
 import type { Context } from "../kernel/context.ts";
 import { accountNotesOn } from "./account_note_queries.ts";

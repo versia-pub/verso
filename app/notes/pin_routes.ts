@@ -1,4 +1,4 @@
-import { NotFound, Unprocessable } from "../http/errors.ts";
+import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { defineRoute } from "../http/route.ts";
 import { pin, pinLimit, unpin } from "./pins.ts";
 import { renderStatuses } from "./render.ts";

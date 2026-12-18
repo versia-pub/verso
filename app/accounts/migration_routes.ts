@@ -1,6 +1,6 @@
 import { AccountMigration } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound, ValidationFailed } from "../http/errors.ts";
+import { NotFound, ValidationFailed } from "../kernel/errors.ts";
 import { type Auth, defineRoute, type Route } from "../http/route.ts";
 import type { Context } from "../kernel/context.ts";
 import { type AccountRow, findAccount } from "./account_queries.ts";

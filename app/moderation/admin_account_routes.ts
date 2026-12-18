@@ -12,7 +12,7 @@ import {
 } from "../accounts/account_queries.ts";
 import { renderAdminAccountRows } from "../accounts/admin_render.ts";
 import { listRoles } from "../accounts/role_queries.ts";
-import { NotFound, NotPermitted } from "../http/errors.ts";
+import { NotFound, NotPermitted } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
 import { Paged } from "../http/responses.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";

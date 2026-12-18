@@ -10,7 +10,7 @@ import {
 } from "@versia/client-api";
 import { z } from "zod";
 import { identiconBanner } from "../accounts/identicon.ts";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Binary } from "../http/responses.ts";
 import { cached } from "../kernel/cache.ts";

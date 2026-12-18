@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { watchRoles } from "../accounts/roles.ts";
 import { watchToken } from "../auth/tokens.ts";
-import { HttpError, NotFound } from "../http/errors.ts";
+import { HttpError, NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Binary, Upgrade } from "../http/responses.ts";
 import { type StreamingLimits, TimelinesAccess } from "../kernel/config_sections.ts";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BadRequest, NotFound } from "../http/errors.ts";
+import { BadRequest, NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { findLocalAccount } from "./account_queries.ts";
 

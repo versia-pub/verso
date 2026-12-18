@@ -1,7 +1,7 @@
 import { Status } from "@versia/client-api";
 import { z } from "zod";
 import { viewerHidden } from "../graph/hidden.ts";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { findList } from "../lists/list_queries.ts";
 import { PageQuery } from "../http/paging.ts";
 import { defineRoute, type Route } from "../http/route.ts";

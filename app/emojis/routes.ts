@@ -4,7 +4,7 @@
  */
 import { CustomEmoji, VersiaEmoji } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import { Flag, Text } from "../http/schemas.ts";
 import type { Limits, MediaLimits } from "../kernel/config_sections.ts";

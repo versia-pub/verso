@@ -18,7 +18,7 @@ import {
 import { publicAccount } from "../accounts/public.ts";
 import { escapeHtml, textToHtml } from "../accounts/text.ts";
 import { countAccountsWithTokensSince } from "../auth/token_queries.ts";
-import { NotFound } from "../http/errors.ts";
+import { NotFound } from "../kernel/errors.ts";
 import type { Config } from "../kernel/config.ts";
 import type { MediaLimits } from "../kernel/config_sections.ts";
 import { imageFormats } from "../kernel/images.ts";

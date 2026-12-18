@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PreconditionFailed } from "../http/errors.ts";
+import { PreconditionFailed } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { saveWebPreferences, webPreferencesOf } from "./web_preferences.ts";
 

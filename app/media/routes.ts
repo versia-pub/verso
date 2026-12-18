@@ -1,6 +1,6 @@
 import { MediaAttachment } from "@versia/client-api";
 import { z } from "zod";
-import { NotFound, Unprocessable } from "../http/errors.ts";
+import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Binary, Redirect } from "../http/responses.ts";
 import { Text } from "../http/schemas.ts";

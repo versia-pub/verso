@@ -1,7 +1,7 @@
 import { setAccountEmojis, usableEmojiIds } from "../emojis/emoji_queries.ts";
 import type { Context, DomainEvent } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
-import { Unprocessable } from "../http/errors.ts";
+import { Unprocessable } from "../kernel/errors.ts";
 import type { Fit } from "../kernel/images.ts";
 import { renderField, scanText } from "../kernel/markup.ts";
 import { isMediaProcessed } from "../media/events.ts";

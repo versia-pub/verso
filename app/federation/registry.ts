@@ -6,7 +6,7 @@
  */
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
-import { Gone, NotFound } from "../http/errors.ts";
+import { Gone, NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { versiaJson } from "../http/responses.ts";
 import type { Budget, Context } from "../kernel/context.ts";

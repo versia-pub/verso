@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "@std/assert";
-import { HttpError } from "../http/errors.ts";
+import { HttpError } from "../kernel/errors.ts";
 import { parseStatusQuery } from "./query.ts";
 
 /** A term of `kind` for `values`, negated if `negated`. */

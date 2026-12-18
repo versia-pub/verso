@@ -1,4 +1,4 @@
-import { UserRequired } from "../http/errors.ts";
+import { UserRequired } from "../kernel/errors.ts";
 import type { RouteViewer } from "../http/route.ts";
 import type { FeedAccess, TimelinesAccess } from "../kernel/config_sections.ts";
 import type { Origin } from "./timeline_queries.ts";
