@@ -97,21 +97,23 @@ Local changes are sent by an event subscriber, which works out the audience and 
 each instance:
 
 ```ts
-export const reactionDeliveries = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (!isReactionEvent(event)) return;
+export const reactionDeliveries: Subscriber = {
+    "interactions.reacted": async (ctx, event) => {
+        const note = await findNote(ctx, event.noteId);
+        if (note === undefined) return;
+        const audience = await audienceOfInteraction(ctx, event.accountId, note);
 
-    const note = await findNote(ctx, event.noteId);
-    if (note === undefined) return;
-    const audience = await audienceOfInteraction(ctx, event.accountId, note);
-
-    if (event.type === "interactions.reacted") {
         const reaction = await findLocalReaction(ctx, event.reactionId);
         const entity = reaction && await renderVersiaReaction(ctx, reaction);
         if (entity) await queueDeliveriesTo(ctx, entity, audience);
-        return;
-    }
+    },
+    "interactions.unreacted": async (ctx, event) => {
+        const note = await findNote(ctx, event.noteId);
+        if (note === undefined) return;
+        const audience = await audienceOfInteraction(ctx, event.accountId, note);
 
-    await queueDelete(ctx, event.accountId, typeName, event.reactionId, audience);
+        await queueDelete(ctx, event.accountId, typeName, event.reactionId, audience);
+    },
 };
 ```
 

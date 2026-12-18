@@ -14,7 +14,7 @@ Events are in [`app/kernel/events.ts`](../app/kernel/events.ts), jobs in
 ## Events
 
 A service that changes something emits an event inside its transaction. Each module declares its
-events in its `events.ts`, as plain data with ids, and a type guard for each:
+events in its `events.ts`, as plain data with ids:
 
 ```ts
 /** A local user posted a status. */
@@ -22,20 +22,23 @@ export type NotePosted = {
     readonly type: "notes.posted";
     readonly noteId: string;
 };
-
-export const isNotePosted = (event: DomainEvent): event is NotePosted =>
-    event.type === "notes.posted";
 ```
 
-`emit(ctx, event)` calls every subscriber in `subscribers`, in
-[`app/services.ts`](../app/services.ts), one after the other. A subscriber looks at the event's type
-and ignores the ones it doesn't care about:
+[`app/events.ts`](../app/events.ts) lists every event in the `VersoEvent` union, and
+`emit(ctx, event)` takes only those. A new event type goes in both places.
+
+A subscriber maps the event types it handles to a handler for each, typed for that event. `emit`
+calls the handler for the event's type on each subscriber in `subscribers`, in
+[`app/services.ts`](../app/services.ts), one after the other:
 
 ```ts
-export const indexStatuses = async (ctx: Context, event: DomainEvent): Promise<void> => {
-    if (isNotePosted(event) || isNoteEdited(event) || isNoteReceived(event)) {
-        await indexNotes(ctx, [event.noteId]);
-    }
+const index: EventHandler<"notes.posted" | "notes.edited" | "notes.received"> = (ctx, event) =>
+    indexNotes(ctx, [event.noteId]);
+
+export const indexStatuses: Subscriber = {
+    "notes.posted": index,
+    "notes.edited": index,
+    "notes.received": index,
 };
 ```
 

@@ -55,6 +55,7 @@ app/                 the server
   routes.ts          every module's routes, in order
   queues.ts          every job queue, with its handler and limits
   tables.ts          every table, as the `Database` type
+  events.ts          every event, as the `VersoEvent` union
   kernel/            ports and small shared pieces: errors, clock, ids, events, pubsub, …
   config/            the config file, its parsing, and the settings services read
   adapters/          what the ports run on: S3 and disk files, vips, the HTTP transports
@@ -186,7 +187,7 @@ POST /api/v1/statuses
 ctx.transaction(tx ⇒ …)  ─────────────────────────────────────────────┐
   │  insert the status (notes/note_queries.ts)                        │
   │  emit(tx, { type: "notes.posted", … })                            │
-  │    └─ each subscriber in services.ts, in turn:                    │
+  │    └─ each subscriber with a handler for it, in turn:             │
   │         noteDeliveries   enqueue a delivery job per instance      │  one database
   │         notifyOf         insert notifications of mentions,        │  transaction
   │                          enqueue jobs to notify followers         │

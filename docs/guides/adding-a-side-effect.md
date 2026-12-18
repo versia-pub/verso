@@ -11,12 +11,12 @@ react(…), in reactions.ts
     insert the reaction
     emit(tx, interactions.reacted)
       │
-      ▼  every subscriber in services.ts, in order
+      ▼  each subscriber in services.ts with an interactions.reacted handler, in order
       ├─ reactionDeliveries  queues a delivery to each instance that should get it
       ├─ notifyOf            notifies the status's author
       │    └─ emit(tx, notifications.created)
       │         └─ queuePushes   queues a push to each of the author's subscriptions
-      └─ …the rest ignore it
+      └─ …the rest have no handler for it
   )
 ```
 
@@ -25,7 +25,7 @@ This guide uses the reaction events in [`app/interactions/`](../../app/interacti
 ## 1. Find or declare the event
 
 Check the changing module's `events.ts` first, as the event may already exist. If not, declare it
-there, with a type guard:
+there:
 
 ```ts
 /** A local user reacted to a status, or undid it. */
@@ -35,10 +35,10 @@ export type ReactionEvent = {
     readonly accountId: string;
     readonly noteId: string;
 };
-
-export const isReactionEvent = (event: DomainEvent): event is ReactionEvent =>
-    event.type === "interactions.reacted" || event.type === "interactions.unreacted";
 ```
+
+Then add it to the `VersoEvent` union in [`app/events.ts`](../../app/events.ts). `emit` and
+subscribers only accept the types listed there.
 
 Name it `<module>.<what happened>`, in the past tense, and give it ids rather than rows. If
 subscribers treat local and remote changes differently, use separate events. A remote user's
@@ -68,9 +68,9 @@ ctx.transaction(async (tx) => {
 
 ## 3. Write the subscriber
 
-A subscriber is a function `(ctx, event) => Promise<void>` in the module the effect belongs to. It
-ignores events it doesn't care about, as `indexStatuses` in [Events](../events-and-jobs.md#events)
-shows. Because it runs inside the transaction, it can only do three kinds of thing:
+A subscriber is a `Subscriber` in the module the effect belongs to: a map from each event type it
+handles to a handler for it, as `indexStatuses` in [Events](../events-and-jobs.md#events) shows.
+Because it runs inside the transaction, it can only do three kinds of thing:
 
 | To                                             | Do                                          |
 | ---------------------------------------------- | ------------------------------------------- |
@@ -96,7 +96,7 @@ subscriber enqueues jobs, run them with `drain`. See [Testing](../testing.md).
 
 ## Checklist
 
-- [ ] The event is in the changing module's `events.ts`, with ids, not rows.
+- [ ] The event is in the changing module's `events.ts`, with ids, not rows, and in `VersoEvent`.
 - [ ] It is emitted inside the transaction, after the change.
 - [ ] The subscriber is in the module whose effect it is, and only writes, enqueues or publishes.
 - [ ] It is in `subscribers`, with a comment if its order matters.
