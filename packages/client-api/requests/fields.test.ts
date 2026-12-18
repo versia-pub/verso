@@ -20,7 +20,18 @@ Deno.test("a body leaves out the text forms of flags, integers and ids, and keep
             readonly on?: boolean | undefined;
             readonly count?: number | undefined;
             readonly ids: readonly string[];
-            readonly items: readonly { readonly on: boolean; readonly file: File }[];
+            readonly items: readonly { readonly on: boolean; readonly file: Blob }[];
+        }>
+    >(true);
+});
+
+Deno.test("a body takes any Blob where the schema reads a file", () => {
+    const Schema = z.object({ picture: z.file(), pictures: z.array(z.file()).optional() });
+
+    assertType<
+        IsExact<Body<typeof Schema>, {
+            readonly picture: Blob;
+            readonly pictures?: readonly Blob[] | undefined;
         }>
     >(true);
 });

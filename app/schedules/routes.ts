@@ -1,4 +1,4 @@
-import { ScheduledStatus } from "@versia/client-api";
+import { DateTime, ScheduledStatus } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { cursorsOf, PageQuery } from "../http/paging.ts";
@@ -7,20 +7,6 @@ import { defineRoute, type Route } from "../http/route.ts";
 import { renderScheduled } from "./render.ts";
 import { findScheduled, scheduledPage } from "./schedule_queries.ts";
 import { reschedule, unschedule } from "./schedules.ts";
-
-/** A time to post a status at. */
-const DateTime = z.iso.datetime({ offset: true }).transform((at) => new Date(at));
-
-/** When to post a new status, if later: empty or `null` for now. */
-export const ScheduledAt = z.union([
-    z.literal("").transform(() => undefined),
-    z.null().transform(() => undefined),
-    DateTime,
-]).optional().meta({
-    description: "Datetime at which to schedule a status. Providing this parameter will cause " +
-        "ScheduledStatus to be returned instead of Status. Must be at least 5 minutes in the " +
-        "future.",
-});
 
 const ScheduledId = z.object({
     id: z.string().meta({ description: "The ID of the ScheduledStatus in the database." }),

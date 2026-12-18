@@ -6,11 +6,11 @@ import { z } from "zod";
 
 /**
  * What a client sends as the body whose schema is `S`: its input, without the text forms that
- * {@link Flag}, {@link Integer} and {@link Strings} also take from forms.
+ * {@link Flag}, {@link Integer} and {@link Strings} also take from forms. Files may be any Blob.
  */
 export type Body<S extends z.ZodType> = Narrow<z.input<S>>;
 
-type Narrow<T> = T extends Blob ? T
+type Narrow<T> = T extends Blob ? Blob
     : T extends readonly (infer E)[] ? readonly NarrowField<E>[]
     : T extends object ? { readonly [K in keyof T]: NarrowField<T[K]> }
     : T;

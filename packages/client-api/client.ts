@@ -61,7 +61,6 @@ export type {
 } from "./client/admin.ts";
 export type { EmojiChanges, EmojiDraft } from "./client/emojis.ts";
 export { ApiError, type CallOptions, type RateLimit, UnexpectedResponse } from "./client/http.ts";
-export type { Upload } from "./client/media.ts";
 export type {
     GroupedNotificationsQuery,
     Grouping,
@@ -83,7 +82,6 @@ export { Page, type PageQuery } from "./client/pages.ts";
 export type { PushData, PushEndpoint } from "./client/push.ts";
 export type { RoleChanges, RoleDraft } from "./client/roles.ts";
 export type { SearchQuery } from "./client/search.ts";
-export type { ContentType, PollDraft, StatusChanges, StatusDraft } from "./client/statuses.ts";
 export {
     type Closed,
     type ConnectOptions,

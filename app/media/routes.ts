@@ -1,4 +1,4 @@
-import { MediaAttachment, Text } from "@versia/client-api";
+import { MediaAttachment, MediaCreate, MediaUpdate } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
@@ -13,53 +13,6 @@ import { deleteUploads, describeUpload, processingFailed, upload } from "./uploa
 
 /** Room for the form's other fields and boundaries, besides the file. */
 const formBytes = 64 * 1024;
-
-/** Media alt text, at most as long as `limits` allow. */
-export const MediaDescription = (limits: Limits): z.ZodType<string, string> =>
-    Text(limits.media_description).meta({
-        description: "A plain-text description of the media, for accessibility purposes.",
-    });
-
-/** A focus point, like `0.5,-0.25`, from -1 to 1 on each axis. */
-export const FocusPoint = z.string()
-    .regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/, { error: "Must be two numbers, such as 0.5,-0.25" })
-    .transform((point) => point.split(",").map(Number))
-    .refine((point) => point.every((n) => n >= -1 && n <= 1), {
-        error: "Must be from -1 to 1 on each axis",
-    })
-    .transform(([x, y]) => ({ x, y }))
-    .meta({
-        description: "Two floating points (x,y), comma-delimited, ranging from -1.0 to 1.0.",
-    });
-
-/**
- * A media upload. Mastodon accepts thumbnails for videos and audio, but Verso doesn't support them
- * yet.
- * @see https://docs.joinmastodon.org/methods/media/#v2
- */
-const UploadBody = (media: MediaLimits, limits: Limits) =>
-    z.object({
-        file: z.file().max(media.max_upload_bytes, {
-            error: `Must be at most ${media.max_upload_bytes} bytes`,
-        }).meta({
-            description: "The file to be attached, encoded using multipart form data. The " +
-                "file must have a MIME type.",
-        }),
-        thumbnail: z.unknown()
-            .refine((value) => value === undefined || value === "", {
-                error: "Thumbnails aren't supported yet",
-            })
-            .optional(),
-        description: MediaDescription(limits).optional(),
-        focus: FocusPoint.optional(),
-    });
-
-/** @see https://docs.joinmastodon.org/methods/media/#update */
-const DescriptionBody = (limits: Limits) =>
-    z.object({
-        description: MediaDescription(limits).optional(),
-        focus: FocusPoint.optional(),
-    });
 
 const MediaId = z.object({ id: z.string() });
 
@@ -92,7 +45,7 @@ export const mediaRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         tags: ["media"],
         auth: { require: "user", scope: "write:media", permission: "owner:media" },
         maxBodyBytes: media.max_upload_bytes + formBytes,
-        body: UploadBody(media, limits),
+        body: MediaCreate(media, limits),
         responses: { 200: MediaAttachment, 202: MediaAttachment },
         handler: async (ctx, { body, viewer }) => {
             const row = await upload(ctx, viewer.accountId, {
@@ -138,7 +91,7 @@ export const mediaRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         tags: ["media"],
         auth: { require: "user", scope: "write:media", permission: "owner:media" },
         params: MediaId,
-        body: DescriptionBody(limits),
+        body: MediaUpdate(limits),
         responses: { 200: MediaAttachment, 206: MediaAttachment },
         handler: async (ctx, { params, body, viewer }) => {
             const row = await describeUpload(ctx, viewer.accountId, params.id, body);

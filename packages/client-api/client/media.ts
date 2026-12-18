@@ -1,14 +1,6 @@
 import { MediaAttachment } from "../media_attachment.ts";
+import type { MediaCreate, MediaUpdate } from "../requests/media.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
-
-/** A file to attach to a status. */
-export type Upload = {
-    readonly file: Blob;
-    /** Alt text, for those who can't see it. */
-    readonly description?: string;
-    /** Where to keep in view when it is cropped: two numbers from -1 to 1, as `x,y`. */
-    readonly focus?: string;
-};
 
 /** Uploading files to attach to statuses. */
 export class MediaMethods {
@@ -19,7 +11,10 @@ export class MediaMethods {
      * they are, the attachment's `url` is `null`.
      * @see https://docs.joinmastodon.org/methods/media/#v2
      */
-    upload(upload: Upload, options?: CallOptions): Promise<MediaAttachment> {
+    upload(
+        upload: Omit<MediaCreate, "thumbnail">,
+        options?: CallOptions,
+    ): Promise<MediaAttachment> {
         return this.http.json(MediaAttachment, "POST", "/api/v2/media", {
             ...options,
             form: upload,
@@ -32,7 +27,7 @@ export class MediaMethods {
      */
     update(
         id: string,
-        changes: Omit<Upload, "file">,
+        changes: MediaUpdate,
         options?: CallOptions,
     ): Promise<MediaAttachment> {
         return this.http.json(MediaAttachment, "PUT", path`/api/v1/media/${id}`, {

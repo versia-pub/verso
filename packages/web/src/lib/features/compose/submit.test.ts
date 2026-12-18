@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { status } from "../../api/testing.ts";
-import type { ScheduledStatus, StatusDraft } from "../../api/mod.ts";
+import type { ScheduledStatus, StatusCreate } from "../../api/mod.ts";
 import { type Draft, emptyDraft } from "./drafts.ts";
 import { composeLimits } from "./limits.ts";
 import { canSubmit, submit, type SubmitApi, toStatusDraft } from "./submit.ts";
@@ -67,7 +67,7 @@ Deno.test("a poll is sent without its blank options", () => {
 
 /** An api that records what it was given. */
 const fakeApi = () => {
-    const calls: { method: string; body: StatusDraft; at?: string }[] = [];
+    const calls: { method: string; body: StatusCreate; at?: string }[] = [];
     const scheduled = { id: "s1" } as ScheduledStatus;
     const api: SubmitApi = {
         post: (body) => {

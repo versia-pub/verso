@@ -1,11 +1,10 @@
-import type { ScheduledStatus, Status } from "@versia/client-api";
+import type { ScheduledStatus, Status, StatusCreate } from "@versia/client-api";
 import type { z } from "zod";
 import { NotFound, ServiceUnavailable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
 import { renderScheduled } from "../schedules/render.ts";
 import { findScheduled } from "../schedules/schedule_queries.ts";
 import { scheduleNote } from "../schedules/schedules.ts";
-import type { draft } from "./drafts.ts";
 import { paramsOf } from "./drafts.ts";
 import { claim, type Earlier, record, release, type Target } from "./idempotency.ts";
 import { insertDraft, prepareDraft } from "./notes.ts";
@@ -13,7 +12,7 @@ import { renderStatuses } from "./render.ts";
 import { visibleNote } from "./visibility.ts";
 
 /** What posting a status takes, as the route validates it. */
-export type NewStatus = z.output<ReturnType<typeof draft>>;
+export type NewStatus = z.output<ReturnType<typeof StatusCreate>>;
 
 /** What a repeat of a request gives, which is what the first request gave. */
 const repeat = async (

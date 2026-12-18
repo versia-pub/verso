@@ -3,6 +3,7 @@ import {
     CredentialAccount,
     Flag,
     Ids,
+    MediaDescription,
     Preferences,
     Profile,
     Strings,
@@ -16,7 +17,6 @@ import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import { DomainName, type Limits, type MediaLimits } from "../config/config_sections.ts";
 import { countFollowRequests } from "../graph/follows.ts";
 import type { Context } from "../kernel/context.ts";
-import { MediaDescription } from "../media/routes.ts";
 import { featuredTagsOf } from "../tags/featured_tag_queries.ts";
 import { renderFeaturedTags } from "../tags/render.ts";
 import { type AccountRow, decorationsOfAccounts, findAccount } from "./account_queries.ts";

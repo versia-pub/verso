@@ -3,8 +3,11 @@ import {
     Ids,
     ScheduledStatus,
     Status,
+    StatusCreate,
+    StatusDelete,
     StatusEdit,
     StatusSource,
+    StatusUpdate,
 } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
@@ -12,7 +15,7 @@ import { defineRoute, type Route } from "../http/route.ts";
 import type { Limits } from "../config/config_sections.ts";
 import { deleteUploads } from "../media/uploads.ts";
 import { unshare } from "../interactions/shares.ts";
-import { DeleteOptions, draft, edit } from "./drafts.ts";
+import { limited } from "./drafts.ts";
 import { createStatus } from "./create_status.ts";
 import { editNote } from "./notes.ts";
 import { removeNote } from "./removal.ts";
@@ -47,7 +50,7 @@ export const noteRoutes = (limits: Limits): readonly Route[] => [
         tags: ["statuses"],
         auth: { require: "user", scope: "write:statuses", permission: "owner:note" },
         headers: z.object({ "idempotency-key": z.string().optional() }),
-        body: draft(limits),
+        body: StatusCreate(limits).refine(limited(limits).check, limited(limits).error),
         responses: { 200: z.union([Status, ScheduledStatus]) },
         handler: async (ctx, { body, headers, viewer }) => ({
             status: 200,
@@ -105,7 +108,7 @@ export const noteRoutes = (limits: Limits): readonly Route[] => [
         tags: ["statuses"],
         auth: { require: "user", scope: "write:statuses", permission: "owner:note" },
         params: z.object({ id: z.string() }),
-        body: edit(limits),
+        body: StatusUpdate(limits).refine(limited(limits).check, limited(limits).error),
         responses: { 200: Status },
         handler: async (ctx, { params, body, viewer }) => {
             const note = await editNote(ctx, viewer.accountId, params.id, {
@@ -217,8 +220,8 @@ export const noteRoutes = (limits: Limits): readonly Route[] => [
         auth: { require: "user", scope: "write:statuses", permission: "owner:note" },
         params: z.object({ id: z.string() }),
         // Mastodon reads it from the query or the form alike.
-        query: DeleteOptions,
-        body: DeleteOptions,
+        query: StatusDelete,
+        body: StatusDelete,
         responses: { 200: Status },
         handler: async (ctx, { params, query, body, viewer }) => {
             const note = await visibleNote(ctx, params.id, viewer.accountId);

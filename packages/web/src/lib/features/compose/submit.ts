@@ -2,7 +2,7 @@
  * Posting or scheduling a draft, and whether it may be.
  * @module
  */
-import type { Client, PollDraft, ScheduledStatus, Status, StatusDraft } from "../../api/mod.ts";
+import type { Client, ScheduledStatus, Status, StatusCreate } from "../../api/mod.ts";
 import type { Draft } from "./drafts.ts";
 import { countText } from "./count.ts";
 import type { ComposeLimits } from "./limits.ts";
@@ -20,8 +20,8 @@ const filledOptions = (draft: Draft): string[] =>
     (draft.poll?.options ?? []).filter((option) => option.trim() !== "");
 
 /** `draft` as the API takes it. */
-export const toStatusDraft = (draft: Draft): StatusDraft => {
-    const poll: PollDraft | undefined = draft.poll === null ? undefined : {
+export const toStatusDraft = (draft: Draft): StatusCreate => {
+    const poll: StatusCreate["poll"] | undefined = draft.poll === null ? undefined : {
         options: filledOptions(draft),
         expires_in: draft.poll.expiresIn,
         multiple: draft.poll.multiple,
