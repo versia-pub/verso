@@ -5,7 +5,7 @@ import { urlBuilder } from "../kernel/urls.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createTestApp } from "../testing/app.ts";
 import { memoryRateLimitStore } from "./rate_limits.ts";
-import { routes } from "./routes.ts";
+import { routes } from "../routes.ts";
 import { loadWebApp, opensWebApp, pagePolicy } from "./web.ts";
 import { isReserved, reservedPaths } from "./web_paths.ts";
 

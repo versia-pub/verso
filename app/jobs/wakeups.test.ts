@@ -1,7 +1,8 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { PostgresDialect } from "kysely";
 import pg from "pg";
-import { connect, type Database } from "../db/database.ts";
+import { connect } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { testDatabaseKind, testPostgresUrl } from "../db/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { delay, until } from "../testing/waiting.ts";

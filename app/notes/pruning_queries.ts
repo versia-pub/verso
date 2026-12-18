@@ -1,6 +1,6 @@
 import { type SelectQueryBuilder, sql } from "kysely";
 import { uncountStatusesFor } from "../accounts/count_queries.ts";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import type { Context } from "../kernel/context.ts";
 import type { NoteIdQuery } from "./removal_queries.ts";
 

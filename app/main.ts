@@ -6,6 +6,7 @@ import { Command } from "@cliffy/command";
 import denoConfig from "../deno.json" with { type: "json" };
 import { adminCommand, AdminError, missingCommand } from "./admin/cli.ts";
 import { openDatabase } from "./db/database.ts";
+import type { Database } from "./tables.ts";
 import { type Config, readConfig } from "./kernel/config.ts";
 import type { Context } from "./kernel/context.ts";
 import { getLogger } from "@logtape/logtape";
@@ -35,7 +36,7 @@ const withContext = async <T>(
     work: (ctx: Context, config: Config) => Promise<T>,
 ): Promise<T> => {
     const config = await setUp(path);
-    await using db = openDatabase(config.database);
+    await using db = openDatabase<Database>(config.database);
     await using pubsub = pubSubFor(config, db);
     return await work(contextFor(config, db, pubsub).ctx, config);
 };

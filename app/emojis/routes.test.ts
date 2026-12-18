@@ -6,7 +6,7 @@ import { publicAccount } from "../accounts/public.ts";
 import { createLocalAccount, createRole, giveRole } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { Limits, MediaLimits } from "../kernel/config_sections.ts";
 import { findNote } from "../notes/note_queries.ts";

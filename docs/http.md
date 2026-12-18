@@ -31,8 +31,8 @@ const domainBlockList = defineRoute({
 
 `defineRoute` in [`app/http/route.ts`](../app/http/route.ts) checks the route's types and then
 erases them, so routes of every shape fit in one list. Each module exports its list, such as
-`graphRoutes`, and [`app/http/routes.ts`](../app/http/routes.ts) puts them together. Order only
-matters where paths overlap, and a comment says so.
+`graphRoutes`, and [`app/routes.ts`](../app/routes.ts) puts them together. Order only matters where
+paths overlap, and a comment says so.
 
 The main fields:
 

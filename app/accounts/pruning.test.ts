@@ -4,7 +4,7 @@ import { testDatabaseKind } from "../db/testing.ts";
 import { createInstance } from "../instances/testing.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";

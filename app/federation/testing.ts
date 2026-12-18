@@ -1,4 +1,4 @@
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { DeliverJob, deliverQueue, deliveryBody, fanOutQueue } from "./deliver.ts";

@@ -5,7 +5,7 @@ import { block } from "../graph/blocks.ts";
 import { blockDomainFor } from "../graph/domain_blocks.ts";
 import { follow } from "../graph/follows.ts";
 import { mute } from "../graph/mutes.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { share } from "../interactions/shares.ts";
 import { createInstance, defaultSettings } from "../instances/testing.ts";
 import { addListAccounts, createList } from "../lists/lists.ts";

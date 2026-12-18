@@ -52,6 +52,9 @@ app/                 the server
   run.ts             builds the context and starts each role
   registry.ts        every Versia entity type Verso supports
   services.ts        event subscribers and the ports modules provide to each other
+  routes.ts          every module's routes, in order
+  queues.ts          every job queue, with its handler and limits
+  tables.ts          every table, as the `Database` type
   kernel/            ports and small shared pieces: config, clock, ids, events, pubsub, …
   db/                Kysely setup, migrations, paging, batches, locking
   http/              Hono app, route definitions, input, responses, OpenAPI, rate limits
@@ -127,7 +130,7 @@ Most modules split their code the same way. Small modules may merge some of thes
 | `*.test.ts`                       | tests, next to the code they test                       |
 
 Migrations aren't in modules: they are all in [`app/db/migrations/`](../app/db/migrations/), in
-order, and [`app/db/database.ts`](../app/db/database.ts) lists every table.
+order, and [`app/tables.ts`](../app/tables.ts) lists every table.
 
 ## The context and its ports
 

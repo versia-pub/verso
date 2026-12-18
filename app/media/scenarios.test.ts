@@ -8,7 +8,7 @@ import { assertEquals } from "@std/assert";
 import { encode } from "fast-png";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
-import { tasks } from "../jobs/queues.ts";
+import { tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
 import { clientOf, followAddress } from "../testing/clients.ts";
 import { createNetwork, type Network } from "../testing/network.ts";

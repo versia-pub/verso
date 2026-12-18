@@ -5,7 +5,7 @@
  * @module
  */
 import { type ExpressionBuilder, sql, type SqlBool } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { type Excluded, notExcluded } from "../graph/excluded_queries.ts";
 import { hasAttachments } from "../media/attachment_queries.ts";
 import type { Context } from "../kernel/context.ts";

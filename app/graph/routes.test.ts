@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import type { App } from "../http/app.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { createInstance, defaultSettings } from "../instances/testing.ts";
 import type { Scope } from "../kernel/scopes.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";

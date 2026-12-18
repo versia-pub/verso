@@ -77,7 +77,7 @@ the same transaction as the change that caused it, so the job exists only if the
 
 ### Queues
 
-Every queue is listed in [`app/jobs/queues.ts`](../app/jobs/queues.ts), with its handler and limits:
+Every queue is listed in [`app/queues.ts`](../app/queues.ts), with its handler and limits:
 
 | Field         | What it does                                                                 |
 | ------------- | ---------------------------------------------------------------------------- |

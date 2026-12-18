@@ -13,7 +13,7 @@ import {
 } from "kysely";
 import { batchesOf } from "../db/batches.ts";
 import { countAll, readCount } from "../db/count.ts";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { type PageBounds, readPage } from "../db/paging.ts";
 import type { Context } from "../kernel/context.ts";
 import type { MediaRow } from "../media/media_queries.ts";

@@ -1,4 +1,4 @@
-import type { Database } from "./database.ts";
+import type { Database } from "../tables.ts";
 
 /** The module that owns each table, the only one that writes to it. */
 export const tableOwners = {

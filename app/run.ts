@@ -7,7 +7,8 @@ import { getLogger } from "@logtape/logtape";
 import type { Kysely } from "kysely";
 import { devLogin } from "./auth/dev_login.ts";
 import { oidcProviders } from "./auth/oidc.ts";
-import { type Database, openDatabase } from "./db/database.ts";
+import { openDatabase } from "./db/database.ts";
+import type { Database } from "./tables.ts";
 import { type PostgresPubSub, postgresPubSub } from "./db/postgres_pubsub.ts";
 import { migrate } from "./db/migrate.ts";
 import { forgetWhenTold } from "./federation/caches.ts";
@@ -15,14 +16,14 @@ import { createApp } from "./http/app.ts";
 import { memoryRateLimitStore } from "./http/rate_limits.ts";
 import { databaseRateLimitStore } from "./http/rate_limit_queries.ts";
 import type { Route } from "./http/route.ts";
-import { routes } from "./http/routes.ts";
+import { routes } from "./routes.ts";
 import { loadWebApp, type WebApp } from "./http/web.ts";
 import { appServices, federation, subscribers } from "./services.ts";
 import { ensureInstanceKey, instanceKey } from "./instances/keys.ts";
 import { ensureVapidKey, vapidKey } from "./push/keys.ts";
 import { indexUnindexedAccounts } from "./search/accounts.ts";
 import { indexUnindexed } from "./search/notes.ts";
-import { queues, tasks } from "./jobs/queues.ts";
+import { queues, tasks } from "./queues.ts";
 import { runScheduler } from "./jobs/scheduler.ts";
 import { hearJobWakeups, listenForJobs } from "./jobs/wakeups.ts";
 import { work } from "./jobs/worker.ts";
@@ -174,7 +175,7 @@ export const run = async (
     webRoot: URL,
     transport?: Transport,
 ): Promise<number> => {
-    await using db = openDatabase(config.database);
+    await using db = openDatabase<Database>(config.database);
     await using pubsub = pubSubFor(config, db);
     const { ctx, devRoutes } = contextFor(config, db, pubsub, transport);
 
@@ -262,7 +263,7 @@ export const run = async (
 export const runMigrations = async (config: Config): Promise<number> => {
     const logger = getLogger(["verso", "db"]);
 
-    await using db = openDatabase(config.database, { forMigrations: true });
+    await using db = openDatabase<Database>(config.database, { forMigrations: true });
     const result = await migrate(db);
 
     if (!result.ok) {

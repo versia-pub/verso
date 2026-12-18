@@ -2,7 +2,7 @@ import { assert, assertEquals } from "@std/assert";
 import { encode } from "fast-png";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { Limits, MediaLimits } from "../kernel/config_sections.ts";
 import { bytesSource, type FileStore, memoryFiles } from "../kernel/files.ts";

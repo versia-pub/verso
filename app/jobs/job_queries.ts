@@ -2,7 +2,7 @@ import type { SelectQueryBuilder } from "kysely";
 import { batchesOf, batchSize as defaultBatchSize } from "../db/batches.ts";
 import { countAll, readCount } from "../db/count.ts";
 import { usesSqlite } from "../db/columns.ts";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { skippingLocked } from "../db/locking.ts";
 import { notify } from "../db/notify.ts";
 import type { Context } from "../kernel/context.ts";

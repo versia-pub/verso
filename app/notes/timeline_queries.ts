@@ -1,6 +1,6 @@
 import { hasAttachments } from "../media/attachment_queries.ts";
 import type { ExpressionBuilder, ExpressionWrapper, SelectQueryBuilder, SqlBool } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { type PageBounds, readPage } from "../db/paging.ts";
 import { type Excluded, isExcluded, notExcluded } from "../graph/blocks.ts";
 import { notSuspended, notSuspendedOrSilenced } from "../graph/excluded_queries.ts";

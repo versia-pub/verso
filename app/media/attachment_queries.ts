@@ -1,5 +1,5 @@
 import type { ExpressionBuilder, ExpressionWrapper, SqlBool } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import type { Context } from "../kernel/context.ts";
 import type { MediaRow } from "./media_queries.ts";
 

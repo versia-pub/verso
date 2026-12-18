@@ -1,6 +1,6 @@
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { createTestApp } from "../testing/app.ts";
-import { queues, tasks } from "../jobs/queues.ts";
+import { queues, tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
 import { drain } from "../jobs/worker.ts";
 import type { IdentityProvider } from "../kernel/identity.ts";

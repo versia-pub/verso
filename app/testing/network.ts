@@ -1,8 +1,8 @@
 import type { App } from "../http/app.ts";
 import { createTestApp } from "./app.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { defaultSettings } from "../instances/testing.ts";
-import { queues as allQueues } from "../jobs/queues.ts";
+import { queues as allQueues } from "../queues.ts";
 import { drain, type Queue } from "../jobs/worker.ts";
 import { type FakeClock, fakeClock } from "../kernel/clock.ts";
 import type { Subscriber } from "../kernel/context.ts";

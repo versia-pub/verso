@@ -96,9 +96,9 @@ For errors, throw `NotFound`, `Unprocessable` and so on from `app/http/errors.ts
 
 ## 5. Register it
 
-Add the module's list to `routes` in [`app/http/routes.ts`](../../app/http/routes.ts). If its paths
-overlap another module's, like `/api/v1/accounts/search` and `/api/v1/accounts/:id`, put the more
-specific one first and say why in a comment.
+Add the module's list to `routes` in [`app/routes.ts`](../../app/routes.ts). If its paths overlap
+another module's, like `/api/v1/accounts/search` and `/api/v1/accounts/:id`, put the more specific
+one first and say why in a comment.
 
 ## 6. Test it
 
@@ -124,7 +124,7 @@ Add a method for the route to the client in
 every route has a call, or a reason in `uncalled`, such as a page only browsers open.
 
 If the method builds its request in an unusual way, test what it sends in
-`packages/client-api/client.test.ts`. Test what it does against Verso in `app/http/client.test.ts`.
+`packages/client-api/client.test.ts`. Test what it does against Verso in `app/client.test.ts`.
 
 ## Checklist
 

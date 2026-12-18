@@ -1,4 +1,4 @@
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import type { Context } from "../kernel/context.ts";
 import type { SelectQueryBuilder } from "kysely";
 

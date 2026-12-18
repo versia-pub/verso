@@ -1,9 +1,9 @@
-import denoConfig from "../../deno.json" with { type: "json" };
+import denoConfig from "../deno.json" with { type: "json" };
 import { assertEquals } from "@std/assert";
-import { defaultSettings } from "../instances/testing.ts";
-import { createTestContext } from "../testing/context.ts";
-import { createTestApp } from "../testing/app.ts";
-import snapshot from "./openapi.json" with { type: "json" };
+import { defaultSettings } from "./instances/testing.ts";
+import { createTestContext } from "./testing/context.ts";
+import { createTestApp } from "./testing/app.ts";
+import snapshot from "./http/openapi.json" with { type: "json" };
 import { routes } from "./routes.ts";
 
 const fetchDocument = async (name?: string) => {
@@ -40,7 +40,7 @@ Deno.test("the OpenAPI document is unchanged", async () => {
 
     if (Deno.env.get("UPDATE_OPENAPI") === "1") {
         await Deno.writeTextFile(
-            new URL("./openapi.json", import.meta.url),
+            new URL("./http/openapi.json", import.meta.url),
             `${JSON.stringify(body, null, 4)}\n`,
         );
         return;

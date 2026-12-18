@@ -11,7 +11,7 @@ import {
     queueStats,
     retryDeadLetters,
 } from "../jobs/job_queries.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import type { Context } from "../kernel/context.ts";
 import { AdminError, type AdminIo, missingCommand, runAndPrint } from "./admin_io.ts";
 

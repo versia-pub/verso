@@ -5,7 +5,7 @@ import { like } from "../interactions/likes.ts";
 import { share, unshare } from "../interactions/shares.ts";
 import { dayMs } from "../kernel/clock.ts";
 import { subscribe } from "../kernel/pubsub.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { editNote, postNote } from "../notes/notes.ts";
 import { createTestContext } from "../testing/context.ts";

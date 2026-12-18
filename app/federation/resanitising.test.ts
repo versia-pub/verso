@@ -3,7 +3,7 @@ import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts"
 import { createInstance } from "../instances/testing.ts";
 import type { Context } from "../kernel/context.ts";
 import { sanitizerVersion } from "../kernel/html.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { keepVersion } from "../notes/note_queries.ts";
 import { createNote } from "../notes/testing.ts";

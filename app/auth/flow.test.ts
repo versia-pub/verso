@@ -1,7 +1,7 @@
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import type { IssuerConfig } from "../kernel/identity.ts";
 import { createTestApp } from "../testing/app.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { defaultSettings } from "../instances/testing.ts";
 import { fakeClock } from "../kernel/clock.ts";
 import { fakeTransport } from "../kernel/fake_transport.ts";

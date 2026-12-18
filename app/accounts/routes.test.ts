@@ -7,7 +7,7 @@ import { memoryRateLimitStore } from "../http/rate_limits.ts";
 import { defineRoute } from "../http/route.ts";
 import { createInstance } from "../instances/testing.ts";
 import { featureTag } from "../tags/featured_tags.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { Limits, MediaLimits, Permissions } from "../kernel/config_sections.ts";
 import type { Scope } from "../kernel/scopes.ts";

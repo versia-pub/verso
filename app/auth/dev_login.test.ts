@@ -1,6 +1,6 @@
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { createTestApp } from "../testing/app.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { defaultSettings } from "../instances/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { urlBuilder } from "../kernel/urls.ts";

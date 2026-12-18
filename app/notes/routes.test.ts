@@ -4,7 +4,7 @@ import { tokenFor } from "../auth/testing.ts";
 import { queuedDeliveries } from "../federation/testing.ts";
 import { follow } from "../graph/follows.ts";
 import type { App } from "../http/app.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { createInstance, defaultSettings } from "../instances/testing.ts";
 import { share } from "../interactions/shares.ts";
 import type { Scope } from "../kernel/scopes.ts";

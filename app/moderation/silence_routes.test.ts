@@ -7,7 +7,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { follow } from "../graph/follows.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { defaultSettings } from "../instances/testing.ts";
 import { postNote } from "../notes/notes.ts";
 import { createNote } from "../notes/testing.ts";

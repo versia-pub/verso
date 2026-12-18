@@ -1,5 +1,5 @@
 import type { ExpressionBuilder, Selectable } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { type PageBounds, readPage } from "../db/paging.ts";
 import type { Context } from "../kernel/context.ts";
 import type { AccountIdQuery } from "./follow_queries.ts";

@@ -59,7 +59,7 @@ fails, see [A job's life](../events-and-jobs.md#a-jobs-life).
 
 ## 3. Add the queue
 
-Add it to `queues` in [`app/jobs/queues.ts`](../../app/jobs/queues.ts):
+Add it to `queues` in [`app/queues.ts`](../../app/queues.ts):
 
 ```ts
 [notifyQueue]: { handler: notifyHandler, concurrency: 2 },

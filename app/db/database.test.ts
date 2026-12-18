@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { type Kysely, sql } from "kysely";
-import { type Database, openDatabase, postgresPool } from "./database.ts";
+import type { Database } from "../tables.ts";
+import { openDatabase, postgresPool } from "./database.ts";
 import { testDatabaseKind, testPostgresUrl } from "./testing.ts";
 
 Deno.test("a sqlite config opens that database", async () => {

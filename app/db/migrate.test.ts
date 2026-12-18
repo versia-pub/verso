@@ -2,7 +2,7 @@ import { assert, assertEquals, assertMatch, assertRejects } from "@std/assert";
 import { type Kysely, sql } from "kysely";
 import { firstIdAt } from "../kernel/ids.ts";
 import { checkForeignKeys } from "./columns.ts";
-import type { Database } from "./database.ts";
+import type { Database } from "../tables.ts";
 import { firstMigratedAt, migrate } from "./migrate.ts";
 import { migrations } from "./migrations/mod.ts";
 import { testDatabase, testDatabaseKind } from "./testing.ts";

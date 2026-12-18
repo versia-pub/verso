@@ -1,12 +1,12 @@
 import { assertEquals } from "@std/assert";
-import { createLocalAccount } from "../accounts/testing.ts";
-import { fanOutQueue } from "../federation/deliver.ts";
-import { resanitiseQueue, resanitiseStartQueue } from "../federation/resanitising.ts";
-import { deliveryOf } from "../federation/testing.ts";
-import { createTestContext } from "../testing/context.ts";
-import { enqueue } from "./job_queries.ts";
+import { createLocalAccount } from "./accounts/testing.ts";
+import { fanOutQueue } from "./federation/deliver.ts";
+import { resanitiseQueue, resanitiseStartQueue } from "./federation/resanitising.ts";
+import { deliveryOf } from "./federation/testing.ts";
+import { createTestContext } from "./testing/context.ts";
+import { enqueue } from "./jobs/job_queries.ts";
 import { queues, tasks } from "./queues.ts";
-import { drain } from "./worker.ts";
+import { drain } from "./jobs/worker.ts";
 
 Deno.test("delivered entities are cleaned up every hour", async () => {
     await using test = await createTestContext();

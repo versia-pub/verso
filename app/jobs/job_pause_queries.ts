@@ -1,6 +1,6 @@
 import type { ExpressionBuilder, ExpressionWrapper, SqlBool } from "kysely";
 import { batchesOf } from "../db/batches.ts";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import type { Context } from "../kernel/context.ts";
 
 /** Matches the jobs at `now` that are neither finished, dead nor running, whether due or not. */

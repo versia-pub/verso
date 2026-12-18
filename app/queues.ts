@@ -3,81 +3,81 @@ import {
     accountPruneQueue,
     accountPruneStartQueue,
     startAccountPruning,
-} from "../accounts/pruning.ts";
-import { announcementsQueue, publishDueAnnouncements } from "../announcements/announcements.ts";
+} from "./accounts/pruning.ts";
+import { announcementsQueue, publishDueAnnouncements } from "./announcements/announcements.ts";
 import {
     metadataRefreshHandler,
     metadataRefreshQueue,
     metadataRefreshStartQueue,
     startMetadataRefresh,
-} from "../instances/metadata_refresh.ts";
-import { deleteExpiredFlows } from "../auth/flow_queries.ts";
-import { acceptHandler, acceptQueue } from "../graph/follows.ts";
+} from "./instances/metadata_refresh.ts";
+import { deleteExpiredFlows } from "./auth/flow_queries.ts";
+import { acceptHandler, acceptQueue } from "./graph/follows.ts";
 import {
     deleteExpiredMoveSubscribers,
     moveImportHandler,
     moveImportQueue,
-} from "../graph/move_imports.ts";
-import { moveHandler, moveQueue } from "../graph/moves.ts";
+} from "./graph/move_imports.ts";
+import { moveHandler, moveQueue } from "./graph/moves.ts";
 import {
     deleteExpiredDeliveryBodies,
     deliverQueue,
     fanOutDeadPayload,
     fanOutHandler,
     fanOutQueue,
-} from "../federation/deliver.ts";
-import { deliverDeadPayload, deliverHandler } from "../federation/deliver_worker.ts";
-import { goneHandler, goneQueue } from "../federation/delete.ts";
-import { inboxQueue } from "../federation/inbox.ts";
-import { deleteExpiredTombstones } from "../federation/tombstones.ts";
+} from "./federation/deliver.ts";
+import { deliverDeadPayload, deliverHandler } from "./federation/deliver_worker.ts";
+import { goneHandler, goneQueue } from "./federation/delete.ts";
+import { inboxQueue } from "./federation/inbox.ts";
+import { deleteExpiredTombstones } from "./federation/tombstones.ts";
 import {
     resanitiseHandler,
     resanitiseQueue,
     resanitiseStartQueue,
     startResanitising,
-} from "../federation/resanitising.ts";
-import { undoneReactionsHandler, undoneReactionsQueue } from "../interactions/reactions.ts";
-import { inboxDeadPayload, inboxHandler } from "../federation/inbox_worker.ts";
-import { messageHandler, messageQueue } from "../federation/messaging.ts";
-import { deleteEndedRateLimits } from "../http/rate_limit_queries.ts";
+} from "./federation/resanitising.ts";
+import { undoneReactionsHandler, undoneReactionsQueue } from "./interactions/reactions.ts";
+import { inboxDeadPayload, inboxHandler } from "./federation/inbox_worker.ts";
+import { messageHandler, messageQueue } from "./federation/messaging.ts";
+import { deleteEndedRateLimits } from "./http/rate_limit_queries.ts";
 import {
     fileCleanupHandler,
     fileCleanupQueue,
     removeUnusedMedia,
     unusedMediaQueue,
-} from "../media/cleanup.ts";
-import { mediaHandler } from "../media/processing.ts";
+} from "./media/cleanup.ts";
+import { mediaHandler } from "./media/processing.ts";
 import {
     mediaPruneHandler,
     mediaPruneQueue,
     mediaPruneStartQueue,
     startMediaPruning,
-} from "../media/pruning.ts";
-import { remoteMediaHandler, remoteMediaQueue } from "../media/remote_cache.ts";
-import { accountDeletionHandler, accountDeletionQueue } from "../moderation/account_deletions.ts";
-import { mediaQueue } from "../media/uploads.ts";
-import { pruneHandler, pruneQueue, pruneStartQueue, startPruning } from "../notes/pruning.ts";
+} from "./media/pruning.ts";
+import { remoteMediaHandler, remoteMediaQueue } from "./media/remote_cache.ts";
+import { accountDeletionHandler, accountDeletionQueue } from "./moderation/account_deletions.ts";
+import { mediaQueue } from "./media/uploads.ts";
+import { pruneHandler, pruneQueue, pruneStartQueue, startPruning } from "./notes/pruning.ts";
 import {
     cardPruneHandler,
     cardPruneQueue,
     cardPruneStartQueue,
     startCardPruning,
-} from "../previews/pruning.ts";
-import { deleteExpiredIdempotencyKeys } from "../notes/idempotency.ts";
-import { backfillHandler, backfillQueue } from "../notes/backfill.ts";
-import { totalsHandler, totalsQueue } from "../notes/totals.ts";
-import { notifyHandler, notifyQueue } from "../notifications/notifications.ts";
-import { endedPollsQueue, endPolls } from "../polls/ending.ts";
-import { pollRefreshHandler, pollRefreshQueue } from "../polls/refreshing.ts";
-import { pollUpdateHandler, pollUpdatesQueue } from "../polls/updating.ts";
-import { cardHandler, cardsQueue } from "../previews/cards.ts";
-import { pushHandler, pushQueue } from "../push/pushes.ts";
-import { registry } from "../registry.ts";
-import { publishDue, scheduledNotesQueue } from "../schedules/publishing.ts";
-import { refreshTrends, trendsQueue } from "../trends/refresh.ts";
-import { deleteExpiredJobs } from "./job_queries.ts";
-import type { Task } from "./scheduler.ts";
-import type { Queue } from "./worker.ts";
+} from "./previews/pruning.ts";
+import { deleteExpiredIdempotencyKeys } from "./notes/idempotency.ts";
+import { backfillHandler, backfillQueue } from "./notes/backfill.ts";
+import { totalsHandler, totalsQueue } from "./notes/totals.ts";
+import { notifyHandler, notifyQueue } from "./notifications/notifications.ts";
+import { endedPollsQueue, endPolls } from "./polls/ending.ts";
+import { pollRefreshHandler, pollRefreshQueue } from "./polls/refreshing.ts";
+import { pollUpdateHandler, pollUpdatesQueue } from "./polls/updating.ts";
+import { cardHandler, cardsQueue } from "./previews/cards.ts";
+import { pushHandler, pushQueue } from "./push/pushes.ts";
+import { registry } from "./registry.ts";
+import { publishDue, scheduledNotesQueue } from "./schedules/publishing.ts";
+import { refreshTrends, trendsQueue } from "./trends/refresh.ts";
+import { deleteExpiredJobs } from "./jobs/job_queries.ts";
+import type { Task } from "./jobs/scheduler.ts";
+import type { Queue } from "./jobs/worker.ts";
 
 /** Work the scheduler enqueues every hour, each in its own queue, one job at a time. */
 const hourly: Record<string, Queue["handler"]> = {

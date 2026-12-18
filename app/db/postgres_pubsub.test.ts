@@ -5,7 +5,8 @@ import { z } from "zod";
 import { type Channel, publish, subscribe } from "../kernel/pubsub.ts";
 import { createTestContext } from "../testing/context.ts";
 import { delay, until } from "../testing/waiting.ts";
-import { connect, type Database } from "./database.ts";
+import type { Database } from "../tables.ts";
+import { connect } from "./database.ts";
 import { messagesChannel, postgresPubSub } from "./postgres_pubsub.ts";
 import { testDatabaseKind, testPostgresUrl } from "./testing.ts";
 

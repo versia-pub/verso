@@ -7,7 +7,7 @@ import { like, unlike } from "../interactions/likes.ts";
 import { react, unreact } from "../interactions/reactions.ts";
 import { share, unshare } from "../interactions/shares.ts";
 import { enqueue } from "../jobs/job_queries.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import type { NotePosted, NoteReceived } from "../notes/events.ts";
 import { editNote, postNote } from "../notes/notes.ts";

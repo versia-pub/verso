@@ -14,7 +14,7 @@ import { react } from "../interactions/reactions.ts";
 import { share } from "../interactions/shares.ts";
 import { addListAccounts, createList } from "../lists/lists.ts";
 import { indexUnindexedAccounts } from "../search/accounts.ts";
-import { routes } from "../http/routes.ts";
+import { routes } from "../routes.ts";
 import { defaultSettings } from "../instances/testing.ts";
 import { bookmark } from "../notes/bookmarks.ts";
 import { postNote } from "../notes/notes.ts";

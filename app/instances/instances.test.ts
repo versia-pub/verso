@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "@std/assert";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { migrate } from "../db/migrate.ts";
 import { migrations } from "../db/migrations/mod.ts";
 import { testDatabase } from "../db/testing.ts";

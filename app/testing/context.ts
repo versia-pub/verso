@@ -1,5 +1,5 @@
 import type { Kysely } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { ensureInstanceKey } from "../instances/keys.ts";
 import { ensureVapidKey } from "../push/keys.ts";
 import { migrated, migratedTestDatabase } from "../db/testing.ts";

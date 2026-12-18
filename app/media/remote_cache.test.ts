@@ -2,7 +2,7 @@ import { assert, assertEquals } from "@std/assert";
 import { encode } from "fast-png";
 import { createInstance } from "../instances/testing.ts";
 import { enqueue } from "../jobs/job_queries.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { hourMs } from "../kernel/clock.ts";
 import { fakeTransport } from "../kernel/fake_transport.ts";

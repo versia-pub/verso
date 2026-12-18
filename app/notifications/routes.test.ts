@@ -8,7 +8,7 @@ import { follow, unfollow } from "../graph/follows.ts";
 import { mute, unmute } from "../graph/mutes.ts";
 import { createInstance } from "../instances/testing.ts";
 import { like } from "../interactions/likes.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { react } from "../interactions/reactions.ts";
 import type { Scope } from "../kernel/scopes.ts";

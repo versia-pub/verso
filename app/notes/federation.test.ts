@@ -13,7 +13,7 @@ import { addFollowers } from "../graph/testing.ts";
 import { setNoteEmojis } from "../emojis/emoji_queries.ts";
 import { createLocalEmoji } from "../emojis/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { findMedia } from "../media/media_queries.ts";
 import { upload } from "../media/uploads.ts";

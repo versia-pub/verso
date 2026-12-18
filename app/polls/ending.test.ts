@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { queues, tasks } from "../jobs/queues.ts";
+import { queues, tasks } from "../queues.ts";
 import { postNote } from "../notes/notes.ts";
 import { createNote } from "../notes/testing.ts";
 import { setThreadMuted } from "../notes/thread_mutes.ts";

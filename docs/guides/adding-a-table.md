@@ -7,7 +7,7 @@ Read [Database](../database.md) first for the rules every query follows.
 app/db/migrations/0052_markers.ts   creates the table, on Postgres and SQLite
 app/db/migrations/mod.ts            lists the migration
 app/markers/tables.ts               MarkersTable: the row type
-app/db/database.ts                  Database: adds markers: MarkersTable
+app/tables.ts                       Database: adds markers: MarkersTable
 app/markers/marker_queries.ts       the only file that reads and writes it
 docs/modules.md                     says markers owns it
 ```
@@ -79,7 +79,7 @@ export type MarkersTable = {
 
 Use `Date` for times, `boolean` for booleans, and Kysely's `Generated<T>` for columns with a
 default, so inserts can leave them out. Then add the table to `Database` in
-[`app/db/database.ts`](../../app/db/database.ts): `markers: MarkersTable`.
+[`app/tables.ts`](../../app/tables.ts): `markers: MarkersTable`.
 
 ## 4. Write the queries
 

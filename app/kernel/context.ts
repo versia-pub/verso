@@ -1,7 +1,7 @@
 import { getLogger } from "@logtape/logtape";
 import type { v0_7 } from "@versia/protocol";
 import type { Kysely } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import type { Clock } from "./clock.ts";
 import type { Settings } from "./settings.ts";
 import type { FileStore } from "./files.ts";

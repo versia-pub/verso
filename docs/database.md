@@ -10,8 +10,8 @@ same queries run on three databases:
 | PGlite     | `@electric-sql/pglite` | tests: PostgreSQL compiled to WebAssembly |
 
 Config picks Postgres or SQLite with `database = { postgres = "…" }` or `{ sqlite = "…" }`.
-[`app/db/database.ts`](../app/db/database.ts) opens it and lists every table in the `Database` type.
-Each table's columns are in its module's `tables.ts`.
+[`app/db/database.ts`](../app/db/database.ts) opens it, and [`app/tables.ts`](../app/tables.ts)
+lists every table in the `Database` type. Each table's columns are in its module's `tables.ts`.
 
 ## Writing queries
 

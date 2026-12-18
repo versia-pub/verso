@@ -2,7 +2,7 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { encode } from "fast-png";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { createLocalEmoji } from "../emojis/testing.ts";
-import { queues, tasks } from "../jobs/queues.ts";
+import { queues, tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
 import { drain } from "../jobs/worker.ts";
 import { bytesSource } from "../kernel/files.ts";

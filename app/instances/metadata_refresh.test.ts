@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { enqueue } from "../jobs/job_queries.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { fakeTransport } from "../kernel/fake_transport.ts";
 import { createTestContext } from "../testing/context.ts";

@@ -5,7 +5,7 @@ import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts"
 import { testDatabaseKind } from "../db/testing.ts";
 import { createInstance } from "../instances/testing.ts";
 import { enqueue } from "../jobs/job_queries.ts";
-import { queues, tasks } from "../jobs/queues.ts";
+import { queues, tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
 import type { JobsTable } from "../jobs/tables.ts";
 import { drain, PermanentFailure } from "../jobs/worker.ts";

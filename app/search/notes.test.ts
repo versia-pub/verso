@@ -4,7 +4,7 @@ import { updateProfile } from "../accounts/profile.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { usesSqlite } from "../db/columns.ts";
 import { share } from "../interactions/shares.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { emit } from "../kernel/events.ts";
 import { upload } from "../media/uploads.ts";

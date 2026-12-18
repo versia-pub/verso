@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { defaultSettings } from "../instances/testing.ts";
-import { queues, tasks } from "../jobs/queues.ts";
+import { queues, tasks } from "../queues.ts";
 import { removeUnusedMedia } from "../media/cleanup.ts";
 import { attachmentsOf } from "../media/attachment_queries.ts";
 import { findMedia } from "../media/media_queries.ts";

@@ -1,6 +1,6 @@
 import { type Expression, type ExpressionBuilder, sql, type SqlBool } from "kysely";
 import type { SelectQueryBuilder } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import type { Context } from "../kernel/context.ts";
 import type { AccountIdQuery } from "./follow_queries.ts";
 

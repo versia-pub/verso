@@ -2,7 +2,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { CompiledQuery, sql } from "kysely";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { testDatabaseKind } from "../db/testing.ts";
-import { queues, tasks } from "../jobs/queues.ts";
+import { queues, tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
 import { drain } from "../jobs/worker.ts";
 import { dayMs } from "../kernel/clock.ts";

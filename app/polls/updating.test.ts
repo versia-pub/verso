@@ -2,7 +2,7 @@ import { assertEquals, assertExists } from "@std/assert";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { queuedDeliveries } from "../federation/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { queues } from "../jobs/queues.ts";
+import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { postNote } from "../notes/notes.ts";
 import { createNote } from "../notes/testing.ts";

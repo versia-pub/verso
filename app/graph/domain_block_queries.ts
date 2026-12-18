@@ -4,7 +4,7 @@
  * @module
  */
 import { type ExpressionBuilder, sql } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import { type PageBounds, readPage } from "../db/paging.ts";
 import type { Context } from "../kernel/context.ts";
 import type { InstanceIdQuery } from "./excluded_queries.ts";

@@ -4,7 +4,7 @@
  * @module
  */
 import type { ExpressionBuilder, Insertable, Selectable, Updateable } from "kysely";
-import type { Database } from "../db/database.ts";
+import type { Database } from "../tables.ts";
 import type { Context } from "../kernel/context.ts";
 import type { EmojisTable } from "./tables.ts";
 
