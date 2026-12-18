@@ -8,7 +8,7 @@ import { fakeTransport } from "../kernel/fake_transport.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createFakeIdentityProvider } from "../testing/fake_idp.ts";
 import { oidcProvider } from "./oidc.ts";
-import { hashToken, randomToken } from "./secrets.ts";
+import { hashToken, randomToken } from "../kernel/secrets.ts";
 import { formTokenIn } from "./testing.ts";
 
 const issuer: IssuerConfig = {

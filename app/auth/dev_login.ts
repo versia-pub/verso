@@ -5,7 +5,7 @@ import { defineRoute, type Route } from "../http/route.ts";
 import { Page } from "../http/responses.ts";
 import type { IdentityProvider, Issuer } from "../kernel/identity.ts";
 import type { UrlBuilder } from "../kernel/urls.ts";
-import { randomToken } from "./secrets.ts";
+import { randomToken } from "../kernel/secrets.ts";
 
 /** The dev login, as an issuer anyone may register with. */
 const devIssuer = (urls: UrlBuilder): Issuer => ({

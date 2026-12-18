@@ -13,7 +13,7 @@ import {
     setCode,
 } from "./flow_queries.ts";
 import type { Scope } from "../kernel/scopes.ts";
-import { randomToken } from "./secrets.ts";
+import { randomToken } from "../kernel/secrets.ts";
 import type { OAuthFlowsTable } from "./tables.ts";
 import { webClientId } from "./web_app.ts";
 

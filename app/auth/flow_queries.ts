@@ -4,7 +4,7 @@
  */
 import type { Context } from "../kernel/context.ts";
 import type { LoginFlow } from "../kernel/identity.ts";
-import { hashToken } from "./secrets.ts";
+import { hashToken } from "../kernel/secrets.ts";
 import type { OAuthFlowsTable } from "./tables.ts";
 
 export const createFlow = async (ctx: Context, flow: OAuthFlowsTable): Promise<void> => {

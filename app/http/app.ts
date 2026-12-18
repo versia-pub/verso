@@ -1,7 +1,7 @@
 import { type Context as HonoContext, Hono } from "@hono/hono";
 import { bodyLimit } from "@hono/hono/body-limit";
 import { getLogger } from "@logtape/logtape";
-import { hashToken } from "../auth/secrets.ts";
+import { hashToken } from "../kernel/secrets.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 import type { Config } from "../kernel/config.ts";
 import { Instance, Permissions, TimelinesAccess } from "../kernel/config_sections.ts";

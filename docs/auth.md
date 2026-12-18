@@ -11,7 +11,7 @@ The code is in [`app/auth/`](../app/auth/), with accounts and roles in
 
 Apps register with `POST /api/v1/apps` and get a client id and secret. The secret is shown once, and
 only its SHA-256 is stored. Every secret and token Verso makes is 256 random bits, from
-[`app/auth/secrets.ts`](../app/auth/secrets.ts), so a fast hash is enough.
+[`app/kernel/secrets.ts`](../app/kernel/secrets.ts), so a fast hash is enough.
 
 ## Logging in
 

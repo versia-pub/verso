@@ -4,7 +4,7 @@ import { createTestApp } from "../testing/app.ts";
 import type { AppRegistration } from "./apps.ts";
 import { createTestContext } from "../testing/context.ts";
 import { authRoutes } from "./routes.ts";
-import { hashToken } from "./secrets.ts";
+import { hashToken } from "../kernel/secrets.ts";
 import { flowCookie, formTokenIn, registerTestApp, startFlow, stubProvider } from "./testing.ts";
 
 const open = async (provider = stubProvider(), registration: Partial<AppRegistration> = {}) => {

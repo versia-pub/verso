@@ -5,7 +5,7 @@ import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { findAppByClientId, updateApp } from "./app_queries.ts";
 import { authRoutes } from "./routes.ts";
-import { hashToken, randomToken } from "./secrets.ts";
+import { hashToken, randomToken } from "../kernel/secrets.ts";
 import { flowCookie, registerTestApp, startFlow, stubProvider } from "./testing.ts";
 import { ensureWebApp, webClientId } from "./web_app.ts";
 

@@ -3,7 +3,7 @@ import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { vapidPublicKey } from "../push/keys.ts";
 import { authRoutes } from "./routes.ts";
-import { hashToken } from "./secrets.ts";
+import { hashToken } from "../kernel/secrets.ts";
 import { tokenFor } from "./testing.ts";
 
 const open = async () => {

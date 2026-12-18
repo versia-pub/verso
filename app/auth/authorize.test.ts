@@ -7,7 +7,7 @@ import type { IdentityProvider } from "../kernel/identity.ts";
 import { createTestContext } from "../testing/context.ts";
 import type { AppRegistration } from "./apps.ts";
 import { authRoutes } from "./routes.ts";
-import { hashToken } from "./secrets.ts";
+import { hashToken } from "../kernel/secrets.ts";
 import { flowCookie, formTokenIn, registerTestApp, stubProvider } from "./testing.ts";
 
 const issuerA = stubProvider({ url: "https://a.example", name: "Example A" });

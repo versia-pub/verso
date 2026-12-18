@@ -8,7 +8,7 @@ import { suspend, unsuspend } from "../moderation/suspensions.ts";
 import type { AppRegistration } from "./apps.ts";
 import { authRoutes } from "./routes.ts";
 import { routes } from "../kernel/pubsub.ts";
-import { hashToken, randomToken } from "./secrets.ts";
+import { hashToken, randomToken } from "../kernel/secrets.ts";
 import { registerTestApp, tokenFor } from "./testing.ts";
 import { authenticateToken, watchToken } from "./tokens.ts";
 
