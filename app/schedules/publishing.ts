@@ -2,6 +2,7 @@
  * Posting scheduled statuses when they are due, from a task that runs every minute.
  * @module
  */
+import { defineQueue } from "../jobs/define_queue.ts";
 import { getLogger } from "@logtape/logtape";
 import { HttpError } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
@@ -12,7 +13,12 @@ import { draftOf } from "./schedules.ts";
 const logger = getLogger(["verso", "schedules"]);
 
 /** The queue of the task that posts the scheduled statuses that are due. */
-export const scheduledNotesQueue = "scheduled-statuses";
+export const scheduledNotesQueue = defineQueue({
+    name: "scheduled-statuses",
+    every: "minute",
+    concurrency: 1,
+    handler: (ctx) => publishDue(ctx),
+});
 
 /** How many scheduled statuses are read at once. */
 const batch = 100;

@@ -136,8 +136,8 @@ Deno.test("a remote poll that ends notifies only its local voters", async () => 
 });
 
 Deno.test("the polls that ended are found every minute", () => {
-    assertEquals(tasks.filter((task) => task.queue === endedPollsQueue), [
-        { queue: endedPollsQueue, every: "minute" },
+    assertEquals(tasks.filter((task) => task.queue === endedPollsQueue.name), [
+        { queue: endedPollsQueue.name, every: "minute" },
     ]);
-    assertEquals(queues[endedPollsQueue].concurrency, 1);
+    assertEquals(queues[endedPollsQueue.name].concurrency, 1);
 });

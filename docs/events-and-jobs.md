@@ -77,23 +77,30 @@ the same transaction as the change that caused it, so the job exists only if the
 
 ### Queues
 
-Every queue is listed in [`app/queues.ts`](../app/queues.ts), with its handler and limits:
+A module defines its queue with `defineQueue` from
+[`app/jobs/define_queue.ts`](../app/jobs/define_queue.ts), and [`app/queues.ts`](../app/queues.ts)
+lists every queue the worker runs:
 
 | Field         | What it does                                                                 |
 | ------------- | ---------------------------------------------------------------------------- |
-| `handler`     | `(ctx, job) => Promise<void>`: runs one job                                  |
+| `name`        | the queue name stored in each job, so it can't change once jobs are queued   |
+| `payload`     | the Zod schema of a job's payload; an empty object if left out               |
+| `handler`     | `(ctx, payload, job) => Promise<void>`: runs one job                         |
 | `concurrency` | how many of its jobs one worker runs at once                                 |
 | `perGroup`    | how many of one group's jobs one worker runs at once, such as per instance   |
 | `leaseMs`     | how long a job may run before another worker may claim it; 5 minutes default |
 | `deadPayload` | what a dead job keeps of its payload, such as a summary of a large one       |
+| `every`       | has the scheduler queue a job every `minute`, `hour` or `day`                |
 
-Limits are per worker, so three workers send an instance three times as much at once. To add a
-queue, see [Adding a job](guides/adding-a-job.md).
+The definition's `enqueue(ctx, payload, options)` queues a job, and `job(payload, options)` makes
+one for `enqueueAll`. Limits are per worker, so three workers send an instance three times as much
+at once. To add a queue, see [Adding a job](guides/adding-a-job.md).
 
 ### Handlers
 
-Validate the payload with Zod, since it may have been written by an older version of Verso. A
-payload that doesn't parse will never succeed, so throw `PermanentFailure`.
+The payload may have been written by an older version of Verso, so the schema must still parse
+those. A payload that doesn't parse will never succeed, so the job fails with `PermanentFailure`
+without running the handler.
 
 Handlers must be idempotent. A job can run more than once, for example when its worker dies and the
 lease runs out.
@@ -142,12 +149,12 @@ the process. Otherwise a queue with nothing due waits a second before looking ag
 long each time, up to ten seconds, though never past when its next job is due. When stopped, a
 worker stops claiming jobs and waits for running ones to finish.
 
-The scheduler, in [`app/jobs/scheduler.ts`](../app/jobs/scheduler.ts), queues recurring work. The
-tasks in `queues.ts` run hourly: cleaning up finished jobs, delivered entities, ended login flows,
-rate limit counts and unused media, and starting to sanitise stored remote HTML again after the
-sanitiser changes. Finding the polls that ended, posting the scheduled statuses that are due, and
-scoring what is trending (hashtags, links, statuses) run every minute. Every worker runs the
-scheduler, and a dedupe key per period makes sure each task is queued once per period.
+The scheduler, in [`app/jobs/scheduler.ts`](../app/jobs/scheduler.ts), queues a job for each queue
+defined with `every`. Cleanups and the start of passes over stored data, like sanitising remote HTML
+again or refreshing instance metadata, run hourly. Pruning old remote data runs daily. Publishing
+due announcements and scheduled statuses, ending polls and scoring trends run every minute. Every
+worker runs the scheduler, and a dedupe key per period makes sure each task is queued once per
+period.
 
 ## Messages between processes
 

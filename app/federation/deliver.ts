@@ -5,6 +5,7 @@
  * @see https://versia.pub/federation/http
  * @module
  */
+import { defineQueue } from "../jobs/define_queue.ts";
 import { z } from "zod";
 import { batchesOf } from "../db/batches.ts";
 import { instancesHosting } from "../accounts/account_queries.ts";
@@ -264,3 +265,11 @@ export const deleteExpiredDeliveryBodies = async (
         if (deleted < BigInt(batchSize)) break;
     }
 };
+
+/** The queue that deletes delivery bodies that nothing needs. */
+export const deliveryBodiesCleanupQueue = defineQueue({
+    name: "delivery-bodies-cleanup",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => deleteExpiredDeliveryBodies(ctx),
+});

@@ -13,15 +13,7 @@ import {
     updateNoteHtml,
     updateNoteVersionHtml,
 } from "../notes/note_queries.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
-
-/** Sanitises stored remote HTML that an older sanitiser, or none, went through. */
-export const resanitiseQueue = "html-resanitise";
-
-/** Starts {@link resanitiseQueue}'s work, once for each version of the sanitiser. */
-export const resanitiseStartQueue = "html-resanitise-start";
+import { defineQueue } from "../jobs/define_queue.ts";
 
 /** How many rows one job sanitises. */
 const rowsPerJob = 500;
@@ -32,10 +24,8 @@ const tables = ["accounts", "notes", "note_versions"] as const;
 const ResanitiseJob = z.object({ table: z.enum(tables), after: z.string() });
 
 const enqueueBatch = (ctx: Context, payload: z.infer<typeof ResanitiseJob>) =>
-    enqueue(ctx, {
-        queue: resanitiseQueue,
-        payload,
-        dedupeKey: `${resanitiseQueue}:${sanitizerVersion}:${payload.table}:${payload.after}`,
+    resanitiseQueue.enqueue(ctx, payload, {
+        dedupeKey: `${resanitiseQueue.name}:${sanitizerVersion}:${payload.table}:${payload.after}`,
     });
 
 /**
@@ -43,33 +33,41 @@ const enqueueBatch = (ctx: Context, payload: z.infer<typeof ResanitiseJob>) =>
  * good, so each version's work starts only once.
  */
 export const startResanitising = async (ctx: Context): Promise<void> => {
-    await enqueue(ctx, {
-        queue: resanitiseQueue,
-        payload: { table: tables[0], after: "" },
-        dedupeKey: `${resanitiseQueue}:${sanitizerVersion}`,
+    await resanitiseQueue.enqueue(ctx, { table: tables[0], after: "" }, {
+        dedupeKey: `${resanitiseQueue.name}:${sanitizerVersion}`,
         keepUntil: new Date("9999-12-31T00:00:00Z"),
     });
 };
 
+/** Starts {@link resanitiseQueue}'s work, once for each version of the sanitiser. */
+export const resanitiseStartQueue = defineQueue({
+    name: "html-resanitise-start",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => startResanitising(ctx),
+});
+
 /**
- * Sanitises the next rows with stale HTML in one table, and queues the job for the rows after, or
- * for the next table. Only rows still as read are written, since a status or profile fetched
- * meanwhile has its HTML sanitised by this version already. What is shown doesn't change, so
- * nothing is told.
+ * Sanitises stored remote HTML that an older sanitiser, or none, went through: the next rows with
+ * stale HTML in one table, and queues the job for the rows after, or for the next table. Only rows
+ * still as read are written, since a status or profile fetched meanwhile has its HTML sanitised by
+ * this version already. What is shown doesn't change, so nothing is told.
  */
-export const resanitiseHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = ResanitiseJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a resanitise job");
+export const resanitiseQueue = defineQueue({
+    name: "html-resanitise",
+    payload: ResanitiseJob,
+    // One at a time, so each version's work goes through the rows in order, once.
+    concurrency: 1,
+    handler: async (ctx, { table, after }) => {
+        await ctx.transaction(async (tx) => {
+            const last = await resanitise[table](tx, after);
+            const next = tables[tables.indexOf(table) + 1];
 
-    const { table, after } = payload.data;
-    await ctx.transaction(async (tx) => {
-        const last = await resanitise[table](tx, after);
-        const next = tables[tables.indexOf(table) + 1];
-
-        if (last !== undefined) await enqueueBatch(tx, { table, after: last });
-        else if (next !== undefined) await enqueueBatch(tx, { table: next, after: "" });
-    });
-};
+            if (last !== undefined) await enqueueBatch(tx, { table, after: last });
+            else if (next !== undefined) await enqueueBatch(tx, { table: next, after: "" });
+        });
+    },
+});
 
 /** Sanitises the next rows of each table after an id, and returns the last one's, if any. */
 const resanitise: Record<

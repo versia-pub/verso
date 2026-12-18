@@ -443,10 +443,10 @@ Deno.test("a scheduled reply to a status since deleted is dropped", async () => 
 });
 
 Deno.test("statuses that are due are posted every minute", () => {
-    assertEquals(tasks.filter((task) => task.queue === scheduledNotesQueue), [
-        { queue: scheduledNotesQueue, every: "minute" },
+    assertEquals(tasks.filter((task) => task.queue === scheduledNotesQueue.name), [
+        { queue: scheduledNotesQueue.name, every: "minute" },
     ]);
-    assertEquals(queues[scheduledNotesQueue].concurrency, 1);
+    assertEquals(queues[scheduledNotesQueue.name].concurrency, 1);
 });
 
 Deno.test("a scheduled status can quote one, and quotes it when it is posted", async () => {

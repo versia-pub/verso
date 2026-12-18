@@ -4,6 +4,7 @@
  * @see https://versia.pub/entities/delete
  * @module
  */
+import { defineQueue } from "../jobs/define_queue.ts";
 import { v0_7 } from "@versia/protocol";
 import type { Context } from "../kernel/context.ts";
 import { deleteTombstoneBatch, insertTombstone, tombstoneExists } from "./tombstone_queries.ts";
@@ -61,3 +62,11 @@ export const deleteExpiredTombstones = async (ctx: Context, batchSize = 1000): P
         if (deleted < BigInt(batchSize)) break;
     }
 };
+
+/** The queue that deletes tombstones past their time. */
+export const tombstonesCleanupQueue = defineQueue({
+    name: "tombstones-cleanup",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => deleteExpiredTombstones(ctx),
+});

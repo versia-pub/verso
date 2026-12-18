@@ -1,8 +1,6 @@
 import { z } from "zod";
 import type { Context } from "../kernel/context.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import {
     oldRemoteNotesQuery,
     prunableNoteIds,
@@ -11,12 +9,6 @@ import {
 } from "./pruning_queries.ts";
 import { deleteNotes, notesAmongQuery, uncountRepliesAmong } from "./removal_queries.ts";
 import { uncountSharesAmong } from "./share_queries.ts";
-
-/** Prunes old statuses from other instances, a batch at a time. */
-export const pruneQueue = "remote-statuses-prune";
-
-/** Starts {@link pruneQueue}'s work each day, if `remote_status_days` is set. */
-export const pruneStartQueue = "remote-statuses-prune-start";
 
 /** How many statuses one job looks at. */
 const notesPerJob = 500;
@@ -34,15 +26,15 @@ const PruneJob = z.object({
 });
 
 const enqueueBatch = (ctx: Context, pruning: Pruning, after: PruneCursor | null) =>
-    enqueue(ctx, {
-        queue: pruneQueue,
-        payload: {
+    pruneQueue.enqueue(
+        ctx,
+        {
             before: pruning.before.toISOString(),
             keepFollowed: pruning.keepFollowed,
             after: after && { createdAt: after.createdAt.toISOString(), id: after.id },
         },
-        dedupeKey: `${pruneQueue}:${pruning.before.toISOString()}:${after?.id ?? ""}`,
-    });
+        { dedupeKey: `${pruneQueue.name}:${pruning.before.toISOString()}:${after?.id ?? ""}` },
+    );
 
 /**
  * Queues a pass over the remote statuses older than `remote_status_days`, keeping those by
@@ -55,19 +47,31 @@ export const startPruning = async (ctx: Context): Promise<void> => {
     await enqueueBatch(ctx, { before, keepFollowed: true }, null);
 };
 
-/** Prunes the next batch of a pass, and queues the job for the batch after, if there is one. */
-export const pruneHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = PruneJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a prune job");
+/** Starts {@link pruneQueue}'s work each day, if `remote_status_days` is set. */
+export const pruneStartQueue = defineQueue({
+    name: "remote-statuses-prune-start",
+    every: "day",
+    concurrency: 1,
+    handler: (ctx) => startPruning(ctx),
+});
 
-    const { after, ...pruning } = payload.data;
-
-    await ctx.transaction(async (tx) => {
-        const cursor = after && { createdAt: new Date(after.createdAt), id: after.id };
-        const { last } = await pruneBatch(tx, pruning, cursor ?? undefined);
-        if (last !== undefined) await enqueueBatch(tx, pruning, last);
-    });
-};
+/**
+ * Prunes old statuses from other instances, a batch at a time: the next batch of a pass, and queues
+ * the job for the batch after, if there is one.
+ */
+export const pruneQueue = defineQueue({
+    name: "remote-statuses-prune",
+    payload: PruneJob,
+    // One at a time, so each pass goes through its rows in order, once.
+    concurrency: 1,
+    handler: async (ctx, { after, ...pruning }) => {
+        await ctx.transaction(async (tx) => {
+            const cursor = after && { createdAt: new Date(after.createdAt), id: after.id };
+            const { last } = await pruneBatch(tx, pruning, cursor ?? undefined);
+            if (last !== undefined) await enqueueBatch(tx, pruning, last);
+        });
+    },
+});
 
 /**
  * Prunes every remote status `pruning` covers, a batch to a transaction, and returns how many it

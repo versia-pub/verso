@@ -3,6 +3,7 @@
  * emoji used within the time the settings give, and the files that no media uses, local or cached.
  * @module
  */
+import { defineQueue } from "../jobs/define_queue.ts";
 import { z } from "zod";
 import { lockKey } from "../db/locking.ts";
 import { enqueue } from "../jobs/job_queries.ts";
@@ -12,7 +13,12 @@ import type { Context } from "../kernel/context.ts";
 import { deleteUnusedMedia, isFileUsed, type MediaCursor } from "./upload_queries.ts";
 
 /** The queue that removes unused media. */
-export const unusedMediaQueue = "media-cleanup";
+export const unusedMediaQueue = defineQueue({
+    name: "media-cleanup",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => removeUnusedMedia(ctx),
+});
 
 /** The queue that removes files that media stopped using, once that change has committed. */
 export const fileCleanupQueue = "media-files";

@@ -4,18 +4,11 @@
  * @module
  */
 import { z } from "zod";
+import { defineQueue } from "../jobs/define_queue.ts";
 import { enqueueAll } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { markMetadataFailed, staleKeyDomains } from "./instance_queries.ts";
 import { refetchMetadata } from "./remote_keys.ts";
-
-/** Fetches the metadata of one instance. */
-export const metadataRefreshQueue = "instance-metadata-refresh";
-
-/** Starts {@link metadataRefreshQueue}'s work each hour. */
-export const metadataRefreshStartQueue = "instance-metadata-refresh-start";
 
 /**
  * How old a stored key may get before the instance's metadata is fetched again. Versia says a
@@ -35,31 +28,39 @@ export const startMetadataRefresh = async (ctx: Context): Promise<void> => {
 
     await enqueueAll(
         ctx,
-        domains.map((domain) => ({
-            queue: metadataRefreshQueue,
-            payload: { domain },
-            group: domain,
-            dedupeKey: `${metadataRefreshQueue}:${domain}`,
-            maxAttempts: 1,
-        })),
+        domains.map((domain) =>
+            metadataRefreshQueue.job({ domain }, {
+                group: domain,
+                dedupeKey: `${metadataRefreshQueue.name}:${domain}`,
+                maxAttempts: 1,
+            })
+        ),
     );
 };
 
+/** Starts {@link metadataRefreshQueue}'s work each hour. */
+export const metadataRefreshStartQueue = defineQueue({
+    name: "instance-metadata-refresh-start",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => startMetadataRefresh(ctx),
+});
+
 /**
- * Fetches an instance's metadata again, unless the instance is blocked. A failed fetch isn't
+ * Fetches the metadata of one instance again, unless the instance is blocked. A failed fetch isn't
  * retried here. It's marked, so the sweeps skip the instance for 24 hours.
  */
-export const metadataRefreshHandler: Handler = async (
-    ctx: Context,
-    job: JobsTable,
-): Promise<void> => {
-    const payload = RefreshJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a metadata refresh job");
+export const metadataRefreshQueue = defineQueue({
+    name: "instance-metadata-refresh",
+    payload: RefreshJob,
+    // By the instance.
+    concurrency: 4,
+    perGroup: 1,
+    handler: async (ctx, { domain }) => {
+        if (await ctx.federation.isBlocked(ctx, domain)) return;
 
-    const { domain } = payload.data;
-    if (await ctx.federation.isBlocked(ctx, domain)) return;
-
-    if (!await refetchMetadata(ctx, domain)) {
-        await markMetadataFailed(ctx, domain, ctx.clock.now());
-    }
-};
+        if (!await refetchMetadata(ctx, domain)) {
+            await markMetadataFailed(ctx, domain, ctx.clock.now());
+        }
+    },
+});

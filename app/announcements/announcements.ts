@@ -6,6 +6,7 @@
  * @see https://docs.joinmastodon.org/methods/announcements/
  * @module
  */
+import { defineQueue } from "../jobs/define_queue.ts";
 import { z } from "zod";
 import type { AccountRow } from "../accounts/account_queries.ts";
 import { findAccountByAddress, parseAddress } from "../accounts/addresses.ts";
@@ -243,7 +244,12 @@ export const removeAnnouncement = (ctx: Context, id: string): Promise<boolean> =
     });
 
 /** The queue of the task that publishes announcements when due, and takes them down. */
-export const announcementsQueue = "announcements";
+export const announcementsQueue = defineQueue({
+    name: "announcements",
+    every: "minute",
+    concurrency: 1,
+    handler: (ctx) => publishDueAnnouncements(ctx),
+});
 
 /**
  * Publishes the announcements scheduled for by now, and takes down those whose events ended by now.

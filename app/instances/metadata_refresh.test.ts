@@ -1,6 +1,5 @@
 import { assertEquals } from "@std/assert";
 import { enqueue } from "../jobs/job_queries.ts";
-import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { fakeTransport } from "../testing/fake_transport.ts";
 import { createTestContext } from "../testing/context.ts";
@@ -46,20 +45,18 @@ const open = async (options: { blocked?: readonly string[] } = {}) => {
             .executeTakeFirstOrThrow();
 
     const sweep = async () => {
-        await enqueue(test.ctx, { queue: metadataRefreshStartQueue, payload: {} });
-        await drain(test.ctx, {
-            [metadataRefreshStartQueue]: queues[metadataRefreshStartQueue],
-        });
+        await metadataRefreshStartQueue.enqueue(test.ctx, {});
+        await drain(test.ctx, { [metadataRefreshStartQueue.name]: metadataRefreshStartQueue });
     };
 
-    const run = () => drain(test.ctx, { [metadataRefreshQueue]: queues[metadataRefreshQueue] });
+    const run = () => drain(test.ctx, { [metadataRefreshQueue.name]: metadataRefreshQueue });
 
     const queued = async () => (await test.ctx.db.selectFrom("jobs").select([
         "payload",
         "group_key",
         "max_attempts",
     ])
-        .where("queue", "=", metadataRefreshQueue)
+        .where("queue", "=", metadataRefreshQueue.name)
         .orderBy("group_key")
         .execute());
 
@@ -179,7 +176,7 @@ Deno.test("a blocked instance's metadata isn't fetched", async () => {
 Deno.test("a refresh job without a domain fails for good", async () => {
     await using test = await open();
 
-    await enqueue(test.ctx, { queue: metadataRefreshQueue, payload: { domain: 1 } });
+    await enqueue(test.ctx, { queue: metadataRefreshQueue.name, payload: { domain: 1 } });
     await test.run();
 
     const [job] = await test.ctx.db.selectFrom("jobs").select("last_error").execute();

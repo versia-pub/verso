@@ -1,20 +1,12 @@
 import { z } from "zod";
 import type { Context } from "../kernel/context.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import {
     type CardPruneCursor,
     clearCardImages,
     deleteUnusedCards,
     oldCardsQuery,
 } from "./pruning_queries.ts";
-
-/** Prunes old preview cards and their images, a batch at a time. */
-export const cardPruneQueue = "preview-cards-prune";
-
-/** Starts {@link cardPruneQueue}'s work each day, if `preview_card_days` is set. */
-export const cardPruneStartQueue = "preview-cards-prune-start";
 
 /** How many cards one job looks at. */
 const cardsPerJob = 500;
@@ -28,14 +20,14 @@ const PruneJob = z.object({
 });
 
 const enqueueBatch = (ctx: Context, before: Date, after: CardPruneCursor | null) =>
-    enqueue(ctx, {
-        queue: cardPruneQueue,
-        payload: {
+    cardPruneQueue.enqueue(
+        ctx,
+        {
             before: before.toISOString(),
             after: after && { fetchedAt: after.fetchedAt.toISOString(), id: after.id },
         },
-        dedupeKey: `${cardPruneQueue}:${before.toISOString()}:${after?.id ?? ""}`,
-    });
+        { dedupeKey: `${cardPruneQueue.name}:${before.toISOString()}:${after?.id ?? ""}` },
+    );
 
 /** Queues a pass over the cards fetched more than `preview_card_days` ago, if that is set. */
 export const startCardPruning = async (ctx: Context): Promise<void> => {
@@ -44,19 +36,30 @@ export const startCardPruning = async (ctx: Context): Promise<void> => {
     await enqueueBatch(ctx, new Date(ctx.clock.now().getTime() - ctx.settings.previewCardMs), null);
 };
 
-/** Prunes the next batch of a pass, and queues the job for the batch after, if there is one. */
-export const cardPruneHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = PruneJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't a card prune job");
+/** Starts {@link cardPruneQueue}'s work each day, if `preview_card_days` is set. */
+export const cardPruneStartQueue = defineQueue({
+    name: "preview-cards-prune-start",
+    every: "day",
+    concurrency: 1,
+    handler: (ctx) => startCardPruning(ctx),
+});
 
-    const { before, after } = payload.data;
-
-    await ctx.transaction(async (tx) => {
-        const cursor = after && { fetchedAt: new Date(after.fetchedAt), id: after.id };
-        const { last } = await pruneBatch(tx, before, cursor ?? undefined);
-        if (last !== undefined) await enqueueBatch(tx, before, last);
-    });
-};
+/**
+ * Prunes old preview cards and their images, a batch at a time: the next batch of a pass, and
+ * queues the job for the batch after, if there is one.
+ */
+export const cardPruneQueue = defineQueue({
+    name: "preview-cards-prune",
+    payload: PruneJob,
+    concurrency: 1,
+    handler: async (ctx, { before, after }) => {
+        await ctx.transaction(async (tx) => {
+            const cursor = after && { fetchedAt: new Date(after.fetchedAt), id: after.id };
+            const { last } = await pruneBatch(tx, before, cursor ?? undefined);
+            if (last !== undefined) await enqueueBatch(tx, before, last);
+        });
+    },
+});
 
 /**
  * Prunes the cards whose page was fetched before `before`, a batch to a transaction: deletes those

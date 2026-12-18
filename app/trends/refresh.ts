@@ -4,6 +4,7 @@
  * approved them is checked when they are shown, so approving takes effect at once.
  * @module
  */
+import { defineQueue } from "../jobs/define_queue.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import { hashtagUses } from "../search/hashtag_queries.ts";
@@ -40,7 +41,12 @@ import {
 } from "./trend_queries.ts";
 
 /** The queue the scheduler enqueues a refresh in. */
-export const trendsQueue = "trends";
+export const trendsQueue = defineQueue({
+    name: "trends",
+    every: "minute",
+    concurrency: 1,
+    handler: (ctx) => refreshTrends(ctx),
+});
 
 /** What a trend's peak was, so far. */
 type Peak = { readonly max_score: number; readonly max_score_at: Date };

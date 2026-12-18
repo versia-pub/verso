@@ -19,12 +19,7 @@ import { createTestContext } from "../testing/context.ts";
 import { insertAttachments } from "./attachment_queries.ts";
 import { findMedia } from "./media_queries.ts";
 import { mediaProxyRoutes } from "./proxy.ts";
-import {
-    mediaPruneHandler,
-    mediaPruneQueue,
-    pruneRemoteMedia,
-    startMediaPruning,
-} from "./pruning.ts";
+import { mediaPruneQueue, pruneRemoteMedia, startMediaPruning } from "./pruning.ts";
 import { oldCachedQuery, uncacheMedia } from "./pruning_queries.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { renderAttachment } from "./render.ts";
@@ -274,11 +269,11 @@ Deno.test("each day, attachments cached more than remote_media_days ago are prun
     let jobs = 0;
     const counted = {
         ...queues,
-        [mediaPruneQueue]: {
-            ...queues[mediaPruneQueue],
+        [mediaPruneQueue.name]: {
+            ...mediaPruneQueue,
             handler: (ctx: Context, job: JobsTable) => {
                 jobs++;
-                return mediaPruneHandler(ctx, job);
+                return mediaPruneQueue.handler(ctx, job);
             },
         },
     };
@@ -304,18 +299,18 @@ Deno.test("each day's pass is queued apart from the day before's", async () => {
     await startMediaPruning(test.ctx);
 
     const jobs = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", mediaPruneQueue).execute();
+        .where("queue", "=", mediaPruneQueue.name).execute();
 
     assertEquals(jobs.map((job) => (job.payload as { batch: number }).batch), [0, 0]);
 });
 
 Deno.test("a media prune job that can't be read fails for good", async () => {
     await using test = await open();
-    await enqueue(test.ctx, { queue: mediaPruneQueue, payload: { before: "yesterday" } });
+    await enqueue(test.ctx, { queue: mediaPruneQueue.name, payload: { before: "yesterday" } });
     const job = await test.ctx.db.selectFrom("jobs").selectAll()
-        .where("queue", "=", mediaPruneQueue).executeTakeFirstOrThrow();
+        .where("queue", "=", mediaPruneQueue.name).executeTakeFirstOrThrow();
 
-    await assertRejects(() => mediaPruneHandler(test.ctx, job), PermanentFailure);
+    await assertRejects(() => mediaPruneQueue.handler(test.ctx, job), PermanentFailure);
 });
 
 Deno.test("old cached media is read by index", async () => {

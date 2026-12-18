@@ -91,9 +91,20 @@ Use `enqueue` for a single job. A `dedupeKey` stops the same work from being que
 
 ## Recurring jobs
 
-For scheduled work, such as a cleanup, add the handler to `hourly` in `queues.ts`. The scheduler
-queues it once an hour in its own queue, one at a time. For a different period, add a `Task` to
-`tasks` with `every: "day"`, or add the handler to `everyMinute`.
+For scheduled work, such as a cleanup, define a queue with `every` next to the work, as
+[`app/federation/tombstones.ts`](../../app/federation/tombstones.ts) does, and add it to `defined`
+in `queues.ts`:
+
+```ts
+export const tombstonesCleanupQueue = defineQueue({
+    name: "tombstones-cleanup",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => deleteExpiredTombstones(ctx),
+});
+```
+
+The scheduler queues one job per period, `minute`, `hour` or `day`, with an empty payload.
 
 ## 5. Test it
 

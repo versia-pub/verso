@@ -1,27 +1,17 @@
-import {
-    accountPruneHandler,
-    accountPruneQueue,
-    accountPruneStartQueue,
-    startAccountPruning,
-} from "./accounts/pruning.ts";
-import { announcementsQueue, publishDueAnnouncements } from "./announcements/announcements.ts";
-import {
-    metadataRefreshHandler,
-    metadataRefreshQueue,
-    metadataRefreshStartQueue,
-    startMetadataRefresh,
-} from "./instances/metadata_refresh.ts";
-import { deleteExpiredFlows } from "./auth/flow_queries.ts";
+import { accountPruneQueue, accountPruneStartQueue } from "./accounts/pruning.ts";
+import { announcementsQueue } from "./announcements/announcements.ts";
+import { metadataRefreshQueue, metadataRefreshStartQueue } from "./instances/metadata_refresh.ts";
+import { oauthCleanupQueue } from "./auth/flows.ts";
 import { acceptHandler, acceptQueue } from "./graph/follows.ts";
 import {
-    deleteExpiredMoveSubscribers,
     moveImportHandler,
     moveImportQueue,
+    moveSubscribersCleanupQueue,
 } from "./graph/move_imports.ts";
 import { moveHandler, moveQueue } from "./graph/moves.ts";
 import {
-    deleteExpiredDeliveryBodies,
     deliverQueue,
+    deliveryBodiesCleanupQueue,
     fanOutDeadPayload,
     fanOutHandler,
     fanOutQueue,
@@ -29,85 +19,64 @@ import {
 import { deliverDeadPayload, deliverHandler } from "./federation/deliver_worker.ts";
 import { goneHandler, goneQueue } from "./federation/delete.ts";
 import { inboxQueue } from "./federation/inbox.ts";
-import { deleteExpiredTombstones } from "./federation/tombstones.ts";
-import {
-    resanitiseHandler,
-    resanitiseQueue,
-    resanitiseStartQueue,
-    startResanitising,
-} from "./federation/resanitising.ts";
+import { tombstonesCleanupQueue } from "./federation/tombstones.ts";
+import { resanitiseQueue, resanitiseStartQueue } from "./federation/resanitising.ts";
 import { undoneReactionsHandler, undoneReactionsQueue } from "./interactions/reactions.ts";
 import { inboxDeadPayload, inboxHandler } from "./federation/inbox_worker.ts";
 import { messageHandler, messageQueue } from "./federation/messaging.ts";
-import { deleteEndedRateLimits } from "./http/rate_limit_queries.ts";
-import {
-    fileCleanupHandler,
-    fileCleanupQueue,
-    removeUnusedMedia,
-    unusedMediaQueue,
-} from "./media/cleanup.ts";
+import { rateLimitsCleanupQueue } from "./http/rate_limit_cleanup.ts";
+import { fileCleanupHandler, fileCleanupQueue, unusedMediaQueue } from "./media/cleanup.ts";
 import { mediaHandler } from "./media/processing.ts";
-import {
-    mediaPruneHandler,
-    mediaPruneQueue,
-    mediaPruneStartQueue,
-    startMediaPruning,
-} from "./media/pruning.ts";
+import { mediaPruneQueue, mediaPruneStartQueue } from "./media/pruning.ts";
 import { remoteMediaHandler, remoteMediaQueue } from "./media/remote_cache.ts";
 import { accountDeletionHandler, accountDeletionQueue } from "./moderation/account_deletions.ts";
 import { mediaQueue } from "./media/uploads.ts";
-import { pruneHandler, pruneQueue, pruneStartQueue, startPruning } from "./notes/pruning.ts";
-import {
-    cardPruneHandler,
-    cardPruneQueue,
-    cardPruneStartQueue,
-    startCardPruning,
-} from "./previews/pruning.ts";
-import { deleteExpiredIdempotencyKeys } from "./notes/idempotency.ts";
+import { pruneQueue, pruneStartQueue } from "./notes/pruning.ts";
+import { cardPruneQueue, cardPruneStartQueue } from "./previews/pruning.ts";
+import { idempotencyKeysCleanupQueue } from "./notes/idempotency.ts";
 import { backfillHandler, backfillQueue } from "./notes/backfill.ts";
 import { totalsHandler, totalsQueue } from "./notes/totals.ts";
 import { notifyHandler, notifyQueue } from "./notifications/notifications.ts";
-import { endedPollsQueue, endPolls } from "./polls/ending.ts";
+import { endedPollsQueue } from "./polls/ending.ts";
 import { pollRefreshHandler, pollRefreshQueue } from "./polls/refreshing.ts";
 import { pollUpdateHandler, pollUpdatesQueue } from "./polls/updating.ts";
 import { cardHandler, cardsQueue } from "./previews/cards.ts";
 import { pushHandler, pushQueue } from "./push/pushes.ts";
 import { registry } from "./registry.ts";
-import { publishDue, scheduledNotesQueue } from "./schedules/publishing.ts";
-import { refreshTrends, trendsQueue } from "./trends/refresh.ts";
-import { deleteExpiredJobs } from "./jobs/job_queries.ts";
+import { scheduledNotesQueue } from "./schedules/publishing.ts";
+import { trendsQueue } from "./trends/refresh.ts";
+import { jobsCleanupQueue } from "./jobs/cleanup.ts";
+import type { NamedQueue } from "./jobs/define_queue.ts";
 import type { Task } from "./jobs/scheduler.ts";
 import type { Queue } from "./jobs/worker.ts";
 
-/** Work the scheduler enqueues every hour, each in its own queue, one job at a time. */
-const hourly: Record<string, Queue["handler"]> = {
-    "jobs-cleanup": (ctx) => deleteExpiredJobs(ctx),
-    "delivery-bodies-cleanup": (ctx) => deleteExpiredDeliveryBodies(ctx),
-    "tombstones-cleanup": (ctx) => deleteExpiredTombstones(ctx),
-    "move-subscribers-cleanup": (ctx) => deleteExpiredMoveSubscribers(ctx),
-    "oauth-cleanup": (ctx) => deleteExpiredFlows(ctx),
-    "idempotency-keys-cleanup": (ctx) => deleteExpiredIdempotencyKeys(ctx),
-    "rate-limits-cleanup": (ctx) => deleteEndedRateLimits(ctx),
-    [unusedMediaQueue]: (ctx) => removeUnusedMedia(ctx),
-    [resanitiseStartQueue]: (ctx) => startResanitising(ctx),
-    [metadataRefreshStartQueue]: (ctx) => startMetadataRefresh(ctx),
-};
-
-/** Like `hourly`, but enqueued every day. */
-const daily: Record<string, Queue["handler"]> = {
-    [pruneStartQueue]: (ctx) => startPruning(ctx),
-    [accountPruneStartQueue]: (ctx) => startAccountPruning(ctx),
-    [cardPruneStartQueue]: (ctx) => startCardPruning(ctx),
-    [mediaPruneStartQueue]: (ctx) => startMediaPruning(ctx),
-};
-
-/** Like `hourly`, but enqueued every minute. */
-const everyMinute: Record<string, Queue["handler"]> = {
-    [announcementsQueue]: (ctx) => publishDueAnnouncements(ctx),
-    [endedPollsQueue]: (ctx) => endPolls(ctx),
-    [scheduledNotesQueue]: (ctx) => publishDue(ctx),
-    [trendsQueue]: (ctx) => refreshTrends(ctx),
-};
+/** Queues made with `defineQueue`. Those with `every` are also in `tasks`. */
+const defined: readonly NamedQueue[] = [
+    jobsCleanupQueue,
+    deliveryBodiesCleanupQueue,
+    tombstonesCleanupQueue,
+    moveSubscribersCleanupQueue,
+    oauthCleanupQueue,
+    idempotencyKeysCleanupQueue,
+    rateLimitsCleanupQueue,
+    unusedMediaQueue,
+    announcementsQueue,
+    endedPollsQueue,
+    scheduledNotesQueue,
+    trendsQueue,
+    resanitiseStartQueue,
+    resanitiseQueue,
+    metadataRefreshStartQueue,
+    metadataRefreshQueue,
+    pruneStartQueue,
+    pruneQueue,
+    accountPruneStartQueue,
+    accountPruneQueue,
+    cardPruneStartQueue,
+    cardPruneQueue,
+    mediaPruneStartQueue,
+    mediaPruneQueue,
+];
 
 /** Every queue the worker runs, by name. Modules add theirs as they need them. */
 export const queues: Record<string, Queue> = {
@@ -151,8 +120,6 @@ export const queues: Record<string, Queue> = {
         perGroup: 1,
         leaseMs: 15 * 60_000,
     },
-    // By the instance.
-    [metadataRefreshQueue]: { handler: metadataRefreshHandler, concurrency: 4, perGroup: 1 },
     [fileCleanupQueue]: { handler: fileCleanupHandler, concurrency: 2 },
     // Each job deletes all a user has, which takes a while for a busy one.
     [accountDeletionQueue]: {
@@ -160,22 +127,10 @@ export const queues: Record<string, Queue> = {
         concurrency: 1,
         leaseMs: 15 * 60_000,
     },
-    // One at a time, so each version's work goes through the rows in order, once.
-    [resanitiseQueue]: { handler: resanitiseHandler, concurrency: 1 },
-    // One at a time, so each pass goes through its rows in order, once.
-    [pruneQueue]: { handler: pruneHandler, concurrency: 1 },
-    [accountPruneQueue]: { handler: accountPruneHandler, concurrency: 1 },
-    [cardPruneQueue]: { handler: cardPruneHandler, concurrency: 1 },
-    [mediaPruneQueue]: { handler: mediaPruneHandler, concurrency: 1 },
-    ...Object.fromEntries(
-        Object.entries({ ...daily, ...hourly, ...everyMinute })
-            .map(([queue, handler]) => [queue, { handler, concurrency: 1 }]),
-    ),
+    ...Object.fromEntries(defined.map((queue) => [queue.name, queue])),
 };
 
 /** Recurring work the scheduler enqueues. */
-export const tasks: readonly Task[] = [
-    ...Object.keys(daily).map((queue): Task => ({ queue, every: "day" })),
-    ...Object.keys(hourly).map((queue): Task => ({ queue, every: "hour" })),
-    ...Object.keys(everyMinute).map((queue): Task => ({ queue, every: "minute" })),
-];
+export const tasks: readonly Task[] = defined.flatMap(({ name, every }) =>
+    every === undefined ? [] : [{ queue: name, every }]
+);

@@ -1,10 +1,16 @@
 import type { Context } from "../kernel/context.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import { emit } from "../kernel/events.ts";
 import type { PollEnded } from "./events.ts";
 import { markEndedPolls } from "./poll_queries.ts";
 
 /** The queue whose job, every minute, finds the polls that have ended. */
-export const endedPollsQueue = "polls-ended";
+export const endedPollsQueue = defineQueue({
+    name: "polls-ended",
+    every: "minute",
+    concurrency: 1,
+    handler: (ctx) => endPolls(ctx),
+});
 
 /** How many polls a transaction marks as ended. */
 const perTransaction = 100;

@@ -1,20 +1,12 @@
 import { z } from "zod";
 import type { Context } from "../kernel/context.ts";
-import { enqueue } from "../jobs/job_queries.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { type Handler, PermanentFailure } from "../jobs/worker.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import {
     type AccountPruneCursor,
     oldRemoteAccountsQuery,
     prunableAccountsQuery,
 } from "./pruning_queries.ts";
 import { removeRemoteAccounts } from "./remote.ts";
-
-/** Prunes remote accounts that nothing here refers to, a batch at a time. */
-export const accountPruneQueue = "remote-accounts-prune";
-
-/** Starts {@link accountPruneQueue}'s work each day, if `remote_status_days` is set. */
-export const accountPruneStartQueue = "remote-accounts-prune-start";
 
 /** How many accounts one job looks at. */
 const accountsPerJob = 500;
@@ -25,14 +17,14 @@ const PruneJob = z.object({
 });
 
 const enqueueBatch = (ctx: Context, before: Date, after: AccountPruneCursor | null) =>
-    enqueue(ctx, {
-        queue: accountPruneQueue,
-        payload: {
+    accountPruneQueue.enqueue(
+        ctx,
+        {
             before: before.toISOString(),
             after: after && { fetchedAt: after.fetchedAt.toISOString(), id: after.id },
         },
-        dedupeKey: `${accountPruneQueue}:${before.toISOString()}:${after?.id ?? ""}`,
-    });
+        { dedupeKey: `${accountPruneQueue.name}:${before.toISOString()}:${after?.id ?? ""}` },
+    );
 
 /**
  * Queues a pass over the remote accounts last fetched more than `remote_status_days` ago, if that
@@ -48,18 +40,30 @@ export const startAccountPruning = async (ctx: Context): Promise<void> => {
     );
 };
 
-/** Prunes the next batch of a pass, and queues the job for the batch after, if there is one. */
-export const accountPruneHandler: Handler = async (ctx: Context, job: JobsTable): Promise<void> => {
-    const payload = PruneJob.safeParse(job.payload);
-    if (!payload.success) throw new PermanentFailure("The job isn't an account prune job");
+/** Starts {@link accountPruneQueue}'s work each day, if `remote_status_days` is set. */
+export const accountPruneStartQueue = defineQueue({
+    name: "remote-accounts-prune-start",
+    every: "day",
+    concurrency: 1,
+    handler: (ctx) => startAccountPruning(ctx),
+});
 
-    const { before, after } = payload.data;
-    await ctx.transaction(async (tx) => {
-        const cursor = after && { fetchedAt: new Date(after.fetchedAt), id: after.id };
-        const { last } = await pruneBatch(tx, before, cursor ?? undefined);
-        if (last !== undefined) await enqueueBatch(tx, before, last);
-    });
-};
+/**
+ * Prunes remote accounts that nothing here refers to, a batch at a time: the next batch of a pass,
+ * and queues the job for the batch after, if there is one.
+ */
+export const accountPruneQueue = defineQueue({
+    name: "remote-accounts-prune",
+    payload: PruneJob,
+    concurrency: 1,
+    handler: async (ctx, { before, after }) => {
+        await ctx.transaction(async (tx) => {
+            const cursor = after && { fetchedAt: new Date(after.fetchedAt), id: after.id };
+            const { last } = await pruneBatch(tx, before, cursor ?? undefined);
+            if (last !== undefined) await enqueueBatch(tx, before, last);
+        });
+    },
+});
 
 /**
  * Prunes every remote account last fetched before `before` that nothing here refers to, a batch to

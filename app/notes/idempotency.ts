@@ -1,4 +1,5 @@
 import { ServiceUnavailable } from "../kernel/errors.ts";
+import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context } from "../kernel/context.ts";
 import {
     deleteKeysBefore,
@@ -85,3 +86,11 @@ export const release = (ctx: Context, accountId: string, claim: Claim): Promise<
 /** Deletes the keys that are no longer remembered. */
 export const deleteExpiredIdempotencyKeys = (ctx: Context): Promise<void> =>
     deleteKeysBefore(ctx, new Date(ctx.clock.now().getTime() - keptMs));
+
+/** The queue that deletes idempotency keys that are no longer remembered. */
+export const idempotencyKeysCleanupQueue = defineQueue({
+    name: "idempotency-keys-cleanup",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => deleteExpiredIdempotencyKeys(ctx),
+});

@@ -6,6 +6,7 @@
  * @see https://versia.pub/extensions/migration
  * @module
  */
+import { defineQueue } from "../jobs/define_queue.ts";
 import { v0_7 } from "@versia/protocol";
 import { z } from "zod";
 import {
@@ -258,3 +259,11 @@ export const deleteExpiredMoveSubscribers = async (
         if (rows.length < batchSize) return;
     }
 };
+
+/** The queue that deletes old move subscribers. */
+export const moveSubscribersCleanupQueue = defineQueue({
+    name: "move-subscribers-cleanup",
+    every: "hour",
+    concurrency: 1,
+    handler: (ctx) => deleteExpiredMoveSubscribers(ctx),
+});
