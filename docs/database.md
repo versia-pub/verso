@@ -129,13 +129,19 @@ To add a table, see [Adding a table](guides/adding-a-table.md).
 ## Tests
 
 Each test gets a new database with every migration run, from `migratedTestDatabase` in
-[`app/db/testing.ts`](../app/db/testing.ts). On PGlite, it's a copy of a database migrated once per
-test worker, which is several times faster. `VERSO_TEST_DATABASE` picks the database:
+[`app/db/testing.ts`](../app/db/testing.ts). Each test worker migrates one database the first time
+it needs one, and every test gets a copy, which is much faster than migrating each. How the copy is
+made depends on `VERSO_TEST_DATABASE`:
 
-| Value             | Database                                          |
-| ----------------- | ------------------------------------------------- |
-| unset or `pglite` | PGlite, in the test process                       |
-| `sqlite`          | SQLite, in memory                                 |
-| `postgresql://…`  | a new database on that server, made for each test |
+| Value             | Database                                                                 |
+| ----------------- | ------------------------------------------------------------------------ |
+| unset or `pglite` | PGlite, in the test process, loaded from a dump of the migrated database |
+| `sqlite`          | SQLite, opened from a copy of the migrated database file                 |
+| `postgresql://…`  | a new database on that server, made from a migrated template database    |
 
-`nix flake check` runs the whole suite on all three.
+`node:sqlite` can't load a database from memory, so the SQLite copy goes through a file in `$TMPDIR`
+that is deleted as soon as it is open. On a Postgres server, each worker makes a template named
+`test_template_…`. Neither the templates nor the test databases are dropped, so use a throwaway
+server.
+
+[Testing](testing.md) says which tests `nix flake check` runs on each.
