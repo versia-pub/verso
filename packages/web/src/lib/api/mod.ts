@@ -4,7 +4,7 @@
  */
 import { Client } from "@versia/client-api";
 
-export { ApiError, createPkce } from "@versia/client-api";
+export { ApiError, createPkce, shortcodePattern } from "@versia/client-api";
 export type {
     Account,
     AccountMute,

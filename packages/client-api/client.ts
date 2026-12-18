@@ -49,8 +49,6 @@ export type {
     AccountSearchQuery,
     AccountStatusesQuery,
     DirectoryQuery,
-    ProfileChanges,
-    ProfileUpdate,
     WebPreferences,
 } from "./client/accounts.ts";
 export type {
@@ -59,7 +57,6 @@ export type {
     AdminDomainBlockNotes,
     AdminReportsQuery,
 } from "./client/admin.ts";
-export type { EmojiChanges, EmojiDraft } from "./client/emojis.ts";
 export { ApiError, type CallOptions, type RateLimit, UnexpectedResponse } from "./client/http.ts";
 export type {
     GroupedNotificationsQuery,

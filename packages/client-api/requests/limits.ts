@@ -11,9 +11,15 @@ export type Limits = {
     readonly poll_option: number;
     readonly poll_min_seconds: number;
     readonly poll_max_seconds: number;
+    readonly display_name: number;
+    readonly note: number;
+    readonly fields: number;
+    readonly field_name: number;
+    readonly field_value: number;
 };
 
 /** Limits on uploads. */
 export type MediaLimits = {
     readonly max_upload_bytes: number;
+    readonly max_emoji_bytes: number;
 };

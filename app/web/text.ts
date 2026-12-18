@@ -2,10 +2,9 @@
  * Text that views show: escaped, with custom emojis, shortened, and accounts' full addresses.
  * @module
  */
-import type { Account, CustomEmoji } from "@versia/client-api";
+import { type Account, type CustomEmoji, shortcodePattern } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
 import { textOfHtml } from "../kernel/html.ts";
-import { shortcodePattern } from "../kernel/markup.ts";
 
 /** `text`, escaped for HTML. */
 export const escape = (text: string): string =>

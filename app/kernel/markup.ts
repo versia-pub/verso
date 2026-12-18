@@ -5,6 +5,7 @@
  * @see https://markdown-it.github.io/markdown-it/
  * @module
  */
+import { shortcodePattern } from "@versia/client-api";
 import markdownIt, { type Env, type MarkdownIt, type StateCore, type Token } from "markdown-it";
 
 export type MarkupFormat = "text/plain" | "text/markdown";
@@ -29,9 +30,6 @@ export type Links = {
     readonly mention?: (mention: Mention) => { url: string; reference?: string } | undefined;
     readonly hashtag?: (tag: string) => string;
 };
-
-/** A custom emoji's name, without the colons around it, as Mastodon finds it in text. */
-export const shortcodePattern = "[a-zA-Z0-9_]{2,}";
 
 /** A hashtag's name, without its `#`, as Mastodon finds it: not all digits. */
 const hashtagPattern = String.raw`[\p{L}\p{M}\p{N}_·‌]*[\p{L}\p{M}_·‌][\p{L}\p{M}\p{N}_·‌]*`;

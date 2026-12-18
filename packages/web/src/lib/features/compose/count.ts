@@ -3,13 +3,13 @@
  * @module
  */
 import { LinkifyIt } from "linkify-it";
+import { shortcodePattern } from "../../api/mod.ts";
 
 /** What a link counts as, however long it is. */
 const charactersPerLink = 23;
 
 const linkify = new LinkifyIt();
 
-const shortcodePattern = "[a-zA-Z0-9_]{2,}";
 const hashtagPattern = String.raw`[\p{L}\p{M}\p{N}_·‌]*[\p{L}\p{M}_·‌][\p{L}\p{M}\p{N}_·‌]*`;
 
 /** Mentions, hashtags and shortcodes, as the server finds them. */

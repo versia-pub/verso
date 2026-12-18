@@ -1,17 +1,16 @@
 import { z } from "zod";
-import {
-    Account,
-    CredentialAccount,
-    FamiliarFollowers,
-    Profile,
-    type Visibility,
-} from "../account.ts";
+import { Account, CredentialAccount, FamiliarFollowers, Profile } from "../account.ts";
 import { Preferences } from "../preferences.ts";
 import { Relationship } from "../relationship.ts";
 import { List } from "../list.ts";
 import { Status } from "../status.ts";
 import { FeaturedTag } from "../tag.ts";
-import type { AccountFollow, AccountMute } from "../requests/accounts.ts";
+import type {
+    AccountCredentialsUpdate,
+    AccountFollow,
+    AccountMute,
+    ProfileUpdate,
+} from "../requests/accounts.ts";
 import { type CallOptions, type Http, parse, path } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
 
@@ -61,7 +60,7 @@ export type DirectoryQuery = {
 };
 
 /** Whether `changes` has a file, which makes it a form. */
-const hasFiles = (changes: ProfileChanges): boolean =>
+const hasFiles = (changes: AccountCredentialsUpdate | ProfileUpdate): boolean =>
     [
         changes.avatar,
         changes.header,
@@ -70,66 +69,6 @@ const hasFiles = (changes: ProfileChanges): boolean =>
         changes.background,
         changes.audio,
     ].some((file) => file !== undefined);
-
-/** Changes to the viewer's profile and settings. What is omitted stays as it was. */
-export type ProfileChanges = {
-    readonly display_name?: string;
-    /** The bio, in plain text. */
-    readonly note?: string;
-    /** Whether follow requests wait for approval. */
-    readonly locked?: boolean;
-    readonly bot?: boolean;
-    /** Whether the account may be suggested to others, and listed in the directory. */
-    readonly discoverable?: boolean;
-    /** Whether its public statuses may appear in search results. */
-    readonly indexable?: boolean;
-    /** Whether its followers and follows are hidden from others. */
-    readonly hide_collections?: boolean;
-    /** All the domains whose pages may credit the account, replacing the old ones. */
-    readonly attribution_domains?: readonly string[];
-    readonly avatar?: Blob;
-    readonly avatar_description?: string;
-    readonly header?: Blob;
-    readonly header_description?: string;
-    /**
-     * The pronouns it uses, as plain text by BCP 47 language tag, replacing all of them. Blank
-     * ones are dropped.
-     */
-    readonly pronouns?: Readonly<Record<string, string>>;
-    /** As `YYYY-MM-DD`, or `--MM-DD` without the year, or empty for none. */
-    readonly birthday?: string;
-    /** In plain text, or empty for none. */
-    readonly location?: string;
-    /** An IANA time zone name, like `America/New_York`, or empty for none. */
-    readonly timezone?: string;
-    /** From 1 to 4 images drawn over the avatar, topmost first, replacing the old ones. */
-    readonly avatar_overlays?: readonly [Blob, ...Blob[]];
-    /** An image that masks the avatar's shape. */
-    readonly avatar_mask?: Blob;
-    /** An image behind the profile. */
-    readonly background?: Blob;
-    /** A sound played on the profile. */
-    readonly audio?: Blob;
-    /** Replaces the profile's fields, in order. */
-    readonly fields_attributes?: readonly { readonly name: string; readonly value: string }[];
-    /** Defaults for the viewer's new statuses. */
-    readonly source?: {
-        readonly privacy?: Exclude<Visibility, "direct">;
-        readonly sensitive?: boolean;
-        /** An ISO 639-1 code, like `en`, or empty for none. */
-        readonly language?: string;
-    };
-};
-
-/** Changes to the viewer's profile. What is omitted stays as it was. */
-export type ProfileUpdate = Omit<ProfileChanges, "source"> & {
-    /** Whether the profile has a media tab. */
-    readonly show_media?: boolean;
-    /** Whether that tab includes replies. */
-    readonly show_media_replies?: boolean;
-    /** Whether the profile has a tab of featured accounts and hashtags. */
-    readonly show_featured?: boolean;
-};
 
 /** Accounts, the viewer's own, and how the viewer is connected to others. */
 export class AccountMethods {
@@ -191,7 +130,10 @@ export class AccountMethods {
      * if not.
      * @see https://docs.joinmastodon.org/methods/accounts/#update_credentials
      */
-    updateCredentials(changes: ProfileChanges, options?: CallOptions): Promise<CredentialAccount> {
+    updateCredentials(
+        changes: AccountCredentialsUpdate,
+        options?: CallOptions,
+    ): Promise<CredentialAccount> {
         return this.http.json(CredentialAccount, "PATCH", "/api/v1/accounts/update_credentials", {
             ...options,
             ...hasFiles(changes) ? { form: changes } : { json: changes },

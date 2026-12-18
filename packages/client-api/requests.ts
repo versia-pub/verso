@@ -1,4 +1,5 @@
 export * from "./requests/accounts.ts";
+export * from "./requests/emojis.ts";
 export * from "./requests/fields.ts";
 export * from "./requests/filters.ts";
 export * from "./requests/graph.ts";

@@ -2,12 +2,11 @@
  * The client API's custom emojis.
  * @module
  */
-import { CustomEmoji, Flag, MediaDescription, Text, VersiaEmoji } from "@versia/client-api";
+import { CustomEmoji, EmojiCreate, EmojiUpdate, VersiaEmoji } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route, type RouteViewer } from "../http/route.ts";
 import type { Limits, MediaLimits } from "../config/config_sections.ts";
-import { shortcodePattern } from "../kernel/markup.ts";
 import { findLocalEmoji, usableEmojis } from "./emoji_queries.ts";
 import { addEmoji, changeEmoji, deleteEmoji, findEmojiFor } from "./emojis.ts";
 import { renderEmojis, renderVersiaEmoji } from "./render.ts";
@@ -18,24 +17,6 @@ const formBytes = 64 * 1024;
 /** Versia Server's emoji routes, which Verso's routes follow. */
 const versiaServerEmojis =
     "https://github.com/versia-pub/server/tree/main/packages/api/routes/api/v1/emojis";
-
-/**
- * An emoji's fields, as Versia Server's routes take them. The picture is at most as large as
- * `media` allows. The shortcode is one that text can use, and at most as long as Versia Server
- * allows.
- */
-const emojiFields = (media: MediaLimits, limits: Limits) => ({
-    shortcode: z.string()
-        .regex(new RegExp(`^${shortcodePattern}$`), {
-            error: "Must be at least 2 letters, digits or underscores",
-        })
-        .max(100),
-    element: z.file().max(media.max_emoji_bytes, {
-        error: `Must be at most ${media.max_emoji_bytes} bytes`,
-    }).meta({ description: "The emoji's picture." }),
-    category: Text(64).optional(),
-    alt: MediaDescription(limits).optional(),
-});
 
 const EmojiId = z.object({ id: z.string() });
 
@@ -71,7 +52,7 @@ export const emojiRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         tags: ["emojis"],
         auth: { require: "user", scope: "write:media", permission: "owner:emoji" },
         maxBodyBytes: media.max_emoji_bytes + formBytes,
-        body: z.object({ ...emojiFields(media, limits), global: Flag.default(false) }),
+        body: EmojiCreate(media, limits),
         responses: { 202: VersiaEmoji },
         handler: async (ctx, { body, viewer }) => {
             const id = await addEmoji(ctx, await editorOf(viewer), {
@@ -116,7 +97,7 @@ export const emojiRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         auth: { require: "user", scope: "write:media", permission: "owner:emoji" },
         maxBodyBytes: media.max_emoji_bytes + formBytes,
         params: EmojiId,
-        body: z.object({ ...emojiFields(media, limits), global: Flag }).partial(),
+        body: EmojiUpdate(media, limits),
         responses: { 200: VersiaEmoji },
         handler: async (ctx, { body, params, viewer }) => {
             const emoji = await changeEmoji(ctx, await editorOf(viewer), params.id, {
