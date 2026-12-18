@@ -1,4 +1,13 @@
-import { Filter, FilterKeyword, FilterStatus, notBlank } from "@versia/client-api";
+import {
+    Filter,
+    FilterCreate,
+    FilterKeyword,
+    FilterStatus,
+    FilterStatusCreate,
+    FilterUpdate,
+    KeywordCreate,
+    KeywordUpdate,
+} from "@versia/client-api";
 import { z } from "zod";
 import { NotFound, Unprocessable } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
@@ -21,20 +30,7 @@ import {
     removeKeyword,
 } from "./filters.ts";
 import { renderFilter, renderFilters, renderFilterStatus, renderKeyword } from "./render.ts";
-import {
-    Context,
-    ExpiresIn,
-    FilterAction,
-    FilterId,
-    FilterStatusId,
-    Keyword,
-    KeywordAttributes,
-    keywordChangesOf,
-    KeywordId,
-    ParentId,
-    Title,
-    WholeWord,
-} from "./schemas.ts";
+import { FilterId, FilterStatusId, keywordChangesOf, KeywordId, ParentId } from "./schemas.ts";
 
 const auth = {
     read: { require: "user", scope: "read:filters", permission: "owner:filter" },
@@ -86,12 +82,7 @@ export const filterRoutes: readonly Route[] = [
         tags: ["filters"],
         auth: auth.write,
         params: KeywordId,
-        body: z.object({
-            keyword: Keyword.refine(...notBlank("Keyword")).optional().meta({
-                description: "The keyword to be added to the filter group.",
-            }),
-            whole_word: WholeWord.optional(),
-        }),
+        body: KeywordUpdate,
         responses: { 200: FilterKeyword },
         handler: async (ctx, { body, params, viewer }) => {
             const keyword = await changeKeyword(ctx, viewer.accountId, params.id, body);
@@ -172,16 +163,7 @@ export const filterRoutes: readonly Route[] = [
         docs: `${docs}/#create`,
         tags: ["filters"],
         auth: auth.write,
-        body: z.object({
-            title: Title,
-            context: Context,
-            filter_action: FilterAction.default("warn"),
-            expires_in: ExpiresIn.default(null).meta({
-                description: "How many seconds from now should the filter expire? Defaults to " +
-                    "never expire.",
-            }),
-            keywords_attributes: KeywordAttributes,
-        }),
+        body: FilterCreate,
         responses: { 200: Filter },
         handler: async (ctx, { body, viewer }) => {
             const keywords = keywordChangesOf(body.keywords_attributes).map((change) => {
@@ -208,15 +190,7 @@ export const filterRoutes: readonly Route[] = [
         tags: ["filters"],
         auth: auth.write,
         params: FilterId,
-        body: z.object({
-            title: Title.optional(),
-            context: Context.optional(),
-            filter_action: FilterAction.optional(),
-            expires_in: ExpiresIn.optional().meta({
-                description: "How many seconds from now should the filter expire?",
-            }),
-            keywords_attributes: KeywordAttributes,
-        }),
+        body: FilterUpdate,
         responses: { 200: Filter },
         handler: async (ctx, { body, params, viewer }) => {
             const filter = await changeFilter(ctx, viewer.accountId, params.id, {
@@ -275,12 +249,7 @@ export const filterRoutes: readonly Route[] = [
         tags: ["filters"],
         auth: auth.write,
         params: ParentId,
-        body: z.object({
-            keyword: Keyword.refine(...notBlank("Keyword")).meta({
-                description: "The keyword to be added to the filter group.",
-            }),
-            whole_word: WholeWord.default(true),
-        }),
+        body: KeywordCreate,
         responses: { 200: FilterKeyword },
         handler: async (ctx, { body, params, viewer }) => {
             const keyword = await addKeyword(ctx, viewer.accountId, params.filter_id, body);
@@ -319,11 +288,7 @@ export const filterRoutes: readonly Route[] = [
         tags: ["filters"],
         auth: auth.write,
         params: ParentId,
-        body: z.object({
-            status_id: z.string().meta({
-                description: "The status ID to be added to the filter group.",
-            }),
-        }),
+        body: FilterStatusCreate,
         responses: { 200: FilterStatus },
         handler: async (ctx, { body, params, viewer }) => {
             const status = await addFilterStatus(

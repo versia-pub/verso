@@ -1,33 +1,12 @@
 import { z } from "zod";
 import { Filter, FilterKeyword, FilterStatus } from "../filter.ts";
+import type {
+    FilterCreate,
+    FilterUpdate,
+    KeywordCreate,
+    KeywordUpdate,
+} from "../requests/filters.ts";
 import { type CallOptions, type Http, path } from "./http.ts";
-
-/** A keyword's properties. */
-export type KeywordInput = {
-    readonly keyword: string;
-    /** `true` if left out. */
-    readonly whole_word?: boolean;
-};
-
-/**
- * A change to one of a filter's keywords: with an `id`, to change that keyword, or remove it with
- * `_destroy`, and without, to add one.
- */
-export type KeywordAttributes = Partial<KeywordInput> & {
-    readonly id?: string;
-    readonly _destroy?: boolean;
-};
-
-/** The properties a new filter is made with. */
-export type FilterInput = {
-    readonly title: string;
-    readonly context: readonly Filter["context"][number][];
-    /** `warn` if left out. */
-    readonly filter_action?: Filter["filter_action"];
-    /** In how many seconds it expires, or `null` for never, if left out. */
-    readonly expires_in?: number | null;
-    readonly keywords_attributes?: readonly KeywordAttributes[];
-};
 
 /** The viewer's filters, and the keywords and statuses they match. */
 export class FilterMethods {
@@ -53,7 +32,7 @@ export class FilterMethods {
      * Makes a filter.
      * @see https://docs.joinmastodon.org/methods/filters/#create
      */
-    create(filter: FilterInput, options?: CallOptions): Promise<Filter> {
+    create(filter: FilterCreate, options?: CallOptions): Promise<Filter> {
         return this.http.json(Filter, "POST", "/api/v2/filters", { ...options, json: filter });
     }
 
@@ -62,7 +41,7 @@ export class FilterMethods {
      * stay as they are.
      * @see https://docs.joinmastodon.org/methods/filters/#update
      */
-    update(id: string, changes: Partial<FilterInput>, options?: CallOptions): Promise<Filter> {
+    update(id: string, changes: FilterUpdate, options?: CallOptions): Promise<Filter> {
         return this.http.json(Filter, "PUT", path`/api/v2/filters/${id}`, {
             ...options,
             json: changes,
@@ -96,7 +75,7 @@ export class FilterMethods {
      */
     addKeyword(
         filterId: string,
-        keyword: KeywordInput,
+        keyword: KeywordCreate,
         options?: CallOptions,
     ): Promise<FilterKeyword> {
         return this.http.json(FilterKeyword, "POST", path`/api/v2/filters/${filterId}/keywords`, {
@@ -119,7 +98,7 @@ export class FilterMethods {
      */
     updateKeyword(
         id: string,
-        changes: Partial<KeywordInput>,
+        changes: KeywordUpdate,
         options?: CallOptions,
     ): Promise<FilterKeyword> {
         return this.http.json(FilterKeyword, "PUT", path`/api/v2/filters/keywords/${id}`, {

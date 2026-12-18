@@ -62,7 +62,6 @@ export type {
     AdminReportsQuery,
 } from "./client/admin.ts";
 export type { EmojiChanges, EmojiDraft } from "./client/emojis.ts";
-export type { FilterInput, KeywordAttributes, KeywordInput } from "./client/filters.ts";
 export { ApiError, type CallOptions, type RateLimit, UnexpectedResponse } from "./client/http.ts";
 export type { Upload } from "./client/media.ts";
 export type {
