@@ -52,12 +52,9 @@ import type { ConversationNotesTable, ConversationsTable } from "../conversation
 import type { FilterKeywordsTable, FiltersTable, FilterStatusesTable } from "../filters/tables.ts";
 import type { FeaturedTagsTable, TagFollowsTable, TagsTable } from "../tags/tables.ts";
 import type { SuggestionDismissalsTable } from "../suggestions/tables.ts";
+import type { NotePreviewCardsTable, PreviewCardsTable } from "../previews/tables.ts";
 import type {
-    NotePreviewCardsTable,
     PreviewCardProvidersTable,
-    PreviewCardsTable,
-} from "../previews/tables.ts";
-import type {
     TrendingLinksTable,
     TrendingStatusesTable,
     TrendingTagsTable,

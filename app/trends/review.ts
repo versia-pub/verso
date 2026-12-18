@@ -3,22 +3,22 @@
  * @module
  */
 import { v0_7 } from "@versia/protocol";
-import { findLocalAccount, findRemoteAccountByName } from "../accounts/account_queries.ts";
+import {
+    findLocalAccount,
+    findRemoteAccountByName,
+    setAccountTrendable,
+} from "../accounts/account_queries.ts";
 import { findInstanceId } from "../instances/instance_queries.ts";
 import type { Context } from "../kernel/context.ts";
+import { setCardTrendable } from "../previews/card_queries.ts";
+import { setTagTrendable } from "../tags/tag_queries.ts";
 import {
     providerDecisions,
-    setCardTrendable,
     setProviderTrendable,
     type TrendingCard,
     trendingCards,
 } from "./link_queries.ts";
-import {
-    setAccountTrendable,
-    setTagTrendable,
-    trendingAccountsForAdmin,
-    trendingTagsForAdmin,
-} from "./trend_queries.ts";
+import { trendingAccountsForAdmin, trendingTagsForAdmin } from "./trend_queries.ts";
 
 /**
  * Whether something trends: an admin approved or rejected it. If none decided, it is approved if

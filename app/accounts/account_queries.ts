@@ -771,3 +771,12 @@ export const updateAccountHtml = async (
         .where("html_version", "=", from)
         .execute();
 };
+
+/** Sets whether the statuses of the account `accountId` may trend. */
+export const setAccountTrendable = async (
+    ctx: Context,
+    accountId: string,
+    trendable: boolean,
+): Promise<void> => {
+    await ctx.db.updateTable("accounts").set({ trendable }).where("id", "=", accountId).execute();
+};

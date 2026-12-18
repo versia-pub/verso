@@ -3,7 +3,7 @@ import type { Visibility } from "../kernel/visibility.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { silence } from "../moderation/silences.ts";
 import { suspend } from "../moderation/suspensions.ts";
-import { setTagTrendable } from "../trends/trend_queries.ts";
+import { setTagTrendable } from "../tags/tag_queries.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { type HashtagSearch, renderHashtags, searchHashtags } from "./hashtags.ts";

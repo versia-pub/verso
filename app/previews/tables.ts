@@ -26,13 +26,6 @@ export type PreviewCardsTable = {
     trendable: Generated<boolean | null>;
 };
 
-/** Whether the links to a website, and its subdomains, may trend, once an admin decided. */
-export type PreviewCardProvidersTable = {
-    /** The website's domain name. */
-    domain: string;
-    trendable: boolean;
-};
-
 /** The card a status shows: the first page it links to. */
 export type NotePreviewCardsTable = {
     note_id: string;

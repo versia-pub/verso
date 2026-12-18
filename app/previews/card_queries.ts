@@ -93,3 +93,17 @@ export const cardsOf = async (
 
     return new Map((await withImages(ctx, links)).map((card) => [card.note_id, card]));
 };
+
+/** Sets whether the card at `url` may trend. Returns `false` if Verso has no such card. */
+export const setCardTrendable = async (
+    ctx: Context,
+    url: string,
+    trendable: boolean,
+): Promise<boolean> => {
+    const result = await ctx.db.updateTable("preview_cards")
+        .set({ trendable })
+        .where("url", "=", url)
+        .executeTakeFirst();
+
+    return result.numUpdatedRows > 0n;
+};

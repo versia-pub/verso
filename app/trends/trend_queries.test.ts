@@ -3,9 +3,10 @@ import { createLocalAccount } from "../accounts/testing.ts";
 import { silence } from "../moderation/silences.ts";
 import { suspend } from "../moderation/suspensions.ts";
 import { createNote } from "../notes/testing.ts";
+import { setTagTrendable } from "../tags/tag_queries.ts";
 import { createTestContext } from "../testing/context.ts";
 import { decideTag } from "./review.ts";
-import { hashtagsUsedBy, setTagTrendable } from "./trend_queries.ts";
+import { hashtagsUsedBy } from "./trend_queries.ts";
 
 const accounts = ["alice", "b", "c", "d", "e"];
 

@@ -216,29 +216,6 @@ export const approvedTrendingStatuses = async (
         .execute();
 };
 
-/** Sets whether the hashtag `name` may trend. Returns `false` if it isn't known. */
-export const setTagTrendable = async (
-    ctx: Context,
-    name: string,
-    trendable: boolean,
-): Promise<boolean> => {
-    const result = await ctx.db.updateTable("tags")
-        .set({ trendable })
-        .where("name", "=", name.toLowerCase())
-        .executeTakeFirst();
-
-    return result.numUpdatedRows > 0n;
-};
-
-/** Sets whether the statuses of the account `accountId` may trend. */
-export const setAccountTrendable = async (
-    ctx: Context,
-    accountId: string,
-    trendable: boolean,
-): Promise<void> => {
-    await ctx.db.updateTable("accounts").set({ trendable }).where("id", "=", accountId).execute();
-};
-
 /** A trending hashtag, for an admin to review. */
 export type TrendingTagForAdmin = {
     readonly name: string;

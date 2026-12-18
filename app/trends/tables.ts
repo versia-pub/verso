@@ -30,3 +30,10 @@ export type TrendingLinksTable = {
     /** When it had `max_score`. */
     max_score_at: Date;
 };
+
+/** Whether the links to a website, and its subdomains, may trend, once an admin decided. */
+export type PreviewCardProvidersTable = {
+    /** The website's domain name. */
+    domain: string;
+    trendable: boolean;
+};

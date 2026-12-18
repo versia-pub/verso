@@ -169,20 +169,6 @@ export const setProviderTrendable = async (
         .execute();
 };
 
-/** Sets whether the card at `url` may trend. Returns `false` if Verso has no such card. */
-export const setCardTrendable = async (
-    ctx: Context,
-    url: string,
-    trendable: boolean,
-): Promise<boolean> => {
-    const result = await ctx.db.updateTable("preview_cards")
-        .set({ trendable })
-        .where("url", "=", url)
-        .executeTakeFirst();
-
-    return result.numUpdatedRows > 0n;
-};
-
 /**
  * A page of the public statuses whose first link is the card `cardId`, newest first, by accounts
  * that are discoverable or remote. If there is a viewer, statuses by accounts they block or mute

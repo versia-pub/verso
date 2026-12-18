@@ -32,3 +32,17 @@ export const displayNamesOf = async (
 
     return new Map(rows.map((row) => [row.name, row.display_name]));
 };
+
+/** Sets whether the hashtag `name` may trend. Returns `false` if it isn't known. */
+export const setTagTrendable = async (
+    ctx: Context,
+    name: string,
+    trendable: boolean,
+): Promise<boolean> => {
+    const result = await ctx.db.updateTable("tags")
+        .set({ trendable })
+        .where("name", "=", name.toLowerCase())
+        .executeTakeFirst();
+
+    return result.numUpdatedRows > 0n;
+};
