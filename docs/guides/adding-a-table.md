@@ -4,7 +4,7 @@ This guide adds a table, using `markers` from [`app/markers/`](../../app/markers
 Read [Database](../database.md) first for the rules every query follows.
 
 ```text
-app/db/migrations/0052_markers.ts   creates the table, on Postgres and SQLite
+app/db/migrations/0002_markers.ts   creates the table, on Postgres and SQLite
 app/db/migrations/mod.ts            lists the migration
 app/markers/tables.ts               MarkersTable: the row type
 app/tables.ts                       Database: adds markers: MarkersTable
@@ -22,7 +22,7 @@ that needs it. Table names are plural and snake case, such as `push_subscription
 Add the next numbered file to [`app/db/migrations/`](../../app/db/migrations/):
 
 ```ts
-// 0052_markers.ts
+// 0002_markers.ts
 export const markers: Migration = {
     up: async (db: Kysely<unknown>) => {
         await db.schema.createTable("markers")

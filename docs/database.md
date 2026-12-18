@@ -89,8 +89,9 @@ database must be UTF-8, or search misses words with letters outside ASCII.
 
 ## Migrations
 
-Migrations are in [`app/db/migrations/`](../app/db/migrations/), one file each, numbered in order,
-and listed in `mod.ts`. `verso migrate` applies the pending ones.
+Migrations are in [`app/db/migrations/`](../app/db/migrations/), numbered in order and listed in
+`mod.ts`. The first, `0001_baseline`, creates every table, with one file per owner module in
+`baseline/`. Each later migration is one file. `verso migrate` applies the pending ones.
 
 ```ts
 export const markers: Migration = {
