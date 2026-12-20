@@ -207,3 +207,28 @@ Deno.test(
         assertEquals(messages(toasts), ["Failed"]);
     }),
 );
+
+Deno.test("act resolves true and shows nothing when the call resolves", async () => {
+    const toasts = new Toasts();
+
+    const ok = await toasts.act(Promise.resolve(), "Failed");
+
+    assertEquals(ok, true);
+    assertEquals(messages(toasts), []);
+});
+
+Deno.test("act shows one error and resolves false when the call rejects", async () => {
+    const toasts = new Toasts();
+
+    const ok = await toasts.act(Promise.reject(new Error("no")), "Failed");
+
+    assertEquals(ok, false);
+    assertEquals(toasts.items.map(({ message, kind }) => [message, kind]), [["Failed", "error"]]);
+});
+
+Deno.test("act resolves true for no call", async () => {
+    const toasts = new Toasts();
+
+    assertEquals(await toasts.act(undefined, "Failed"), true);
+    assertEquals(messages(toasts), []);
+});

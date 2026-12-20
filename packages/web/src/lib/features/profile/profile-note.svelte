@@ -47,14 +47,14 @@ const save = async (): Promise<void> => {
     failed = false;
     saving = true;
 
-    try {
-        await app.relationships?.note(account.id, sent);
-    } catch {
+    const ok = await app.toasts.act(
+        app.relationships?.note(account.id, sent),
+        "Couldn't save your note. Try again.",
+    );
+    saving = false;
+    if (!ok) {
         failed = true;
-        app.toasts.show("Couldn't save your note. Try again.", "error");
         return;
-    } finally {
-        saving = false;
     }
 
     saved = true;

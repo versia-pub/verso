@@ -34,6 +34,6 @@ export const toggleOf = (
     return actions && ((status, action) => {
         const { id, wasOn } = actionTarget(status, action);
 
-        actions.toggle(id, action).catch(() => toasts.show(actionError(action, wasOn), "error"));
+        void toasts.act(actions.toggle(id, action), actionError(action, wasOn));
     });
 };

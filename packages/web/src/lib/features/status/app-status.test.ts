@@ -20,7 +20,8 @@ const replying = (signedIn: boolean) => {
 const toggling = (toggle: (id: string, action: string) => Promise<void>) => {
     const shown: string[] = [];
     const toasts = {
-        show: (message: string, kind: string) => void shown.push(`${kind}: ${message}`),
+        act: (done: Promise<unknown>, message: string) =>
+            done.catch(() => void shown.push(`error: ${message}`)),
     } as unknown as ToastsState;
 
     return { run: toggleOf({ actions: { toggle } as StatusActions, toasts }), shown };

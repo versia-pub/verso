@@ -82,7 +82,6 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
                         unread={false}
                         domain={domainOf(app)}
                         requests={notifications.requests}
-                        toast={(message) => app.toasts.show(message, "error")}
                         onanswered={() => void focusAfterAnswer(list, id)}
                     />
                 </li>

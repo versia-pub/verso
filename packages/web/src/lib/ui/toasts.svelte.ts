@@ -20,6 +20,10 @@ export class ToastsState {
         this.#toasts.show(message, kind);
     }
 
+    act(done: Promise<unknown> | undefined, message: string): Promise<boolean> {
+        return this.#toasts.act(done, message);
+    }
+
     dismiss(id: number): void {
         this.#toasts.dismiss(id);
     }

@@ -28,6 +28,7 @@ type Props = {
 let { account, relationship, canAddNote = false, onaddnote }: Props = $props();
 
 const app = useApp();
+const relationships = $derived(app.relationships);
 const id = $props.id();
 
 const rows: { lists?: HTMLElement; mute?: HTMLElement; block?: HTMLElement } = {};
@@ -50,11 +51,6 @@ const name = $derived(`@${account.acct}`);
 const label = $derived(`More for ${name}`);
 const items = $derived(profileMenu(relationship, name));
 
-// The store shows the change at once and puts it back if the server refuses.
-const run = (done: Promise<unknown> | undefined, error: string): void => {
-    done?.catch(() => app.toasts.show(error, "error"));
-};
-
 // It runs before the popover shows, so it never changes what is on screen as it fades out.
 const onBeforeToggle = (event: ToggleEvent): void => {
     if (event.newState !== "open") return;
@@ -72,7 +68,8 @@ const openLists = (): void => {
 };
 
 const toggle = (list: List): void => {
-    run(membership?.toggle(list.id), listError(!membership?.has(list.id), name, list.title));
+    const error = listError(!membership?.has(list.id), name, list.title);
+    void app.toasts.act(membership?.toggle(list.id), error);
 };
 
 const back = (): void => {
@@ -139,7 +136,9 @@ const focusFirst = (panel: HTMLElement): void => {
                 data-keep-open={items.mute.action === "mute" ? "" : undefined}
                 onclick={() => {
                     if (items.mute.action === "mute") view = "mute";
-                    else run(app.relationships?.unmute(account.id), items.mute.error);
+                    else {
+                        void app.toasts.act(relationships?.unmute(account.id), items.mute.error);
+                    }
                 }}
             >
                 <VolumeX size={20} aria-hidden="true" />
@@ -153,7 +152,9 @@ const focusFirst = (panel: HTMLElement): void => {
                 data-keep-open={items.block.action === "block" ? "" : undefined}
                 onclick={() => {
                     if (items.block.action === "block") view = "block";
-                    else run(app.relationships?.unblock(account.id), items.block.error);
+                    else {
+                        void app.toasts.act(relationships?.unblock(account.id), items.block.error);
+                    }
                 }}
             >
                 <Ban size={20} aria-hidden="true" />
@@ -232,8 +233,8 @@ const focusFirst = (panel: HTMLElement): void => {
                     <Button
                         variant="strong"
                         onclick={() =>
-                        run(
-                            app.relationships?.mute(account.id, { notifications, duration: seconds }),
+                        void app.toasts.act(
+                            relationships?.mute(account.id, { notifications, duration: seconds }),
                             items.mute.error,
                         )}
                     >
@@ -256,7 +257,8 @@ const focusFirst = (panel: HTMLElement): void => {
                     </Button>
                     <Button
                         variant="danger"
-                        onclick={() => run(app.relationships?.block(account.id), items.block.error)}
+                        onclick={() =>
+                        void app.toasts.act(relationships?.block(account.id), items.block.error)}
                     >
                         Block
                     </Button>

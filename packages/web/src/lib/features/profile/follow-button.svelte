@@ -22,7 +22,7 @@ const press = (): void => {
     const { relationships, toasts } = app;
     const { action, error } = button;
 
-    relationships?.[action](account.id).catch(() => toasts.show(error, "error"));
+    void toasts.act(relationships?.[action](account.id), error);
 };
 </script>
 

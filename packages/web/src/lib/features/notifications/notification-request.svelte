@@ -1,4 +1,5 @@
 <script lang="ts">
+import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
@@ -23,8 +24,6 @@ type Props = {
     /** The instance's domain, for the handle of a local account. */
     domain: string;
     requests: FollowRequests;
-    /** Shows a message when answering fails. */
-    toast: (message: string) => void;
     /** Called after a successful answer, in place of focusing the outcome. */
     onanswered?: () => void;
     /** When it arrived, as an ISO time. No time is shown without it. */
@@ -39,10 +38,11 @@ let {
     unread,
     domain,
     requests,
-    toast,
     onanswered,
     at,
 }: Props = $props();
+
+const app = useApp();
 
 let outcomeText = $state<HTMLElement>();
 
@@ -56,14 +56,12 @@ const announcement = $derived(
 const answer = async (accept: boolean): Promise<void> => {
     if (requests.pending(who.id)) return;
 
-    try {
-        await (accept ? requests.accept(who.id) : requests.decline(who.id));
-    } catch {
-        toast(accept ? "Couldn't accept the request." : "Couldn't decline the request.");
-        return;
-    }
+    const ok = await app.toasts.act(
+        accept ? requests.accept(who.id) : requests.decline(who.id),
+        accept ? "Couldn't accept the request." : "Couldn't decline the request.",
+    );
 
-    onanswered?.();
+    if (ok) onanswered?.();
 };
 </script>
 

@@ -51,6 +51,19 @@ export class Toasts {
         this.#start(id);
     }
 
+    /** Waits for `done` and shows `message` as an error if it rejects. True if it resolved. */
+    async act(done: Promise<unknown> | undefined, message: string): Promise<boolean> {
+        try {
+            await done;
+        } catch {
+            this.show(message, "error");
+
+            return false;
+        }
+
+        return true;
+    }
+
     dismiss(id: number): void {
         this.#forget(id);
         this.#set(this.#items.filter((toast) => toast.id !== id));

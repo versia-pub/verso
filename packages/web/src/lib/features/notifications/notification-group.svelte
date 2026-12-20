@@ -41,7 +41,6 @@ const status = $derived(
 const viewerId = $derived(app.session.currentId ?? "");
 const person = (accountId: string): Person =>
     personOf(accountId, app.store?.account(accountId), app.store?.avatarAccount(accountId));
-const toast = (message: string): void => app.toasts.show(message, "error");
 </script>
 
 {#if group !== undefined}
@@ -66,7 +65,6 @@ const toast = (message: string): void => app.toasts.show(message, "error");
                     {unread}
                     domain={domainOf(app)}
                     {requests}
-                    {toast}
                     {onanswered}
                     at={group.latest_page_notification_at}
                 />
