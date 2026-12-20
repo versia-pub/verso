@@ -76,9 +76,5 @@ let { reactions, onreact }: Props = $props();
         height: 1.125rem;
         object-fit: contain;
     }
-
-    .status-reactions__count {
-        font-variant-numeric: tabular-nums;
-    }
 }
 </style>

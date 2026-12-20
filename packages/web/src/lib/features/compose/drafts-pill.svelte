@@ -124,7 +124,6 @@ export const focus = (): void => button?.focus();
             background: var(--text);
             color: var(--bg);
             font-size: var(--text-xs);
-            font-variant-numeric: tabular-nums;
             line-height: var(--drafts-badge-size);
             text-align: center;
         }

@@ -191,7 +191,6 @@ const title = $derived(instance?.title ?? "Verso");
         font-weight: 600;
         line-height: 1.25rem;
         text-align: center;
-        font-variant-numeric: tabular-nums;
     }
 
     .side-nav__foot {

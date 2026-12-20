@@ -185,7 +185,6 @@ const removeOption = (index: number): void => {
         align-items: center;
         color: var(--muted);
         font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
         pointer-events: none;
     }
 

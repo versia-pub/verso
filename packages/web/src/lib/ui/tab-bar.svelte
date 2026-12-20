@@ -101,7 +101,6 @@ const current = $derived(currentEntry(entries, pathname));
         font-weight: 600;
         line-height: 1.25rem;
         text-align: center;
-        font-variant-numeric: tabular-nums;
     }
 
     .tab-bar__tab[aria-current="page"] .tab-bar__pill {

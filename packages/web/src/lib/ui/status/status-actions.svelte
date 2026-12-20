@@ -294,7 +294,6 @@ const turnsOn =
     }
 
     .status-actions__count {
-        font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 

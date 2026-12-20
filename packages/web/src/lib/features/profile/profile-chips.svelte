@@ -81,7 +81,6 @@ const chips = $derived(
     }
 
     .profile-chips__text--time {
-        font-variant-numeric: tabular-nums;
         font-weight: 600;
     }
 
