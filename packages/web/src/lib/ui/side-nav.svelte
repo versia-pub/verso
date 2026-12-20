@@ -1,7 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { prefersReducedMotion } from "svelte/motion";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Instance } from "../api/mod.ts";
+import { scrollsToTop } from "../app/tab-scroll.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountMenu from "./account-menu.svelte";
@@ -41,6 +43,13 @@ let {
 const current = $derived(currentEntry(entries, pathname));
 const icon = $derived(instance === undefined ? undefined : brandIcon(instance.icon));
 const title = $derived(instance?.title ?? "Verso");
+
+const toTop = (event: MouseEvent, href: string): void => {
+    if (!scrollsToTop(event, href, pathname)) return;
+
+    event.preventDefault();
+    globalThis.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
+};
 </script>
 
 <header {...rest} class="side-nav">
@@ -73,6 +82,7 @@ const title = $derived(instance?.title ?? "Verso");
                     <a
                         class="side-nav__link"
                         href={entry.href}
+                        onclick={(event) => toTop(event, entry.href)}
                         aria-current={entry === current ? "page" : undefined}
                     >
                         <NavIcon icon={entry.icon} />

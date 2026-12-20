@@ -6,7 +6,7 @@ import "../lib/ui/base.css";
 import "../lib/ui/popover-surface.css";
 import "../lib/ui/view-transition.css";
 import type { Snippet } from "svelte";
-import { onNavigate } from "$app/navigation";
+import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
 import { page } from "$app/state";
 import { MediaQuery } from "svelte/reactivity";
 import { createClient, type Instance } from "../lib/api/mod.ts";
@@ -20,6 +20,12 @@ import {
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
+import {
+    keepsScroll,
+    recalledScroll,
+    rememberScroll,
+    restoresScroll,
+} from "../lib/app/tab-scroll.ts";
 import { messageOf } from "../lib/errors.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
@@ -35,6 +41,23 @@ import { ToastsState } from "../lib/ui/toasts.svelte.ts";
 let { children }: { children: Snippet } = $props();
 
 onNavigate(transitionNavigation);
+
+beforeNavigate(({ from }) => {
+    const store = runtime.current?.store;
+    if (store === undefined || from === null || !keepsScroll(navEntries, from.url.pathname)) return;
+
+    rememberScroll(store, from.url.pathname, globalThis.scrollY);
+});
+
+// Registered before the feed list's, which reads the scroll Kit and this set.
+afterNavigate(({ type, from, to }) => {
+    const store = runtime.current?.store;
+    if (store === undefined || type === undefined || to === null) return;
+    if (!restoresScroll(navEntries, type, from?.url.pathname, to.url.pathname)) return;
+
+    const y = recalledScroll(store, to.url.pathname);
+    if (y !== undefined) globalThis.scrollTo({ top: y, behavior: "instant" });
+});
 
 const session = createSession(browserContext());
 let instance = $state.raw<Instance>();

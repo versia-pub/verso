@@ -1,5 +1,7 @@
 <script lang="ts">
+import { prefersReducedMotion } from "svelte/motion";
 import type { HTMLAttributes } from "svelte/elements";
+import { scrollsToTop } from "../app/tab-scroll.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import { badgeText } from "./badge.ts";
 import NavIcon from "./nav-icon.svelte";
@@ -15,6 +17,13 @@ type Props = HTMLAttributes<HTMLElement> & {
 let { entries, pathname, badges = {}, ...rest }: Props = $props();
 
 const current = $derived(currentEntry(entries, pathname));
+
+const toTop = (event: MouseEvent, href: string): void => {
+    if (!scrollsToTop(event, href, pathname)) return;
+
+    event.preventDefault();
+    globalThis.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
+};
 </script>
 
 <nav {...rest} class="tab-bar" aria-label="Main">
@@ -23,6 +32,7 @@ const current = $derived(currentEntry(entries, pathname));
         <a
             class="tab-bar__tab"
             href={entry.href}
+            onclick={(event) => toTop(event, entry.href)}
             aria-current={entry === current ? "page" : undefined}
         >
             <span class="tab-bar__pill">

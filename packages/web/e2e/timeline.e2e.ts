@@ -354,3 +354,36 @@ test("shows the local feed and welcome box to a signed-out visitor", async ({ pa
 
     await context.close();
 });
+
+test("switching tabs keeps where Home was scrolled to", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await logIn(page, newUsername("tabs"));
+    const token = await tokenOf(page);
+    for (let i = 0; i < 8; i++) {
+        await post(page, token, newText(`long ${i} ${"words ".repeat(40)}`));
+    }
+    await page.goto("/");
+    await expect(page.getByRole("article").filter({ hasText: "long 7" })).toBeVisible();
+    // Rows far from the view are empty boxes, so the page's height says all eight are in.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+        .toBeGreaterThan(2500);
+    // Mid-feed, since the footer at the end changes height as older posts load.
+    await page.evaluate(() => globalThis.scrollTo({ top: 1200, behavior: "instant" }));
+    const scrollY = (): Promise<number> => page.evaluate(() => globalThis.scrollY);
+    const scrolled = await scrollY();
+    expect(scrolled).toBe(1200);
+    const tabs = page.getByRole("navigation", { name: "Main" });
+
+    await tabs.getByRole("link", { name: "Explore" }).click();
+    await expect(page).toHaveURL(/\/explore/);
+    await expect.poll(scrollY).toBe(0);
+    await tabs.getByRole("link", { name: "Home" }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(scrollY).toBe(scrolled);
+
+    await tabs.getByRole("link", { name: "Home" }).click();
+
+    await expect.poll(scrollY).toBe(0);
+    await expect(page).toHaveURL(/\/$/);
+});
