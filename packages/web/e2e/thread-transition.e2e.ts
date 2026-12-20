@@ -120,7 +120,11 @@ test("going back lands at the scroll position of the timeline", async ({ page })
 
     await page.goto("/");
     const last = page.getByRole("article").filter({ hasText: texts[3] });
-    await last.scrollIntoViewIfNeeded();
+    // Posts far from the view are empty until the page is scrolled to them.
+    await expect(async () => {
+        await page.evaluate(() => globalThis.scrollTo(0, document.body.scrollHeight));
+        await last.scrollIntoViewIfNeeded({ timeout: 2000 });
+    }).toPass();
     await expect.poll(() => page.evaluate(() => globalThis.scrollY)).toBeGreaterThan(300);
     const before = await page.evaluate(() => globalThis.scrollY);
 
@@ -188,7 +192,7 @@ test.describe("with reduced motion", () => {
         await record(page);
         const { ids, texts } = await posts(page, 1);
 
-        await page.goto("/explore");
+        await page.goto("/");
         await open(page, texts[0]);
         await expect(page).toHaveURL(new RegExp(`/${ids[0]}$`));
         await expect(page.getByRole("article")).toHaveCount(1);
@@ -203,14 +207,14 @@ test("a browser without view transitions still opens a post and goes back", asyn
     });
     const { ids, texts } = await posts(page, 1);
 
-    await page.goto("/explore");
+    await page.goto("/");
     expect(await page.evaluate(() => "startViewTransition" in document)).toBe(false);
     await open(page, texts[0]);
     await expect(page).toHaveURL(new RegExp(`/${ids[0]}$`));
     await expect(page.getByRole("article")).toHaveCount(1);
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/explore\//);
+    await expect(page).toHaveURL(/\/$/);
 });
 
 test("going back right after opening a post ends on the timeline", async ({ page }) => {

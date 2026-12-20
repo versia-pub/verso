@@ -4,6 +4,7 @@ import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
+import FeedRow from "../../ui/feed-row.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import ListNotice from "../../ui/list-notice.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
@@ -106,7 +107,9 @@ const retryPinned = async (): Promise<void> => {
 
     {#each pinnedStatuses as status (status.id)}
         <li class="timeline__item">
-            <ThreadStatus {status} showParent={false} pinned />
+            <FeedRow id={status.id}>
+                <ThreadStatus {status} showParent={false} pinned />
+            </FeedRow>
         </li>
     {/each}
     {#each statuses as status, i (status.id)}
@@ -121,11 +124,13 @@ const retryPinned = async (): Promise<void> => {
                 }
             }}
         >
-            <ThreadStatus
-                {status}
-                joinAbove={joins[i]}
-                joinBelow={joins[i + 1] ?? false}
-            />
+            <FeedRow id={status.id}>
+                <ThreadStatus
+                    {status}
+                    joinAbove={joins[i]}
+                    joinBelow={joins[i + 1] ?? false}
+                />
+            </FeedRow>
         </li>
     {/each}
 </FeedList>

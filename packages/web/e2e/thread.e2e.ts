@@ -42,7 +42,6 @@ test("a link to a post opens its page", async ({ page }) => {
     const { ids, texts } = await chain(page);
 
     await page.goto("/");
-    await page.getByRole("link", { name: "Explore" }).first().click();
     await page.getByRole("article").filter({ hasText: texts[2] }).getByRole("link", {
         name: /, posted /,
     }).first().click();
@@ -105,9 +104,12 @@ const topOf = (locator: Locator): Promise<number> =>
 
 const scrollY = (page: Page): Promise<number> => page.evaluate(() => globalThis.scrollY);
 
-/** Opens the post with `text` from Explore, through the link of its time. */
-const openFromExplore = async (page: Page, text: string, id: string): Promise<void> => {
-    await page.goto("/explore/local");
+/**
+ * Opens the post with `text` from Home, through the link of its time. Home has only the viewer's
+ * posts, so posts of other tests don't push it out of the part of the list that has posts in it.
+ */
+const openFromHome = async (page: Page, text: string, id: string): Promise<void> => {
+    await page.goto("/");
     await page.getByRole("article").filter({ hasText: text }).getByRole("link", {
         name: /, posted /,
     }).first().click();
@@ -137,7 +139,7 @@ test("a post from a timeline shows at once, and its ancestors come in above with
     const { ids, texts } = await chain(page);
     const release = await holdContext(page);
 
-    await openFromExplore(page, texts[1], ids[1]);
+    await openFromHome(page, texts[1], ids[1]);
 
     await staysPut(page, texts[1], release);
 });
@@ -147,7 +149,7 @@ test("on a phone the opened post stays below the top bar when its ancestors come
     await page.setViewportSize({ width: 390, height: 844 });
     const release = await holdContext(page);
 
-    await openFromExplore(page, texts[1], ids[1]);
+    await openFromHome(page, texts[1], ids[1]);
     const before = await staysPut(page, texts[1], release);
 
     const bar = await page.locator(".top-bar").boundingBox();
@@ -180,7 +182,7 @@ test("a viewer who scrolled before the ancestors arrive doesn't see the post jum
     const tall = await post(page, token, `tall ${tag}\n${lines}`, { in_reply_to_id: root.id });
     const release = await holdContext(page);
 
-    await openFromExplore(page, `tall ${tag}`, tall.id);
+    await openFromHome(page, `tall ${tag}`, tall.id);
     const focal = page.getByRole("article").filter({ hasText: `tall ${tag}` });
     await expect(page.getByText("Loading replies…")).toBeVisible();
     await page.evaluate(() => globalThis.scrollTo({ top: 400, behavior: "instant" }));
@@ -324,7 +326,7 @@ test("nothing fades when a post's page appears at once, and the replies that com
     expect(await fadesOf(page)).toEqual([]);
 
     const release = await holdContext(page);
-    await openFromExplore(page, texts[1], ids[1]);
+    await openFromHome(page, texts[1], ids[1]);
     await expect(page.getByText("Loading replies…")).toBeVisible();
 
     expect(await fadesOf(page)).toEqual([]);
@@ -348,7 +350,7 @@ test.describe("a post from a timeline whose thread fails to load", () => {
             (route) => failing ? route.fulfill({ status: 500, body: "{}" }) : route.continue(),
         );
 
-        await openFromExplore(page, texts[1], ids[1]);
+        await openFromHome(page, texts[1], ids[1]);
 
         await expect(page.getByText("Couldn't load the replies.")).toBeInViewport();
         await expect(page.getByRole("article")).toHaveCount(1);

@@ -4,6 +4,7 @@ import type { TransitionConfig } from "svelte/transition";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
+import FeedRow from "../../ui/feed-row.svelte";
 import { collapse, grow } from "../../ui/motion.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
@@ -107,6 +108,14 @@ $effect(() => {
     untrack(() => void notifications.unread.markRead(id));
 });
 
+// Whether `key` is a follow request still to answer, which `focusAfterAnswer` may move focus to.
+const openRequest = (key: string): boolean => {
+    const group = app.store?.group(key);
+
+    return group?.type === "follow_request" &&
+        notifications.requests.outcome(group.sample_account_ids[0]) === undefined;
+};
+
 // The groups of answered requests that left the list, which collapse as they go.
 const collapsing = new Set<string>();
 
@@ -166,15 +175,22 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
     {/snippet}
 
     {#each keys as key (key)}
-        <li class="notification-list__item" data-id={key} out:leave|global={key}>
-            <NotificationGroup
-                groupKey={key}
-                marker={shownMarker}
-                {compact}
-                requests={notifications.requests}
-                loadAccounts={(key) => notifications.loadAccounts(key)}
-                onanswered={() => void focusAfterAnswer(list, key)}
-            />
+        <li
+            class="notification-list__item"
+            data-id={key}
+            data-feed-keep={openRequest(key) ? "" : undefined}
+            out:leave|global={key}
+        >
+            <FeedRow id={key}>
+                <NotificationGroup
+                    groupKey={key}
+                    marker={shownMarker}
+                    {compact}
+                    requests={notifications.requests}
+                    loadAccounts={(key) => notifications.loadAccounts(key)}
+                    onanswered={() => void focusAfterAnswer(list, key)}
+                />
+            </FeedRow>
         </li>
     {/each}
 </FeedList>

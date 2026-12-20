@@ -14,10 +14,12 @@ export type FeedListText = {
 </script>
 
 <script lang="ts">
+import { afterNavigate } from "$app/navigation";
 import { type Snippet, untrack } from "svelte";
 import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../store/state.svelte.ts";
+import { FeedWindow, provideFeedWindow } from "./feed-window.svelte.ts";
 import { keepFocus } from "./keep-focus.ts";
 import ListFooter from "./list-footer.svelte";
 import ListNotice from "./list-notice.svelte";
@@ -66,6 +68,9 @@ let {
     children,
 }: Props = $props();
 
+const feedWindow = new FeedWindow(() => feed, () => scroller);
+provideFeedWindow(feedWindow);
+
 let asked = $state(false);
 let scrollY = $state(0);
 let scrollTop = $state(0);
@@ -97,6 +102,17 @@ $effect(() => {
 
     return () => element.removeEventListener("scroll", update);
 });
+
+$effect(() => feedWindow.listen());
+
+// A row kept across a change of feed has no height in the new one, so it has to show.
+$effect(() => {
+    void feed;
+    untrack(() => feedWindow.update());
+});
+
+// Kit restores the scroll position before this, and the travel transition looks up its post after.
+afterNavigate(() => feedWindow.update());
 
 const reveal = (): void => {
     onreveal?.(feed.incoming);

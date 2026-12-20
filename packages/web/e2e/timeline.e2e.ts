@@ -56,7 +56,7 @@ test.describe("when scrolled down", () => {
         for (let i = 0; i < 10; i++) await post(page, token, newText(`filler ${i}`));
         const ready = subscribed(page, "user");
         await page.goto("/");
-        await expect(page.getByRole("article")).toHaveCount(10);
+        await expect(page.locator(".timeline__item")).toHaveCount(10);
         await ready;
         await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
         await expect.poll(() => page.evaluate("window.scrollY")).toBeGreaterThan(100);
@@ -77,6 +77,87 @@ test.describe("when scrolled down", () => {
         await expect(pill).toHaveCount(0);
         await expect(page.getByRole("article").first()).toContainText(text);
         await expect.poll(() => page.evaluate("window.scrollY")).toBeLessThanOrEqual(8);
+    });
+});
+
+test.describe("with a long Home", () => {
+    test.use({ viewport: { width: 1024, height: 600 } });
+
+    test("leaves far posts empty, and going back restores the scroll position and the post", async ({ page }) => {
+        await logIn(page, newUsername("long"));
+        const token = await tokenOf(page);
+        await Promise.all(
+            Array.from(
+                { length: 60 },
+                (_, i) => post(page, token, newText(`long ${i}`), { visibility: "unlisted" }),
+            ),
+        );
+        await page.goto("/");
+        const rows = page.locator(".timeline__item");
+        await expect.poll(async () => {
+            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+
+            return await rows.count();
+        }).toBe(60);
+
+        await page.evaluate("window.scrollTo(0, (document.body.scrollHeight - innerHeight) / 2)");
+        const inView = () =>
+            page.evaluate(() =>
+                [...document.querySelectorAll<HTMLElement>(".timeline__item [data-post]")]
+                    .find((layout) => {
+                        const { top, bottom } = layout.getBoundingClientRect();
+
+                        return top >= 0 && bottom <= innerHeight;
+                    })?.dataset.post ?? ""
+            );
+        await expect.poll(inView).not.toBe("");
+        const id = await inView();
+        const before = await page.evaluate(() => globalThis.scrollY);
+
+        await expect(rows.first().locator("article")).toHaveCount(0);
+        await expect(rows.last().locator("article")).toHaveCount(0);
+        await expect(page.locator(`[data-post="${id}"]`)).toBeInViewport();
+        expect(await page.getByRole("article").count()).toBeLessThan(40);
+
+        await page.locator(`[data-post="${id}"]`).getByRole("link", { name: /, posted / })
+            .first().click();
+        await expect(page).toHaveURL(new RegExp(`/${id}$`));
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+
+        await expect(page.locator(`[data-post="${id}"]`)).toBeInViewport();
+        await expect.poll(async () =>
+            Math.abs(await page.evaluate(() => globalThis.scrollY) - before)
+        )
+            .toBeLessThanOrEqual(4);
+        await expect(rows.first().locator("article")).toHaveCount(0);
+    });
+
+    test("a content warning opened stays open when its post goes far off screen and comes back", async ({ page }) => {
+        await logIn(page, newUsername("warned"));
+        const token = await tokenOf(page);
+        await Promise.all(
+            Array.from(
+                { length: 40 },
+                (_, i) => post(page, token, newText(`below ${i}`), { visibility: "unlisted" }),
+            ),
+        );
+        await post(page, token, newText("behind"), { spoiler_text: "A warning" });
+        await page.goto("/");
+        const rows = page.locator(".timeline__item");
+        await rows.first().getByRole("button", { name: "Show post" }).click();
+        // A row holding focus stays shown.
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+        await expect.poll(async () => {
+            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+
+            return await rows.count();
+        }).toBe(41);
+        await expect(rows.first().locator("article")).toHaveCount(0);
+        await page.evaluate("window.scrollTo(0, 0)");
+
+        await expect(rows.first().getByRole("button", { name: "Hide post" })).toBeVisible();
     });
 });
 
