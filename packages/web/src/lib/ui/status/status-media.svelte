@@ -236,7 +236,7 @@ const animate = (video: HTMLVideoElement): void => {
         padding: 0.125rem 0.375rem;
         border-radius: var(--radius-xs);
         background: var(--image-label);
-        color: #fff;
+        color: var(--on-image);
         font: inherit;
         font-size: var(--text-2xs);
         font-weight: 700;
@@ -255,7 +255,7 @@ const animate = (video: HTMLVideoElement): void => {
         }
 
         details[open] > & {
-            background: #fff;
+            background: var(--on-image);
             color: rgb(18 10 23);
         }
 
@@ -274,7 +274,7 @@ const animate = (video: HTMLVideoElement): void => {
         padding: var(--space-2) var(--space-3);
         overflow-y: auto;
         background: rgb(18 10 23 / 0.85);
-        color: #fff;
+        color: var(--on-image);
         font-size: var(--text-sm);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
@@ -292,8 +292,8 @@ const animate = (video: HTMLVideoElement): void => {
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgb(18 10 23 / 0.6);
-        color: #fff;
+        background: var(--image-dim);
+        color: var(--on-image);
         font-family: var(--font-display);
         font-size: var(--text-2xl);
         font-weight: 700;

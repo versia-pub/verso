@@ -30,6 +30,8 @@
         --image-outline: oklch(0 0 0 / 0.1);
         /* Behind a label on a picture, with `--on-inverse` text, in both themes. */
         --image-label: rgb(18 10 23 / 0.78);
+        /* Over a picture that stands for more, like the last tile of a post with more media. */
+        --image-dim: rgb(18 10 23 / 0.6);
         --shadow-pop: 0 8px 24px rgb(18 10 23 / 0.18);
         --shadow-fab: 0 8px 22px rgb(34 22 43 / 0.28);
         /* Dims what is behind a modal dialog. */
