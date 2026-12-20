@@ -38,12 +38,12 @@ let { href, children, class: className, ...rest }: Props = $props();
 
     a.domain-chip {
         color: inherit;
-        text-decoration: underline dotted;
+        text-decoration: none;
         text-underline-offset: 0.2em;
 
         &:hover,
         &:focus-visible {
-            text-decoration-style: solid;
+            text-decoration: underline;
         }
     }
 }
