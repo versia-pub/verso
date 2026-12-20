@@ -55,6 +55,7 @@ const setup = (
         server?: ReturnType<typeof fakeServer>;
         events?: EventTarget;
         sleep?: (ms: number) => Promise<void>;
+        visibility?: ConstructorParameters<typeof Preferences>[0]["visibility"];
     } = {},
 ) => {
     const store = options.store ?? memoryStore();
@@ -75,7 +76,7 @@ const setup = (
             accountsFor: server.accountsFor,
             sleep: options.sleep ?? (() => Promise.resolve()),
             events,
-            visibility: {
+            visibility: options.visibility ?? {
                 visibilityState: "hidden",
                 addEventListener() {},
                 removeEventListener() {},
@@ -399,6 +400,124 @@ Deno.test("coming back online saves the failed changes without waiting out the p
     assertEquals(server.puts.length, 1);
     assertEquals(server.puts[0].data, { version: 1, values: { accent: "#abcdef" } });
     assertEquals(preferences.status, "saved");
+    stop();
+});
+
+Deno.test("coming back into view saves the failed changes", async () => {
+    const server = fakeServer();
+    let failing = true;
+    const accountsFor = (token: string) => ({
+        ...server.accountsFor(token),
+        saveWebPreferences: (data: Record<string, unknown>): Promise<string> =>
+            failing
+                ? Promise.reject(new Error("boom"))
+                : server.accountsFor(token).saveWebPreferences(data),
+    });
+    let onChange = (): void => {};
+    const visibility = {
+        visibilityState: "hidden" as DocumentVisibilityState,
+        addEventListener: (_type: string, listener: () => void) => void (onChange = listener),
+        removeEventListener: () => {},
+    };
+    let paused = false;
+    const { preferences, stop } = setup({
+        server: { ...server, accountsFor },
+        visibility,
+        sleep: () => paused ? new Promise<void>(() => {}) : Promise.resolve(),
+    });
+    await settle();
+    preferences.set("accent", "#abcdef");
+    await settle();
+    assertEquals(preferences.status, "error");
+
+    failing = false;
+    paused = true;
+    visibility.visibilityState = "visible";
+    onChange();
+    await settle();
+
+    assertEquals(server.puts.length, 1);
+    assertEquals(server.puts[0].data, { version: 1, values: { accent: "#abcdef" } });
+    assertEquals(preferences.status, "saved");
+    stop();
+});
+
+Deno.test("retry saves a change that failed to save, and with nothing to save it puts nothing", async () => {
+    const server = fakeServer();
+    let failing = true;
+    const accountsFor = (token: string) => ({
+        ...server.accountsFor(token),
+        saveWebPreferences: (data: Record<string, unknown>): Promise<string> =>
+            failing
+                ? Promise.reject(new Error("boom"))
+                : server.accountsFor(token).saveWebPreferences(data),
+    });
+    const { preferences, stop } = setup({ server: { ...server, accountsFor } });
+    await settle();
+    preferences.set("accent", "#abcdef");
+    await settle();
+    assertEquals(preferences.status, "error");
+
+    failing = false;
+    await preferences.retry();
+
+    assertEquals(server.puts.length, 1);
+    assertEquals(server.puts[0].data, { version: 1, values: { accent: "#abcdef" } });
+    assertEquals(preferences.status, "saved");
+
+    await preferences.retry();
+
+    assertEquals(server.puts.length, 1);
+    stop();
+});
+
+Deno.test("retry settles only once the save is done, also when it fails again", async () => {
+    const server = fakeServer();
+    let release!: () => void;
+    let outcome: "ok" | "fail" = "fail";
+    const accountsFor = (token: string) => ({
+        ...server.accountsFor(token),
+        saveWebPreferences: async (data: Record<string, unknown>): Promise<string> => {
+            if (outcome === "fail") throw new Error("boom");
+
+            await new Promise<void>((resolve) => release = resolve);
+
+            return server.accountsFor(token).saveWebPreferences(data);
+        },
+    });
+    const { preferences, stop } = setup({ server: { ...server, accountsFor } });
+    await settle();
+    preferences.set("accent", "#abcdef");
+    await settle();
+
+    outcome = "ok";
+    let done = false;
+    const retrying = preferences.retry().then(() => done = true);
+    await settle();
+
+    assertEquals(done, false);
+
+    release();
+    await retrying;
+
+    assertEquals(preferences.status, "saved");
+
+    outcome = "fail";
+    preferences.set("accent", "#123456");
+    await settle();
+    await preferences.retry();
+
+    assertEquals(preferences.status, "error");
+    stop();
+});
+
+Deno.test("retry does nothing signed out", async () => {
+    const { preferences, server, stop } = setup({ account: undefined });
+
+    await preferences.retry();
+
+    assertEquals(server.gets.length, 0);
+    assertEquals(server.puts.length, 0);
     stop();
 });
 

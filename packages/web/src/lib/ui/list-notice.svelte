@@ -12,18 +12,31 @@ type Props =
         id?: string;
     }
     & (
-        | { action: string; onaction: () => void; href?: never; children?: never }
-        | { action: string; href: string; onaction?: never; children?: never }
-        | { children?: Snippet; action?: never; onaction?: never; href?: never }
+        | {
+            action: string;
+            onaction: () => void;
+            /** Keeps the action's focus but makes it do nothing, while what it started runs. */
+            busy?: boolean;
+            href?: never;
+            children?: never;
+        }
+        | { action: string; href: string; onaction?: never; busy?: never; children?: never }
+        | { children?: Snippet; action?: never; onaction?: never; busy?: never; href?: never }
     );
 
-let { message, action, onaction, href, alert = false, tone, id, children }: Props = $props();
+let { message, action, onaction, busy = false, href, alert = false, tone, id, children }: Props =
+    $props();
 </script>
 
 <div class="list-notice" class:list-notice--danger={tone === "danger"}>
     <p {id} class="list-notice__message" role={alert ? "alert" : undefined}>{message}</p>
     {#if action !== undefined}
-        <Button variant="soft" onclick={onaction} {href}>{action}</Button>
+        <Button
+            variant="soft"
+            onclick={busy ? undefined : onaction}
+            aria-disabled={busy ? "true" : undefined}
+            {href}
+        >{action}</Button>
     {:else if children !== undefined}
         <div class="list-notice__actions">
             {@render children()}

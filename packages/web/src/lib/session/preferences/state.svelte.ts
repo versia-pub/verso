@@ -152,6 +152,14 @@ export class Preferences {
         return this.#status;
     }
 
+    /**
+     * Fetches and saves the account's settings now, after a failure. Settles once that is done,
+     * whether or not it worked. Does nothing signed out.
+     */
+    async retry(): Promise<void> {
+        if (this.#sync !== undefined) await catchUp(this.#sync);
+    }
+
     // A blocked store reads as an empty record.
     #readDevice(): DeviceRecord {
         try {
@@ -198,19 +206,19 @@ export class Preferences {
         const unlisten = sync.listen(() => this.#refresh());
         const events = options.events ?? globalThis;
         const visibility: Visibility | undefined = options.visibility ?? globalThis.document;
-        const catchUp = (): void => void sync.refresh().then(() => sync.retry());
+        const onOnline = (): void => void catchUp(sync);
         const onVisible = (): void => {
-            if (visibility?.visibilityState === "visible") catchUp();
+            if (visibility?.visibilityState === "visible") void catchUp(sync);
         };
 
-        events.addEventListener("online", catchUp);
+        events.addEventListener("online", onOnline);
         visibility?.addEventListener("visibilitychange", onVisible);
         this.#sync = sync;
         void sync.refresh();
         this.#refresh();
 
         return () => {
-            events.removeEventListener("online", catchUp);
+            events.removeEventListener("online", onOnline);
             visibility?.removeEventListener("visibilitychange", onVisible);
             unlisten();
             this.#sync = undefined;
@@ -220,6 +228,8 @@ export class Preferences {
         };
     }
 }
+
+const catchUp = (sync: PreferenceSync): Promise<void> => sync.refresh().then(() => sync.retry());
 
 const accountsOnThisInstance = (token: string): Accounts =>
     createClient(location.origin, { token }).accounts;
