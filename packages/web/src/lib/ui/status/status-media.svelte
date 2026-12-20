@@ -3,7 +3,9 @@ import Eye from "@lucide/svelte/icons/eye";
 import EyeOff from "@lucide/svelte/icons/eye-off";
 import type { MediaAttachment } from "../../api/mod.ts";
 import { prefersReducedMotion } from "svelte/motion";
-import { hasPicture, mediaLayout } from "./media.ts";
+import { pushState } from "$app/navigation";
+import { page } from "$app/state";
+import { hasPicture, mediaLayout, moreStart, viewerIndex, viewerItems } from "./media.ts";
 import { revealedMedia } from "./opened.ts";
 
 type Props = {
@@ -21,6 +23,17 @@ let { id, items, sensitive, href }: Props = $props();
 const revealed = $derived(revealedMedia.has(id));
 const grid = $derived(mediaLayout(items));
 const covered = $derived(sensitive && !revealed);
+const moreAt = $derived(moreStart(items));
+
+// Whether the viewer shows one of these, which keeps the row mounted for focus and zoom to return to.
+const keep = $derived(
+    page.state.media?.items.some(({ id }) => items.some((item) => item.id === id)) ?? false,
+);
+
+// The viewer is a history entry so that Back closes it. History copies its state, so a snapshot.
+const open = (at: number): void => {
+    pushState("", { media: { items: $state.snapshot(viewerItems(items)), index: at } });
+};
 
 // Plays a gif only while it is shown and motion is welcome. A refused play leaves it still.
 const animate = (video: HTMLVideoElement): void => {
@@ -30,48 +43,50 @@ const animate = (video: HTMLVideoElement): void => {
 </script>
 
 {#snippet picture(item: MediaAttachment)}
-    <img
+    {#if item.type === "gifv"}
+        <video
+    class="status-media__picture"
+    src={item.url ?? undefined}
+    poster={item.preview_url ?? undefined}
+    aria-label={item.description || "Animated image"}
+    loop
+    muted
+    playsinline
+    {@attach animate}
+></video>
+    {:else}
+        <img
     class="status-media__picture"
     src={item.preview_url ?? item.url ?? undefined}
     alt={item.description ?? ""}
     loading="lazy"
 />
+    {/if}
 {/snippet}
 
 {#if grid.shown.length > 0}
-    <div class="status-media">
+    <div class="status-media" data-feed-keep={keep ? "" : undefined}>
         <ul
             class="status-media__grid status-media__grid--{grid.layout}"
             inert={covered}
         >
             {#each grid.shown as item, index (item.id)}
-                <li class="status-media__item">
-                    {#if item.type === "image"}
-                        {#if grid.more > 0 && index === grid.shown.length - 1}
+                <li class="status-media__item" data-media={item.id}>
+                    {#if item.type === "image" || item.type === "gifv"}
+                        {@const at = viewerIndex(items, item)}
+                        {#if at === undefined || (grid.more > 0 && index === grid.shown.length - 1)}
                             {@render picture(item)}
                         {:else}
-                            <a
-                                class="status-media__link"
-                                href={item.url ?? item.remote_url ?? undefined}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={item.description ? undefined : "Open image"}
+                            <button
+                                type="button"
+                                class="status-media__open"
+                                aria-label={item.description ||
+                                (item.type === "gifv" ? "Open GIF" : "Open image")}
+                                onclick={() => open(at)}
                             >
                                 {@render picture(item)}
-                            </a>
+                            </button>
                         {/if}
-                    {:else if item.type === "gifv"}
-                        <video
-                            class="status-media__picture"
-                            src={item.url ?? undefined}
-                            poster={item.preview_url ?? undefined}
-                            aria-label={item.description || "Animated image"}
-                            controls={prefersReducedMotion.current}
-                            loop
-                            muted
-                            playsinline
-                            {@attach animate}
-                        ></video>
                     {:else if item.type === "video"}
                         <!-- svelte-ignore a11y_media_has_caption (the API has no captions) -->
                         <video
@@ -116,12 +131,23 @@ const animate = (video: HTMLVideoElement): void => {
                         </details>
                     {/if}
                     {#if grid.more > 0 && index === grid.shown.length - 1}
-                        <a class="status-media__more" {href}>
+                        {#snippet more()}
                             +{grid.more}
                             <span class="visually-hidden">
                                 more {grid.more === 1 ? "attachment" : "attachments"}
                             </span>
-                        </a>
+                        {/snippet}
+                        {#if moreAt === undefined}
+                            <a class="status-media__more" {href}>{@render more()}</a>
+                        {:else}
+                            <button
+                                type="button"
+                                class="status-media__more"
+                                onclick={() => open(moreAt)}
+                            >
+                                {@render more()}
+                            </button>
+                        {/if}
                     {/if}
                 </li>
             {/each}
@@ -271,15 +297,22 @@ const animate = (video: HTMLVideoElement): void => {
         font-size: var(--text-2xl);
         font-weight: 700;
         text-decoration: none;
+        border: 0;
+        cursor: pointer;
     }
 
-    .status-media__link {
+    .status-media__open {
         display: block;
         width: 100%;
         height: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
     }
 
-    .status-media__link,
+    .status-media__open,
     .status-media__more,
     .status-media__cover {
         &:focus-visible {

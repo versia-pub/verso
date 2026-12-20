@@ -1,6 +1,13 @@
 import { assertEquals } from "@std/assert";
 import type { MediaAttachment } from "../../api/mod.ts";
-import { hasPicture, mediaHidden, mediaLayout } from "./media.ts";
+import {
+    hasPicture,
+    mediaHidden,
+    mediaLayout,
+    moreStart,
+    viewerIndex,
+    viewerItems,
+} from "./media.ts";
 
 const media = (type: MediaAttachment["type"], id: string): MediaAttachment => ({
     id,
@@ -43,4 +50,65 @@ Deno.test("sensitive media is hidden unless a content warning covers it", () => 
     assertEquals(mediaHidden(true, ""), true);
     assertEquals(mediaHidden(true, "Spoilers"), false);
     assertEquals(mediaHidden(false, ""), false);
+});
+
+Deno.test("the viewer holds the images and gifs of a status, in order", () => {
+    const items = [
+        media("video", "1"),
+        media("image", "2"),
+        media("audio", "3"),
+        media("gifv", "4"),
+        media("unknown", "5"),
+        media("image", "6"),
+    ];
+
+    assertEquals(viewerItems(items).map(({ id }) => id), ["2", "4", "6"]);
+    assertEquals(viewerItems([]), []);
+    assertEquals(viewerItems([media("video", "1"), media("audio", "2")]), []);
+});
+
+Deno.test("an attachment's place in the viewer ignores what the viewer leaves out", () => {
+    const items = [media("video", "1"), media("image", "2"), media("gifv", "3")];
+
+    assertEquals(viewerIndex(items, items[1]), 0);
+    assertEquals(viewerIndex(items, items[2]), 1);
+    assertEquals(viewerIndex(items, items[0]), undefined);
+    assertEquals(viewerIndex([], media("image", "9")), undefined);
+    assertEquals(viewerIndex(items, media("image", "9")), undefined);
+});
+
+Deno.test("an attachment with only a remote address is still in the viewer", () => {
+    const remote = { ...media("image", "1"), remote_url: "https://far.example/1.png" };
+
+    assertEquals(viewerItems([remote]), [remote]);
+    assertEquals(viewerIndex([remote], remote), 0);
+});
+
+Deno.test("the more tile opens at the first image or gif past the shown ones", () => {
+    const images = ["1", "2", "3", "4", "5"].map((id) => media("image", id));
+
+    assertEquals(moreStart(images), 3);
+    assertEquals(moreStart(images.slice(0, 3)), undefined);
+    assertEquals(moreStart(images.slice(0, 4)), 3);
+    assertEquals(moreStart([]), undefined);
+});
+
+Deno.test("the more tile counts only what the viewer holds before the shown ones end", () => {
+    const items = [
+        media("video", "1"),
+        media("image", "2"),
+        media("audio", "3"),
+        media("video", "4"),
+        media("video", "5"),
+        media("gifv", "6"),
+    ];
+
+    // The viewer holds "2" and "6"; "6" is the first at position 3 or later.
+    assertEquals(moreStart(items), 1);
+    assertEquals(moreStart([...items.slice(0, 5)]), undefined);
+    assertEquals(
+        moreStart([media("image", "1"), media("image", "2"), media("image", "3")]),
+        undefined,
+    );
+    assertEquals(moreStart(["1", "2", "3", "4", "5"].map((id) => media("video", id))), undefined);
 });

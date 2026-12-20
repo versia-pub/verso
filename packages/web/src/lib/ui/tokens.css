@@ -35,6 +35,13 @@
         /* Dims what is behind a modal dialog. */
         --scrim: rgb(34 22 43 / 0.55);
         --opacity-disabled: 0.5;
+        /* The media viewer: its blurred ground, dark enough for white text over a light page. */
+        --viewer-ground: rgb(18 10 23 / 0.8);
+        --viewer-blur: 8px;
+        /* Text and icons over a picture or the viewer's ground, in both themes. */
+        --on-image: #fff;
+        --viewer-control: rgb(255 255 255 / 0.12);
+        --viewer-control-hover: rgb(255 255 255 / 0.22);
 
         --font-display: "Bricolage Grotesque Variable", "Avenir Next", "Segoe UI", system-ui, sans-serif;
         --font-body: "Onest Variable", system-ui, -apple-system, "Segoe UI", sans-serif;

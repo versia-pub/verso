@@ -25,9 +25,10 @@ export class WindowedRow {
     }
 }
 
-/** Whether the shown row `element` has to stay as it is, whatever its place: it holds focus, plays media or is leaving. */
+/** Whether the shown row `element` has to stay as it is, whatever its place: it holds focus, plays media, is leaving or has content marked to keep. */
 const keeps = (element: HTMLElement): boolean =>
     element.contains(document.activeElement) ||
+    element.querySelector("[data-feed-keep]") !== null ||
     element.closest("[inert]") !== null ||
     [...element.querySelectorAll<HTMLMediaElement>("video, audio")].some((media) => !media.paused);
 

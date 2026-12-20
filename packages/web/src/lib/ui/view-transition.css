@@ -70,4 +70,36 @@
         object-fit: cover;
         animation-duration: var(--duration-travel);
     }
+
+    /* The media viewer fades in over the page, and out faster. */
+    :root.media-opening::view-transition-old(root),
+    :root.media-opening::view-transition-new(root) {
+        animation-duration: var(--duration-base);
+        animation-timing-function: var(--ease-out);
+    }
+
+    :root.media-closing::view-transition-old(root),
+    :root.media-closing::view-transition-new(root) {
+        animation-duration: var(--duration-exit);
+        animation-timing-function: var(--ease-out);
+    }
+
+    ::view-transition-group(media-viewer) {
+        animation-duration: var(--duration-travel);
+        animation-timing-function: var(--ease-out);
+    }
+
+    /* A covering picture paints past its box unless the pair clips it. */
+    ::view-transition-image-pair(media-viewer) {
+        overflow: clip;
+    }
+
+    /* The tile's crop and the whole picture both fill the box as it grows or shrinks. */
+    ::view-transition-old(media-viewer),
+    ::view-transition-new(media-viewer) {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        animation-duration: var(--duration-travel);
+    }
 }

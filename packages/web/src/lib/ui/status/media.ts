@@ -26,6 +26,26 @@ export const mediaLayout = (
     return { shown, layout, more: items.length - shown.length };
 };
 
+/** The media the viewer holds: images and gifs, in order. */
+export const viewerItems = (items: readonly MediaAttachment[]): MediaAttachment[] =>
+    items.filter(({ type }) => type === "image" || type === "gifv");
+
+/** Where `item` is in the viewer, or `undefined` when it isn't shown there. */
+export const viewerIndex = (
+    items: readonly MediaAttachment[],
+    item: MediaAttachment,
+): number | undefined => {
+    const index = viewerItems(items).findIndex(({ id }) => id === item.id);
+
+    return index === -1 ? undefined : index;
+};
+
+/** Where in the viewer the "+N" tile opens: the first image or gif past the shown ones, if any. */
+export const moreStart = (items: readonly MediaAttachment[]): number | undefined =>
+    viewerItems(items.slice(MAX_SHOWN - 1)).length > 0
+        ? viewerItems(items.slice(0, MAX_SHOWN - 1)).length
+        : undefined;
+
 /** Whether media is blurred until shown. A content warning covers it already. */
 export const mediaHidden = (sensitive: boolean, spoilerText: string): boolean =>
     sensitive && spoilerText === "";

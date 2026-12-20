@@ -21,7 +21,11 @@ addEventListener("popstate", (event) => {
     browserTransition = "hasUAVisualTransition" in event && event.hasUAVisualTransition === true;
 });
 
-const onScreen = (element: Element): boolean => {
+/** Whether the browser ran the transition of the last back or forward move itself. */
+export const browserRanTransition = (): boolean => browserTransition;
+
+/** Whether any of `element` is in the viewport. */
+export const onScreen = (element: Element): boolean => {
     const { top, bottom, left, right } = element.getBoundingClientRect();
 
     return bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;

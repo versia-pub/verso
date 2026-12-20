@@ -274,6 +274,31 @@ $effect(() => {
         composer.ended("closed");
     });
 });
+
+// The viewer stays once loaded and shows the last media while it fades out, as `page.state` clears.
+type MediaViewerType = typeof import("../lib/ui/media-viewer/media-viewer.svelte").default;
+let MediaViewer = $state.raw<MediaViewerType>();
+let viewerLoading = false;
+let viewerMedia = $state.raw<App.PageState["media"]>();
+$effect(() => {
+    if (page.state.media !== undefined) viewerMedia = page.state.media;
+});
+
+$effect(() => {
+    if (page.state.media === undefined || MediaViewer !== undefined || viewerLoading) return;
+
+    viewerLoading = true;
+    import("../lib/ui/media-viewer/media-viewer.svelte").then(
+        (module) => {
+            MediaViewer = module.default;
+        },
+        (thrown: unknown) => {
+            viewerLoading = false;
+            toasts.show(`Couldn't open the media: ${messageOf(thrown)}`, "error");
+            history.back();
+        },
+    );
+});
 </script>
 
 {#snippet notifications()}
@@ -299,6 +324,13 @@ $effect(() => {
         {#key `${id}:${session.currentId}`}
             <ComposerDialog {target} {opener} onClose={composer.ended} />
         {/key}
+    {/if}
+    {#if MediaViewer !== undefined && viewerMedia !== undefined}
+        <MediaViewer
+    items={viewerMedia.items}
+    index={viewerMedia.index}
+    open={page.state.media !== undefined}
+/>
     {/if}
     {#if debugMenu !== undefined}
         {#await debugMenu then { default: DebugMenu }}
