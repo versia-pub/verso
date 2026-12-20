@@ -4,8 +4,11 @@ import EyeOff from "@lucide/svelte/icons/eye-off";
 import type { MediaAttachment } from "../../api/mod.ts";
 import { prefersReducedMotion } from "svelte/motion";
 import { hasPicture, mediaLayout } from "./media.ts";
+import { revealedMedia } from "./opened.ts";
 
 type Props = {
+    /** The status's id, which keeps the media shown while the viewer scrolls away and back. */
+    id: string;
     items: readonly MediaAttachment[];
     /** Whether to blur the media until the viewer shows it. */
     sensitive: boolean;
@@ -13,10 +16,9 @@ type Props = {
     href: string;
 };
 
-let { items, sensitive, href }: Props = $props();
+let { id, items, sensitive, href }: Props = $props();
 
-let revealed = $state(false);
-
+const revealed = $derived(revealedMedia.has(id));
 const grid = $derived(mediaLayout(items));
 const covered = $derived(sensitive && !revealed);
 
@@ -126,7 +128,7 @@ const animate = (video: HTMLVideoElement): void => {
         </ul>
 
         {#if covered}
-            <button type="button" class="status-media__cover" onclick={() => (revealed = true)}>
+            <button type="button" class="status-media__cover" onclick={() => revealedMedia.add(id)}>
                 <span class="status-media__cover-label">
                     <Eye size={20} aria-hidden="true" />
                     Show sensitive media
@@ -136,7 +138,7 @@ const animate = (video: HTMLVideoElement): void => {
             <button
                 type="button"
                 class="status-media__hide"
-                onclick={() => (revealed = false)}
+                onclick={() => revealedMedia.delete(id)}
             >
                 <EyeOff size={18} aria-hidden="true" />
                 Hide media

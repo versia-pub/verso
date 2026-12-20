@@ -124,6 +124,7 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
             {/if}
             <StatusContent status={shown}>
                 <StatusMedia
+                    id={shown.id}
                     items={shown.media_attachments}
                     sensitive={mediaHidden(shown.sensitive, shown.spoiler_text)}
                     href={postPath(shown)}

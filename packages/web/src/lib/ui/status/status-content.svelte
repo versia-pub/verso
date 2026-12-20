@@ -4,6 +4,7 @@ import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
 import { statusHtml } from "./html.ts";
+import { openedWarnings } from "./opened.ts";
 import "./status-html.css";
 
 type Props = {
@@ -15,8 +16,8 @@ type Props = {
 let { status, children }: Props = $props();
 
 const id = $props.id();
-let open = $state(false);
 
+const open = $derived(openedWarnings.has(status.id));
 const warned = $derived(status.spoiler_text !== "");
 const html = $derived(statusHtml(status));
 </script>
@@ -33,7 +34,10 @@ const html = $derived(statusHtml(status));
                 class="status-content__toggle"
                 aria-expanded={open}
                 aria-controls="status-content-{id}"
-                onclick={() => (open = !open)}
+                onclick={() => {
+                    if (open) openedWarnings.delete(status.id);
+                    else openedWarnings.add(status.id);
+                }}
             >
                 {open ? "Hide post" : "Show post"}
             </button>
