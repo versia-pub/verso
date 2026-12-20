@@ -19,6 +19,8 @@ type Options<K, T> = {
     scope: () => unknown;
     /** Loads `key`. Gives `undefined` when the server has no such thing. Reads aren't tracked. */
     load: (key: K, signal: AbortSignal) => Promise<T | undefined>;
+    /** A value kept from an earlier visit, shown at once while `key` loads again as a refresh. */
+    cached?: (key: K) => T | undefined;
     /** Called once a load shows, with whether it was the first for this key and scope. */
     onload?: (value: T, first: boolean, signal: AbortSignal) => void;
     /** Called, in place of recording a problem, when a load after the first fails. */
@@ -44,11 +46,13 @@ export class PageLoad<K, T> {
 
             const controller = new AbortController();
             const { signal } = controller;
-            const first = scope !== this.#scope || untrack(() => this.loaded?.key) !== key;
+            let first = scope !== this.#scope || untrack(() => this.loaded?.key) !== key;
             if (first) {
+                const hit = untrack(() => options.cached?.(key));
                 this.#scope = scope;
-                this.loaded = undefined;
+                this.loaded = hit === undefined ? undefined : { key, value: hit };
                 this.problem = undefined;
+                first = hit === undefined;
             }
 
             void this.#run(options, key, first, signal);

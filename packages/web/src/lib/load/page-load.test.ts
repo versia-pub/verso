@@ -18,7 +18,7 @@ const settle = async (): Promise<void> => {
 };
 
 /** A page whose loads stay open until the test settles them. */
-const setup = (keyed = true, toasts = true) => {
+const setup = (keyed = true, toasts = true, cache = new Map<string, string>()) => {
     const keyCell = new Cell<string | undefined>(keyed ? "a" : undefined);
     const scopeCell = new Cell<unknown>(1);
     const calls: Call[] = [];
@@ -37,6 +37,7 @@ const setup = (keyed = true, toasts = true) => {
             },
             onload: (value, first, signal) => void loads.push({ value, first, signal }),
             onrefreshfail: toasts ? () => void refreshFails++ : undefined,
+            cached: (each) => cache.get(each),
         });
     });
     flushSync();
@@ -298,4 +299,66 @@ Deno.test("onload says whether the load is the first for the key", async () => {
     stop();
 
     assertEquals(loads.map(({ value, first }) => [value, first]), [["one", true], ["two", true]]);
+});
+
+Deno.test("a cached value shows at once and the load refreshes it", async () => {
+    const { page, calls, loads, stop } = setup(true, true, new Map([["a", "kept"]]));
+
+    const shown = page.loaded;
+    calls[0].done.resolve("one");
+    await settle();
+    stop();
+
+    assertEquals(shown, { key: "a", value: "kept" });
+    assertEquals(calls.map((call) => call.key), ["a"]);
+    assertEquals(loads.map(({ value, first }) => [value, first]), [["one", false]]);
+});
+
+Deno.test("a failed load of a cached value calls onrefreshfail and keeps it", async () => {
+    const { page, calls, refreshFails, stop } = setup(true, true, new Map([["a", "kept"]]));
+
+    calls[0].done.reject(new Error("no"));
+    await settle();
+    stop();
+
+    assertEquals(refreshFails(), 1);
+    assertEquals(page.problem, undefined);
+    assertEquals(page.loaded, { key: "a", value: "kept" });
+});
+
+Deno.test("another key with a cached value shows it in place of the old one", () => {
+    const { page, keyCell, stop } = setup(true, true, new Map([["b", "kept"]]));
+
+    keyCell.value = "b";
+    flushSync();
+    stop();
+
+    assertEquals(page.loaded, { key: "b", value: "kept" });
+});
+
+Deno.test("what the cache reads doesn't rerun the load", async () => {
+    const kept = new Cell("kept");
+    const calls: string[] = [];
+    let page!: InstanceType<typeof PageLoad<string, string>>;
+    const stop = inRoot(() => {
+        page = new PageLoad<string, string>({
+            key: () => "a",
+            scope: () => 1,
+            load: (each) => {
+                calls.push(each);
+
+                return Promise.resolve("one");
+            },
+            cached: () => kept.value,
+        });
+    });
+    flushSync();
+    await settle();
+
+    kept.value = "changed";
+    flushSync();
+    stop();
+
+    assertEquals(calls, ["a"]);
+    assertEquals(page.loaded, { key: "a", value: "one" });
 });
