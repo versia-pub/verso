@@ -5,12 +5,14 @@
  */
 import { createSubscriber } from "svelte/reactivity";
 import type {
+    Account,
     Client,
     GroupedNotificationsResults,
     Notification,
     PageQuery,
 } from "../../api/mod.ts";
 import type { Live } from "../../live/live.ts";
+import type { Page } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
 import { GROUPED_TYPES } from "../../store/groups.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
@@ -33,6 +35,7 @@ export class NotificationsState {
     readonly #notifications: Notifications;
     readonly #mentionsFeed: Feed;
     readonly #track: () => void;
+    readonly #client: Client;
 
     /** `feed` holds every notification group; `requestCount` is how many follow requests there are. */
     constructor(client: Client, store: StoreState, feed: Feed, requestCount: number) {
@@ -52,6 +55,7 @@ export class NotificationsState {
             })).body;
         const mentions = store.store.groupFeed(MENTIONS, load);
 
+        this.#client = client;
         this.#mentionsFeed = mentions;
         this.all = store.view("notifications", feed);
         this.mentions = store.groupFeed(MENTIONS, load);
@@ -81,6 +85,11 @@ export class NotificationsState {
         this.#track();
 
         return this.#notifications.requests;
+    }
+
+    /** Gets the first page of the accounts of a group. */
+    loadAccounts(groupKey: string): Promise<Page<Account>> {
+        return this.#client.groupedNotifications.accounts(groupKey);
     }
 
     /** Gets the marker and the unread count. */

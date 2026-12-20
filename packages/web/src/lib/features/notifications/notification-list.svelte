@@ -1,38 +1,23 @@
 <script lang="ts">
 import { tick, untrack } from "svelte";
 import type { TransitionConfig } from "svelte/transition";
-import type { Account } from "../../api/mod.ts";
-import type { Page } from "../../load/paged-list.svelte.ts";
-import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import { collapse, grow } from "../../ui/motion.ts";
 import { focusAfterAnswer } from "./answered.ts";
-import { type Empty, EMPTY_ALL } from "./empty.ts";
+import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
-import type { FollowRequests } from "./requests.ts";
+import type { NotificationsState } from "./notifications.svelte.ts";
 import { newestShownId, newNotificationsLabel } from "./row.ts";
 
 type Props = {
-    feed: FeedState;
-    /** What an empty list says. */
-    empty?: Empty;
+    /** Where the feeds, follow requests and read marker are read from, each time, so the list follows changes. */
+    notifications: NotificationsState;
+    /** Which feed to show. Only `"all"` marks what the viewer sees as read. */
+    feed: "all" | "mentions";
     /** Shows a post as a line, the start of its text and its actions, not in full. */
     compact?: boolean;
-    /** Answers the follow requests. */
-    requests: FollowRequests;
-    /** Gets the first page of the accounts of a group. */
-    loadAccounts: (groupKey: string) => Promise<Page<Account>>;
-    /** Whether `marker` has been loaded. */
-    markerLoaded: boolean;
-    /**
-     * The id of the newest notification read, as it is now. The list measures what is unread by a
-     * snapshot of it, taken when it is first loaded and when the viewer returns.
-     */
-    marker: string | undefined;
-    /** Called with the newest notification shown while the top of the list is seen. */
-    onseen?: (newestId: string) => void;
     /** Shows only the first `limit` notifications, with no way to load older ones. */
     limit?: number;
     /** The element that scrolls the list, when it isn't the page. */
@@ -47,18 +32,7 @@ const TEXT: FeedListText = {
     incoming: newNotificationsLabel,
 };
 
-let {
-    feed,
-    empty: emptyState = EMPTY_ALL,
-    compact = false,
-    requests,
-    loadAccounts,
-    markerLoaded,
-    marker,
-    onseen,
-    limit,
-    scroller,
-}: Props = $props();
+let { notifications, feed, compact = false, limit, scroller }: Props = $props();
 
 const app = useApp();
 
@@ -74,20 +48,26 @@ let shownMarker = $state.raw<{ id: string | undefined }>();
 const arriving = new Set<string>();
 let shownKeys: readonly string[] = [];
 
+const feedState = $derived(feed === "all" ? notifications.all : notifications.mentions);
+const emptyState = $derived(feed === "all" ? EMPTY_ALL : EMPTY_MENTIONS);
 // A group the store doesn't have yet, which is live and being fetched, has no row.
 const keys = $derived(
-    feed.ids.filter((key) => app.store?.group(key) !== undefined).slice(0, limit),
+    feedState.ids.filter((key) => app.store?.group(key) !== undefined).slice(0, limit),
 );
 const newest = $derived(newestShownId(keys, (key) => app.store?.group(key)));
-const isEmpty = $derived(feed.ids.length === 0);
+const isEmpty = $derived(feedState.ids.length === 0);
 
 $effect(() => {
-    if (markerLoaded && shownMarker === undefined) shownMarker = { id: marker };
+    if (notifications.unread.loaded && shownMarker === undefined) {
+        shownMarker = { id: notifications.unread.marker };
+    }
 });
 
 // A bar clears when the viewer returns, before the mark that the return allows has moved the marker.
 const snapshotMarker = (): void => {
-    if (shownMarker !== undefined && shownMarker.id !== marker) shownMarker = { id: marker };
+    if (shownMarker !== undefined && shownMarker.id !== notifications.unread.marker) {
+        shownMarker = { id: notifications.unread.marker };
+    }
 };
 
 const reveal = (ids: readonly string[]): void => {
@@ -117,13 +97,14 @@ $effect(() => {
     shownKeys = keys;
 });
 
-// Reads are marked from the top of the list only, and only while the viewer can see it.
+// Reads are marked from the top of "all" only, and only while the viewer can see it.
 // A mark before the marker loads would be overwritten by it.
 $effect(() => {
-    if (!markerLoaded || !atTop || !visible || !focused || newest === undefined) return;
+    if (feed !== "all" || !notifications.unread.loaded) return;
+    if (!atTop || !visible || !focused || newest === undefined) return;
 
     const id = newest;
-    untrack(() => onseen?.(id));
+    untrack(() => void notifications.unread.markRead(id));
 });
 
 // The groups of answered requests that left the list, which collapse as they go.
@@ -131,10 +112,13 @@ const collapsing = new Set<string>();
 
 // Runs before the rows are removed. A transition can't read this safely, since its component may be going.
 $effect.pre(() => {
-    const ids = new Set(feed.ids);
+    const ids = new Set(feedState.ids);
     for (const key of shownKeys) {
         const group = ids.has(key) ? undefined : app.store?.group(key);
-        if (group?.type === "follow_request" && requests.outcome(group.sample_account_ids[0])) {
+        if (
+            group?.type === "follow_request" &&
+            notifications.requests.outcome(group.sample_account_ids[0])
+        ) {
             collapsing.add(key);
         }
     }
@@ -168,7 +152,7 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
 />
 
 <FeedList
-    {feed}
+    feed={feedState}
     text={TEXT}
     {scroller}
     paged={limit === undefined}
@@ -187,8 +171,8 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
                 groupKey={key}
                 marker={shownMarker}
                 {compact}
-                {requests}
-                {loadAccounts}
+                requests={notifications.requests}
+                loadAccounts={(key) => notifications.loadAccounts(key)}
                 onanswered={() => void focusAfterAnswer(list, key)}
             />
         </li>

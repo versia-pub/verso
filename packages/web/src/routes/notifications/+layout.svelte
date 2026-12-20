@@ -35,6 +35,8 @@ const tabs = $derived([
         <p>Loading notifications…</p>
     {:else}
         <LinkTabs label="Notifications" {tabs} />
-        {@render children()}
+        {#key notifications}
+            {@render children()}
+        {/key}
     {/if}
 </Sheet>

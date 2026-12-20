@@ -2,7 +2,6 @@
 import type { HTMLAttributes } from "svelte/elements";
 import { useApp } from "../../ui/app-context.ts";
 import ButtonTabs from "../../ui/button-tabs.svelte";
-import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
 import NotificationList from "./notification-list.svelte";
 import RequestList from "./request-list.svelte";
 
@@ -54,22 +53,15 @@ const select = (tab: string): void => {
         {#if notifications === undefined || app.store === undefined || app.client === undefined}
             <p class="notifications-panel__text">Loading notifications…</p>
         {:else}
-            {@const client = app.client}
             {#key notifications}
                 {#if selected === "requests"}
                     <RequestList {notifications} limit={LIMIT} />
-                {:else}
-                    {@const all = selected === "all"}
+                {:else if selected === "all" || selected === "mentions"}
                     {#key selected}
                         <NotificationList
-                            feed={all ? notifications.all : notifications.mentions}
-                            empty={all ? EMPTY_ALL : EMPTY_MENTIONS}
+                            {notifications}
+                            feed={selected}
                             compact
-                            requests={notifications.requests}
-                            loadAccounts={(key) => client.groupedNotifications.accounts(key)}
-                            markerLoaded={notifications.unread.loaded}
-                            marker={notifications.unread.marker}
-                            onseen={all ? (newest) => void notifications.unread.markRead(newest) : undefined}
                             limit={LIMIT}
                             {scroller}
                         />
