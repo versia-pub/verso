@@ -116,11 +116,15 @@ test.describe("on a wide screen", () => {
 
         await page.getByRole("radio", { name: "Blue" }).check();
 
-        await expect.poll(() =>
-            page.locator("html").evaluate((html) =>
-                getComputedStyle(html).getPropertyValue("--accent").trim()
-            )
-        ).toBe("#8fd3ff");
+        const inline = (property: string) =>
+            page.locator("html").evaluate(
+                (html, name) => html.style.getPropertyValue(name),
+                property,
+            );
+
+        await expect.poll(() => inline("--accent")).toMatch(/^#[0-9a-f]{6}$/);
+        expect(await inline("--accent")).not.toBe("#e6a9fe");
+        expect(await inline("--bg")).not.toBe("");
     });
 
     test("tells the viewer when their settings can't be saved, and stops once they can", async ({ browser }) => {

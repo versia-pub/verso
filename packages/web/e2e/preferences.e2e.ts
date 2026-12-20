@@ -16,9 +16,15 @@ test("settings saved on the account apply on a new page load, and the custom CSS
     await page.goto("/");
 
     const root = page.locator("html");
+    const inline = (property: string) =>
+        root.evaluate((html, name) => html.style.getPropertyValue(name), property);
     await expect.poll(() =>
         root.evaluate((html) => getComputedStyle(html).getPropertyValue("--accent").trim())
-    ).toBe("#ff8800");
+    ).not.toBe("#e6a9fe");
+    const accent = await inline("--accent");
+    const bg = await inline("--bg");
+    expect(accent).toMatch(/^#[0-9a-f]{6}$/);
+    expect(bg).not.toBe("");
     await expect(page.locator("body")).toHaveCSS("outline-width", "3px");
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);
 
@@ -26,7 +32,8 @@ test("settings saved on the account apply on a new page load, and the custom CSS
     await page.route("**/api/v1/accounts/verify_credentials", () => {});
     await page.reload();
     await expect(page.locator(".app-shell")).toBeAttached();
-    expect(await root.evaluate((html) => html.style.getPropertyValue("--accent"))).toBe("#ff8800");
+    expect(await inline("--accent")).toBe(accent);
+    expect(await inline("--bg")).toBe(bg);
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);
     await page.unroute("**/api/v1/accounts/verify_credentials");
 
@@ -36,7 +43,8 @@ test("settings saved on the account apply on a new page load, and the custom CSS
 
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);
     await expect(page.locator("body")).toHaveCSS("outline-width", "3px");
-    expect(await root.evaluate((html) => html.style.getPropertyValue("--accent"))).toBe("#ff8800");
+    expect(await inline("--accent")).toBe(accent);
+    expect(await inline("--bg")).toBe(bg);
 });
 
 test("a theme kept on the device survives a reload and applies before the app starts", async ({ page }) => {

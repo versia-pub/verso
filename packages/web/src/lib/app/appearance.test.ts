@@ -2,6 +2,7 @@ import { assertEquals } from "@std/assert";
 import { memoryStore } from "../session/testing.ts";
 import { preferenceDefinitions } from "../session/preferences/mod.ts";
 import { type Appearance, appearanceOf, applyAppearance, saveSnapshot } from "./appearance.ts";
+import { paletteFor, paletteProperties } from "./palette.ts";
 
 const defaults: Appearance = {
     theme: preferenceDefinitions.theme.default,
@@ -90,24 +91,39 @@ Deno.test("the default appearance leaves the page as it is", () => {
     assertEquals(head.children.length, 0);
 });
 
-Deno.test("a theme, accent and text size are set on the root and removed when back to the default", () => {
+Deno.test("a theme and text size are set on the root and removed when back to the default", () => {
     const { root, apply } = page();
 
-    apply({ ...defaults, theme: "dark", accent: "#ff8800", textSize: 20 });
+    apply({ ...defaults, theme: "dark", textSize: 20 });
 
     assertEquals(root.attributes.get("data-theme"), "dark");
-    assertEquals(root.properties.get("--accent"), "#ff8800");
     assertEquals(root.properties.get("font-size"), "125%");
 
     apply({ ...defaults, theme: "light", textSize: 12 });
 
     assertEquals(root.attributes.get("data-theme"), "light");
-    assertEquals(root.properties.has("--accent"), false);
     assertEquals(root.properties.get("font-size"), "75%");
 
     apply(defaults);
 
     assertEquals(root.attributes.has("data-theme"), false);
+    assertEquals(root.properties.size, 0);
+});
+
+Deno.test("an accent sets the whole palette on the root and the default accent removes it", () => {
+    const { root, apply } = page();
+
+    apply({ ...defaults, accent: "#ff8800" });
+
+    assertEquals(Object.fromEntries(root.properties), paletteFor("#ff8800"));
+    assertEquals([...root.properties.keys()].sort(), [...paletteProperties].sort());
+
+    apply({ ...defaults, accent: "#8fd3ff" });
+
+    assertEquals(Object.fromEntries(root.properties), paletteFor("#8fd3ff"));
+
+    apply(defaults);
+
     assertEquals(root.properties.size, 0);
 });
 
@@ -148,7 +164,17 @@ Deno.test("the snapshot is stored as JSON, and a store that fails is ignored", (
 
     saveSnapshot(store, appearance);
 
-    assertEquals(JSON.parse(store.items.get("verso.appearance") ?? ""), appearance);
+    assertEquals(JSON.parse(store.items.get("verso.appearance") ?? ""), {
+        ...appearance,
+        palette: {},
+    });
+
+    saveSnapshot(store, { ...appearance, accent: "#ff8800" });
+
+    assertEquals(
+        JSON.parse(store.items.get("verso.appearance") ?? "").palette,
+        paletteFor("#ff8800"),
+    );
 
     const fail = (): never => {
         throw new DOMException("Full", "QuotaExceededError");

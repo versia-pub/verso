@@ -21,7 +21,7 @@
         /* Muted, but 3:1 from --text, so a reply's opening mentions still read as links. */
         --mention-lead: #766a80;
         --border: #e8dfee;
-        --link: color-mix(in srgb, var(--accent) 45%, #22162b);
+        --link: color-mix(in srgb, var(--accent) 45%, var(--text));
         --current-text: var(--text);
         --danger: #b02a43;
         /* The colours of a like and a boost, as in the notification icons. */

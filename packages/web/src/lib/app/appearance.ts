@@ -8,6 +8,7 @@ import {
     type PreferenceKey,
     type PreferenceValues,
 } from "../session/preferences/mod.ts";
+import { paletteFor, paletteProperties, type PaletteProperty } from "./palette.ts";
 
 /** The settings that change how the page looks. */
 export type Appearance = Pick<PreferenceValues, "theme" | "accent" | "textSize" | "customCss">;
@@ -27,6 +28,10 @@ export const appearanceOf = (
     customCss: get("customCss"),
 });
 
+/** The palette properties of `accent`, none for the default, whose colours the style sheet has. */
+const paletteOf = (accent: string): Partial<Record<PaletteProperty, string>> =>
+    accent === preferenceDefinitions.accent.default ? {} : paletteFor(accent);
+
 /** Puts `appearance` on the page, replacing what an earlier call or `app.html` put there. */
 export const applyAppearance = (
     root: HTMLElement,
@@ -36,9 +41,10 @@ export const applyAppearance = (
     if (appearance.theme === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", appearance.theme);
 
-    if (appearance.accent === preferenceDefinitions.accent.default) {
-        root.style.removeProperty("--accent");
-    } else root.style.setProperty("--accent", appearance.accent);
+    for (const property of paletteProperties) root.style.removeProperty(property);
+    for (const [property, value] of Object.entries(paletteOf(appearance.accent))) {
+        root.style.setProperty(property, value);
+    }
 
     // A percentage, so the browser's own font size setting still counts.
     if (appearance.textSize === preferenceDefinitions.textSize.default) {
@@ -65,10 +71,13 @@ const applyCustomCss = (head: HTMLElement, css: string): void => {
     if (head.lastElementChild !== style) head.append(style);
 };
 
-/** Keeps `appearance` for the next page load to apply before the app starts. */
+/** Keeps `appearance` and its palette for the next page load to apply before the app starts. */
 export const saveSnapshot = (store: KeyValueStore, appearance: Appearance): void => {
     try {
-        store.setItem(snapshotKey, JSON.stringify(appearance));
+        store.setItem(
+            snapshotKey,
+            JSON.stringify({ ...appearance, palette: paletteOf(appearance.accent) }),
+        );
     } catch {
         // The snapshot is only a hint for the first paint, so a full or blocked store costs nothing.
     }

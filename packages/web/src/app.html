@@ -10,7 +10,11 @@
                 var a = JSON.parse(localStorage.getItem("verso.appearance"));
                 var d = document.documentElement;
                 if (a.theme === "light" || a.theme === "dark") d.setAttribute("data-theme", a.theme);
-                if (/^#[0-9a-f]{6}$/i.test(a.accent)) d.style.setProperty("--accent", a.accent);
+                for (var k in a.palette) {
+                    if (/^--[a-z-]+$/.test(k) && /^(#[0-9a-f]{6,8}|light-dark\(#[0-9a-f]{6,8}, #[0-9a-f]{6,8}\))$/.test(a.palette[k])) {
+                        d.style.setProperty(k, a.palette[k]);
+                    }
+                }
                 if (a.textSize >= 12 && a.textSize <= 24 && a.textSize !== 16) {
                     d.style.setProperty("font-size", (a.textSize / 16) * 100 + "%");
                 }
