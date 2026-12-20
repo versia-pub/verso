@@ -182,6 +182,14 @@ test("a background shows behind the app until the viewer hides it, and the choic
     await expect(backdrop).toHaveCount(0);
     await expect(main.getByText("Background by")).toHaveCount(0);
     await expect(main.getByRole("button", { name: "Show backgrounds" })).toBeFocused();
+    // The save waits a second for more changes.
+    await expect.poll(async () => {
+        const response = await other.request.get("/api/v1/web_preferences", {
+            headers: { Authorization: `Bearer ${await tokenOf(other)}` },
+        });
+
+        return (await response.json()).values?.hideBackgrounds;
+    }).toBe(true);
 
     await other.reload();
 
@@ -266,9 +274,14 @@ test("a device that won't keep the choice says so and keeps the background", asy
     const other = await viewer(browser);
     await giveBackground(other);
     await other.addInitScript(() => {
+        // Kept on the device, so the choice has nowhere else to go.
+        localStorage.setItem(
+            "verso.preferences",
+            JSON.stringify({ scopes: { hideBackgrounds: "device" }, values: {} }),
+        );
         Storage.prototype.setItem = new Proxy(Storage.prototype.setItem, {
             apply: (target, self, args: [string, string]) => {
-                if (args[0] === "verso.hide-backgrounds") {
+                if (args[0] === "verso.preferences") {
                     throw new DOMException("Full", "QuotaExceededError");
                 }
 

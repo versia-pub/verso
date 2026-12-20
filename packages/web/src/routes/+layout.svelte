@@ -9,6 +9,7 @@ import type { Snippet } from "svelte";
 import { onNavigate } from "$app/navigation";
 import { page } from "$app/state";
 import { createClient, type Instance } from "../lib/api/mod.ts";
+import { appearanceOf, applyAppearance, saveSnapshot } from "../lib/app/appearance.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
@@ -16,7 +17,9 @@ import { messageOf } from "../lib/errors.ts";
 import NotificationsPanel from "../lib/features/notifications/notifications-panel.svelte";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { browserContext } from "../lib/session/browser.ts";
+import { Preferences } from "../lib/session/preferences/state.svelte.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
+import { deviceStore } from "../lib/session/stored.ts";
 import ComposerDialog from "../lib/features/compose/composer-dialog.svelte";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
@@ -41,6 +44,7 @@ const runtime = new Runtime({
     onLookupError: lookupFailed,
 });
 const composer = new ComposerHost(session);
+const preferences = new Preferences({ session });
 
 provideApp({
     session,
@@ -73,6 +77,17 @@ provideApp({
     },
     toasts,
     composer,
+    preferences,
+});
+
+// The account is known only once it is checked, and app.html has applied its snapshot until then.
+$effect(() => {
+    if (session.loading) return;
+
+    const appearance = appearanceOf((key) => preferences.get(key));
+
+    applyAppearance(document.documentElement, document.head, appearance);
+    saveSnapshot(deviceStore(), appearance);
 });
 
 // The login callback finishes storing the account first, so it is started after that.

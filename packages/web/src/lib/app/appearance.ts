@@ -1,0 +1,75 @@
+/**
+ * How the settings change the page: the theme, accent, text size and custom CSS.
+ * @module
+ */
+import type { KeyValueStore } from "../session/context.ts";
+import {
+    preferenceDefinitions,
+    type PreferenceKey,
+    type PreferenceValues,
+} from "../session/preferences/mod.ts";
+
+/** The settings that change how the page looks. */
+export type Appearance = Pick<PreferenceValues, "theme" | "accent" | "textSize" | "customCss">;
+
+/** The key of the stored `Appearance`, which `app.html` reads before the app starts. */
+export const snapshotKey = "verso.appearance";
+
+const customCssId = "verso-custom-css";
+
+/** The appearance `get` gives. */
+export const appearanceOf = (
+    get: <K extends PreferenceKey>(key: K) => PreferenceValues[K],
+): Appearance => ({
+    theme: get("theme"),
+    accent: get("accent"),
+    textSize: get("textSize"),
+    customCss: get("customCss"),
+});
+
+/** Puts `appearance` on the page, replacing what an earlier call or `app.html` put there. */
+export const applyAppearance = (
+    root: HTMLElement,
+    head: HTMLElement,
+    appearance: Appearance,
+): void => {
+    if (appearance.theme === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", appearance.theme);
+
+    if (appearance.accent === preferenceDefinitions.accent.default) {
+        root.style.removeProperty("--accent");
+    } else root.style.setProperty("--accent", appearance.accent);
+
+    // A percentage, so the browser's own font size setting still counts.
+    if (appearance.textSize === preferenceDefinitions.textSize.default) {
+        root.style.removeProperty("font-size");
+    } else root.style.setProperty("font-size", `${appearance.textSize / 16 * 100}%`);
+
+    applyCustomCss(head, appearance.customCss);
+};
+
+const applyCustomCss = (head: HTMLElement, css: string): void => {
+    const existing = head.ownerDocument.getElementById(customCssId);
+
+    if (css === "") {
+        existing?.remove();
+
+        return;
+    }
+
+    const style = existing ?? head.ownerDocument.createElement("style");
+    style.id = customCssId;
+    if (style.textContent !== css) style.textContent = css;
+
+    // Last, so it wins over the app's styles of the same weight.
+    if (head.lastElementChild !== style) head.append(style);
+};
+
+/** Keeps `appearance` for the next page load to apply before the app starts. */
+export const saveSnapshot = (store: KeyValueStore, appearance: Appearance): void => {
+    try {
+        store.setItem(snapshotKey, JSON.stringify(appearance));
+    } catch {
+        // The snapshot is only a hint for the first paint, so a full or blocked store costs nothing.
+    }
+};

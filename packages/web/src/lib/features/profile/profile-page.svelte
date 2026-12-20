@@ -1,9 +1,7 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import { goto } from "$app/navigation";
-import { StoredState } from "../../session/stored.svelte.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
-import { deviceStore } from "../../session/stored.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
@@ -17,7 +15,7 @@ import "../../ui/status/status-html.css";
 import { plainNameOf } from "../../ui/status/name.ts";
 import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
-import { backdropOf, hiddenBackdrops } from "./backdrop.ts";
+import { backdropOf } from "./backdrop.ts";
 import { acctOf, loadProfile, phaseMessage, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
 import ProfileBackground from "./profile-background.svelte";
 import ProfileChips from "./profile-chips.svelte";
@@ -44,8 +42,6 @@ type Props = {
 let { acct: param, tab, side }: Props = $props();
 
 const app = useApp();
-
-const hiddenBackgrounds = new StoredState(hiddenBackdrops(deviceStore()));
 
 const wanted = $derived(acctOf(param));
 const access = $derived(readState(app));
@@ -100,14 +96,7 @@ const view = $derived(
         revealed: revealedId === account.id,
     }),
 );
-// With storage blocked, deviceStore throws on every call, so the flag reads as not hidden.
-const hidden = $derived.by(() => {
-    try {
-        return hiddenBackgrounds.current;
-    } catch {
-        return false;
-    }
-});
+const hidden = $derived(app.preferences.get("hideBackgrounds"));
 const backdrop = $derived(
     account && backdropOf(account, { hidden, shown: view === "shown" }),
 );
@@ -136,7 +125,7 @@ const message = $derived.by(() => {
 
 const toggleBackgrounds = (): void => {
     try {
-        hiddenBackgrounds.current = !hidden;
+        app.preferences.set("hideBackgrounds", !hidden);
     } catch {
         app.toasts.show("Couldn't keep your choice on this device.", "error");
     }

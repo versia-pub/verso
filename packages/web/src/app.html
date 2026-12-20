@@ -4,6 +4,24 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <script>document.documentElement.classList.add("js")</script>
+        <script>
+            // Applies the last appearance the app saved, so the first paint already has it.
+            try {
+                var a = JSON.parse(localStorage.getItem("verso.appearance"));
+                var d = document.documentElement;
+                if (a.theme === "light" || a.theme === "dark") d.setAttribute("data-theme", a.theme);
+                if (/^#[0-9a-f]{6}$/i.test(a.accent)) d.style.setProperty("--accent", a.accent);
+                if (a.textSize >= 12 && a.textSize <= 24 && a.textSize !== 16) {
+                    d.style.setProperty("font-size", (a.textSize / 16) * 100 + "%");
+                }
+                if (typeof a.customCss === "string" && a.customCss !== "") {
+                    var c = document.createElement("style");
+                    c.id = "verso-custom-css";
+                    c.textContent = a.customCss;
+                    document.head.appendChild(c);
+                }
+            } catch (e) {}
+        </script>
         <style>@layer tokens,base,components;.js main.verso-view{display:none}</style>
         %sveltekit.head%
     </head>

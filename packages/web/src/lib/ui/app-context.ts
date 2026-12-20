@@ -6,6 +6,7 @@ import { getContext, setContext } from "svelte";
 import type { Client, Instance, Status } from "../api/mod.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { LiveState } from "../live/state.svelte.ts";
+import type { Preferences } from "../session/preferences/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
 import type { StatusLookup } from "../store/lookup.ts";
@@ -38,6 +39,8 @@ export type App = {
     readonly toasts: ToastsState;
     /** The full composer, which the layout shows over the page. */
     readonly composer: ComposerOpener;
+    /** The viewer's settings, from this device and their account. */
+    readonly preferences: Preferences;
 };
 
 /** What the full composer starts with. */
