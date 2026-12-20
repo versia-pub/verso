@@ -15,6 +15,7 @@ export type FeedListText = {
 
 <script lang="ts">
 import { afterNavigate } from "$app/navigation";
+import { navigating } from "$app/state";
 import { type Snippet, untrack } from "svelte";
 import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
@@ -74,6 +75,7 @@ provideFeedWindow(feedWindow);
 let asked = $state(false);
 let scrollY = $state(0);
 let scrollTop = $state(0);
+let settled = $state(false);
 
 const isEmpty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(
@@ -103,6 +105,26 @@ $effect(() => {
     return () => element.removeEventListener("scroll", update);
 });
 
+// Kit restores the scroll only after mounting the page, so until then the feed would seem to be at
+// the top and let held posts in above where the viewer was.
+$effect(() => {
+    let mounted = true;
+    const settle = () => {
+        if (!mounted) return;
+
+        scrollY = globalThis.scrollY;
+        settled = true;
+    };
+
+    const restored = untrack(() => navigating.complete);
+    if (restored === null) settle();
+    else restored.then(settle, settle);
+
+    return () => {
+        mounted = false;
+    };
+});
+
 $effect(() => feedWindow.listen());
 
 // A row kept across a change of feed has no height in the new one, so it has to show.
@@ -120,7 +142,7 @@ const reveal = (): void => {
 };
 
 $effect(() => {
-    if (feed.incoming.length > 0 && straightIn && !firstLoad) reveal();
+    if (feed.incoming.length > 0 && straightIn && settled && !firstLoad) reveal();
 });
 
 const showIncoming = (): void => {

@@ -387,3 +387,67 @@ test("switching tabs keeps where Home was scrolled to", async ({ page }) => {
     await expect.poll(scrollY).toBe(0);
     await expect(page).toHaveURL(/\/$/);
 });
+
+/** Resolves once `count` live updates containing `text` reach the page. Call before navigating. */
+const updates = (page: Page, text: string, count: number): Promise<void> =>
+    new Promise((resolve) => {
+        let seen = 0;
+        page.on("websocket", (socket) =>
+            socket.on("framereceived", ({ payload }) => {
+                const message = JSON.parse(String(payload));
+                if (message.event !== "update" || !String(message.payload).includes(text)) return;
+                if (++seen === count) resolve();
+            }));
+    });
+
+test("going back holds posts that arrived meanwhile, and the post read stays put", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await logIn(page, newUsername("held-back"));
+    const token = await tokenOf(page);
+    await Promise.all(
+        Array.from({ length: 30 }, (_, i) => post(page, token, newText(`long ${i}`))),
+    );
+    const meanwhile = newText("meanwhile");
+    const ready = subscribed(page, "user");
+    const arrived = updates(page, meanwhile, 3);
+    await page.goto("/");
+    const rows = page.locator(".timeline__item");
+    await expect.poll(async () => {
+        await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+
+        return await rows.count();
+    }).toBe(30);
+    await ready;
+    // Without the browser's scroll anchoring, posts let in above would move it.
+    await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
+    await page.evaluate("window.scrollTo(0, (document.body.scrollHeight - innerHeight) / 2)");
+    // The feed lays out the rows it shows after the scroll event, a frame later.
+    await page.evaluate(
+        "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))",
+    );
+    const id = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".timeline__item [data-post]")]
+            .find((layout) => {
+                const { top } = layout.getBoundingClientRect();
+
+                return top >= 0 && top < innerHeight / 2;
+            })?.dataset.post ?? ""
+    );
+    expect(id).not.toBe("");
+    const top = () =>
+        page.evaluate(
+            (id) => document.querySelector(`[data-post="${id}"]`)?.getBoundingClientRect().top,
+            id,
+        );
+    const before = await top();
+
+    await page.locator(`[data-post="${id}"] .status-content__text`).click();
+    await expect(page).toHaveURL(new RegExp(`/${id}$`));
+    for (let i = 0; i < 3; i++) await post(page, token, `${meanwhile} ${i}`);
+    await arrived;
+    await page.goBack();
+
+    await expect(page.getByRole("button", { name: "3 new posts" })).toBeVisible();
+    expect(await top()).toBe(before);
+    await expect(rows).toHaveCount(30);
+});
