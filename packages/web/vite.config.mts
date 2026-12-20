@@ -1,4 +1,6 @@
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, type Plugin } from "vite";
@@ -67,6 +69,41 @@ const devJsonImports = (): Plugin => ({
             : { code: code.replaceAll(jsonImport, "$1)"), map: null },
 });
 
+const compressible = new Set([".js", ".css", ".json", ".svg", ".html", ".txt", ".map"]);
+
+/** Writes a `.br` and a `.gz` beside each compressible file in `build/_web`, if smaller. */
+const precompress = (): Plugin => ({
+    name: "verso-precompress",
+    // Listed after `sveltekit()`, whose adapter writes `build/` in its own post `buildApp` hook.
+    buildApp: {
+        order: "post",
+        handler: async () => {
+            const dir = fileURLToPath(new URL("build/_web/", import.meta.url));
+            for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+                const extension = entry.name.slice(entry.name.lastIndexOf("."));
+                if (!entry.isFile() || !compressible.has(extension)) continue;
+
+                const path = `${entry.parentPath}/${entry.name}`;
+                const bytes = await readFile(path);
+                const variants = {
+                    br: brotliCompressSync(bytes, {
+                        params: {
+                            [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY,
+                            [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length,
+                        },
+                    }),
+                    gz: gzipSync(bytes, { level: 9 }),
+                };
+                for (const [suffix, compressed] of Object.entries(variants)) {
+                    if (compressed.length < bytes.length) {
+                        await writeFile(`${path}.${suffix}`, compressed);
+                    }
+                }
+            }
+        },
+    },
+});
+
 /** A single-page app: one `index.html` that renders every page in the browser. */
 export default defineConfig(({ command }) => ({
     plugins: [
@@ -77,7 +114,7 @@ export default defineConfig(({ command }) => ({
             // Kit's default is the build time, which makes every build differ.
             version: { name: denoConfig.version },
         }),
-        ...(command === "serve" ? [throwawayVerso(), devJsonImports()] : []),
+        ...(command === "serve" ? [throwawayVerso(), devJsonImports()] : [precompress()]),
     ],
     // The backend's origin is the dev server's, so the seeded app's redirect URI matches.
     server: {

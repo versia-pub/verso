@@ -6,8 +6,13 @@
 import { getMimeType } from "@hono/hono/utils/mime";
 import { isReserved, webCallbackPath } from "./web_paths.ts";
 
-/** One of the web app's files. */
-export type WebFile = { readonly bytes: Uint8Array<ArrayBuffer>; readonly type: string };
+/** One of the web app's files, with its precompressed forms if the build made them. */
+export type WebFile = {
+    readonly bytes: Uint8Array<ArrayBuffer>;
+    readonly type: string;
+    readonly br?: Uint8Array<ArrayBuffer>;
+    readonly gzip?: Uint8Array<ArrayBuffer>;
+};
 
 /** The built web app, read once at startup. */
 export type WebApp = {
@@ -66,6 +71,34 @@ const filesUnder = async function* (dir: URL, prefix = ""): AsyncGenerator<strin
 };
 
 /**
+ * The coding of `file` to send for an `Accept-Encoding` header, or nothing to send it as is. The
+ * highest weight wins, and brotli wins a tie.
+ * @see https://www.rfc-editor.org/rfc/rfc9110#field.accept-encoding
+ */
+export const chooseEncoding = (
+    acceptEncoding: string | undefined,
+    file: WebFile,
+): "br" | "gzip" | undefined => {
+    const weights = new Map<string, number>();
+    for (const item of (acceptEncoding ?? "").split(",")) {
+        const [name = "", ...params] = item.split(";").map((part) => part.trim().toLowerCase());
+        const q = params.find((param) => param.startsWith("q="));
+        // A weight that isn't a number counts as 0, so the file is sent as is.
+        const weight = q === undefined ? 1 : Number(q.slice(2)) || 0;
+        weights.set(name, weight);
+    }
+
+    let best: "br" | "gzip" | undefined;
+    let bestWeight = 0;
+    for (const coding of ["br", "gzip"] as const) {
+        const weight = weights.get(coding) ?? weights.get("*") ?? 0;
+        if (file[coding] && weight > bestWeight) [best, bestWeight] = [coding, weight];
+    }
+
+    return best;
+};
+
+/**
  * Reads the web app built into `root`, which ends in `/`, or nothing if it isn't built. Its files
  * are kept in memory, so serving one never touches the disk.
  */
@@ -80,11 +113,20 @@ export const loadWebApp = async (root: URL): Promise<WebApp | undefined> => {
 
     const dir = new URL(webPrefix.slice(1), root);
     const files = new Map<string, WebFile>();
-    for await (const path of filesUnder(dir)) {
-        const bytes = await Deno.readFile(new URL(path, dir));
+    const paths = new Set(await Array.fromAsync(filesUnder(dir)));
+    const read = (path: string) => Deno.readFile(new URL(path, dir));
+    for (const path of paths) {
+        // A `.br` or `.gz` file beside its original is that file's compressed form.
+        const original = path.replace(/\.(br|gz)$/, "");
+        if (original !== path && paths.has(original)) continue;
+
+        const br = paths.has(`${path}.br`) ? await read(`${path}.br`) : undefined;
+        const gzip = paths.has(`${path}.gz`) ? await read(`${path}.gz`) : undefined;
         files.set(`${webPrefix}${path}`, {
-            bytes,
+            bytes: await read(path),
             type: getMimeType(path) ?? "application/octet-stream",
+            ...(br && { br }),
+            ...(gzip && { gzip }),
         });
     }
 

@@ -18,7 +18,7 @@ import type { Route } from "./route.ts";
 import { signReply, verifyRequest } from "./signatures.ts";
 import { viewPage, viewPolicy } from "./views.tsx";
 import { checkPermission, rateLimitKey, viewerOf, withPermissions } from "./viewer.ts";
-import { opensWebApp, type WebApp, webPrefix } from "./web.ts";
+import { chooseEncoding, opensWebApp, type WebApp, webPrefix } from "./web.ts";
 
 const logger = getLogger(["verso", "http"]);
 
@@ -200,10 +200,16 @@ export const createApp = (
             if (!file) throw new NotFound();
 
             const immutable = c.req.path.startsWith(`${webPrefix}immutable/`);
-            return c.body(file.bytes, 200, {
+            const headers: Record<string, string> = {
                 "content-type": file.type,
                 "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
-            });
+            };
+
+            const encoding = chooseEncoding(c.req.header("accept-encoding"), file);
+            if (file.br || file.gzip) headers.vary = "accept-encoding";
+            if (encoding) headers["content-encoding"] = encoding;
+
+            return c.body((encoding && file[encoding]) || file.bytes, 200, headers);
         });
     }
 
