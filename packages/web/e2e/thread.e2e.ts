@@ -407,3 +407,30 @@ test("the actions line up with the text, fit a 1.2K count on a narrow phone and 
     expect(Math.abs((spans.at(-1)?.right ?? 0) - edge)).toBeLessThanOrEqual(1);
     expect(Math.abs(spans[0].left - (text?.x ?? Infinity))).toBeLessThanOrEqual(1);
 });
+
+test("tapping a link inside a post doesn't open the post", async ({ page }) => {
+    const { acct, texts } = await chain(page);
+
+    await page.goto("/");
+    await page.getByRole("article").filter({ hasText: texts[2] }).getByRole("link", {
+        name: new RegExp(`^${acct}`),
+    }).first().click();
+
+    await expect(page).toHaveURL(new RegExp(`/@${acct}$`));
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(new RegExp(`/@${acct}$`));
+});
+
+test("tapping a button inside a post doesn't open the post", async ({ page }) => {
+    const { texts } = await chain(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+
+    await page.goto("/");
+    const card = page.getByRole("article").filter({ hasText: texts[2] });
+    await card.getByRole("button", { name: /^Like post by / }).click();
+
+    await expect(card.getByRole("button", { name: /^Like post by /, pressed: true })).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/\/$/);
+});

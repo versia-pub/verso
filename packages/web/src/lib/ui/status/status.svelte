@@ -1,5 +1,6 @@
 <script lang="ts">
 import Pin from "@lucide/svelte/icons/pin";
+import { goto } from "$app/navigation";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Status, StatusReaction } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
@@ -8,6 +9,7 @@ import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
 import { nameOf } from "./name.ts";
 import { postPath } from "./post-path.ts";
+import { readTap, tapOpens, tapTarget } from "./tap.ts";
 import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
 import StatusBoost from "./status-boost.svelte";
@@ -79,9 +81,26 @@ const shown = $derived(status.reblog ?? status);
 const quoted = $derived(quotedStatus(shown.quote));
 const notice = $derived(quoteNotice(shown.quote));
 const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : status.account);
+
+const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
+    if (!tapOpens(readTap(event, event.currentTarget))) return;
+
+    const target = tapTarget(event);
+    if (target === "tab") globalThis.open(postPath(shown), "_blank", "noopener");
+    else if (target === "here") void goto(postPath(shown));
+};
 </script>
 
-<article {...rest} class="status" class:status--focal={focal} aria-labelledby={nameId}>
+<!-- The time link in the header is the way in for a keyboard and a screen reader. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<article
+    {...rest}
+    class="status"
+    class:status--focal={focal}
+    class:status--tappable={!focal}
+    aria-labelledby={nameId}
+    onclick={focal ? undefined : open}
+>
     {#if boostedBy !== undefined}
         <StatusBoost booster={boostedBy} {viewerId} />
     {:else if pinned}
@@ -160,6 +179,13 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
 @layer components {
     .status {
         --size-avatar: var(--post-avatar);
+    }
+
+    @media (hover: none) {
+        /* `:active` reaches the card from a pressed control inside it too. Matches `tap.ts`. */
+        .status--tappable:active:not(:has(:is(a, button, input, label, summary, video, audio, [role="button"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="option"], .status-media, .status-quote):active)) {
+            background: var(--soft);
+        }
     }
 
     .status__layout {
