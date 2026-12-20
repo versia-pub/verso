@@ -5,6 +5,7 @@ import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
+import DomainChip from "../../ui/domain-chip.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { originalUrl } from "../../ui/original.ts";
 import { splitAcct } from "../../ui/status/handle.ts";
@@ -50,14 +51,6 @@ const original = $derived(originalUrl(account.url, location.origin));
 const local = $derived(!account.acct.includes("@"));
 </script>
 
-{#snippet domain()}
-    <span class="visually-hidden">@</span>
-    {#if local && instanceIcon !== undefined}
-        <img class="profile-header__icon" src={instanceIcon} alt="" />
-    {/if}
-    <bdi>{handle.domain}</bdi>
-{/snippet}
-
 <header class="profile-header" class:profile-header--dimmed={dimmed}>
     <div class="profile-header__banner"
         class:profile-header__banner--plain={!hasOwnHeader(account)}>
@@ -93,15 +86,18 @@ const local = $derived(!account.acct.includes("@"));
         </p>
         <p class="profile-header__handle">
             <bdi class="profile-header__user">@{handle.user}</bdi>
-            {#if original !== undefined}
-                <a class="profile-header__domain" href={original} target="_blank"
-                    rel="noopener noreferrer">
-                    {@render domain()}
+            <DomainChip class="profile-header__domain" href={original}
+                target={original === undefined ? undefined : "_blank"}
+                rel={original === undefined ? undefined : "noopener noreferrer"}>
+                <span class="visually-hidden">@</span>
+                {#if local && instanceIcon !== undefined}
+                    <img class="profile-header__icon" src={instanceIcon} alt="" />
+                {/if}
+                <bdi>{handle.domain}</bdi>
+                {#if original !== undefined}
                     <span class="visually-hidden"> (original profile)</span>
-                </a>
-            {:else}
-                <span class="profile-header__domain">{@render domain()}</span>
-            {/if}
+                {/if}
+            </DomainChip>
             {#if account.locked}
                 <Lock class="profile-header__lock" size={14} role="img" aria-label="Locked account" />
             {/if}
@@ -213,28 +209,8 @@ const local = $derived(!account.acct.includes("@"));
         overflow-wrap: anywhere;
     }
 
-    .profile-header__domain {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-        min-width: 0;
-        padding: 1px 0.375rem;
-        border-radius: var(--radius-xs);
-        background: var(--soft);
-        font-size: var(--text-xs);
-        font-weight: 600;
+    .profile-header__handle :global(.profile-header__domain) {
         overflow-wrap: anywhere;
-    }
-
-    a.profile-header__domain {
-        color: inherit;
-        text-decoration: underline dotted;
-        text-underline-offset: 0.2em;
-
-        &:hover,
-        &:focus-visible {
-            text-decoration-style: solid;
-        }
     }
 
     .profile-header__handle :global(.profile-header__lock) {
