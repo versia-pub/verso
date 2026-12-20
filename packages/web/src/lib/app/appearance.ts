@@ -28,6 +28,13 @@ export const appearanceOf = (
     customCss: get("customCss"),
 });
 
+/**
+ * Whether going from `before` to `after` changes the page's colours, which crossfade. Text size and
+ * custom CSS apply at once: the text size stepper stays under the pointer, and CSS changes per key.
+ */
+export const crossfades = (before: Appearance | undefined, after: Appearance): boolean =>
+    before !== undefined && (before.theme !== after.theme || before.accent !== after.accent);
+
 /** The palette properties of `accent`, none for the default, whose colours the style sheet has. */
 const paletteOf = (accent: string): Partial<Record<PaletteProperty, string>> =>
     accent === preferenceDefinitions.accent.default ? {} : paletteFor(accent);

@@ -1,6 +1,6 @@
 /**
  * Moves a post, or an account's avatar, from its row to its place on the page it opens, or back,
- * with a view transition.
+ * with a view transition, and crossfades the page when its colours change.
  * @module
  */
 import { tick } from "svelte";
@@ -67,6 +67,37 @@ const report = (error: unknown): void => {
     const skipped = error instanceof DOMException &&
         (error.name === "AbortError" || error.name === "InvalidStateError");
     if (!skipped) reportError(error);
+};
+
+let fading: ViewTransition | undefined;
+
+/**
+ * Runs `update` behind a crossfade of the whole page. While a fade plays it runs at once, since the
+ * new picture is live, and so it does during a page's transition, which a fade would cut short.
+ */
+export const crossfade = (update: () => void): void => {
+    if (
+        fading !== undefined || clearNames !== undefined || !("startViewTransition" in document) ||
+        document.hidden ||
+        prefersReducedMotion.current
+    ) {
+        update();
+
+        return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add("crossfading");
+    const transition = document.startViewTransition(update);
+    fading = transition;
+
+    for (const promise of [transition.ready, transition.updateCallbackDone]) {
+        promise.catch(report);
+    }
+    transition.finished.catch(report).finally(() => {
+        root.classList.remove("crossfading");
+        if (fading === transition) fading = undefined;
+    });
 };
 
 /** An `onNavigate` callback that runs the transition of what travels, when the navigation has one. */

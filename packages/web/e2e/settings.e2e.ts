@@ -56,6 +56,35 @@ test.describe("on a wide screen", () => {
         await expect(page.getByRole("region", { name: "Appearance" })).toHaveCount(0);
     });
 
+    test("changing the theme crossfades the page, unless motion is reduced", async ({ browser }) => {
+        const page = await signedIn(browser, desktop);
+        await page.addInitScript(() => {
+            const start = document.startViewTransition.bind(document);
+            document.startViewTransition = (update) => {
+                const { dataset } = document.documentElement;
+                dataset.fades = String(Number(dataset.fades ?? 0) + 1);
+
+                return start(update);
+            };
+        });
+        const fades = () =>
+            page.evaluate(() => Number(document.documentElement.dataset.fades ?? 0));
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.goto("/settings/appearance");
+        await expect(page.getByRole("radio", { name: "Light" })).toBeVisible();
+
+        await page.getByRole("radio", { name: "Dark" }).check();
+
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        await expect.poll(fades).toBe(1);
+
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.getByRole("radio", { name: "Light" }).check();
+
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+        expect(await fades()).toBe(1);
+    });
+
     test("changing the theme applies it to the page", async ({ browser }) => {
         const page = await signedIn(browser, desktop);
         await page.goto("/settings/appearance");

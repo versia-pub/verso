@@ -9,9 +9,15 @@ import type { Snippet } from "svelte";
 import { onNavigate } from "$app/navigation";
 import { page } from "$app/state";
 import { createClient, type Instance } from "../lib/api/mod.ts";
-import { appearanceOf, applyAppearance, saveSnapshot } from "../lib/app/appearance.ts";
+import {
+    type Appearance,
+    appearanceOf,
+    applyAppearance,
+    crossfades,
+    saveSnapshot,
+} from "../lib/app/appearance.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
-import { transitionNavigation } from "../lib/app/view-transition-dom.ts";
+import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
 import NotificationsPanel from "../lib/features/notifications/notifications-panel.svelte";
@@ -82,14 +88,25 @@ provideApp({
     preferences,
 });
 
+// The latest, so a crossfade that starts its update late still applies what is current.
+let appearance: Appearance | undefined;
+const applyLatest = (): void => {
+    if (appearance !== undefined) {
+        applyAppearance(document.documentElement, document.head, appearance);
+    }
+};
+
 // The account is known only once it is checked, and app.html has applied its snapshot until then.
 $effect(() => {
     if (session.loading) return;
 
-    const appearance = appearanceOf((key) => preferences.get(key));
+    const next = appearanceOf((key) => preferences.get(key));
+    const fade = crossfades(appearance, next);
+    appearance = next;
 
-    applyAppearance(document.documentElement, document.head, appearance);
-    saveSnapshot(deviceStore(), appearance);
+    if (fade) crossfade(applyLatest);
+    else applyLatest();
+    saveSnapshot(deviceStore(), next);
 });
 
 // The login callback finishes storing the account first, so it is started after that.

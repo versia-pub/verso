@@ -1,4 +1,4 @@
-/* The pseudo-elements of the transition in app/view-transition-dom.ts. */
+/* The pseudo-elements of the transitions in app/view-transition-dom.ts. */
 @layer base {
     ::view-transition {
         pointer-events: none;
@@ -14,6 +14,13 @@
     ::view-transition-old(new-post),
     ::view-transition-new(new-post) {
         animation-duration: var(--duration-fast);
+    }
+
+    /* A theme or accent change is slower than a page change, so the new colours settle in. */
+    :root.crossfading::view-transition-old(root),
+    :root.crossfading::view-transition-new(root) {
+        animation-duration: var(--duration-spring);
+        animation-timing-function: var(--ease-out);
     }
 
     ::view-transition-group(top-bar),

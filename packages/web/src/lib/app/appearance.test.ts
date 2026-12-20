@@ -1,7 +1,13 @@
 import { assertEquals } from "@std/assert";
 import { memoryStore } from "../session/testing.ts";
 import { preferenceDefinitions } from "../session/preferences/mod.ts";
-import { type Appearance, appearanceOf, applyAppearance, saveSnapshot } from "./appearance.ts";
+import {
+    type Appearance,
+    appearanceOf,
+    applyAppearance,
+    crossfades,
+    saveSnapshot,
+} from "./appearance.ts";
 import { paletteFor, paletteProperties } from "./palette.ts";
 
 const defaults: Appearance = {
@@ -156,6 +162,13 @@ Deno.test("custom CSS moves after what was added to the head since", () => {
     apply({ ...defaults, customCss: "a {}" });
 
     assertEquals(head.children, [later, style]);
+});
+
+Deno.test("only a change of theme or accent after the first appearance crossfades", () => {
+    assertEquals(crossfades(undefined, { ...defaults, theme: "dark" }), false);
+    assertEquals(crossfades(defaults, { ...defaults, theme: "dark" }), true);
+    assertEquals(crossfades(defaults, { ...defaults, accent: "#8fd3ff" }), true);
+    assertEquals(crossfades(defaults, { ...defaults, textSize: 20, customCss: "a {}" }), false);
 });
 
 Deno.test("the snapshot is stored as JSON, and a store that fails is ignored", () => {
