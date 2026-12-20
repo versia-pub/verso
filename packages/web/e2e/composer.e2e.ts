@@ -673,25 +673,37 @@ test("posts with a content warning", async ({ page }) => {
     await expect(status.getByText(secret)).toBeVisible();
 });
 
-test("grows the editor from the grip's keys and keeps the height after a reload", async ({ page }) => {
-    await start(page, "grip");
+test("keeps the height the body is resized to after a reload, with the editor filling it", async ({ page }) => {
+    await start(page, "resize");
     let composer = await openComposer(page);
-    const grip = composer.getByRole("separator", { name: "Resize the editor" });
+    const body = composer.locator(".composer-body");
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
     const before = Math.round((await composer.boundingBox())?.height ?? 0);
 
-    await grip.focus();
-    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+    await body.evaluate((element) => void (element.style.height = "420px"));
 
-    await expect(grip).toHaveAttribute("aria-valuenow", "96");
-    await expect.poll(async () => Math.round((await composer.boundingBox())?.height ?? 0)).toBe(
-        before + 96,
-    );
+    await expect.poll(async () => Math.round((await composer.boundingBox())?.height ?? 0))
+        .toBeGreaterThan(
+            before,
+        );
+    const bottomGap = async (): Promise<number> => {
+        const [bodyBox, editorBox] = [await body.boundingBox(), await editor.boundingBox()];
+
+        return Math.round(
+            (bodyBox?.y ?? 0) + (bodyBox?.height ?? 0) - (editorBox?.y ?? 0) -
+                (editorBox?.height ?? 0),
+        );
+    };
+    // The body's padding and nothing else is left under the editor.
+    expect(await bottomGap()).toBeLessThanOrEqual(16);
 
     await page.reload();
     composer = await openComposer(page);
 
-    await expect(composer.getByRole("separator", { name: "Resize the editor" }))
-        .toHaveAttribute("aria-valuenow", "96");
+    await expect.poll(async () =>
+        Math.round((await composer.locator(".composer-body").boundingBox())?.height ?? 0)
+    )
+        .toBe(420);
 });
 
 test.describe("on a phone", () => {
@@ -706,7 +718,7 @@ test.describe("on a phone", () => {
 
             return box === null ? null : [box.x, box.y, box.width, box.height].map(Math.round);
         }).toEqual([0, 0, 390, 800]);
-        await expect(composer.getByRole("separator", { name: "Resize the editor" })).toHaveCount(0);
+        await expect(composer.locator(".composer-body")).toHaveCSS("resize", "none");
     });
 
     test("posts", async ({ page }) => {

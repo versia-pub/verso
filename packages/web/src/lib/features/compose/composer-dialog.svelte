@@ -12,12 +12,10 @@ import ComposerBody from "./composer-body.svelte";
 import ComposerHeader from "./composer-header.svelte";
 import ComposerNotices from "./composer-notices.svelte";
 import ComposerTools from "./composer-tools.svelte";
-import { readExtra, writeExtra } from "./composer-height.ts";
 import CountRing from "./count-ring.svelte";
 import DraftsPanel from "./drafts-panel.svelte";
 import type { Insert } from "./inserts.ts";
 import MoreMenu from "./more-menu.svelte";
-import ResizeGrip from "./resize-grip.svelte";
 import ScheduleChip from "./schedule-chip.svelte";
 import VisibilityMenu from "./visibility-menu.svelte";
 // Global, in its own file to keep this one short.
@@ -49,8 +47,6 @@ let more = $state<ReturnType<typeof MoreMenu>>();
 let header = $state<ReturnType<typeof ComposerHeader>>();
 let spoilerOn = $state(false);
 let draftsOpen = $state(false);
-/** How many px taller than by default the viewer has made the editor, on a wide screen. */
-let extra = $state(readExtra());
 /** Whether a body has replaced another, which fades the new one in. The first one doesn't. */
 let swapped = $state(false);
 
@@ -204,7 +200,6 @@ const closeDrafts = async (): Promise<void> => {
     open={opened}
     class={["composer-dialog", swapped && "composer-dialog--swapped"]}
     aria-label={title}
-    style={extra > 0 ? `--composer-editor-extra: ${extra}px` : undefined}
     onOpen={() => {
         node = dialog;
         body?.focus();
@@ -248,6 +243,7 @@ const closeDrafts = async (): Promise<void> => {
             {composer}
             replyTo={target.replyTo}
             {spoilerShown}
+            resizable={wide.current}
             onEscape={close}
             onPoll={togglePoll}
             onMedia={() => tools?.pickMedia()}
@@ -300,10 +296,6 @@ const closeDrafts = async (): Promise<void> => {
                 {@render post()}
             {/if}
         </footer>
-
-        {#if wide.current}
-            <ResizeGrip bind:value={extra} onCommit={writeExtra} />
-        {/if}
     {/if}
 
     <!-- The page's own list is behind the dialog. -->

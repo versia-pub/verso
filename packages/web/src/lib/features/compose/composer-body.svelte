@@ -1,7 +1,9 @@
 <script lang="ts">
 import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
 import { tick, untrack } from "svelte";
+import { z } from "zod";
 import type { Status } from "../../api/mod.ts";
+import { deviceStore, stored } from "../../session/stored.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
 import { nameOf } from "../../ui/status/name.ts";
@@ -22,6 +24,8 @@ type Props = {
     replyTo?: Pick<Status, "account" | "content" | "spoiler_text" | "media_attachments">;
     /** Whether the content warning field shows. */
     spoilerShown: boolean;
+    /** Whether the viewer can drag the body taller, on a wide screen. */
+    resizable: boolean;
     /** Whether there is a field to focus: the rich editor or, in Markdown mode, the textarea. */
     ready?: boolean;
     /** Called when Escape is pressed in the editor with nothing of its own to close. */
@@ -36,6 +40,7 @@ let {
     composer,
     replyTo,
     spoilerShown,
+    resizable,
     ready = $bindable(false),
     onEscape,
     onPoll,
@@ -95,12 +100,49 @@ const hasFiles = (event: DragEvent): boolean =>
     event.dataTransfer?.types.includes("Files") ?? false;
 
 const addFiles = (files: File[]): void => void composer.addFiles(files);
+
+const savedHeight = stored(deviceStore(), "verso.composer-height", z.number().positive(), 0);
+
+// Blocked or full storage only loses the memory.
+const readHeight = (): number => {
+    try {
+        return savedHeight.get();
+    } catch {
+        return 0;
+    }
+};
+
+const writeHeight = (height: number): void => {
+    try {
+        savedHeight.set(height);
+    } catch {
+        // See readHeight.
+    }
+};
+
+/** Restores the height the viewer dragged the body to and saves each new one. */
+const rememberHeight = (node: HTMLElement): () => void => {
+    const height = readHeight();
+    if (height > 0) node.style.height = `${height}px`;
+
+    // Only the native resizer and the restore above set an inline height, content growth doesn't.
+    const observer = new ResizeObserver(() => {
+        if (node.style.height !== "") writeHeight(Math.round(Number.parseFloat(node.style.height)));
+    });
+    observer.observe(node);
+
+    return () => {
+        observer.disconnect();
+        node.style.removeProperty("height");
+    };
+};
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: A drop target, and "Add media" is the keyboard path. -->
 <div
     class="composer-body"
     class:composer-body--dragging={dragging}
+    {@attach resizable ? rememberHeight : undefined}
     ondragover={ (event) => {
         if (!hasFiles(event)) return;
 
@@ -178,32 +220,33 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     .composer-body {
         --composer-body-min: 12rem;
 
-        display: grid;
+        /* Holds visually hidden children, like the poll's legend, so they don't overflow the dialog. */
+        position: relative;
+        display: flex;
         flex: 1;
-        grid-template-columns: minmax(0, 1fr);
+        flex-direction: column;
         gap: var(--space-3);
-        align-content: start;
-        min-height: calc(var(--composer-body-min) + var(--composer-grown));
+        min-height: var(--composer-body-min);
         padding: var(--space-2) var(--space-5);
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
 
-        /* What the viewer dragged the editor taller by, on a wide screen. */
-        --composer-grow: 0px;
-        /* The growth stops short of the dialog's maximum height, leaving room for its header and footer. */
-        --composer-grown: max(
-            0px,
-            min(var(--composer-grow), calc(100dvh - 2 * var(--composer-gap) - 2 * var(--composer-body-min)))
-        );
+        /* The editor takes the height the other parts leave, so a click anywhere in it lands in the text. */
+        & :global(:is(.rich-field, .editor, .editor__surface)) {
+            display: flex;
+            flex: 1 0 auto;
+            flex-direction: column;
+        }
 
         & :global(.ProseMirror) {
+            flex: 1 0 auto;
             max-height: none;
-            min-height: calc(8rem + var(--composer-grown));
+            min-height: 8rem;
         }
 
         &:has(:global(.media-list__grid, .poll-editor)) :global(.ProseMirror) {
-            min-height: calc(3rem + var(--composer-grown));
+            min-height: 3rem;
         }
 
         &.composer-body--dragging {
@@ -249,7 +292,9 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
 
     @media (width >= 43.75em) {
         .composer-body {
-            --composer-grow: var(--composer-editor-extra, 0px);
+            /* A zero basis would ignore the height the resizer sets. */
+            flex: 1 1 auto;
+            resize: vertical;
         }
     }
 

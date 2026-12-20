@@ -91,7 +91,8 @@ const onPaste = (event: ClipboardEvent): void => {
     .markdown-field {
         box-sizing: border-box;
         inline-size: 100%;
-        min-block-size: calc(8rem + var(--composer-grown));
+        flex: 1 0 auto;
+        min-block-size: 8rem;
         padding: 0;
         border: 0;
         outline: none;
