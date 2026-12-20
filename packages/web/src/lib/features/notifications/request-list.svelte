@@ -3,8 +3,8 @@ import { tick } from "svelte";
 import type { TransitionConfig } from "svelte/transition";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
-import ListFooter from "../../ui/list-footer.svelte";
 import { collapse } from "../../ui/motion.ts";
+import PagedListView from "../../ui/paged-list-view.svelte";
 import { domainOf } from "../status/app-status.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
@@ -28,17 +28,7 @@ let text = $state<HTMLElement>();
 
 const requests = () => notifications.requests;
 const ids = $derived(requests().ids.slice(0, limit));
-const empty = $derived(requests().ids.length === 0);
-const firstLoad = $derived(empty && !requests().done && requests().error === undefined);
-const more = $derived(
-    !requests().done && !requests().loading && requests().error === undefined,
-);
-
-// Loads a page when there is none to show and more to get. An error stops it until Retry.
-$effect(() => {
-    const { ids, done, loading, error } = requests();
-    if (ids.length === 0 && !done && !loading && error === undefined) void requests().loadMore();
-});
+const empty = $derived(ids.length === 0);
 
 // The requests that were answered and then left the list, which collapse as they go.
 const collapsing = new Set<string>();
@@ -66,41 +56,40 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
 };
 </script>
 
-<div class="request-list" aria-busy={requests().loading}>
-    {#if firstLoad}
-        <p class="request-list__message" tabindex="-1" bind:this={text}>Loading follow requests…</p>
-    {:else if empty && requests().done}
-        <div class="request-list__empty" tabindex="-1" bind:this={text}><EmptyState {...EMPTY_REQUESTS} /></div>
-    {:else if !empty}
-        <ul class="request-list__list" tabindex="-1" bind:this={list}>
-            {#each ids as id (id)}
-                <li class="request-list__item" data-id={id} out:leave|global={id}>
-                    <!-- Read through `notifications`: `requests()` is memoised and hides the outcome. -->
-                    <NotificationRequest
-                        who={personOf(id, app.store?.account(id))}
-                        compact
-                        unread={false}
-                        domain={domainOf(app)}
-                        requests={notifications.requests}
-                        onanswered={() => void focusAfterAnswer(list, id)}
-                    />
-                </li>
-            {/each}
-        </ul>
-    {/if}
+{#snippet row(id: string)}
+    <li class="request-list__item" data-id={id} out:leave|global={id}>
+    <!-- Read through `notifications`: `requests()` is memoised and hides the outcome. -->
+    <NotificationRequest
+        who={personOf(id, app.store?.account(id))}
+        compact
+        unread={false}
+        domain={domainOf(app)}
+        requests={notifications.requests}
+        onanswered={() => void focusAfterAnswer(list, id)}
+    />
+</li>
+{/snippet}
 
-    {#if requests().error !== undefined || (!empty && limit === undefined)}
-        <ListFooter
-            error={requests().error === undefined ? undefined : "Couldn't load follow requests."}
-            onretry={() => requests().loadMore()}
-            done={requests().done}
-            loading={requests().loading}
-            onload={() => void requests().loadMore()}
-            label="Load older requests"
-            watch={more}
-            bind:endElement={text}
-        />
-    {/if}
+{#snippet emptyState()}
+    <EmptyState {...EMPTY_REQUESTS} />
+{/snippet}
+
+<div class="request-list">
+    <PagedListView
+        state={requests()}
+        items={ids}
+        text={{
+            loading: "Loading follow requests…",
+            error: "Couldn't load follow requests.",
+            more: "Load older requests",
+        }}
+        paged={limit === undefined}
+        autoload
+        bind:list
+        bind:emptyElement={text}
+        {row}
+        empty={emptyState}
+    />
 </div>
 
 <style>
@@ -111,26 +100,12 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
         --request-list-divider: color-mix(in srgb, var(--text) 14%, transparent);
     }
 
-    .request-list__list {
+    .request-list :global(.paged-list-view__list) {
         margin: 0 var(--request-list-bleed);
-    }
-
-    .request-list__list:focus-visible {
-        outline-offset: -3px;
     }
 
     .request-list__item {
         border-top: 1px solid var(--request-list-divider);
-    }
-
-    /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
-    .request-list__empty:focus-visible {
-        outline-offset: -3px;
-    }
-
-    .request-list__message {
-        margin: 0;
-        color: var(--muted);
     }
 }
 </style>

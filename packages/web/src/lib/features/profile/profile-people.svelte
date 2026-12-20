@@ -1,11 +1,10 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import type { Account } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
-import ListFooter from "../../ui/list-footer.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
+import PagedListView from "../../ui/paged-list-view.svelte";
 import { plainNameOf } from "../../ui/status/name.ts";
 import { FollowList } from "./follow-list.svelte.ts";
 import ProfilePerson from "./profile-person.svelte";
@@ -65,12 +64,6 @@ const list = $derived.by(() => {
     });
 });
 
-const ids = $derived(list?.ids ?? []);
-const firstLoad = $derived(
-    list !== undefined && ids.length === 0 && !list.done && list.error === undefined,
-);
-const more = $derived(list !== undefined && !list.loading && list.error === undefined);
-
 // Shown from a failure until a load succeeds, so the first load shows no loading text.
 const relationships = $derived(list?.relationships);
 const relating = $derived(
@@ -87,11 +80,6 @@ const retryRelationships = async (): Promise<void> => {
         people?.focus({ preventScroll: true });
     }
 };
-
-// The first page, when there is a list. The rest comes from the button or the end of the page.
-$effect(() => {
-    if (list !== undefined) untrack(() => void list.loadMore());
-});
 </script>
 
 {#snippet originalEnd()}
@@ -100,74 +88,69 @@ $effect(() => {
     {/if}
 {/snippet}
 
-<div class="profile-people" aria-busy={list?.loading}>
+{#snippet before()}
+    {#if relationships !== undefined}
+        <div
+    class={["profile-people__relationships", relating !== "ready" && "profile-people__relationships--shown"]}
+    bind:this={notice}
+>
+    <LoadState
+        status={relating}
+        onretry={() => void retryRelationships()}
+        loading="Loading follow buttons…"
+        failed="Couldn't load follow buttons."
+    />
+</div>
+    {/if}
+{/snippet}
+
+{#snippet row(personId: string)}
+    {@const person = app.store?.account(personId)}
+    {#if person !== undefined}
+        <li class="profile-people__item">
+    <ProfilePerson account={person} />
+</li>
+    {/if}
+{/snippet}
+
+{#snippet empty()}
+    <p class="profile-people__message">{text.empty}</p>
+{/snippet}
+
+<div class="profile-people">
     {#if hidden}
         <p class="profile-people__message">{plainNameOf(account)} {text.hidden}</p>
-    {:else if firstLoad}
-        <p class="profile-people__message">{text.loading}</p>
-    {:else if list !== undefined && ids.length === 0 && list.done}
-        <p class="profile-people__message">{text.empty}</p>
-        {#if original !== undefined}
-            <p class="profile-people__message profile-people__message--end">
-                <ListOriginal text="Some people may be missing." href={original} />
-            </p>
-        {/if}
-    {:else if ids.length > 0}
-        {#if relationships !== undefined}
-            <div
-                class={["profile-people__relationships", relating !== "ready" && "profile-people__relationships--shown"]}
-                bind:this={notice}
-            >
-                <LoadState
-                    status={relating}
-                    onretry={() => void retryRelationships()}
-                    loading="Loading follow buttons…"
-                    failed="Couldn't load follow buttons."
-                />
-            </div>
-        {/if}
-        <ul class="profile-people__list" aria-label={text.label} tabindex="-1" bind:this={people}>
-            {#each ids as personId (personId)}
-                {@const person = app.store?.account(personId)}
-                {#if person !== undefined}
-                    <li class="profile-people__item"><ProfilePerson account={person} /></li>
-                {/if}
-            {/each}
-        </ul>
-    {/if}
-
-    {#if list !== undefined}
-        {#if list.error !== undefined || ids.length > 0}
-            <ListFooter
-                error={list.error === undefined ? undefined : text.error}
-                onretry={() => void list.loadMore()}
-                done={list.done}
-                loading={list.loading}
-                onload={() => void list.loadMore()}
-                label="Load more"
-                watch={more}
-                end={original === undefined ? undefined : originalEnd}
-                noticeInset="var(--post-inset)"
-            />
-        {/if}
+    {:else if list !== undefined}
+        <PagedListView
+            state={list}
+            items={list.ids}
+            text={{ loading: text.loading, error: text.error, more: "Load more" }}
+            label={text.label}
+            autoload
+            noticeInset="var(--post-inset)"
+            bind:list={people}
+            {before}
+            {row}
+            {empty}
+            end={original === undefined ? undefined : originalEnd}
+        />
     {/if}
 </div>
 
 <style>
 @layer components {
+    .profile-people {
+        --paged-list-message-padding: var(--space-4) var(--post-inset);
+    }
+
     .profile-people__item {
         border-top: 1px solid var(--border);
     }
 
     .profile-people__message {
         margin: 0;
-        padding: var(--space-4) var(--post-inset);
+        padding: var(--paged-list-message-padding);
         color: var(--muted);
-    }
-
-    .profile-people__message--end {
-        margin-block-start: var(--space-2);
-        padding-block-start: 0;
     }
 
     .profile-people__relationships {
