@@ -3,7 +3,7 @@ import type { Account } from "../../api/mod.ts";
 import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
-import Button from "../../ui/button.svelte";
+import PagedListView from "../../ui/paged-list-view.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { handleOf } from "../../ui/status/handle.ts";
 import { hasMore, mergePeople, type Person, personOf } from "./row.ts";
@@ -30,56 +30,55 @@ const listed = $derived(
 const more = $derived(hasMore(count, listed.length, list.started, list.done));
 </script>
 
-<div class="notification-accounts">
-    <ul class="notification-accounts__list">
-        {#each listed as person (person.id)}
-            <li class="notification-accounts__item">
-                <Avatar name={person.name} src={person.avatar} size={30}
-                    data-avatar={person.url === undefined || person.acct === "" ? undefined : avatarKey(person.acct)} />
-                <span class="notification-accounts__who">
-                    {#if person.url === undefined}
-                        <span class="notification-accounts__name">
-                            <EmojiText text={person.name} emojis={person.emojis} />
-                        </span>
-                    {:else}
-                        <a class="notification-accounts__name notification-accounts__link"
-                            href={person.url}><EmojiText text={person.name} emojis={person.emojis} /></a>
-                    {/if}
-                    {#if person.acct !== ""}
-                        <span class="notification-accounts__handle">{handleOf(person.acct, domain)}</span>
-                    {/if}
+{#snippet row(person: Person)}
+    <li class="notification-accounts__item">
+    <Avatar name={person.name} src={person.avatar} size={30}
+        data-avatar={person.url === undefined || person.acct === "" ? undefined : avatarKey(person.acct)} />
+    <span class="notification-accounts__who">
+            {#if person.url === undefined}
+                <span class="notification-accounts__name">
+                    <EmojiText text={person.name} emojis={person.emojis} />
                 </span>
-            </li>
-        {/each}
-    </ul>
+            {:else}
+                <a class="notification-accounts__name notification-accounts__link"
+                    href={person.url}><EmojiText text={person.name} emojis={person.emojis} /></a>
+            {/if}
+            {#if person.acct !== ""}
+                <span class="notification-accounts__handle">{handleOf(person.acct, domain)}</span>
+            {/if}
+        </span>
+</li>
+{/snippet}
 
-    {#if list.error !== undefined}
-        <div class="notification-accounts__error" role="alert">
-            <p class="notification-accounts__message">Couldn't load the accounts.</p>
-            <Button variant="soft" onclick={() => void list.loadMore()}>Retry</Button>
-        </div>
-    {:else if more}
-        <Button variant="soft" aria-disabled={list.loading} onclick={() => {
-            if (!list.loading) void list.loadMore();
-        }}>
-            {list.loading ? "Loading…" : "Show more"}
-        </Button>
-    {/if}
+<div class="notification-accounts">
+    <PagedListView
+        state={list}
+        items={listed}
+        text={{ loading: "Loading…", error: "Couldn't load the accounts.", more: "Show more" }}
+        paged={more && !list.done}
+        watch={false}
+        autoload={listed.length === 0}
+        {row}
+    />
 </div>
 
 <style>
 @layer components {
     .notification-accounts {
-        display: grid;
-        justify-items: start;
-        gap: var(--space-1);
         padding-block-start: var(--space-1);
     }
 
-    .notification-accounts__list {
+    .notification-accounts :global(.paged-list-view__list) {
         display: grid;
-        justify-self: stretch;
         margin: 0 0 var(--space-2);
+    }
+
+    /* The footer is made for a sheet's edge; here it starts under the avatars. */
+    .notification-accounts :global(.list-more) {
+        justify-content: flex-start;
+        margin-inline: 0;
+        padding-block: 0;
+        border-top: 0;
     }
 
     .notification-accounts__item {
@@ -124,18 +123,6 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         font-size: var(--text-meta);
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    .notification-accounts__error {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-3);
-    }
-
-    .notification-accounts__message {
-        margin: 0;
-        color: var(--muted);
     }
 }
 </style>
