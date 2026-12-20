@@ -2,7 +2,16 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { ApiError, type Client } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
 import { Store } from "../../store/store.ts";
-import { loadThread, phaseMessage, phaseOf, shownThread, type Thread } from "./thread.ts";
+import {
+    cachedThread,
+    cacheThread,
+    loadThread,
+    phaseMessage,
+    phaseOf,
+    shownThread,
+    type Thread,
+    THREADS_KEPT,
+} from "./thread.ts";
 
 const apiError = (code: number): ApiError =>
     new ApiError(code, "error", undefined, undefined, undefined, undefined);
@@ -127,4 +136,40 @@ Deno.test("a page says what it waits for or that the post is missing, and leaves
 Deno.test("a problem found for the previous id doesn't follow the page to the next", () => {
     assertEquals(phaseOf("5", undefined, true, { key: "2", kind: "failed" }), "replies-loading");
     assertEquals(phaseOf("5", undefined, false, { key: "2", kind: "missing" }), "post-loading");
+});
+
+const threadOf = (focal: string): Thread => ({ ancestors: ["0"], focal, descendants: ["9"] });
+
+Deno.test("a kept thread is found by its post, only with the store it was kept with", () => {
+    const store = new Store();
+    const thread = threadOf("2");
+
+    cacheThread(store, thread);
+
+    assertEquals(cachedThread(store, "2"), thread);
+    assertEquals(cachedThread(store, "3"), undefined);
+    assertEquals(cachedThread(new Store(), "2"), undefined);
+});
+
+Deno.test("keeping a thread again replaces it and makes it the newest", () => {
+    const store = new Store();
+    const newer = { ...threadOf("1"), descendants: ["8", "9"] };
+    cacheThread(store, threadOf("1"));
+    cacheThread(store, threadOf("2"));
+
+    cacheThread(store, newer);
+    for (let i = 3; i <= THREADS_KEPT + 1; i++) cacheThread(store, threadOf(`${i}`));
+
+    assertEquals(cachedThread(store, "1"), newer);
+    assertEquals(cachedThread(store, "2"), undefined);
+});
+
+Deno.test("a store keeps at most so many threads, dropping the oldest", () => {
+    const store = new Store();
+
+    for (let i = 0; i <= THREADS_KEPT; i++) cacheThread(store, threadOf(`${i}`));
+
+    assertEquals(cachedThread(store, "0"), undefined);
+    assertEquals(cachedThread(store, "1"), threadOf("1"));
+    assertEquals(cachedThread(store, `${THREADS_KEPT}`), threadOf(`${THREADS_KEPT}`));
 });

@@ -42,6 +42,25 @@ export const loadThread = async (
     }
 };
 
+/** How many threads each store keeps for going back to. */
+export const THREADS_KEPT = 100;
+
+const threads = new WeakMap<object, Map<string, Thread>>();
+
+/** Keeps `thread` with `store`, so its page can show it again at once. The oldest is dropped. */
+export const cacheThread = (store: object, thread: Thread): void => {
+    const kept = threads.get(store) ?? new Map<string, Thread>();
+    threads.set(store, kept);
+
+    kept.delete(thread.focal);
+    kept.set(thread.focal, thread);
+    if (kept.size > THREADS_KEPT) kept.delete(kept.keys().next().value ?? "");
+};
+
+/** The thread of `id` kept with `store`. */
+export const cachedThread = (store: object, id: string): Thread | undefined =>
+    threads.get(store)?.get(id);
+
 /** What a post's page shows, which also says whether the replies are still on their way. */
 export type Phase =
     | "missing"

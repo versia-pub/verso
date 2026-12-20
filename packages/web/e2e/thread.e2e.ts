@@ -208,7 +208,7 @@ test("a post opened from inside a thread keeps its place when its ancestors come
     await staysPut(page, texts[1], release);
 });
 
-test("a post gone back to before the next one loads keeps its place too", async ({ page }) => {
+test("a thread gone back to shows at once and stays put while it refreshes", async ({ page }) => {
     const { acct, ids, texts } = await chain(page);
 
     await page.goto(`/@${acct}/${ids[1]}`);
@@ -223,7 +223,47 @@ test("a post gone back to before the next one loads keeps its place too", async 
     await page.goBack();
 
     await expect(page).toHaveURL(new RegExp(`/${ids[1]}$`));
-    await staysPut(page, texts[1], release);
+    await expect(page.getByRole("article")).toHaveCount(3);
+    const focal = page.getByRole("article").filter({ hasText: texts[1] });
+    const before = await topOf(focal);
+    const refreshed = page.waitForResponse((response) =>
+        response.url().endsWith(`/api/v1/statuses/${ids[1]}/context`)
+    );
+    release();
+    await refreshed;
+
+    await expect(page.getByRole("article")).toHaveCount(3);
+    expect(Math.abs(await topOf(focal) - before)).toBeLessThanOrEqual(1);
+});
+
+test("going back to a thread puts it where it was scrolled to", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await logIn(page, newUsername("scroll"));
+    const token = await tokenOf(page);
+    const tag = crypto.randomUUID().slice(0, 8);
+    const root = await post(page, token, `long ${tag}`);
+    let last = root;
+    for (let i = 0; i < 12; i++) {
+        last = await post(page, token, `reply ${i} ${tag} ${"words ".repeat(30)}`, {
+            in_reply_to_id: root.id,
+        });
+    }
+    await page.goto(`/@${root.account.acct}/${root.id}`);
+    await expect(page.getByRole("article")).toHaveCount(13);
+    await page.evaluate(() =>
+        globalThis.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })
+    );
+    const scrolled = await scrollY(page);
+    expect(scrolled).toBeGreaterThan(1000);
+
+    await page.getByRole("article").filter({ hasText: `reply 11 ${tag}` }).getByRole("link", {
+        name: /, posted /,
+    }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/${last.id}$`));
+    await page.goBack();
+
+    await expect(page).toHaveURL(new RegExp(`/${root.id}$`));
+    await expect.poll(() => scrollY(page)).toBe(scrolled);
 });
 
 test("switching accounts loads the open thread again", async ({ page }) => {

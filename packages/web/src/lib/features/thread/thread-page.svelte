@@ -12,7 +12,14 @@ import { nameOf } from "../../ui/status/name.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import ThreadStatus from "../status/thread-status.svelte";
-import { loadThread, phaseMessage, phaseOf, shownThread } from "./thread.ts";
+import {
+    cachedThread,
+    cacheThread,
+    loadThread,
+    phaseMessage,
+    phaseOf,
+    shownThread,
+} from "./thread.ts";
 
 type Props = {
     /** The id of the status the page is about. */
@@ -50,11 +57,14 @@ const load = new PageLoad({
         const result = await loadThread(client, store.store, key, signal);
         if (result === undefined || signal.aborted) return result;
 
+        cacheThread(store, result);
         before = main?.getBoundingClientRect().top;
         lateFor = late ? key : undefined;
 
         return result;
     },
+    // A thread seen before shows as it was, so going back can restore the scroll.
+    cached: (key) => (app.store === undefined ? undefined : cachedThread(app.store, key)),
     // A refresh leaves the page where the viewer has it.
     onload: (_, first, signal) => {
         const from = before;
