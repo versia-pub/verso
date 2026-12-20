@@ -8,6 +8,7 @@ import "../lib/ui/view-transition.css";
 import type { Snippet } from "svelte";
 import { onNavigate } from "$app/navigation";
 import { page } from "$app/state";
+import { MediaQuery } from "svelte/reactivity";
 import { createClient, type Instance } from "../lib/api/mod.ts";
 import {
     type Appearance,
@@ -20,7 +21,6 @@ import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
-import NotificationsPanel from "../lib/features/notifications/notifications-panel.svelte";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { settingsTopBar } from "../lib/routes/settings.ts";
@@ -28,7 +28,6 @@ import { browserContext } from "../lib/session/browser.ts";
 import { Preferences } from "../lib/session/preferences/state.svelte.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
 import { deviceStore } from "../lib/session/stored.ts";
-import ComposerDialog from "../lib/features/compose/composer-dialog.svelte";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import { ToastsState } from "../lib/ui/toasts.svelte.ts";
@@ -150,6 +149,14 @@ const onSettings = $derived(
     page.url.pathname === "/settings" || page.url.pathname.startsWith("/settings/"),
 );
 
+// Matches where the shell shows its aside, so narrower screens never load the panel.
+const asideFits = new MediaQuery("width >= 68.75em");
+const notificationsPanel = $derived(
+    asideFits.current
+        ? import("../lib/features/notifications/notifications-panel.svelte")
+        : undefined,
+);
+
 const shell = $derived({
     session,
     instance,
@@ -158,7 +165,9 @@ const shell = $derived({
     errors,
     toasts,
     onCompose: () => composer.open(),
-    aside: session.signedIn && !onNotifications && !onSettings ? notifications : undefined,
+    aside: session.signedIn && !onNotifications && !onSettings && notificationsPanel !== undefined
+        ? notifications
+        : undefined,
     sideMenu: onSettings ? settingsMenu : undefined,
     sideMenuLabel: "Settings",
     topBar: onSettings ? settingsTopBar(page.url.pathname) : undefined,
@@ -190,10 +199,58 @@ $effect(() => {
 
 // Only the dev server has the menu: a build replaces `DEV` with false, so it has no chunk for it.
 const debugMenu = import.meta.env.DEV ? import("../lib/dev/debug-menu.svelte") : undefined;
+
+// The editor is most of the app's code, so it loads after the first page, while idle.
+type ComposerDialogType = typeof import("../lib/features/compose/composer-dialog.svelte").default;
+let ComposerDialog = $state.raw<ComposerDialogType>();
+let composerLoading: Promise<void> | undefined;
+
+const loadComposer = (): Promise<void> =>
+    composerLoading ??= import("../lib/features/compose/composer-dialog.svelte").then(
+        (module) => {
+            ComposerDialog = module.default;
+        },
+        (thrown: unknown) => {
+            composerLoading = undefined;
+            throw thrown;
+        },
+    );
+
+// Safari has no `requestIdleCallback`.
+const whenIdle = (run: () => void): () => void => {
+    if ("requestIdleCallback" in window) {
+        const id = requestIdleCallback(run, { timeout: 5000 });
+        return () => cancelIdleCallback(id);
+    }
+
+    const id = setTimeout(run, 2000);
+    return () => clearTimeout(id);
+};
+
+// A failed preload is tried again, and reported, when the composer opens.
+$effect(() => {
+    if (!session.signedIn) return;
+    return whenIdle(() => void loadComposer().catch(() => undefined));
+});
+
+$effect(() => {
+    if (composer.composing === undefined || ComposerDialog !== undefined) return;
+
+    loadComposer().catch((thrown: unknown) => {
+        toasts.show(`Couldn't open the composer: ${messageOf(thrown)}`, "error");
+        composer.ended("closed");
+    });
+});
 </script>
 
 {#snippet notifications()}
-    <NotificationsPanel />
+    {#await notificationsPanel then module}
+        {#if module !== undefined}
+            <module.default />
+        {/if}
+    {:catch thrown}
+        <p role="alert">Couldn't load notifications: {messageOf(thrown)}</p>
+    {/await}
 {/snippet}
 
 {#snippet settingsMenu()}
@@ -204,7 +261,7 @@ const debugMenu = import.meta.env.DEV ? import("../lib/dev/debug-menu.svelte") :
     {@render children()}
 {:else}
     <AppShell {...shell}>{@render children()}</AppShell>
-    {#if session.signedIn && composer.composing !== undefined}
+    {#if session.signedIn && composer.composing !== undefined && ComposerDialog !== undefined}
         {@const { id, target, opener } = composer.composing}
         {#key `${id}:${session.currentId}`}
             <ComposerDialog {target} {opener} onClose={composer.ended} />
