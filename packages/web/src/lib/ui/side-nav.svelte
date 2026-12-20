@@ -43,6 +43,8 @@ let {
 const current = $derived(currentEntry(entries, pathname));
 const icon = $derived(instance === undefined ? undefined : brandIcon(instance.icon));
 const title = $derived(instance?.title ?? "Verso");
+// About what fits on one line of the column at the full size.
+const longTitle = $derived(Array.from(title).length > 14);
 
 const toTop = (event: MouseEvent, href: string): void => {
     if (!scrollsToTop(event, href, pathname)) return;
@@ -63,7 +65,9 @@ const toTop = (event: MouseEvent, href: string): void => {
                 </span>
             {/if}
             <div class="side-nav__names">
-                <p class="side-nav__title">{title}</p>
+                <p class="side-nav__title" class:side-nav__title--long={longTitle} {title}>
+                    {title}
+                </p>
                 {#if instance !== undefined && instance.domain !== title}
                     <p class="side-nav__domain">{instance.domain}</p>
                 {/if}
@@ -172,6 +176,16 @@ const toTop = (event: MouseEvent, href: string): void => {
         font-size: var(--text-xl);
         font-weight: 700;
         line-height: var(--leading-tight);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        text-wrap: balance;
+
+        &.side-nav__title--long {
+            font-size: var(--text-base);
+        }
     }
 
     .side-nav__domain {
