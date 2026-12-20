@@ -1,5 +1,5 @@
 <script lang="ts">
-import StubPage from "../../lib/ui/stub-page.svelte";
+import SettingsPage from "../../lib/features/settings/settings-page.svelte";
 </script>
 
-<StubPage title="Settings" />
+<SettingsPage />

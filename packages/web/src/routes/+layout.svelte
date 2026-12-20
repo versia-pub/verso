@@ -15,7 +15,9 @@ import { transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
 import NotificationsPanel from "../lib/features/notifications/notifications-panel.svelte";
+import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
+import { settingsTopBar } from "../lib/routes/settings.ts";
 import { browserContext } from "../lib/session/browser.ts";
 import { Preferences } from "../lib/session/preferences/state.svelte.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
@@ -127,6 +129,10 @@ const onNotifications = $derived(
     page.url.pathname === "/notifications" || page.url.pathname.startsWith("/notifications/"),
 );
 
+const onSettings = $derived(
+    page.url.pathname === "/settings" || page.url.pathname.startsWith("/settings/"),
+);
+
 const shell = $derived({
     session,
     instance,
@@ -135,7 +141,11 @@ const shell = $derived({
     errors,
     toasts,
     onCompose: () => composer.open(),
-    aside: session.signedIn && !onNotifications ? notifications : undefined,
+    aside: session.signedIn && !onNotifications && !onSettings ? notifications : undefined,
+    sideMenu: onSettings ? settingsMenu : undefined,
+    sideMenuLabel: "Settings",
+    topBar: onSettings ? settingsTopBar(page.url.pathname) : undefined,
+    wide: onSettings,
     badges: { "/notifications": runtime.current?.notifications?.unread.count ?? 0 },
 });
 
@@ -167,6 +177,10 @@ const debugMenu = import.meta.env.DEV ? import("../lib/dev/debug-menu.svelte") :
 
 {#snippet notifications()}
     <NotificationsPanel />
+{/snippet}
+
+{#snippet settingsMenu()}
+    <SettingsMenu />
 {/snippet}
 
 {#if bare}

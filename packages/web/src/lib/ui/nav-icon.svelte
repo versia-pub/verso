@@ -12,14 +12,17 @@ import House from "@lucide/svelte/icons/house";
 import Laptop from "@lucide/svelte/icons/laptop";
 import List from "@lucide/svelte/icons/list";
 import Menu from "@lucide/svelte/icons/menu";
+import Palette from "@lucide/svelte/icons/palette";
 import PenLine from "@lucide/svelte/icons/pen-line";
 import Shield from "@lucide/svelte/icons/shield";
 import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 import type { NavIcon } from "../routes/nav.ts";
+import type { SettingsIcon } from "../routes/settings.ts";
 
 /** Every icon the UI draws: the navigation's, and those of its actions. */
 export type IconName =
     | NavIcon
+    | SettingsIcon
     | "pen"
     | "menu"
     | "chevrons"
@@ -39,6 +42,7 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     pen: PenLine,
     menu: Menu,
     chevrons: ChevronsUpDown,
+    palette: Palette,
     "chevron-left": ChevronLeft,
     "chevron-right": ChevronRight,
     laptop: Laptop,
