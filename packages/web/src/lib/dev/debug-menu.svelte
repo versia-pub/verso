@@ -2,16 +2,20 @@
 import { MediaQuery } from "svelte/reactivity";
 import Bug from "@lucide/svelte/icons/bug";
 import X from "@lucide/svelte/icons/x";
+import type { Client } from "../api/mod.ts";
 import Button from "../ui/button.svelte";
 import { useApp } from "../ui/app-context.ts";
 import { Menu, MenuContent, MenuTrigger } from "../ui/menu/mod.ts";
 import { createCast } from "./cast.ts";
+import { makePicture } from "./picture.ts";
 import { createRemoteCast } from "./remote-cast.ts";
+import { Overrides } from "./overrides.svelte.ts";
 import { Seeding } from "./seeding.svelte.ts";
 import { type SeedGroup, seedGroups } from "./seeds.ts";
 import { createSignIn } from "./sign-in.ts";
+import StatesPanel from "./states-panel.svelte";
 
-const { session, client } = $derived(useApp());
+const { session, client, store } = $derived(useApp());
 const origin = location.origin;
 // One cast per page load, which every run shares.
 const cast = createCast({
@@ -21,6 +25,32 @@ const cast = createCast({
 // The control server is behind the dev server's proxy.
 const remote = createRemoteCast(`${origin}/_dev`);
 const seeding = new Seeding();
+const signedClient = (): Client => {
+    if (client === undefined) throw new Error("Not signed in.");
+
+    return client;
+};
+// Kept here, not in the panel, since the menu's content is gone while it is closed.
+const overrides = $derived(
+    store === undefined ? undefined : new Overrides({
+        store: store.store,
+        fetchers: {
+            account: async (id) => await signedClient().accounts.get(id),
+            status: async (id) => await signedClient().statuses.get(id),
+        },
+        me: () => session.account,
+        makeBackground: () =>
+            URL.createObjectURL(
+                makePicture({ width: 1280, height: 720, from: [250, 190, 60], to: [200, 60, 90] }),
+            ),
+        revokeBackground: (url) => URL.revokeObjectURL(url),
+    }),
+);
+$effect(() => {
+    const current = overrides;
+
+    return () => current?.dispose();
+});
 const wide = new MediaQuery("width >= 43.75em");
 
 const ready = $derived(session.signedIn && session.account !== undefined && client !== undefined);
@@ -80,6 +110,9 @@ const start = (groups: readonly SeedGroup[]): void => {
 
                 {#if ready}
                     <div class="debug-menu__groups">
+                        {#if overrides !== undefined}
+                            <StatesPanel {overrides} />
+                        {/if}
                     {#each seedGroups as group (group.id)}
                         <section class="debug-menu__group" aria-labelledby="debug-menu-{group.id}">
                             <h3 id="debug-menu-{group.id}" class="debug-menu__heading">{group.label}</h3>
