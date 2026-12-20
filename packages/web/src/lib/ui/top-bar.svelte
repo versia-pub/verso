@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
+import { backTakesHistory } from "../app/back.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountActions from "./account-actions.svelte";
@@ -17,7 +18,7 @@ type Props = HTMLAttributes<HTMLElement> & {
     title: string;
     pathname: string;
     /** Puts a link back in place of the menu button, for a page that belongs to another. */
-    back?: { readonly href: string; readonly label: string };
+    back?: { readonly href: string; readonly label: string; readonly history?: boolean };
 };
 
 let { session, entries, title, pathname, back, ...rest }: Props = $props();
@@ -26,6 +27,18 @@ const name = $derived(
     session.account === undefined ? session.current?.acct : nameOf(session.account),
 );
 const current = $derived(currentEntry(entries, pathname));
+
+const goBack = (event: MouseEvent): void => {
+    if (
+        back?.history !== true ||
+        !backTakesHistory(event, globalThis.navigation?.currentEntry?.index)
+    ) {
+        return;
+    }
+
+    event.preventDefault();
+    history.back();
+};
 </script>
 
 {#snippet heading()}
@@ -34,7 +47,13 @@ const current = $derived(currentEntry(entries, pathname));
 
 <header {...rest} class="top-bar">
     {#if back !== undefined}
-        <Button variant="icon" class="top-bar__button" href={back.href} aria-label={back.label}>
+        <Button
+            variant="icon"
+            class="top-bar__button"
+            href={back.href}
+            aria-label={back.label}
+            onclick={goBack}
+        >
             <NavIcon icon="chevron-left" size={24} />
         </Button>
         {@render heading()}
@@ -93,14 +112,16 @@ const current = $derived(currentEntry(entries, pathname));
 
     .top-bar__title {
         flex: 1;
+        min-inline-size: 0;
         margin: 0;
-        overflow-wrap: anywhere;
+        overflow: hidden;
         font-family: var(--font-display);
         font-size: var(--text-xl);
         font-weight: 700;
         line-height: var(--leading-tight);
         text-align: center;
-        text-wrap: balance;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     /* Balances the menu button, so the title is centred. */

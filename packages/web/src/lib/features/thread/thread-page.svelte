@@ -3,6 +3,7 @@ import { tick, untrack } from "svelte";
 import { afterNavigate } from "$app/navigation";
 import type { TransitionConfig } from "svelte/transition";
 import type { Status } from "../../api/mod.ts";
+import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { reveal } from "../../ui/motion.ts";
@@ -29,6 +30,7 @@ type Props = {
 let { id }: Props = $props();
 
 const app = useApp();
+usePageTopBar(() => ({ title: "Post" }));
 
 const access = $derived(readState(app));
 // The part from the opened post down.

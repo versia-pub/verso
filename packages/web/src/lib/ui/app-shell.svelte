@@ -37,7 +37,11 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     /** What the phone's top bar says in place of the instance's title, and where it goes back to. */
     topBar?: {
         readonly title: string;
-        readonly back?: { readonly href: string; readonly label: string };
+        readonly back?: {
+            readonly href: string;
+            readonly label: string;
+            readonly history?: boolean;
+        };
     };
     /** Lets the main column run on under the side column's track, for a page with no side column. */
     wide?: boolean;

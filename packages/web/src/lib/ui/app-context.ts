@@ -41,6 +41,8 @@ export type App = {
     readonly composer: ComposerOpener;
     /** The viewer's settings, from this device and their account. */
     readonly preferences: Preferences;
+    /** What the page asks the phone top bar to say, and the href to go back to without history. */
+    readonly topBar: { current: { readonly title: string; readonly back: string } | undefined };
 };
 
 /** What the full composer starts with. */

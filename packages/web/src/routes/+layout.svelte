@@ -17,6 +17,7 @@ import {
     crossfades,
     saveSnapshot,
 } from "../lib/app/appearance.ts";
+import { PageTopBar } from "../lib/app/page-top-bar.svelte.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
@@ -59,6 +60,7 @@ afterNavigate(({ type, from, to }) => {
     if (y !== undefined) globalThis.scrollTo({ top: y, behavior: "instant" });
 });
 
+const pageTopBar = new PageTopBar();
 const session = createSession(browserContext());
 let instance = $state.raw<Instance>();
 let instanceError = $state<string>();
@@ -108,6 +110,7 @@ provideApp({
     toasts,
     composer,
     preferences,
+    topBar: pageTopBar,
 });
 
 // The latest, so a crossfade that starts its update late still applies what is current.
@@ -193,7 +196,14 @@ const shell = $derived({
         : undefined,
     sideMenu: onSettings ? settingsMenu : undefined,
     sideMenuLabel: "Settings",
-    topBar: onSettings ? settingsTopBar(page.url.pathname) : undefined,
+    topBar: onSettings
+        ? settingsTopBar(page.url.pathname)
+        : pageTopBar.current === undefined
+        ? undefined
+        : {
+            title: pageTopBar.current.title,
+            back: { href: pageTopBar.current.back, label: "Back", history: true },
+        },
     wide: onSettings,
     badges: { "/notifications": runtime.current?.notifications?.unread.count ?? 0 },
 });

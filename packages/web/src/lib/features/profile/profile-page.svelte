@@ -1,6 +1,7 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import { goto } from "$app/navigation";
+import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
@@ -114,6 +115,7 @@ const sides = $derived(
     SIDES.map((name) => ({ href: sideHref(param, name), label: SIDE_LABELS[name] })),
 );
 const plainName = $derived(account === undefined ? "Profile" : plainNameOf(account));
+usePageTopBar(() => ({ title: plainName }));
 
 const message = $derived.by(() => {
     if (access === "waiting") return "Loading profile…";

@@ -408,6 +408,42 @@ test("the actions line up with the text, fit a 1.2K count on a narrow phone and 
     expect(Math.abs(spans[0].left - (text?.x ?? Infinity))).toBeLessThanOrEqual(1);
 });
 
+test("on a phone, tapping a post's text opens it, with a Post title and a Back link that goes back in history", async ({ page }) => {
+    const { ids, texts } = await chain(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+
+    await page.goto("/");
+    const card = page.getByRole("article").filter({ hasText: texts[2] });
+    await expect(card).toBeVisible();
+    const index = await page.evaluate(() => navigation.currentEntry?.index);
+    await card.getByText(texts[2]).click();
+
+    await expect(page).toHaveURL(new RegExp(`/${ids[2]}$`));
+    const bar = page.locator("header.top-bar");
+    await expect(bar).toContainText("Post");
+    await page.locator(".status--focal .status-header a").first().click();
+    await expect(bar).not.toContainText("Post");
+    await bar.getByRole("link", { name: "Back" }).click();
+    await expect(bar).toContainText("Post");
+    await bar.getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("article").filter({ hasText: texts[2] })).toBeVisible();
+    // A link push would leave the index one above where it started.
+    expect(await page.evaluate(() => navigation.currentEntry?.index)).toBe(index);
+    await expect(bar.getByRole("link", { name: "Back" })).toHaveCount(0);
+    await expect(bar.getByRole("button", { name: "Menu" })).toBeVisible();
+});
+
+test("on a phone, Back on a post opened directly goes to Home", async ({ page }) => {
+    const { acct, ids } = await chain(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+
+    await page.goto(`/@${acct}/${ids[2]}`);
+    await page.locator("header.top-bar").getByRole("link", { name: "Back" }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+});
+
 test("tapping a link inside a post doesn't open the post", async ({ page }) => {
     const { acct, texts } = await chain(page);
 
