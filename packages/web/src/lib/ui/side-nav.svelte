@@ -110,6 +110,8 @@ const title = $derived(instance?.title ?? "Verso");
         /* One inset for the brand tile and the nav icons, so they share an edge. */
         --side-nav-inset: 0.875rem;
         position: sticky;
+        -webkit-touch-callout: none;
+        user-select: none;
         top: var(--space-5);
         display: flex;
         flex-direction: column;

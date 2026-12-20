@@ -75,6 +75,8 @@ const current = $derived(currentEntry(entries, pathname));
     .top-bar {
         position: sticky;
         top: 0;
+        -webkit-touch-callout: none;
+        user-select: none;
         z-index: 3;
         display: flex;
         align-items: center;

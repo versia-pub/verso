@@ -46,6 +46,8 @@ const current = $derived(currentEntry(entries, pathname));
         --tab-bar-pill-width: 56px;
         --tab-bar-pill-height: 30px;
         position: fixed;
+        -webkit-touch-callout: none;
+        user-select: none;
         inset: auto 0 0;
         z-index: 3;
         display: flex;

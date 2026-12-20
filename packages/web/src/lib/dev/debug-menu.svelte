@@ -155,7 +155,6 @@ const start = (groups: readonly SeedGroup[]): void => {
         background: var(--surface);
         color: var(--text);
         box-shadow: var(--shadow-pop);
-        -webkit-tap-highlight-color: transparent;
     }
 
     /* The popover's padding and border come off the width and the room above the button. */
