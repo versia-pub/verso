@@ -70,7 +70,12 @@ test.describe("on a wide screen", () => {
         const fades = () =>
             page.evaluate(() => Number(document.documentElement.dataset.fades ?? 0));
         await page.emulateMedia({ reducedMotion: "no-preference" });
+        // A theme picked while the session loads is the first one applied, which has no fade.
+        const verified = page.waitForResponse((response) =>
+            new URL(response.url()).pathname === "/api/v1/accounts/verify_credentials"
+        );
         await page.goto("/settings/appearance");
+        await verified;
         await expect(page.getByRole("radio", { name: "Light" })).toBeVisible();
 
         await page.getByRole("radio", { name: "Dark" }).check();
