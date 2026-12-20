@@ -216,6 +216,71 @@ Deno.test("an onOpen that throws is kept as the error and the connection stays o
     live.close();
 });
 
+/** A `Live` whose connects follow `plan`, then succeed, and whose waits end only when woken. */
+const sleepy = (plan: "fail"[]) => {
+    const connects: number[] = [];
+    const delays: number[] = [];
+    const live = new Live({
+        connect: () => {
+            connects.push(connects.length);
+            if (plan.shift() === "fail") return Promise.reject(new Error("refused"));
+
+            return Promise.resolve(new FakeStream());
+        },
+        store: new Store(),
+        sleep: (ms) => {
+            delays.push(ms);
+            return new Promise(() => {});
+        },
+        random: () => 1,
+        onChange: () => {},
+    });
+
+    return { live, connects, delays };
+};
+
+Deno.test("waking while waiting to reconnect connects at once and starts the delays again", async () => {
+    const { live, connects, delays } = sleepy(["fail", "fail"]);
+    live.start();
+    await settle();
+
+    live.wake();
+    await settle();
+
+    assertEquals([connects.length, delays], [2, [1000, 1000]]);
+
+    live.wake();
+    await settle();
+
+    assertEquals([connects.length, live.state], [3, "open"]);
+    live.close();
+});
+
+Deno.test("waking while connected does nothing", async () => {
+    const { live, connects } = sleepy([]);
+    live.start();
+    await settle();
+
+    live.wake();
+    await settle();
+
+    assertEquals([connects.length, live.state], [1, "open"]);
+    live.close();
+});
+
+Deno.test("waking after a reconnect leaves the delays where they were", async () => {
+    const { live, streams, delays } = setup(["fail"]);
+    live.start();
+    await settle();
+
+    live.wake();
+    streams[0]?.end();
+    await settle();
+
+    assertEquals(delays, [1000, 2000]);
+    live.close();
+});
+
 Deno.test("closing closes the stream and stops reconnecting", async () => {
     const { live, streams, connects, delays } = setup();
     live.start();

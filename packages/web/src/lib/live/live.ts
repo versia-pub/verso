@@ -93,6 +93,8 @@ export class Live {
     #closed = false;
     /** The failed connects and ended streams since a connection last held steady. */
     #failures = 0;
+    /** Ends the wait before a reconnect, while there is one. */
+    #wake: (() => void) | undefined;
 
     constructor(context: LiveContext) {
         this.#context = context;
@@ -127,6 +129,17 @@ export class Live {
         const stream = this.#stream;
         this.#stream = undefined;
         if (stream !== undefined) this.#end(stream);
+    }
+
+    /**
+     * Reconnects at once, with the delays started again, if waiting to reconnect. For when the
+     * network or the page comes back.
+     */
+    wake(): void {
+        if (this.#wake === undefined) return;
+
+        this.#failures = 0;
+        this.#wake();
     }
 
     /**
@@ -241,7 +254,14 @@ export class Live {
         const delay = Math.min(FIRST_DELAY * 2 ** this.#failures, MAX_DELAY) * jitter;
         this.#failures++;
 
-        await this.#sleep(delay);
+        try {
+            await Promise.race([
+                this.#sleep(delay),
+                new Promise<void>((resolve) => this.#wake = resolve),
+            ]);
+        } finally {
+            this.#wake = undefined;
+        }
     }
 
     #handle(event: StreamEvent): void {

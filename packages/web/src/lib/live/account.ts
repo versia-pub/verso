@@ -71,6 +71,12 @@ export const startAccount = (
     });
     live.live.start();
 
+    const wake = (): void => {
+        if (document.visibilityState === "visible") live.live.wake();
+    };
+    addEventListener("online", wake);
+    document.addEventListener("visibilitychange", wake);
+
     const actions = new StatusActions(store.store, client.statuses);
     const relationships = new RelationshipActions(store.store, client.accounts);
 
@@ -88,6 +94,10 @@ export const startAccount = (
         actions,
         relationships,
         lookup,
-        stop: () => live.live.close(),
+        stop: () => {
+            removeEventListener("online", wake);
+            document.removeEventListener("visibilitychange", wake);
+            live.live.close();
+        },
     };
 };
