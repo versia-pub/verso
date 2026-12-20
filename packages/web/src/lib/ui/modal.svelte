@@ -70,7 +70,7 @@ $effect(() => {
 >
     {@render children()}
     <!-- A modal dialog makes the app shell inert, so its live region is silent while one is open. -->
-    {#if shown}<Announcer />{/if}
+    {#if shown}<Announcer dialog={element} />{/if}
 </dialog>
 
 <style>
