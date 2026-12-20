@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Instance } from "../api/mod.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
@@ -17,11 +18,25 @@ type Props = HTMLAttributes<HTMLElement> & {
     pathname: string;
     /** How many there are to count on the entries, by their `href`. Zero or none shows no badge. */
     badges?: Readonly<Record<string, number>>;
+    /** What the nav lists in place of the entries. Its links take the class `side-nav__link`. */
+    menu?: Snippet;
+    /** The name of the nav when it shows `menu`. */
+    menuLabel?: string;
     /** Called when the viewer asks for a new post. */
     onCompose: () => void;
 };
 
-let { session, instance, entries, pathname, badges = {}, onCompose, ...rest }: Props = $props();
+let {
+    session,
+    instance,
+    entries,
+    pathname,
+    badges = {},
+    menu,
+    menuLabel = "Main",
+    onCompose,
+    ...rest
+}: Props = $props();
 
 const current = $derived(currentEntry(entries, pathname));
 const icon = $derived(instance === undefined ? undefined : brandIcon(instance.icon));
@@ -29,23 +44,28 @@ const title = $derived(instance?.title ?? "Verso");
 </script>
 
 <header {...rest} class="side-nav">
-    <div class="side-nav__brand">
-        {#if icon !== undefined}
-            <img class="side-nav__logo" src={icon} alt="" />
-        {:else}
-            <span class="side-nav__logo side-nav__logo--letter" aria-hidden="true">
-                {Array.from(title)[0]?.toUpperCase()}
-            </span>
-        {/if}
-        <div class="side-nav__names">
-            <p class="side-nav__title">{title}</p>
-            {#if instance !== undefined && instance.domain !== title}
-                <p class="side-nav__domain">{instance.domain}</p>
+    {#if menu === undefined}
+        <div class="side-nav__brand">
+            {#if icon !== undefined}
+                <img class="side-nav__logo" src={icon} alt="" />
+            {:else}
+                <span class="side-nav__logo side-nav__logo--letter" aria-hidden="true">
+                    {Array.from(title)[0]?.toUpperCase()}
+                </span>
             {/if}
+            <div class="side-nav__names">
+                <p class="side-nav__title">{title}</p>
+                {#if instance !== undefined && instance.domain !== title}
+                    <p class="side-nav__domain">{instance.domain}</p>
+                {/if}
+            </div>
         </div>
-    </div>
+    {/if}
 
-    <nav class="side-nav__nav" aria-label="Main">
+    <nav class="side-nav__nav" aria-label={menu === undefined ? "Main" : menuLabel}>
+        {#if menu !== undefined}
+            {@render menu()}
+        {:else}
         <ul class="side-nav__list">
             {#each entries as entry (entry.href)}
                 {@const badge = badges[entry.href] ?? 0}
@@ -67,6 +87,7 @@ const title = $derived(instance?.title ?? "Verso");
                 </li>
             {/each}
         </ul>
+        {/if}
     </nav>
 
     <div class="side-nav__foot">
@@ -160,7 +181,7 @@ const title = $derived(instance?.title ?? "Verso");
         gap: var(--space-1);
     }
 
-    .side-nav__link {
+    .side-nav :global(.side-nav__link) {
         display: flex;
         align-items: center;
         gap: var(--space-3);
@@ -171,12 +192,12 @@ const title = $derived(instance?.title ?? "Verso");
         font-weight: 500;
         text-decoration: none;
         transition: background-color var(--duration-fast) var(--ease-out);
+    }
 
-        &[aria-current="page"] {
-            background: var(--accent-soft);
-            color: var(--current-text);
-            font-weight: 600;
-        }
+    .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"])) {
+        background: var(--accent-soft);
+        color: var(--current-text);
+        font-weight: 600;
     }
 
     .side-nav__badge {
@@ -207,11 +228,11 @@ const title = $derived(instance?.title ?? "Verso");
     }
 
     @media (hover: hover) {
-        .side-nav__link:hover {
+        .side-nav :global(.side-nav__link:hover) {
             background: var(--soft);
         }
 
-        .side-nav__link[aria-current="page"]:hover {
+        .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]):hover) {
             background: var(--accent-soft);
         }
     }

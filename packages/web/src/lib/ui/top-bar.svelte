@@ -4,6 +4,7 @@ import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountActions from "./account-actions.svelte";
 import Avatar from "./avatar.svelte";
+import Button from "./button.svelte";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "./menu/mod.ts";
 import NavIcon from "./nav-icon.svelte";
 import { nameOf } from "./status/name.ts";
@@ -15,9 +16,11 @@ type Props = HTMLAttributes<HTMLElement> & {
     /** What the bar says: the instance. */
     title: string;
     pathname: string;
+    /** Puts a link back in place of the menu button, for a page that belongs to another. */
+    back?: { readonly href: string; readonly label: string };
 };
 
-let { session, entries, title, pathname, ...rest }: Props = $props();
+let { session, entries, title, pathname, back, ...rest }: Props = $props();
 
 const name = $derived(
     session.account === undefined ? session.current?.acct : nameOf(session.account),
@@ -25,32 +28,46 @@ const name = $derived(
 const current = $derived(currentEntry(entries, pathname));
 </script>
 
-<header {...rest} class="top-bar">
-    <Menu>
-        <MenuTrigger variant="icon" class="top-bar__button" aria-label="Menu">
-            {#if name !== undefined}
-                <Avatar {name} src={session.account?.avatar_static} />
-            {:else}
-                <NavIcon icon="menu" size={24} />
-            {/if}
-        </MenuTrigger>
-        <p class="top-bar__title">{title}</p>
+{#snippet heading()}
+    <p class="top-bar__title">{title}</p>
+{/snippet}
 
-        <MenuContent placement="below" aria-label="Menu">
-            {#each entries as entry (entry.href)}
-                <MenuItem href={entry.href} aria-current={entry === current ? "page" : undefined}>
-                    <NavIcon icon={entry.icon} />
-                    {entry.label}
-                </MenuItem>
-            {/each}
-            {#if !session.loading}
-                {#if entries.length > 0}
-                    <MenuSeparator />
+<header {...rest} class="top-bar">
+    {#if back !== undefined}
+        <Button variant="icon" class="top-bar__button" href={back.href} aria-label={back.label}>
+            <NavIcon icon="chevron-left" size={24} />
+        </Button>
+        {@render heading()}
+    {:else}
+        <Menu>
+            <MenuTrigger variant="icon" class="top-bar__button" aria-label="Menu">
+                {#if name !== undefined}
+                    <Avatar {name} src={session.account?.avatar_static} />
+                {:else}
+                    <NavIcon icon="menu" size={24} />
                 {/if}
-                <AccountActions {session} />
-            {/if}
-        </MenuContent>
-    </Menu>
+            </MenuTrigger>
+            {@render heading()}
+
+            <MenuContent placement="below" aria-label="Menu">
+                {#each entries as entry (entry.href)}
+                    <MenuItem
+                        href={entry.href}
+                        aria-current={entry === current ? "page" : undefined}
+                    >
+                        <NavIcon icon={entry.icon} />
+                        {entry.label}
+                    </MenuItem>
+                {/each}
+                {#if !session.loading}
+                    {#if entries.length > 0}
+                        <MenuSeparator />
+                    {/if}
+                    <AccountActions {session} />
+                {/if}
+            </MenuContent>
+        </Menu>
+    {/if}
 </header>
 
 <style>

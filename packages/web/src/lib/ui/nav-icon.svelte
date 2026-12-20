@@ -3,9 +3,13 @@ import type { SVGAttributes } from "svelte/elements";
 import type { LucideIcon } from "@lucide/svelte";
 import Bell from "@lucide/svelte/icons/bell";
 import Bookmark from "@lucide/svelte/icons/bookmark";
+import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
+import Cloud from "@lucide/svelte/icons/cloud";
 import Compass from "@lucide/svelte/icons/compass";
 import House from "@lucide/svelte/icons/house";
+import Laptop from "@lucide/svelte/icons/laptop";
 import List from "@lucide/svelte/icons/list";
 import Menu from "@lucide/svelte/icons/menu";
 import PenLine from "@lucide/svelte/icons/pen-line";
@@ -14,7 +18,15 @@ import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 import type { NavIcon } from "../routes/nav.ts";
 
 /** Every icon the UI draws: the navigation's, and those of its actions. */
-export type IconName = NavIcon | "pen" | "menu" | "chevrons";
+export type IconName =
+    | NavIcon
+    | "pen"
+    | "menu"
+    | "chevrons"
+    | "chevron-left"
+    | "chevron-right"
+    | "laptop"
+    | "cloud";
 
 const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     home: House,
@@ -27,6 +39,10 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     pen: PenLine,
     menu: Menu,
     chevrons: ChevronsUpDown,
+    "chevron-left": ChevronLeft,
+    "chevron-right": ChevronRight,
+    laptop: Laptop,
+    cloud: Cloud,
 };
 </script>
 

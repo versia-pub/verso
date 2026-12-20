@@ -30,6 +30,17 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     badges?: Readonly<Record<string, number>>;
     /** The side column, shown on wide screens. */
     aside?: Snippet;
+    /** What the side nav lists in place of the entries. */
+    sideMenu?: Snippet;
+    /** The name of the side nav when it shows `sideMenu`. */
+    sideMenuLabel?: string;
+    /** What the phone's top bar says in place of the instance's title, and where it goes back to. */
+    topBar?: {
+        readonly title: string;
+        readonly back?: { readonly href: string; readonly label: string };
+    };
+    /** Lets the main column run on under the side column's track, for a page with no side column. */
+    wide?: boolean;
     /** Called when the viewer asks for a new post. */
     onCompose: () => void;
 };
@@ -43,6 +54,10 @@ let {
     toasts,
     children,
     aside,
+    sideMenu,
+    sideMenuLabel,
+    topBar,
+    wide = false,
     badges,
     onCompose,
     ...rest
@@ -61,9 +76,25 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     class:app-shell--tabs={tabs.length > 1}
     class:app-shell--fab={session.signedIn}
     class:app-shell--aside={aside !== undefined}
+    class:app-shell--wide={wide}
 >
-    <SideNav {session} {instance} {entries} {pathname} {badges} {onCompose} />
-    <TopBar {session} entries={menu} {title} {pathname} />
+    <SideNav
+        {session}
+        {instance}
+        {entries}
+        {pathname}
+        {badges}
+        menu={sideMenu}
+        menuLabel={sideMenuLabel}
+        {onCompose}
+    />
+    <TopBar
+        {session}
+        entries={menu}
+        title={topBar?.title ?? title}
+        back={topBar?.back}
+        {pathname}
+    />
 
     <main id="main" class="app-shell__main" tabindex="-1">
         <div class="app-shell__alerts">
@@ -128,6 +159,11 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         &.app-shell--aside {
             --app-shell-aside-min: 20rem;
         }
+    }
+
+    .app-shell--wide .app-shell__main {
+        grid-column: 2 / 4;
+        max-width: 60rem;
     }
 
     .app-shell__skip {
