@@ -104,6 +104,8 @@ test("moves a tile with Alt and the arrow keys", async ({ page }) => {
 
     await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeFocused();
     await expect(composer.getByRole("status").filter({ hasText: "Image 1 of 2" })).toBeAttached();
+    // The description dialog closed itself on Escape, so its live region is gone, even while it fades.
+    await expect(composer.locator("[role=status]", { hasText: "Image 1 of 2" })).toHaveCount(1);
     await page.keyboard.press("Alt+ArrowLeft");
     await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeFocused();
 });

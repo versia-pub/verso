@@ -27,16 +27,20 @@ let {
     onDismiss,
     class: className,
     children,
+    onclose,
     ...rest
 }: Props = $props();
 
 let pressedBackdrop = false;
+// The element's own state, since it can close itself while `open` stays true.
+let shown = $state(false);
 
 $effect(() => {
     if (element === undefined) return;
 
     if (open && !element.open) {
         element.showModal();
+        shown = true;
         void tick().then(() => {
             if (element?.open) onOpen?.();
         });
@@ -50,6 +54,10 @@ $effect(() => {
     {...rest}
     bind:this={element}
     class={["modal", `modal--${kind}`, className]}
+    onclose={(event) => {
+        shown = false;
+        onclose?.(event);
+    }}
     onpointerdown={(event) => (pressedBackdrop = event.target === element)}
     onclick={(event) => {
         // A click on the backdrop targets the dialog; a drag out from inside doesn't count,
@@ -62,7 +70,7 @@ $effect(() => {
 >
     {@render children()}
     <!-- A modal dialog makes the app shell inert, so its live region is silent while one is open. -->
-    {#if open}<Announcer />{/if}
+    {#if shown}<Announcer />{/if}
 </dialog>
 
 <style>
