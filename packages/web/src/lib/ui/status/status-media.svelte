@@ -276,6 +276,7 @@ const animate = (video: HTMLVideoElement): void => {
         background: rgb(18 10 23 / 0.85);
         color: #fff;
         font-size: var(--text-sm);
+        white-space: pre-wrap;
         overflow-wrap: anywhere;
 
         /* Inside the tile, which clips the ring. */
