@@ -218,7 +218,7 @@ test.describe("on a wide screen", () => {
         const saved = await page.request.get("/api/v1/web_preferences", {
             headers: { Authorization: `Bearer ${token}` },
         });
-        expect((await saved.json()).values.accent).toBe("#8fd3ff");
+        expect((await saved.json()).values.accent).toBe("#8acef9");
     });
 
     test("a signed-out visitor can change the settings kept on the device, without scope chips", async ({ page }) => {

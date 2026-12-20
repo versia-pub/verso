@@ -23,7 +23,6 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
     class="swatch-picker"
     role="radiogroup"
     aria-label={label}
-    style:--swatch-columns={swatches.length + 1}
 >
     {#each swatches as swatch (swatch.hex)}
         <input
@@ -55,10 +54,10 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
 
 <style>
 @layer components {
-    /* One row at any width: the swatches shrink below the target size before they wrap. */
+    /* The swatches keep the target size and wrap onto more rows. */
     .swatch-picker {
         display: grid;
-        grid-template-columns: repeat(var(--swatch-columns), minmax(0, var(--size-target)));
+        grid-template-columns: repeat(auto-fill, var(--size-target));
         gap: var(--space-2);
     }
 

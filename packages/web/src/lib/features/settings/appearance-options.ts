@@ -14,14 +14,18 @@ export const themeOptions: readonly {
     { value: "system", label: "System" },
 ];
 
-/** The accent colours offered beside the colour picker. */
+/** The accent colours offered beside the colour picker, each already the accent the palette makes of it. */
 export const accentSwatches: readonly { readonly hex: string; readonly name: string }[] = [
     { hex: "#e6a9fe", name: "Lilac" },
-    { hex: "#8fd3ff", name: "Blue" },
-    { hex: "#ffb98a", name: "Orange" },
-    { hex: "#9be3b4", name: "Green" },
-    { hex: "#ffe08a", name: "Yellow" },
-    { hex: "#f7b2c4", name: "Pink" },
+    { hex: "#f3aec0", name: "Pink" },
+    { hex: "#ffac9e", name: "Coral" },
+    { hex: "#f8b384", name: "Orange" },
+    { hex: "#f4d57f", name: "Yellow" },
+    { hex: "#90d8a9", name: "Green" },
+    { hex: "#6cd9d8", name: "Teal" },
+    { hex: "#8acef9", name: "Blue" },
+    { hex: "#b3c0ff", name: "Periwinkle" },
+    { hex: "#c4c4c4", name: "Grey" },
 ];
 
 /** The name of `theme` as the theme setting shows it. */

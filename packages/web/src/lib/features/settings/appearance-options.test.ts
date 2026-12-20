@@ -1,10 +1,17 @@
 import { assertEquals } from "@std/assert";
+import { paletteFor } from "../../app/palette.ts";
 import { preferenceDefinitions } from "../../session/preferences/mod.ts";
 import { accentSwatches, themeLabel, themeOptions } from "./appearance-options.ts";
 
 Deno.test("every accent swatch is a colour the accent setting accepts", () => {
     for (const { hex } of accentSwatches) {
         assertEquals(preferenceDefinitions.accent.schema.parse(hex), hex);
+    }
+});
+
+Deno.test("every accent swatch shows the accent the page gets from it", () => {
+    for (const { hex } of accentSwatches) {
+        assertEquals(paletteFor(hex)["--accent"], hex);
     }
 });
 
