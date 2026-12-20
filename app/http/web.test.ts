@@ -87,7 +87,7 @@ Deno.test("a built web app is read with its files' types and its inline scripts'
         web.policy,
         `default-src 'none'; script-src 'self' ${startHash} ${goHash}; ` +
             "style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; " +
-            "connect-src 'self'; base-uri 'none'; form-action 'self'",
+            "media-src 'self' https: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'",
     );
 });
 
@@ -132,6 +132,7 @@ Deno.test("a page's policy allows each of its inline scripts by hash, and not it
 
     assert(policy.includes(`script-src 'self' ${startHash} ${goHash};`), policy);
     assert(!policy.includes("app.js"), policy);
+    assert(policy.includes("media-src 'self' https: blob:;"), policy);
 });
 
 Deno.test("a HEAD request for a page gets its headers", async () => {

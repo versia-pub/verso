@@ -49,6 +49,7 @@ export const pagePolicy = async (page: string): Promise<string> => {
         "font-src 'self'",
         // blob: for the composer's previews of files still uploading.
         "img-src 'self' https: blob:",
+        "media-src 'self' https: blob:",
         "connect-src 'self'",
         "base-uri 'none'",
         "form-action 'self'",
