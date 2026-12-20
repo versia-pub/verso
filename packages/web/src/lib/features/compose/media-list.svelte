@@ -1,6 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { flip } from "svelte/animate";
+import { announce } from "../../ui/announce.svelte.ts";
 import Checkbox from "../../ui/checkbox.svelte";
 import { conceal, motionMs } from "../../ui/motion.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
@@ -23,8 +24,6 @@ const status = $derived(pendingStatus(composer.pending));
 let root = $state<HTMLElement>();
 /** The dialog that is open, and the id of the media it is about. */
 let editing = $state<{ id: string; kind: MediaDialogKind } | null>(null);
-/** Tells screen readers where a media moved to. */
-let moved = $state("");
 
 const editingIndex = $derived(items.findIndex((item) => item.id === editing?.id));
 
@@ -38,18 +37,11 @@ $effect(() => {
     }
 });
 
-// Cleared first, since a screen reader skips text that is set to what it already says.
-const announce = async (text: string): Promise<void> => {
-    moved = "";
-    await tick();
-    moved = text;
-};
-
 const announcePlace = (mediaId: string): void => {
     const index = items.findIndex((item) => item.id === mediaId);
     const item = items[index];
     if (item !== undefined) {
-        void announce(`${capitalised(mediaNoun(item.type))} ${index + 1} of ${items.length}`);
+        announce(`${capitalised(mediaNoun(item.type))} ${index + 1} of ${items.length}`);
     }
 };
 
@@ -156,7 +148,6 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
     <div class="visually-hidden" role="status">
         {#each status as line}<p>{line}</p>{/each}
     </div>
-    <div class="visually-hidden" role="status">{moved}</div>
     {#if items.length > 0 && composer.draft.spoiler === "" && composer.draft.sensitive}
         <Checkbox
             checked={composer.draft.sensitive}

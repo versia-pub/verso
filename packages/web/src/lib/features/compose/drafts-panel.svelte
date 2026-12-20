@@ -2,6 +2,7 @@
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
+import { announce } from "../../ui/announce.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
@@ -29,7 +30,6 @@ let back = $state<HTMLButtonElement>();
 let list = $state<HTMLElement>();
 let busy = $state<string>();
 let gone = false;
-let announcement = $state("");
 
 const drafts = $derived(composer.otherDrafts());
 
@@ -70,7 +70,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
     if (busy !== undefined) return;
 
     composer.deleteDraft(draft.id);
-    announcement = "Draft deleted.";
+    announce("Draft deleted.");
     await tick();
 
     const picks = list?.querySelectorAll<HTMLElement>(".drafts-panel__pick") ?? [];
@@ -86,8 +86,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         </button>
         <h3 bind:this={heading} id={titleId} class="drafts-panel__title" tabindex="-1">Drafts</h3>
     </div>
-
-    <p class="visually-hidden" role="status">{announcement}</p>
 
     {#if drafts.length === 0}
         <p class="drafts-panel__empty">No other drafts.</p>

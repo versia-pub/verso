@@ -2,6 +2,7 @@
 import Lock from "@lucide/svelte/icons/lock";
 import { untrack } from "svelte";
 import type { Account, Relationship } from "../../api/mod.ts";
+import { announce } from "../../ui/announce.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 
 type Props = {
@@ -58,6 +59,7 @@ const save = async (): Promise<void> => {
     }
 
     saved = true;
+    announce("Note saved");
     clearTimeout(timer);
     timer = setTimeout(() => (saved = false), 2000);
     if (sent === "") onempty?.();
@@ -75,7 +77,7 @@ const focus = (field: HTMLTextAreaElement): void => {
             <Lock size={14} aria-hidden="true" />
             Note, only you see it
         </label>
-        <span class="profile-note__saved" role="status">{saved ? "Saved" : ""}</span>
+        <span class="profile-note__saved" aria-hidden="true">{saved ? "Saved" : ""}</span>
     </div>
     <textarea
         id="{id}-note"

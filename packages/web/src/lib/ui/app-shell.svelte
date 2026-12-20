@@ -5,6 +5,7 @@ import type { Instance } from "../api/mod.ts";
 import type { NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { AppError } from "./app-context.ts";
+import Announcer from "./announcer.svelte";
 import Button from "./button.svelte";
 import ListNotice from "./list-notice.svelte";
 import NavIcon from "./nav-icon.svelte";
@@ -106,6 +107,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     {/if}
 
     <ToastList {toasts} />
+    <Announcer />
 </div>
 
 <style>

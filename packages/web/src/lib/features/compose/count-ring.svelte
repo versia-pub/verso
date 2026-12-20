@@ -1,5 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import { announce } from "../../ui/announce.svelte.ts";
 import { announcementFor, countLabel, levelOf } from "./count-level.ts";
 
 type Props = {
@@ -15,10 +16,11 @@ const level = $derived(levelOf(remaining, max));
 const over = $derived(level === "over");
 
 // Only a change of level is announced, not every key press or a draft restored near the limit.
-let announcement = $state("");
 let before = untrack(() => level);
 $effect(() => {
-    announcement = announcementFor(before, level, untrack(() => remaining));
+    const text = announcementFor(before, level, untrack(() => remaining));
+    if (text !== "") announce(text);
+
     before = level;
 });
 </script>
@@ -27,7 +29,6 @@ $effect(() => {
     {#if level !== "none"}
         <span aria-hidden="true">{countLabel(remaining)}</span>
     {/if}
-    <span class="visually-hidden" role="status">{announcement}</span>
 </span>
 
 <style>

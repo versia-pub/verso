@@ -249,7 +249,7 @@ test("a note on a profile is added from the menu, saved on blur and kept", async
     await other.keyboard.press("Tab");
 
     expect((await request).postDataJSON()).toEqual({ comment: text });
-    await expect(main.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+    await expect(main.getByText("Saved", { exact: true })).toBeVisible();
 
     await other.reload();
     await expect(field).toHaveValue(text);
@@ -292,7 +292,7 @@ test("a refused note keeps the text and the next blur sends it again", async ({ 
     await other.keyboard.press("Tab");
 
     expect((await request).postDataJSON()).toEqual({ comment: "Try me" });
-    await expect(main.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+    await expect(main.getByText("Saved", { exact: true })).toBeVisible();
 });
 
 test("emptying a note saves it empty and hides the field", async ({ page, browser }) => {
@@ -309,7 +309,7 @@ test("emptying a note saves it empty and hides the field", async ({ page, browse
     }).click();
     await field.fill("Remember this");
     await other.keyboard.press("Tab");
-    await expect(main.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+    await expect(main.getByText("Saved", { exact: true })).toBeVisible();
 
     await field.focus();
     await field.fill("");

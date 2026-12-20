@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type Snippet, tick } from "svelte";
 import type { HTMLDialogAttributes } from "svelte/elements";
+import Announcer from "./announcer.svelte";
 
 type Props = Omit<HTMLDialogAttributes, "open" | "onclick" | "onpointerdown"> & {
     /** Whether it is open. The dialog may close itself while this stays true, and it stays closed. */
@@ -60,6 +61,8 @@ $effect(() => {
     }}
 >
     {@render children()}
+    <!-- A modal dialog makes the app shell inert, so its live region is silent while one is open. -->
+    {#if open}<Announcer />{/if}
 </dialog>
 
 <style>
