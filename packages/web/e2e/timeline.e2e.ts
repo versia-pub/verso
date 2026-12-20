@@ -451,3 +451,31 @@ test("going back holds posts that arrived meanwhile, and the post read stays put
     expect(await top()).toBe(before);
     await expect(rows).toHaveCount(30);
 });
+
+test("a boost line opens the booster's profile", async ({ page, browser }) => {
+    await logIn(page, newUsername("viewer"));
+    const text = newText("boosted along");
+    await post(page, await tokenOf(page), text);
+    const other = await browser.newPage();
+    const name = newUsername("booster");
+    await logIn(other, name);
+    const headers = { Authorization: `Bearer ${await tokenOf(other)}` };
+    const { id } = await (await other.request.get(
+        `/api/v1/accounts/lookup?acct=${name}`,
+    )).json();
+    expect((await page.request.post(`/api/v1/accounts/${id}/follow`, {
+        headers: { Authorization: `Bearer ${await tokenOf(page)}` },
+    })).ok()).toBe(true);
+    const own = await page.request.get(`/api/v1/timelines/home`, {
+        headers: { Authorization: `Bearer ${await tokenOf(page)}` },
+    });
+    const { id: postId } = (await own.json())[0];
+    expect((await other.request.post(`/api/v1/statuses/${postId}/reblog`, { headers })).ok())
+        .toBe(true);
+    await other.close();
+
+    await page.goto("/");
+    await page.getByRole("link", { name: `${name} boosted`, exact: true }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/@${name}$`));
+});

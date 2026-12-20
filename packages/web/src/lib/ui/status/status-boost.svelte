@@ -17,10 +17,11 @@ type Props = {
 let { booster, viewerId, id }: Props = $props();
 </script>
 
-<StatusLine {id} icon={Repeat}>
+<StatusLine {id} icon={Repeat} href="/@{booster.acct}">
     {#if booster.id === viewerId}
         You boosted
     {:else}
-        <EmojiText text={nameOf(booster)} emojis={booster.emojis} /> boosted
+        <!-- A right-to-left name keeps " boosted" after it. -->
+        <bdi><EmojiText text={nameOf(booster)} emojis={booster.emojis} /></bdi> boosted
     {/if}
 </StatusLine>
