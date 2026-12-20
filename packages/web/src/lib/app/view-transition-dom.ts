@@ -15,6 +15,11 @@ let clearNames: (() => void) | undefined;
 // Kit renders a navigation once its `onNavigate` promise resolves, even after a newer one, so a
 // newer navigation resolves the older one's first and they render in order.
 let releaseOlder: (() => void) | undefined;
+// Kit doesn't pass its `popstate` event on, and runs `onNavigate` after this listener.
+let browserTransition = false;
+addEventListener("popstate", (event) => {
+    browserTransition = "hasUAVisualTransition" in event && event.hasUAVisualTransition === true;
+});
 
 const onScreen = (element: Element): boolean => {
     const { top, bottom, left, right } = element.getBoundingClientRect();
@@ -108,9 +113,10 @@ export const transitionNavigation = (
     releaseOlder = undefined;
 
     const travel = travelling(navigation);
+    // A history move the browser already animated, like a swipe back on iOS, isn't animated twice.
     if (
         travel === undefined || !("startViewTransition" in document) || document.hidden ||
-        prefersReducedMotion.current
+        prefersReducedMotion.current || (navigation.delta !== undefined && browserTransition)
     ) return;
 
     clearNames?.();
