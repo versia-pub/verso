@@ -1,4 +1,5 @@
 <script lang="ts">
+import { clock } from "../clock.svelte.ts";
 import type { Account } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
@@ -13,14 +14,13 @@ type Props = {
     url: string;
     /** When the status was posted. */
     createdAt: string;
-    now: Date;
     /** The id of the author's name, for what is named by the author. */
     nameId: string;
     /** Puts the name over the handle and leaves the time to the line under the post. */
     stacked?: boolean;
 };
 
-let { account, domain, url, createdAt, now, nameId, stacked = false }: Props = $props();
+let { account, domain, url, createdAt, nameId, stacked = false }: Props = $props();
 
 const name = $derived(nameOf(account));
 const handle = $derived(splitAcct(account.acct, domain));
@@ -44,8 +44,8 @@ const remote = $derived(account.acct.includes("@"));
         </span>
     {/if}
     {#if !stacked}
-        <a class="status-header__link" href={url} aria-label={postedLabel(createdAt, now)}>
-            <time datetime={createdAt} title={fullTime(createdAt)}>{relativeTime(createdAt, now)}</time>
+        <a class="status-header__link" href={url} aria-label={postedLabel(createdAt, clock.now)}>
+            <time datetime={createdAt} title={fullTime(createdAt)}>{relativeTime(createdAt, clock.now)}</time>
         </a>
     {/if}
 </header>

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { clock } from "../clock.svelte.ts";
 import Check from "@lucide/svelte/icons/check";
 import type { Poll } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
@@ -6,13 +7,12 @@ import { pollClosing, pollShares, pollVotes } from "./poll.ts";
 
 type Props = {
     poll: Poll;
-    now: Date;
 };
 
-let { poll, now }: Props = $props();
+let { poll }: Props = $props();
 
 const shares = $derived(pollShares(poll));
-const closing = $derived(pollClosing(poll, now));
+const closing = $derived(pollClosing(poll, clock.now));
 </script>
 
 <div class="status-poll">

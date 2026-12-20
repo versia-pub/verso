@@ -6,7 +6,6 @@ import { StoredState } from "../../session/stored.svelte.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
-import { everyMinute } from "../../ui/every-minute.ts";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
@@ -60,7 +59,6 @@ const access = $derived(readState(app));
 let loaded = $state.raw<{ acct: string; id: string }>();
 let problem = $state.raw<Problem>();
 let attempt = $state(0);
-let now = $state(new Date());
 let notice = $state<HTMLElement>();
 let body = $state<HTMLElement>();
 // Whether the viewer chose "Add note" for an account that has none.
@@ -149,8 +147,6 @@ $effect(() => {
     if (accountId !== revealedId) revealedId = undefined;
     adding = false;
 });
-
-$effect(() => everyMinute((time) => (now = time)));
 
 // An account that hides its media has no media tab, so its address shows the posts.
 $effect(() => {
@@ -250,7 +246,7 @@ $effect(() => {
                         />
                     {/key}
                 {/if}
-                <ProfileChips {account} {now} />
+                <ProfileChips {account} />
                 <ProfileFields {account} />
                 <ProfileCounts {account} {own} />
                 <ProfileBackground {account} {hidden} ontoggle={toggleBackgrounds} />

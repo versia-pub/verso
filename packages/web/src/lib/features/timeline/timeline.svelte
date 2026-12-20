@@ -3,7 +3,6 @@ import { SvelteSet } from "svelte/reactivity";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import { everyMinute } from "../../ui/every-minute.ts";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import ListNotice from "../../ui/list-notice.svelte";
@@ -39,7 +38,6 @@ let {
 
 const app = useApp();
 
-let now = $state(new Date());
 // The posts a live update revealed, which are the only ones that grow in.
 const revealed = new SvelteSet<string>();
 
@@ -75,8 +73,6 @@ const retryPinned = async (): Promise<void> => {
     await pinned.loadNewest();
     retrying = false;
 };
-
-$effect(() => everyMinute((time) => (now = time)));
 </script>
 
 {#snippet originalEnd()}
@@ -110,7 +106,7 @@ $effect(() => everyMinute((time) => (now = time)));
 
     {#each pinnedStatuses as status (status.id)}
         <li class="timeline__item">
-            <ThreadStatus {status} showParent={false} pinned {now} />
+            <ThreadStatus {status} showParent={false} pinned />
         </li>
     {/each}
     {#each statuses as status, i (status.id)}
@@ -129,7 +125,6 @@ $effect(() => everyMinute((time) => (now = time)));
                 {status}
                 joinAbove={joins[i]}
                 joinBelow={joins[i + 1] ?? false}
-                {now}
             />
         </li>
     {/each}

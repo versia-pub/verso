@@ -4,7 +4,6 @@ import { afterNavigate } from "$app/navigation";
 import type { TransitionConfig } from "svelte/transition";
 import type { Status } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
-import { everyMinute } from "../../ui/every-minute.ts";
 import ListNotice from "../../ui/list-notice.svelte";
 import { reveal } from "../../ui/motion.ts";
 import Sheet from "../../ui/sheet.svelte";
@@ -34,7 +33,6 @@ const access = $derived(readState(app));
 let thread = $state.raw<Thread>();
 let problem = $state.raw<Problem>();
 let attempt = $state(0);
-let now = $state(new Date());
 // The part from the opened post down.
 let main = $state<HTMLElement>();
 let notice = $state<HTMLElement>();
@@ -91,8 +89,6 @@ const holdFocal = (from: number | undefined): void => {
     if (from === undefined) main?.scrollIntoView({ block: "start", behavior: "instant" });
     else window.scrollBy({ top: to - from, behavior: "instant" });
 };
-
-$effect(() => everyMinute((time) => (now = time)));
 
 // When the room shows, and again after Kit's own scroll to the top, which going back or forward
 // doesn't do.
@@ -169,7 +165,6 @@ $effect(() => {
         showParent={false}
         focal={status.id === id}
         replyShown={status.in_reply_to_id !== id}
-        {now}
     />
 </li>
 {/snippet}

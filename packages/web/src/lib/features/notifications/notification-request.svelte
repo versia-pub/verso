@@ -29,8 +29,6 @@ type Props = {
     onanswered?: () => void;
     /** When it arrived, as an ISO time. No time is shown without it. */
     at?: string;
-    /** What the age of `at` is measured against. */
-    now?: Date;
 };
 
 let {
@@ -44,7 +42,6 @@ let {
     toast,
     onanswered,
     at,
-    now,
 }: Props = $props();
 
 let outcomeText = $state<HTMLElement>();
@@ -91,7 +88,7 @@ const answer = async (accept: boolean): Promise<void> => {
                         <a href={who.url}><EmojiText text={who.name} emojis={who.emojis} /></a>
                     {/if}
                     {#if !compact}{action}{/if}
-                    {#if at !== undefined && now !== undefined}{" "}<NotificationTime {at} {now} />{/if}
+                    {#if at !== undefined}{" "}<NotificationTime {at} />{/if}
                 </p>
                 {#if who.acct !== ""}
                     <p class="notification-request__handle">{handleOf(who.acct, domain)}</p>

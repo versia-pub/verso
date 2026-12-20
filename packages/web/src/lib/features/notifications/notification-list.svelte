@@ -6,7 +6,6 @@ import type { Page } from "../../load/paged-list.svelte.ts";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
-import { everyMinute } from "../../ui/every-minute.ts";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import { collapse, grow } from "../../ui/motion.ts";
 import { focusAfterAnswer } from "./answered.ts";
@@ -68,7 +67,6 @@ let emptyText = $state<HTMLElement>();
 let atTop = $state(false);
 let visible = $state(document.visibilityState === "visible");
 let focused = $state(document.hasFocus());
-let now = $state(new Date());
 // What was read when the list was first shown or the viewer last came back, so what is unread
 // stays highlighted while they look.
 let shownMarker = $state.raw<{ id: string | undefined }>();
@@ -127,8 +125,6 @@ $effect(() => {
     const id = newest;
     untrack(() => onseen?.(id));
 });
-
-$effect(() => everyMinute((time) => (now = time)));
 
 // The groups of answered requests that left the list, which collapse as they go.
 const collapsing = new Set<string>();
@@ -189,7 +185,6 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
         <li class="notification-list__item" data-id={key} out:leave|global={key}>
             <NotificationGroup
                 groupKey={key}
-                {now}
                 marker={shownMarker}
                 {compact}
                 {requests}

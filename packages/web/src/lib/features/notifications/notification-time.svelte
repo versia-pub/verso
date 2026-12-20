@@ -1,25 +1,24 @@
 <script lang="ts">
+import { clock } from "../../ui/clock.svelte.ts";
 import { fullTime, postedLabel, relativeTime } from "../../ui/status/time.ts";
 
 type Props = {
     /** When it happened, as an ISO time. */
     at: string;
-    /** What the age is measured against. */
-    now: Date;
     /** Makes the time a link to the post it is the time of. */
     href?: string;
 };
 
-let { at, now, href }: Props = $props();
+let { at, href }: Props = $props();
 </script>
 
 <span class="notification-time">
     <span aria-hidden="true">·</span>
     {#if href === undefined}
-        <time datetime={at} title={fullTime(at)}>{relativeTime(at, now)}</time>
+        <time datetime={at} title={fullTime(at)}>{relativeTime(at, clock.now)}</time>
     {:else}
-        <a class="notification-time__link" {href} aria-label={postedLabel(at, now)}>
-            <time datetime={at} title={fullTime(at)}>{relativeTime(at, now)}</time>
+        <a class="notification-time__link" {href} aria-label={postedLabel(at, clock.now)}>
+            <time datetime={at} title={fullTime(at)}>{relativeTime(at, clock.now)}</time>
         </a>
     {/if}
 </span>

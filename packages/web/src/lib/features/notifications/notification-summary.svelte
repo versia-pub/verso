@@ -26,13 +26,11 @@ type Props = {
     unread: boolean;
     /** Shows `status` as the start of its text and its actions, rather than a one-line excerpt. */
     post: boolean;
-    /** What the ages are measured against. */
-    now: Date;
     /** Gets the first page of the accounts of a group. */
     loadAccounts: (groupKey: string) => Promise<Page<Account>>;
 };
 
-let { group, status, said, icon, person, unread, post, now, loadAccounts }: Props = $props();
+let { group, status, said, icon, person, unread, post, loadAccounts }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
@@ -74,9 +72,9 @@ const lead = $derived(people.at(0));
                 {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
                 {#if post && status !== undefined}
                     {@const shown = status.reblog ?? status}
-                    {" "}<NotificationTime at={shown.created_at} {now} href={postPath(shown)} />
+                    {" "}<NotificationTime at={shown.created_at} href={postPath(shown)} />
                 {:else if status === undefined && group.latest_page_notification_at !== undefined}
-                    {" "}<NotificationTime at={group.latest_page_notification_at} {now} />
+                    {" "}<NotificationTime at={group.latest_page_notification_at} />
                 {/if}
             </NotificationSentence>
             {#if expanded && count > 1}
@@ -99,7 +97,7 @@ const lead = $derived(people.at(0));
                     <span class="notification-summary__excerpt-text">{excerptLabel(status)}</span>
                 </a>
                 {#if group.latest_page_notification_at !== undefined}
-                    {" "}<NotificationTime at={group.latest_page_notification_at} {now} />
+                    {" "}<NotificationTime at={group.latest_page_notification_at} />
                 {/if}
             </p>
         {/if}

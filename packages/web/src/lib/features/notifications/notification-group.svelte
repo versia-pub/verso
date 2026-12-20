@@ -15,8 +15,6 @@ import { isUnread } from "./unread.ts";
 type Props = {
     /** The key of the group, which is read from the store so the row updates live. */
     groupKey: string;
-    /** What the ages are measured against. */
-    now: Date;
     /**
      * The marker the list last took a snapshot of, which the unread highlight is measured by.
      * Nothing is unread until it is known.
@@ -32,8 +30,7 @@ type Props = {
     onanswered?: () => void;
 };
 
-let { groupKey, now, marker, compact = false, requests, loadAccounts, onanswered }: Props =
-    $props();
+let { groupKey, marker, compact = false, requests, loadAccounts, onanswered }: Props = $props();
 
 const app = useApp();
 
@@ -57,7 +54,7 @@ const toast = (message: string): void => app.toasts.show(message, "error");
         {#if kind === "status" && !compact}
             <NotificationSentence {said} {person} {unread} above />
             {#if status !== undefined}
-                <ThreadStatus {status} {now} />
+                <ThreadStatus {status} />
             {/if}
         {:else if kind === "request"}
             {@const accountId = group.sample_account_ids.at(0)}
@@ -72,7 +69,6 @@ const toast = (message: string): void => app.toasts.show(message, "error");
                     {toast}
                     {onanswered}
                     at={group.latest_page_notification_at}
-                    {now}
                 />
             {/if}
         {:else}
@@ -84,7 +80,6 @@ const toast = (message: string): void => app.toasts.show(message, "error");
                 {person}
                 {unread}
                 post={kind === "status"}
-                {now}
                 {loadAccounts}
             />
         {/if}

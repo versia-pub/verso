@@ -26,8 +26,6 @@ type Props = HTMLAttributes<HTMLElement> & {
     status: Status;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
-    /** What the age of the status is measured against. */
-    now?: Date;
     /** Called when the viewer replies to it. The button is off without it. */
     onreply?: () => void;
     /** Called when the viewer favourites or unfavourites it. The button is off without it. */
@@ -59,7 +57,6 @@ type Props = HTMLAttributes<HTMLElement> & {
 let {
     status,
     domain,
-    now = new Date(),
     onreply,
     onfavourite,
     onboost,
@@ -113,7 +110,6 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                 {domain}
                 url={postPath(shown)}
                 createdAt={shown.created_at}
-                {now}
                 {nameId}
                 stacked={focal}
             />
@@ -133,12 +129,12 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
                     href={postPath(shown)}
                 />
                 {#if shown.poll !== null}
-                    <StatusPoll poll={shown.poll} {now} />
+                    <StatusPoll poll={shown.poll} />
                 {/if}
                 {#if notice !== null}
                     <p class="status__quote-notice">{notice}</p>
                 {:else if quoted !== null}
-                    <StatusQuote status={quoted} {domain} {now} />
+                    <StatusQuote status={quoted} {domain} />
                 {/if}
                 {#if shown.card !== null && shown.media_attachments.length === 0 && quoted === null && notice === null}
                     <StatusCard card={shown.card} />

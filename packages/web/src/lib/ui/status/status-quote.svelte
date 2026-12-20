@@ -1,4 +1,5 @@
 <script lang="ts">
+import { clock } from "../clock.svelte.ts";
 import type { Status } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
 import EmojiText from "./emoji-text.svelte";
@@ -14,10 +15,9 @@ type Props = {
     status: Status;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
-    now: Date;
 };
 
-let { status, domain, now }: Props = $props();
+let { status, domain }: Props = $props();
 
 const name = $derived(nameOf(status.account));
 const handle = $derived(splitAcct(status.account.acct, domain));
@@ -34,7 +34,7 @@ const media = $derived(quoteMedia(status));
         <a class="status-quote__link" href={postPath(status)}>
             <span class="visually-hidden">Quoted post by {name}, </span>
             <time datetime={status.created_at} title={fullTime(status.created_at)}>
-                {relativeTime(status.created_at, now)}
+                {relativeTime(status.created_at, clock.now)}
             </time>
         </a>
     </div>

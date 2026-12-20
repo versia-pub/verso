@@ -14,8 +14,6 @@ type Props = {
     joinAbove?: boolean;
     /** Whether the row below replies to this status. */
     joinBelow?: boolean;
-    /** What the ages are measured against. */
-    now?: Date;
     /** Whether the parent of a status that isn't joined to it is shown above. Off where it is on the page. */
     showParent?: boolean;
     /** Whether it is the post the page is about. */
@@ -30,7 +28,6 @@ let {
     status,
     joinAbove = false,
     joinBelow = false,
-    now,
     showParent = true,
     focal = false,
     replyShown = true,
@@ -73,7 +70,6 @@ const arrive = (node: HTMLElement): TransitionConfig => {
         <Status
             status={parent}
             {domain}
-            {now}
             {viewerId}
             joinBelow
             onreply={reply && (() => reply(parent))}
@@ -86,7 +82,6 @@ const arrive = (node: HTMLElement): TransitionConfig => {
 <Status
     {status}
     {domain}
-    {now}
     {viewerId}
     {parentGone}
     {focal}

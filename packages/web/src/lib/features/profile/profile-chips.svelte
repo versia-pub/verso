@@ -4,15 +4,14 @@ import Clock from "@lucide/svelte/icons/clock";
 import MapPin from "@lucide/svelte/icons/map-pin";
 import UserRound from "@lucide/svelte/icons/user-round";
 import type { Account } from "../../api/mod.ts";
+import { clock } from "../../ui/clock.svelte.ts";
 import { type Chip, profileChips } from "./chips.ts";
 
 type Props = {
     account: Pick<Account, "pronouns" | "birthday" | "location" | "timezone">;
-    /** What the time of a time zone chip is for, which it follows. */
-    now: Date;
 };
 
-let { account, now }: Props = $props();
+let { account }: Props = $props();
 
 const kinds: Record<Chip["kind"], { icon: typeof UserRound; label: string }> = {
     pronouns: { icon: UserRound, label: "Pronouns" },
@@ -24,7 +23,7 @@ const kinds: Record<Chip["kind"], { icon: typeof UserRound; label: string }> = {
 const chips = $derived(
     profileChips(account, {
         language: navigator.language,
-        now,
+        now: clock.now,
         viewerZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }),
 );
