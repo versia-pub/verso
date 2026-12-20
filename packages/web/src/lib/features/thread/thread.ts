@@ -3,6 +3,7 @@
  * @module
  */
 import { ApiError, type Client } from "../../api/mod.ts";
+import type { PageProblem } from "../../load/page-load.svelte.ts";
 import type { Store } from "../../store/store.ts";
 
 /** The posts of a thread, as ids in the store. */
@@ -39,13 +40,6 @@ export const loadThread = async (
 
         throw error;
     }
-};
-
-/** What went wrong loading the thread of a status. */
-export type Problem = {
-    readonly id: string;
-    /** Missing: the server has no such status for the viewer. Failed: the request failed. */
-    readonly kind: "missing" | "failed";
 };
 
 /** What a post's page shows, which also says whether the replies are still on their way. */
@@ -85,9 +79,9 @@ export const phaseOf = (
     id: string,
     loaded: Thread | undefined,
     cached: boolean,
-    problem: Problem | undefined,
+    problem: PageProblem<string> | undefined,
 ): Phase => {
-    const found = problem?.id === id ? problem.kind : undefined;
+    const found = problem?.key === id ? problem.kind : undefined;
     if (found === "missing") return "missing";
     if (loaded?.focal === id) return "ready";
 

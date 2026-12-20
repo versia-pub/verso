@@ -2,16 +2,9 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { ApiError, type Client } from "../../api/mod.ts";
 import { relationship } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
+import type { PageProblem } from "../../load/page-load.svelte.ts";
 import { Store } from "../../store/store.ts";
-import {
-    acctOf,
-    loadProfile,
-    phaseMessage,
-    phaseOf,
-    type Problem,
-    shownIdOf,
-    showsEarly,
-} from "./profile.ts";
+import { acctOf, loadProfile, phaseMessage, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
 
 const apiError = (code: number): ApiError =>
     new ApiError(code, "error", undefined, undefined, undefined, undefined);
@@ -127,9 +120,9 @@ Deno.test("both requests of a profile get the abort signal", async () => {
 });
 
 Deno.test("the phase of a profile ignores what was loaded or found for another acct", () => {
-    const loaded = { acct: "alice", id: "1" };
-    const missing: Problem = { acct: "bob", kind: "missing" };
-    const failed: Problem = { acct: "bob", kind: "failed" };
+    const loaded = { key: "alice", value: "1" };
+    const missing: PageProblem<string> = { key: "bob", kind: "missing" };
+    const failed: PageProblem<string> = { key: "bob", kind: "failed" };
 
     assertEquals(phaseOf("alice", undefined, undefined), "loading");
     assertEquals(phaseOf("alice", loaded, undefined), "ready");
@@ -141,8 +134,8 @@ Deno.test("the phase of a profile ignores what was loaded or found for another a
 });
 
 Deno.test("a missing problem of the acct wins over a profile loaded for it", () => {
-    const loaded = { acct: "alice", id: "1" };
-    const missing: Problem = { acct: "alice", kind: "missing" };
+    const loaded = { key: "alice", value: "1" };
+    const missing: PageProblem<string> = { key: "alice", kind: "missing" };
 
     assertEquals(phaseOf("alice", loaded, missing), "missing");
 });
@@ -155,14 +148,14 @@ Deno.test("only loading and missing have a message", () => {
 });
 
 Deno.test("a stored account makes the page ready while it loads", () => {
-    const failed: Problem = { acct: "alice", kind: "failed" };
-    const missing: Problem = { acct: "alice", kind: "missing" };
+    const failed: PageProblem<string> = { key: "alice", kind: "failed" };
+    const missing: PageProblem<string> = { key: "alice", kind: "missing" };
 
     assertEquals(phaseOf("alice", undefined, undefined, true), "ready");
     assertEquals(phaseOf("alice", undefined, failed, true), "ready");
     assertEquals(phaseOf("alice", undefined, undefined, false), "loading");
     assertEquals(phaseOf("alice", undefined, failed, false), "failed");
-    assertEquals(phaseOf("alice", undefined, { ...failed, acct: "bob" }, true), "ready");
+    assertEquals(phaseOf("alice", undefined, { ...failed, key: "bob" }, true), "ready");
     assertEquals(phaseOf("alice", undefined, missing, true), "missing");
 });
 
@@ -176,7 +169,7 @@ Deno.test("a limited account shows early only once the relationship is known", (
 });
 
 Deno.test("a page shows the account loaded for its acct, even when the stored one has another id", () => {
-    const loaded = { acct: "alice", id: "9" };
+    const loaded = { key: "alice", value: "9" };
 
     assertEquals(shownIdOf("alice", loaded, "5"), "9");
     assertEquals(shownIdOf("alice", loaded, undefined), "9");
@@ -188,7 +181,7 @@ Deno.test("a page shows the stored account until one is loaded for its acct", ()
 });
 
 Deno.test("what was loaded for another acct is ignored", () => {
-    const loaded = { acct: "alice", id: "9" };
+    const loaded = { key: "alice", value: "9" };
 
     assertEquals(shownIdOf("bob", loaded, "5"), "5");
     assertEquals(shownIdOf("bob", loaded, undefined), undefined);

@@ -3,22 +3,16 @@ import { tick, untrack } from "svelte";
 import { afterNavigate } from "$app/navigation";
 import type { TransitionConfig } from "svelte/transition";
 import type { Status } from "../../api/mod.ts";
+import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import ListNotice from "../../ui/list-notice.svelte";
 import { reveal } from "../../ui/motion.ts";
+import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import { nameOf } from "../../ui/status/name.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import ThreadStatus from "../status/thread-status.svelte";
-import {
-    loadThread,
-    phaseMessage,
-    phaseOf,
-    type Problem,
-    shownThread,
-    type Thread,
-} from "./thread.ts";
+import { loadThread, phaseMessage, phaseOf, shownThread } from "./thread.ts";
 
 type Props = {
     /** The id of the status the page is about. */
@@ -30,20 +24,53 @@ let { id }: Props = $props();
 const app = useApp();
 
 const access = $derived(readState(app));
-let thread = $state.raw<Thread>();
-let problem = $state.raw<Problem>();
-let attempt = $state(0);
 // The part from the opened post down.
 let main = $state<HTMLElement>();
-let notice = $state<HTMLElement>();
-// The store the thread's posts are in, which changes with the account.
-let source: typeof app.store;
 // The id whose opened post was on screen when its thread was requested, so its replies fade in.
 let lateFor: string | undefined;
+// Where the opened post was when the latest thread came in.
+let before: number | undefined;
+
+// Loads the thread when the page opens and again each time the composer closes, which may have
+// added a reply.
+const load = new PageLoad({
+    key: () => {
+        void app.composer.closes;
+
+        return access === "ready" && app.client !== undefined && app.store !== undefined
+            ? id
+            : undefined;
+    },
+    scope: () => app.store,
+    load: async (key, signal) => {
+        const { client, store } = app;
+        if (client === undefined || store === undefined) return undefined;
+
+        const late = main !== undefined;
+        const result = await loadThread(client, store.store, key, signal);
+        if (result === undefined || signal.aborted) return result;
+
+        before = main?.getBoundingClientRect().top;
+        lateFor = late ? key : undefined;
+
+        return result;
+    },
+    // A refresh leaves the page where the viewer has it.
+    onload: (_, first, signal) => {
+        const from = before;
+        if (!first) return;
+
+        void tick().then(() => {
+            if (!signal.aborted) holdFocal(from);
+        });
+    },
+    onrefreshfail: () => app.toasts.show("Couldn't refresh the thread.", "error"),
+});
+const thread = $derived(load.loaded?.value);
 
 const cached = $derived(app.store?.status(id) !== undefined);
 const shown = $derived(shownThread(id, thread, cached));
-const phase = $derived(phaseOf(id, thread, cached, problem));
+const phase = $derived(phaseOf(id, thread, cached, load.problem));
 const lookup = (ids: readonly string[]) => ids.flatMap((each) => app.store?.status(each) ?? []);
 const ancestors = $derived(lookup(shown?.ancestors ?? []));
 const rest = $derived(lookup(shown === undefined ? [] : [shown.focal, ...shown.descendants]));
@@ -70,12 +97,6 @@ const message = $derived.by(() => {
     return phaseMessage(phase);
 });
 
-// The button goes away with the problem, so focus moves to what says it is loading.
-const retry = (): void => {
-    attempt++;
-    notice?.focus();
-};
-
 // Replies that arrive after the opened post fade in. It and the ancestors don't.
 const arrive = (node: Element, reply: boolean): TransitionConfig =>
     reply && lateFor === id ? reveal(node) : { duration: 0 };
@@ -99,52 +120,6 @@ afterNavigate(({ type, from, to }) => {
     // Kit's types say otherwise, but `url` is null on the first load.
     const moved = from?.url?.pathname !== to?.url?.pathname;
     if (type !== "popstate" && moved && roomAbove) holdFocal(undefined);
-});
-
-// Loads the thread when the page opens and again each time the composer closes, which may have
-// added a reply.
-$effect(() => {
-    const { client, store } = app;
-    void app.composer.closes;
-    void attempt;
-    if (access !== "ready" || client === undefined || store === undefined) return;
-
-    const controller = new AbortController();
-    const first = source !== store || untrack(() => thread?.focal !== id);
-    const late = untrack(() => main !== undefined);
-    if (first) {
-        source = store;
-        problem = undefined;
-        thread = undefined;
-    }
-
-    loadThread(client, store.store, id, controller.signal).then(async (result) => {
-        if (controller.signal.aborted) return;
-
-        if (result === undefined) {
-            thread = undefined;
-            problem = { id, kind: "missing" };
-
-            return;
-        }
-
-        const before = main?.getBoundingClientRect().top;
-        lateFor = late ? id : undefined;
-        thread = result;
-
-        // A refresh leaves the page where the viewer has it.
-        if (!first) return;
-
-        await tick();
-        if (!controller.signal.aborted) holdFocal(before);
-    }).catch(() => {
-        if (controller.signal.aborted) return;
-
-        if (first) problem = { id, kind: "failed" };
-        else app.toasts.show("Couldn't refresh the thread.", "error");
-    });
-
-    return () => controller.abort();
 });
 </script>
 
@@ -188,25 +163,20 @@ $effect(() => {
             </ol>
         </div>
     {/if}
-    <div class="thread__status" role="status" tabindex="-1" bind:this={notice}>
-        {#if access === "ready" && phase === "missing" && message !== undefined}
-            <div class="thread__notice">
-                <ListNotice {message} action="Home" href="/" />
-            </div>
-        {:else if message !== undefined}
-            <p class="thread__message">{message}</p>
-        {:else if access === "ready" && (phase === "post-failed" || phase === "replies-failed")}
-            <div class="thread__notice" in:reveal>
-                <ListNotice
-                    message={phase === "post-failed" ? "Couldn't load the post." : "Couldn't load the replies."}
-                    action="Retry"
-                    onaction={retry}
-                />
-            </div>
-        {:else if phase === "ready"}
+    <PageStatus
+        {message}
+        missing={access === "ready" && phase === "missing" ? message : undefined}
+        failed={access === "ready" && phase === "post-failed"
+            ? "Couldn't load the post."
+            : access === "ready" && phase === "replies-failed"
+            ? "Couldn't load the replies."
+            : undefined}
+        onretry={() => load.retry()}
+    >
+        {#if phase === "ready"}
             <span class="visually-hidden">Thread loaded</span>
         {/if}
-    </div>
+    </PageStatus>
 </Sheet>
 
 <style>
@@ -220,11 +190,6 @@ $effect(() => {
         }
     }
 
-    /* Focused only from script, after Retry, to say it is loading. */
-    .thread__status:focus {
-        outline: none;
-    }
-
     /* Enough to scroll the opened post up past the sheet's top edge and the top bar. */
     .thread__room {
         height: calc(var(--size-top-bar) + var(--space-6));
@@ -233,18 +198,6 @@ $effect(() => {
     /* Room for the page to scroll the opened post up to where it sits without ancestors. */
     .thread__main--below {
         min-height: 100dvh;
-    }
-
-    /* The sheet has no side padding, so what isn't a row brings its own. */
-    .thread__message,
-    .thread__notice {
-        margin: 0;
-        padding-inline: var(--post-inset);
-        color: var(--muted);
-    }
-
-    .thread__message {
-        padding-block: var(--space-4);
     }
 
     @media (width < 43.75em) {

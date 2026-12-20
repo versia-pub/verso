@@ -1,14 +1,15 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { StoredState } from "../../session/stored.svelte.ts";
+import { PageLoad } from "../../load/page-load.svelte.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
+import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import "../../ui/tab.css";
 import { statusHtml } from "../../ui/status/html.ts";
@@ -17,15 +18,7 @@ import { plainNameOf } from "../../ui/status/name.ts";
 import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
 import { backdropOf, hiddenBackdrops } from "./backdrop.ts";
-import {
-    acctOf,
-    loadProfile,
-    phaseMessage,
-    phaseOf,
-    type Problem,
-    shownIdOf,
-    showsEarly,
-} from "./profile.ts";
+import { acctOf, loadProfile, phaseMessage, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
 import ProfileBackground from "./profile-background.svelte";
 import ProfileChips from "./profile-chips.svelte";
 import ProfileCounts from "./profile-counts.svelte";
@@ -56,17 +49,34 @@ const hiddenBackgrounds = new StoredState(hiddenBackdrops(deviceStore()));
 
 const wanted = $derived(acctOf(param));
 const access = $derived(readState(app));
-let loaded = $state.raw<{ acct: string; id: string }>();
-let problem = $state.raw<Problem>();
-let attempt = $state(0);
-let notice = $state<HTMLElement>();
 let body = $state<HTMLElement>();
 // Whether the viewer chose "Add note" for an account that has none.
 let adding = $state(false);
 // The account whose limited profile the viewer chose to show anyway.
 let revealedId = $state<string>();
-// The store the account is in, which changes with the viewer's account.
-let source: typeof app.store;
+
+// Loads the account when the page opens, and again for another account or after a retry.
+const load = new PageLoad({
+    key: () =>
+        access === "ready" && app.client !== undefined && app.store !== undefined
+            ? wanted
+            : undefined,
+    scope: () => app.store,
+    load: async (acct, signal) => {
+        const { client, store } = app;
+        if (client === undefined || store === undefined) return undefined;
+
+        const found = await loadProfile(client, store.store, acct, app.session.signedIn, signal);
+        // The account shows without the relationship, which leaves its buttons off.
+        found?.relationships.catch(() => {
+            if (!signal.aborted) {
+                app.toasts.show("Couldn't load your relationship with this account.", "error");
+            }
+        });
+
+        return found?.id;
+    },
+});
 
 // The account in the store, which shows while the lookup refreshes it.
 const cachedId = $derived.by(() => {
@@ -75,8 +85,8 @@ const cachedId = $derived.by(() => {
 
     return showsEarly(found, app.store.relationship(found.id) !== undefined) ? found.id : undefined;
 });
-const shownId = $derived(shownIdOf(wanted, loaded, cachedId));
-const phase = $derived(phaseOf(wanted, loaded, problem, cachedId !== undefined));
+const shownId = $derived(shownIdOf(wanted, load.loaded, cachedId));
+const phase = $derived(phaseOf(wanted, load.loaded, load.problem, cachedId !== undefined));
 const account = $derived(
     phase === "ready" && shownId !== undefined ? app.store?.account(shownId) : undefined,
 );
@@ -136,12 +146,6 @@ const reveal = (id: string): void => {
     revealedId = id;
 };
 
-// The button goes away with the problem, so focus moves to what says it is loading.
-const retry = (): void => {
-    attempt++;
-    notice?.focus();
-};
-
 // Keyed on the id, since the account object changes with every update to it.
 $effect(() => {
     if (accountId !== revealedId) revealedId = undefined;
@@ -153,43 +157,6 @@ $effect(() => {
     if (account !== undefined && view === "shown" && !tabs.includes(tab)) {
         void goto(tabHref(param, "posts"), { replaceState: true });
     }
-});
-
-// Loads the account when the page opens, and again for another account or after a retry.
-$effect(() => {
-    const { client, store } = app;
-    const acct = wanted;
-    void attempt;
-    if (access !== "ready" || client === undefined || store === undefined) return;
-
-    const controller = new AbortController();
-    if (source !== store || untrack(() => loaded?.acct) !== acct) {
-        source = store;
-        loaded = undefined;
-        problem = undefined;
-    }
-
-    loadProfile(client, store.store, acct, untrack(() => app.session.signedIn), controller.signal)
-        .then((found) => {
-            // The account shows without the relationship, which leaves its buttons off.
-            found?.relationships.catch(() => {
-                if (!controller.signal.aborted) {
-                    app.toasts.show("Couldn't load your relationship with this account.", "error");
-                }
-            });
-            if (controller.signal.aborted) return;
-
-            if (found === undefined) problem = { acct, kind: "missing" };
-            else {
-                loaded = { acct, id: found.id };
-                problem = undefined;
-            }
-        })
-        .catch(() => {
-            if (!controller.signal.aborted) problem = { acct, kind: "failed" };
-        });
-
-    return () => controller.abort();
 });
 </script>
 
@@ -268,15 +235,11 @@ $effect(() => {
             {/if}
         {/if}
     {/if}
-    <div class="profile-page__status" role="status" tabindex="-1" bind:this={notice}>
-        {#if message !== undefined}
-            <p class="profile-page__message">{message}</p>
-        {:else if access === "ready" && phase === "failed"}
-            <div class="profile-page__notice">
-                <ListNotice message="Couldn't load the profile." action="Retry" onaction={retry} />
-            </div>
-        {/if}
-    </div>
+    <PageStatus
+        {message}
+        failed={access === "ready" && phase === "failed" ? "Couldn't load the profile." : undefined}
+        onretry={() => load.retry()}
+    />
 </Sheet>
 
 <style>
@@ -307,20 +270,10 @@ $effect(() => {
         column-gap: var(--space-3);
     }
 
-    /* Focused only from script, after Retry, to say it is loading. */
-    .profile-page__status:focus {
-        outline: none;
-    }
-
-    .profile-page__message,
     .profile-page__notice {
         margin: 0;
         padding-inline: var(--post-inset);
         color: var(--muted);
-    }
-
-    .profile-page__message {
-        padding-block: var(--space-4);
     }
 
     .profile-page__suspended {

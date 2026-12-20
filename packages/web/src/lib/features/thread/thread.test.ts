@@ -105,14 +105,14 @@ Deno.test("a loaded page is ready, with or without ancestors and replies", () =>
 });
 
 Deno.test("a status the server doesn't have is missing even when it is cached", () => {
-    assertEquals(phaseOf("2", undefined, true, { id: "2", kind: "missing" }), "missing");
-    assertEquals(phaseOf("2", undefined, false, { id: "2", kind: "missing" }), "missing");
-    assertEquals(phaseOf("2", loaded, true, { id: "2", kind: "missing" }), "missing");
+    assertEquals(phaseOf("2", undefined, true, { key: "2", kind: "missing" }), "missing");
+    assertEquals(phaseOf("2", undefined, false, { key: "2", kind: "missing" }), "missing");
+    assertEquals(phaseOf("2", loaded, true, { key: "2", kind: "missing" }), "missing");
 });
 
 Deno.test("a failed first load keeps a cached post and reports the replies", () => {
-    assertEquals(phaseOf("2", undefined, true, { id: "2", kind: "failed" }), "replies-failed");
-    assertEquals(phaseOf("2", undefined, false, { id: "2", kind: "failed" }), "post-failed");
+    assertEquals(phaseOf("2", undefined, true, { key: "2", kind: "failed" }), "replies-failed");
+    assertEquals(phaseOf("2", undefined, false, { key: "2", kind: "failed" }), "post-failed");
 });
 
 Deno.test("a page says what it waits for or that the post is missing, and leaves failures to their notice", () => {
@@ -125,6 +125,6 @@ Deno.test("a page says what it waits for or that the post is missing, and leaves
 });
 
 Deno.test("a problem found for the previous id doesn't follow the page to the next", () => {
-    assertEquals(phaseOf("5", undefined, true, { id: "2", kind: "failed" }), "replies-loading");
-    assertEquals(phaseOf("5", undefined, false, { id: "2", kind: "missing" }), "post-loading");
+    assertEquals(phaseOf("5", undefined, true, { key: "2", kind: "failed" }), "replies-loading");
+    assertEquals(phaseOf("5", undefined, false, { key: "2", kind: "missing" }), "post-loading");
 });

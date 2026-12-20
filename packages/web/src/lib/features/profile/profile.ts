@@ -3,6 +3,7 @@
  * @module
  */
 import { type Account, ApiError, type Client } from "../../api/mod.ts";
+import type { PageProblem } from "../../load/page-load.svelte.ts";
 import type { Store } from "../../store/store.ts";
 import { movedTo } from "./profile-state.ts";
 
@@ -47,13 +48,6 @@ export const loadProfile = async (
     return { id, relationships };
 };
 
-/** What went wrong loading the account `acct`. */
-export type Problem = {
-    readonly acct: string;
-    /** Missing: the server has no such account for the viewer. Failed: the request failed. */
-    readonly kind: "missing" | "failed";
-};
-
 /** What a profile page shows. */
 export type Phase = "missing" | "loading" | "failed" | "ready";
 
@@ -78,9 +72,9 @@ export const showsEarly = (account: Account, relationshipKnown: boolean): boolea
  */
 export const shownIdOf = (
     acct: string,
-    loadedFor: { readonly acct: string; readonly id: string } | undefined,
+    loadedFor: { readonly key: string; readonly value: string } | undefined,
     cachedId: string | undefined,
-): string | undefined => loadedFor?.acct === acct ? loadedFor.id : cachedId;
+): string | undefined => loadedFor?.key === acct ? loadedFor.value : cachedId;
 
 /**
  * The state of the page of `acct`. What was loaded or found for another acct is ignored. A stored
@@ -88,13 +82,13 @@ export const shownIdOf = (
  */
 export const phaseOf = (
     acct: string,
-    loadedFor: { readonly acct: string; readonly id: string } | undefined,
-    problem: Problem | undefined,
+    loadedFor: { readonly key: string; readonly value: string } | undefined,
+    problem: PageProblem<string> | undefined,
     cached = false,
 ): Phase => {
-    const found = problem?.acct === acct ? problem.kind : undefined;
+    const found = problem?.key === acct ? problem.kind : undefined;
     if (found === "missing") return "missing";
-    if (loadedFor?.acct === acct || cached) return "ready";
+    if (loadedFor?.key === acct || cached) return "ready";
 
     return found === "failed" ? "failed" : "loading";
 };
