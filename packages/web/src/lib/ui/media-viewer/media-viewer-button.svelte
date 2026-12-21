@@ -74,7 +74,7 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
         }
 
         &[aria-disabled="true"] {
-            opacity: 0.35;
+            opacity: var(--opacity-disabled);
             cursor: default;
         }
     }
