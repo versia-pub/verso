@@ -1,6 +1,8 @@
 <script lang="ts">
 import ExternalLink from "@lucide/svelte/icons/external-link";
 import X from "@lucide/svelte/icons/x";
+import ZoomIn from "@lucide/svelte/icons/zoom-in";
+import ZoomOut from "@lucide/svelte/icons/zoom-out";
 import MediaViewerButton from "./media-viewer-button.svelte";
 
 type Props = {
@@ -10,32 +12,58 @@ type Props = {
     position: string;
     /** The file of the current picture. */
     original: string | undefined;
+    /** Whether the picture can zoom in or out any further. */
+    canZoomIn: boolean;
+    canZoomOut: boolean;
     onClose: () => void;
+    onZoom: (direction: 1 | -1) => void;
     closeButton?: HTMLButtonElement | null;
 };
 
-let { shown, position, original, onClose, closeButton = $bindable(null) }: Props = $props();
+let {
+    shown,
+    position,
+    original,
+    canZoomIn,
+    canZoomOut,
+    onClose,
+    onZoom,
+    closeButton = $bindable(null),
+}: Props = $props();
 </script>
 
 <header class="media-viewer__bar">
-    {#if shown}
-        <MediaViewerButton bind:button={closeButton} label="Close" onclick={onClose}>
-            <X size={22} aria-hidden="true" />
-        </MediaViewerButton>
-    {/if}
+    <div class="media-viewer__group media-viewer__group--start">
+        {#if shown}
+            <MediaViewerButton bind:button={closeButton} label="Close" onclick={onClose}>
+                <X size={22} aria-hidden="true" />
+            </MediaViewerButton>
+        {/if}
+    </div>
     <p class="media-viewer__counter" aria-live="polite">{shown ? position : ""}</p>
-    {#if shown && original !== undefined}
-        <MediaViewerButton label="Open original in a new tab" href={original}>
-            <ExternalLink size={20} aria-hidden="true" />
-        </MediaViewerButton>
-    {/if}
+    <div class="media-viewer__group media-viewer__group--end">
+        {#if shown}
+            <MediaViewerButton label="Zoom out" disabled={!canZoomOut} onclick={() => onZoom(-1)}>
+                <ZoomOut size={20} aria-hidden="true" />
+            </MediaViewerButton>
+            <MediaViewerButton label="Zoom in" disabled={!canZoomIn} onclick={() => onZoom(1)}>
+                <ZoomIn size={20} aria-hidden="true" />
+            </MediaViewerButton>
+            {#if original !== undefined}
+                <MediaViewerButton label="Open original in a new tab" href={original}>
+                    <ExternalLink size={20} aria-hidden="true" />
+                </MediaViewerButton>
+            {/if}
+        {/if}
+    </div>
 </header>
 
 <style>
 @layer components {
     .media-viewer__bar {
         display: grid;
-        grid-template-columns: var(--size-target) 1fr var(--size-target);
+        /* The counter is centred until the buttons need more room than half the bar. */
+        grid-template-columns: 1fr auto 1fr;
         align-items: center;
         gap: var(--space-2);
         padding: var(--space-2);
@@ -43,8 +71,17 @@ let { shown, position, original, onClose, closeButton = $bindable(null) }: Props
         padding-inline: max(var(--space-2), env(safe-area-inset-left), env(safe-area-inset-right));
     }
 
+    .media-viewer__group {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .media-viewer__group--end {
+        justify-content: flex-end;
+    }
+
     .media-viewer__counter {
-        grid-column: 2;
         margin: 0;
         font-size: var(--text-sm);
         font-variant-numeric: tabular-nums;

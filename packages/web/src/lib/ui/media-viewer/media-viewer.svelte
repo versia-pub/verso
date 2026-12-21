@@ -2,6 +2,16 @@
 import { tick } from "svelte";
 import { prefersReducedMotion } from "svelte/motion";
 import type { MediaAttachment } from "../../api/mod.ts";
+import {
+    groundFade,
+    MAX_SCALE,
+    MIN_SCALE,
+    stepScale,
+    UNZOOMED,
+    type View,
+    zoomAt,
+} from "./gesture.ts";
+import { fitted, geometryOf, gestures, type Host, zoomKey } from "./gestures.ts";
 import MediaViewerBar from "./media-viewer-bar.svelte";
 import MediaViewerCaption from "./media-viewer-caption.svelte";
 import MediaViewerSlide from "./media-viewer-slide.svelte";
@@ -23,12 +33,18 @@ let { items, index, open }: Props = $props();
 
 let dialog = $state<HTMLDialogElement | null>(null);
 let scroller = $state<HTMLUListElement | null>(null);
+let stage = $state<HTMLElement | null>(null);
 let closeButton = $state<HTMLButtonElement | null>(null);
 let caption = $state<HTMLElement | null>(null);
 // The slides are there only while it is shown, so a hidden gif doesn't play.
 let shown = $state(false);
 let current = $state(0);
 let closing = false;
+// The zoom and pan of the current picture, and how far a drag to dismiss has pulled it down.
+let view = $state.raw<View>(UNZOOMED);
+let drag = $state(0);
+// Whether changes of the view and drag glide, which they don't while a finger is down.
+let settling = $state(false);
 // The attachment it was opened at, whose tile gets focus back.
 let openedAt: string | undefined;
 // The shapes of the pictures it opened from, which their slides take before they load.
@@ -37,11 +53,14 @@ const tileRatios = $state<Record<string, number>>({});
 const item = $derived<MediaAttachment | undefined>(items[current]);
 const original = $derived(item === undefined ? undefined : fileOf(item));
 
-const close = (): void => {
-    if (closing || !open) return;
+// Whether a close started.
+const close = (): boolean => {
+    if (closing || !open) return false;
 
     closing = true;
     history.back();
+
+    return true;
 };
 
 const go = (to: number, behavior: ScrollBehavior): void => {
@@ -51,6 +70,50 @@ const go = (to: number, behavior: ScrollBehavior): void => {
 
 const step = (to: number): void => go(to, prefersReducedMotion.current ? "instant" : "smooth");
 
+const unzoom = (): void => {
+    view = UNZOOMED;
+    drag = 0;
+    settling = false;
+};
+
+// Each picture starts unzoomed.
+$effect.pre(() => {
+    void current;
+    unzoom();
+});
+
+const currentSlide = (): HTMLElement | undefined => {
+    const slide = scroller?.children[current];
+
+    return slide instanceof HTMLElement ? slide : undefined;
+};
+
+const host: Host = {
+    slide: currentSlide,
+    view: () => view,
+    setView: (next) => (view = next),
+    setDrag: (next) => (drag = next),
+    settle: (on) => (settling = on),
+    dismiss: () => {
+        if (close()) return;
+
+        settling = true;
+        drag = 0;
+    },
+    moved: () => (pressedGround = false),
+};
+
+const zoomTo = (direction: 1 | -1 | 0): void => {
+    const slide = currentSlide();
+    const geo = slide === undefined ? undefined : geometryOf(slide);
+    if (geo === undefined) return;
+
+    settling = true;
+    view = direction === 0
+        ? UNZOOMED
+        : zoomAt(view, stepScale(view.scale, direction), { x: 0, y: 0 }, geo.picture, geo.stage);
+};
+
 const slideFrame = (at: number): HTMLElement | undefined =>
     scroller?.children[at]?.querySelector<HTMLElement>(".media-viewer__frame") ?? undefined;
 
@@ -59,6 +122,14 @@ const onkeydown = (event: KeyboardEvent): void => {
         event.target instanceof HTMLVideoElement || caption?.contains(event.target as Node) ||
         event.altKey || event.ctrlKey || event.metaKey
     ) {
+        return;
+    }
+
+    const zooming = zoomKey(event.key);
+    if (zooming !== undefined) {
+        event.preventDefault();
+        zoomTo(zooming === "in" ? 1 : zooming === "out" ? -1 : 0);
+
         return;
     }
 
@@ -77,6 +148,7 @@ const show = async (): Promise<void> => {
     openedAt = items[start].id;
     closing = false;
     current = start;
+    unzoom();
 
     if (tile instanceof HTMLImageElement || tile instanceof HTMLVideoElement) {
         const ratio = loadedRatio(tile);
@@ -106,6 +178,7 @@ const hide = async (): Promise<void> => {
             // Without view transitions the dialog fades out first.
             await Promise.allSettled(dialog?.getAnimations().map(({ finished }) => finished) ?? []);
             shown = false;
+            unzoom();
 
             const button = (tileOf(openedAt ?? "") ?? (item && tileOf(item.id)))?.button;
             if (button?.isConnected) button.focus({ preventScroll: true });
@@ -150,7 +223,8 @@ $effect(() => {
 
 <dialog
     bind:this={dialog}
-    class="media-viewer"
+    class={["media-viewer", settling && "media-viewer--settling"]}
+    style:--viewer-fade={groundFade(drag, stage?.clientHeight ?? 0)}
     aria-label="Media"
     {onkeydown}
     onclose={close}
@@ -168,14 +242,29 @@ $effect(() => {
         {shown}
         position={items.length > 1 ? `${current + 1} of ${items.length}` : ""}
         {original}
+        canZoomIn={view.scale < MAX_SCALE}
+        canZoomOut={view.scale > MIN_SCALE}
         onClose={close}
+        onZoom={zoomTo}
         bind:closeButton
     />
 
     {#if shown}
-        <div class="media-viewer__stage">
+        <div
+            class="media-viewer__stage"
+            bind:this={stage}
+            {@attach gestures(host)}
+            {@attach fitted(host)}
+        >
             <!-- The arrow keys move between slides already, so the scroller needs no tab stop. -->
-            <ul class="media-viewer__slides" bind:this={scroller} tabindex="-1">
+            <ul
+                class={[
+                    "media-viewer__slides",
+                    view.scale > MIN_SCALE && "media-viewer__slides--zoomed",
+                ]}
+                bind:this={scroller}
+                tabindex="-1"
+            >
                 {#each items as slide, at (slide.id)}
                     <li class="media-viewer__slide" data-index={at}>
                         {#if Math.abs(at - current) <= 1}
@@ -183,6 +272,9 @@ $effect(() => {
                                 {slide}
                                 current={at === current}
                                 known={tileRatios[slide.id]}
+                                {view}
+                                {drag}
+                                {settling}
                             />
                         {/if}
                     </li>
@@ -220,7 +312,12 @@ $effect(() => {
         padding: 0;
         border: 0;
         border-radius: 0;
-        background: var(--viewer-ground);
+        /* A drag to dismiss thins the ground, and the picture stays opaque. */
+        background: color-mix(
+            in srgb,
+            var(--viewer-ground) calc(var(--viewer-fade, 1) * 100%),
+            transparent
+        );
         backdrop-filter: blur(var(--viewer-blur));
         color: var(--on-image);
         overflow: hidden;
@@ -233,6 +330,15 @@ $effect(() => {
                 opacity var(--duration-exit) var(--ease-out),
                 display var(--duration-exit) allow-discrete,
                 overlay var(--duration-exit) allow-discrete;
+        }
+
+        /* The ground follows the picture back in. A finger down has no transition. */
+        @media (prefers-reduced-motion: no-preference) {
+            &.media-viewer--settling[open] {
+                transition:
+                    opacity var(--duration-base) var(--ease-out),
+                    background-color var(--duration-base) var(--ease-out);
+            }
         }
 
         &:not([open]) {
@@ -277,7 +383,8 @@ $effect(() => {
         grid-template-columns: minmax(0, 1fr);
         place-items: center;
         min-block-size: calc(var(--size-target) + 2 * var(--space-2));
-        padding: var(--space-2) max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+        padding: var(--space-2) max(var(--space-4), env(safe-area-inset-left),
+            env(safe-area-inset-right));
         padding-block-end: max(var(--space-2), env(safe-area-inset-bottom));
         overflow: clip;
         /* The picture glides instead of jumping when the next caption is taller or shorter. */
@@ -296,10 +403,23 @@ $effect(() => {
         overscroll-behavior: contain;
         scroll-snap-type: x mandatory;
         scrollbar-width: none;
+        /* Swipes between slides are native, and the browser leaves pinching to the viewer. */
+        touch-action: pan-x;
 
         &::-webkit-scrollbar {
             display: none;
         }
+
+        /* It takes focus only from a press on the picture, so a ring would only frame the stage. */
+        &:focus-visible {
+            outline: none;
+        }
+    }
+
+    /* Zoomed, a touch pans the picture and can't swipe to another slide. */
+    .media-viewer__slides--zoomed {
+        overflow-x: hidden;
+        touch-action: none;
     }
 
     .media-viewer__slide {
@@ -314,6 +434,9 @@ $effect(() => {
         /* Keeps the picture clear of the Previous and Next buttons, which show on these devices. */
         @media (hover: hover) and (pointer: fine) {
             padding-inline: calc(var(--size-target) + 2 * var(--space-3));
+            /* A zoomed picture would cover them. */
+            overflow: clip;
+            overflow-clip-margin: content-box;
         }
     }
 }

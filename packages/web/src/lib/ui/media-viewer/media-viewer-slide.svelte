@@ -1,6 +1,7 @@
 <script lang="ts">
 import { prefersReducedMotion } from "svelte/motion";
 import type { MediaAttachment } from "../../api/mod.ts";
+import type { View } from "./gesture.ts";
 import { fileOf, loadedRatio, ratioOf } from "./slide.ts";
 
 type Props = {
@@ -9,9 +10,17 @@ type Props = {
     current: boolean;
     /** The picture's ratio as its tile showed it, for when its metadata has none. */
     known?: number;
+    /** The zoom and pan of the current slide's picture. */
+    view: View;
+    /** The vertical offset of a drag to dismiss, in px. */
+    drag: number;
+    /** Whether changes of the view and drag glide instead of following a finger. */
+    settling: boolean;
 };
 
-let { slide, current, known }: Props = $props();
+let { slide, current, known, view, drag, settling }: Props = $props();
+
+const moved = $derived(current && (view.scale !== 1 || view.x !== 0 || view.y !== 0 || drag !== 0));
 
 // The frame takes the picture's shape, which the zoom from its tile travels to.
 let loaded = $state<number>();
@@ -34,8 +43,15 @@ const gifName = $derived(current || !slide.description ? "Animated image" : slid
 </script>
 
 <div
-    class={["media-viewer__frame", ratio !== undefined && "media-viewer__frame--sized"]}
+    class={[
+        "media-viewer__frame",
+        ratio !== undefined && "media-viewer__frame--sized",
+        settling && "media-viewer__frame--settling",
+        current && view.scale > 1 && "media-viewer__frame--zoomed",
+    ]}
     style:--ratio={ratio}
+    style:translate={moved ? `${view.x}px ${view.y + drag}px` : undefined}
+    style:scale={moved ? view.scale : undefined}
 >
     {#if slide.type === "gifv"}
         <video
@@ -71,6 +87,24 @@ const gifName = $derived(current || !slide.description ? "Animated image" : slid
         position: relative;
         inline-size: 100cqi;
         block-size: 100cqb;
+        transform-origin: center;
+        cursor: zoom-in;
+    }
+
+    .media-viewer__frame--zoomed {
+        cursor: grab;
+
+        &:active {
+            cursor: grabbing;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .media-viewer__frame--settling {
+            transition:
+                translate var(--duration-base) var(--ease-out),
+                scale var(--duration-base) var(--ease-out);
+        }
     }
 
     /* The picture's own shape, so it travels to and from its tile as itself. */
