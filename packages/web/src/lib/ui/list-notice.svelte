@@ -60,13 +60,11 @@ let { message, action, onaction, busy = false, href, alert = false, tone, id, ch
 
     /* Reads as a button on the box, and still shows its hover. */
     .list-notice :global(.button.button--soft) {
-        background: var(--surface);
+        --button-fill: var(--surface);
 
         @media (hover: hover) {
-            &:not([aria-disabled="true"]):hover {
+            &:not(:disabled, [aria-disabled="true"]):hover {
                 border-color: var(--muted);
-                background: color-mix(in srgb, var(--text) 6%, var(--surface));
-                filter: none;
             }
         }
     }

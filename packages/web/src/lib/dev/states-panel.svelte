@@ -151,8 +151,8 @@ const reset = (): void => {
     }
 
     .states-panel__toggles :global(.button[aria-pressed="true"]) {
-        background: var(--accent);
-        color: var(--on-accent);
+        --button-fill: var(--accent);
+        --button-label: var(--on-accent);
 
         @media (forced-colors: active) {
             border: 2px solid currentColor;

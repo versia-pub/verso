@@ -51,7 +51,7 @@ export const focus = (): void => button?.focus();
         font-weight: 600;
         white-space: nowrap;
         transition:
-            filter var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:active {
@@ -65,18 +65,22 @@ export const focus = (): void => button?.focus();
             @media (forced-colors: active) {
                 border-color: Highlight;
             }
+
+            &:active {
+                background: var(--accent-strong);
+            }
         }
     }
 
     @media (hover: hover) and (width >= 43.75em) {
-        .drafts-pill:hover {
-            filter: brightness(0.96);
+        .drafts-pill:not([aria-expanded="true"]):hover {
+            background: color-mix(in oklab, var(--soft) 92%, var(--text));
         }
     }
 
     @media (hover: hover) and (width < 43.75em) {
         .drafts-pill:not([aria-expanded="true"]):hover {
-            background: var(--soft);
+            background: var(--hover);
         }
     }
 
@@ -94,6 +98,10 @@ export const focus = (): void => button?.focus();
             border-color: transparent;
             border-radius: var(--radius-md);
             background: transparent;
+
+            &:not([aria-expanded="true"]):active {
+                background: var(--press);
+            }
 
             &[aria-expanded="true"] {
                 background: var(--accent-soft);

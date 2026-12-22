@@ -18,6 +18,9 @@
         --soft: #f3ecf7;
         /* The shapes that stand for what is loading. */
         --skeleton: color-mix(in srgb, var(--text) 10%, transparent);
+        /* Laid over any surface by a control with no fill of its own. */
+        --hover: color-mix(in srgb, var(--text) 7%, transparent);
+        --press: color-mix(in srgb, var(--text) 12%, transparent);
         --text: #22162b;
         --muted: #665870;
         /* Muted, but 3:1 from --text, so a reply's opening mentions still read as links. */
@@ -95,6 +98,7 @@
         --safe-left: env(safe-area-inset-left, 0px);
         --size-top-bar: calc(3.375rem + env(safe-area-inset-top));
         --size-tab-bar: 4rem;
+        --focus-width: 3px;
 
         --duration-fast: 120ms;
         --duration-press: 150ms;

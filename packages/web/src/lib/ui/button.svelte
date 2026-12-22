@@ -41,12 +41,9 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         text-decoration: none;
         cursor: pointer;
         transition:
-            filter var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        &:not(:disabled, [aria-disabled="true"]):active {
-            scale: var(--scale-press);
-        }
 
         &:is(:disabled, [aria-disabled="true"]) {
             cursor: default;
@@ -54,26 +51,38 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
     }
 
     .button--accent {
-        background: var(--accent);
-        color: var(--on-accent);
+        --button-fill: var(--accent);
+        --button-label: var(--on-accent);
     }
 
     /* The main action where the accent would be off-brand: the accent marks only a few things. */
     .button--strong {
-        background: var(--text);
-        color: var(--surface);
+        --button-fill: var(--text);
+        --button-label: var(--surface);
+        --button-hover-mix: 85%;
     }
 
-    .button--soft {
+    .button--soft,
+    .button--icon-soft {
+        --button-fill: var(--soft);
+        --button-label: var(--text);
+
         border: 1px solid var(--border);
-        background: var(--soft);
-        color: var(--text);
     }
 
     /* `--surface` is the light end of the danger colour in dark mode and the dark end in light mode. */
     .button--danger {
-        background: var(--danger);
-        color: var(--surface);
+        --button-fill: var(--danger);
+        --button-label: var(--surface);
+    }
+
+    .button--accent,
+    .button--strong,
+    .button--soft,
+    .button--danger,
+    .button--icon-soft {
+        background: var(--button-fill);
+        color: var(--button-label);
     }
 
     .button--ghost {
@@ -81,10 +90,6 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
 
         background: transparent;
         color: var(--text);
-
-        &:not([aria-disabled="true"]):active {
-            background: var(--soft);
-        }
     }
 
     .button--icon,
@@ -94,18 +99,12 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         width: var(--size-target);
         height: var(--size-target);
         padding: 0;
-    }
 
-    .button--icon {
-        border: 1px solid transparent;
-        color: var(--muted);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
+        &:is([aria-pressed="true"], [aria-expanded="true"]) {
+            --button-fill: var(--accent-soft);
+            --button-hover-mix: 100%;
 
-        &[aria-pressed="true"],
-        &[aria-expanded="true"] {
-            background: var(--accent-soft);
+            background: var(--button-fill);
             color: var(--text);
 
             /* Forced colors drop the background, so the border shows the state there. */
@@ -115,41 +114,43 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         }
     }
 
-    .button--icon-soft {
-        border: 1px solid var(--border);
-        background: var(--soft);
-        color: var(--text);
-
-        &[aria-expanded="true"] {
-            background: var(--accent-soft);
-
-            @media (forced-colors: active) {
-                border-color: Highlight;
-            }
-        }
+    .button--icon {
+        border: 1px solid transparent;
+        color: var(--muted);
     }
 
-    @media (hover: hover) {
-        .button:not(.button--ghost, .button--strong, .button--icon, .button--icon-soft, [aria-disabled="true"]):hover {
-            filter: brightness(0.96);
+    /* `:where` keeps these low enough for a parent's colour on hover to win. */
+    .button:where(:not(:disabled, [aria-disabled="true"])) {
+        &:active {
+            scale: var(--scale-press);
         }
 
-        .button--icon:not([aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"]):hover {
-            background: var(--soft);
+        @media (hover: hover) {
+            /* A fill moves toward its label: `--text` over the accent hardly shows in dark. */
+            &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft):hover {
+                background: color-mix(in oklab, var(--button-fill) var(--button-hover-mix, 92%),
+                    var(--button-label));
+            }
+
+            &:where(.button--ghost, .button--icon:not([aria-pressed="true"], [aria-expanded="true"])):hover {
+                background: var(--hover);
+            }
+
+            &:where(.button--icon):hover {
+                color: var(--text);
+            }
+        }
+
+        &:where(.button--ghost, .button--icon):active {
+            background: var(--press);
+        }
+
+        &:where(.button--icon):active {
             color: var(--text);
         }
 
-        .button--icon-soft:not([aria-disabled="true"], [aria-expanded="true"]):hover {
-            filter: brightness(0.96);
-        }
-
-        /* Darkening a fill this dark shows nothing, so it moves toward the page instead. */
-        .button--strong:not([aria-disabled="true"]):hover {
-            background: color-mix(in oklab, var(--text) 85%, var(--surface));
-        }
-
-        .button--ghost:not([aria-disabled="true"]):hover {
-            background: var(--soft);
+        &:where(.button--icon, .button--icon-soft):is([aria-pressed="true"], [aria-expanded="true"]):active {
+            background: var(--accent-strong);
         }
     }
 }
