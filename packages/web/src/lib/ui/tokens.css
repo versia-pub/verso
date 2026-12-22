@@ -16,6 +16,8 @@
         --bg: #f6f1f9;
         --surface: #fff;
         --soft: #f3ecf7;
+        /* The shapes that stand for what is loading. */
+        --skeleton: color-mix(in srgb, var(--text) 10%, transparent);
         --text: #22162b;
         --muted: #665870;
         /* Muted, but 3:1 from --text, so a reply's opening mentions still read as links. */
