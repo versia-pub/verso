@@ -32,7 +32,9 @@ const title = $derived(instance === undefined ? "Home" : `Welcome to ${instance.
 
 {#snippet welcomeAndHeader()}
     {#if instance !== undefined}
-        {@render welcome()}
+        <div class="welcome-inset">
+            {@render welcome()}
+        </div>
     {/if}
     <TimelineHeader current="/explore/local" />
 {/snippet}
@@ -55,9 +57,18 @@ const title = $derived(instance === undefined ? "Home" : `Welcome to ${instance.
 
 <style>
 @layer components {
+    /* The timeline's sheet has no side padding, and none at the top on a phone. */
+    .welcome-inset {
+        padding: 0 var(--space-2) var(--space-2);
+
+        @media (width < 43.75em) {
+            padding-block-start: var(--space-2);
+        }
+    }
+
     .welcome {
-        margin-block-end: var(--space-2);
-        padding: var(--space-3) var(--space-4);
+        /* Its text lines up with the posts'. */
+        padding: var(--space-3) calc(var(--post-inset) - var(--space-2));
         border-radius: var(--radius-md);
         background: var(--soft);
     }

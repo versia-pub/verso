@@ -24,8 +24,6 @@ let { onload, loading, label, watch }: Props = $props();
 @layer components {
     .list-more {
         display: flex;
-        /* Lets the divider run to the edges of the sheet, past its padding. */
-        margin-inline: calc(-1 * var(--sheet-inset, var(--space-5)));
         justify-content: center;
         padding-block: var(--space-4);
         border-top: 1px solid var(--border);

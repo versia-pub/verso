@@ -23,8 +23,6 @@ type Props = {
     end?: Snippet;
     /** The end text, which code can focus. */
     endElement?: HTMLElement;
-    /** The inline padding of the error notice. */
-    noticeInset?: string;
 };
 
 let {
@@ -37,7 +35,6 @@ let {
     watch,
     end,
     endElement = $bindable(),
-    noticeInset,
 }: Props = $props();
 
 let footer = $state<HTMLElement>();
@@ -49,7 +46,7 @@ const target = (): HTMLElement | undefined =>
 
 <div bind:this={footer}>
     {#if error !== undefined}
-        <div style:padding-inline={noticeInset} {@attach keepFocus(target)}>
+        <div class="list-footer__error" {@attach keepFocus(target)}>
             <ListNotice message={error} action="Retry" onaction={onretry} alert />
         </div>
     {:else if done}
@@ -62,3 +59,11 @@ const target = (): HTMLElement | undefined =>
         </div>
     {/if}
 </div>
+
+<style>
+@layer components {
+    .list-footer__error {
+        padding-inline: var(--post-inset);
+    }
+}
+</style>

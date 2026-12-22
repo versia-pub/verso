@@ -38,8 +38,6 @@ type Props = {
     watch?: boolean;
     /** Whether the first page loads by itself, and again whenever the rows run out with more to get. */
     autoload?: boolean;
-    /** The inline padding of the error notice. */
-    noticeInset?: string;
     /** The list, for focus. */
     list?: HTMLElement;
     /** What shows when there are no rows, for focus. */
@@ -62,7 +60,6 @@ let {
     paged = true,
     watch = true,
     autoload = false,
-    noticeInset,
     list = $bindable(),
     emptyElement = $bindable(),
     before,
@@ -111,7 +108,6 @@ $effect(() => {
             watch={watch && more}
             {end}
             bind:endElement={emptyElement}
-            {noticeInset}
         />
         </div>
     {/if}
@@ -127,12 +123,11 @@ $effect(() => {
 
     .paged-list-view__message {
         margin: 0;
-        padding: var(--paged-list-message-padding, 0);
+        padding: var(--space-4) var(--post-inset);
         color: var(--muted);
     }
 
     .paged-list-view__message--end {
-        margin-block-start: var(--space-2);
         padding-block-start: 0;
     }
 }

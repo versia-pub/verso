@@ -127,7 +127,6 @@ const retryRelationships = async (): Promise<void> => {
             text={{ loading: text.loading, error: text.error, more: "Load more" }}
             label={text.label}
             autoload
-            noticeInset="var(--post-inset)"
             bind:list={people}
             {before}
             {row}
@@ -139,17 +138,13 @@ const retryRelationships = async (): Promise<void> => {
 
 <style>
 @layer components {
-    .profile-people {
-        --paged-list-message-padding: var(--space-4) var(--post-inset);
-    }
-
     .profile-people__item {
         border-top: 1px solid var(--border);
     }
 
     .profile-people__message {
         margin: 0;
-        padding: var(--paged-list-message-padding);
+        padding: var(--space-4) var(--post-inset);
         color: var(--muted);
     }
 

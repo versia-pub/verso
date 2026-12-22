@@ -19,7 +19,11 @@ usePageTopBar(() => ({ title }));
 <style>
 @layer components {
     .tag-header {
-        margin: 0 0 var(--space-5);
+        display: flex;
+        align-items: center;
+        min-height: var(--size-target);
+        margin: 0 0 var(--space-2);
+        padding-inline: var(--post-inset);
         font-family: var(--font-display);
         font-size: var(--text-xl);
         font-weight: 700;

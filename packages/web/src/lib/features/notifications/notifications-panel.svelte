@@ -104,11 +104,8 @@ const select = (tab: string): void => {
     }
 
     .notifications-panel__scroll {
-        --sheet-inset: var(--notifications-panel-inset);
-
         flex: 1 1 auto;
         min-height: 0;
-        padding-inline: var(--sheet-inset);
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -119,13 +116,14 @@ const select = (tab: string): void => {
     }
 
     .notifications-panel__text {
-        margin-block: var(--space-4);
+        margin: 0;
+        padding: var(--space-4) var(--post-inset);
         color: var(--muted);
     }
 
     .notifications-panel__footer {
         flex: none;
-        padding: var(--space-3) var(--notifications-panel-inset);
+        padding: var(--space-3) var(--post-inset);
         border-top: 1px solid var(--border);
     }
 

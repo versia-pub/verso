@@ -169,14 +169,13 @@ const retryPinned = async (): Promise<void> => {
         }
     }
 
-    /* A sheet without side padding sets `--timeline-message-inset`. */
-    .timeline__notice,
-    .timeline__message {
-        padding-inline: var(--timeline-message-inset, 0);
+    .timeline__notice {
+        padding-inline: var(--post-inset);
     }
 
     .timeline__message {
         margin: 0;
+        padding: var(--space-4) var(--post-inset);
         color: var(--muted);
     }
 }

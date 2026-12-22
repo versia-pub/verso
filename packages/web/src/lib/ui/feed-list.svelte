@@ -186,7 +186,9 @@ const watchTop = (element: HTMLElement) => {
     </div>
 
     {#if feed.stale}
-        <ListNotice message={text.stale} action="Reload" onaction={() => feed.loadNewest()} />
+        <div class="feed-list__stale">
+            <ListNotice message={text.stale} action="Reload" onaction={() => feed.loadNewest()} />
+        </div>
     {/if}
 
     <div class="feed-list__top" {@attach watchTop}></div>
@@ -223,8 +225,6 @@ const watchTop = (element: HTMLElement) => {
 @layer components {
     .feed-list {
         --feed-list-top: var(--space-4);
-        /* Lets the dividers run to the edges of the sheet, past its padding. */
-        --feed-list-bleed: calc(-1 * var(--sheet-inset, var(--space-5)));
     }
 
     .feed-list__incoming {
@@ -268,13 +268,17 @@ const watchTop = (element: HTMLElement) => {
         height: 0;
     }
 
+    .feed-list__stale {
+        padding-inline: var(--post-inset);
+    }
+
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
     .feed-list__empty:focus-visible {
         outline-offset: -3px;
     }
 
     .feed-list__list {
-        margin: 0 var(--feed-list-bleed);
+        margin: 0;
         padding: 0;
         list-style: none;
         transition: opacity var(--duration-base) var(--ease-out);
@@ -286,12 +290,12 @@ const watchTop = (element: HTMLElement) => {
 
     .feed-list__message {
         margin: 0;
+        padding: var(--space-4) var(--post-inset);
         color: var(--muted);
     }
 
     .feed-list__message--end {
-        margin-block-start: var(--space-2);
-        padding-inline: var(--timeline-message-inset, 0);
+        padding-block-start: 0;
     }
 
     @media (width < 43.75em) {

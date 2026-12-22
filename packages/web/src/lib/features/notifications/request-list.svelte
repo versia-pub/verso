@@ -74,38 +74,26 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
     <EmptyState {...EMPTY_REQUESTS} />
 {/snippet}
 
-<div class="request-list">
-    <PagedListView
-        state={requests()}
-        items={ids}
-        text={{
-            loading: "Loading follow requests…",
-            error: "Couldn't load follow requests.",
-            more: "Load older requests",
-        }}
-        paged={limit === undefined}
-        autoload
-        bind:list
-        bind:emptyElement={text}
-        {row}
-        empty={emptyState}
-    />
-</div>
+<PagedListView
+    state={requests()}
+    items={ids}
+    text={{
+        loading: "Loading follow requests…",
+        error: "Couldn't load follow requests.",
+        more: "Load older requests",
+    }}
+    paged={limit === undefined}
+    autoload
+    bind:list
+    bind:emptyElement={text}
+    {row}
+    empty={emptyState}
+/>
 
 <style>
 @layer components {
-    .request-list {
-        /* Lets the dividers run to the edges of the sheet, past its padding. */
-        --request-list-bleed: calc(-1 * var(--sheet-inset, var(--space-5)));
-        --request-list-divider: color-mix(in srgb, var(--text) 14%, transparent);
-    }
-
-    .request-list :global(.paged-list-view__list) {
-        margin: 0 var(--request-list-bleed);
-    }
-
     .request-list__item {
-        border-top: 1px solid var(--request-list-divider);
+        border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
     }
 }
 </style>

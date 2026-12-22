@@ -81,7 +81,6 @@ $effect(() => {
     {pinned}
     original={originalUrl(account.url, location.origin)}
     emptyText={TAB_EMPTY[tab]}
-    --timeline-message-inset="var(--post-inset)"
 />
     {/key}
 {/if}

@@ -12,10 +12,17 @@ type Props = HTMLAttributes<HTMLElement> & {
     children: Snippet;
 };
 
-let { title, hideTitle = false, flush = false, children, ...rest }: Props = $props();
+let {
+    title,
+    hideTitle = false,
+    flush = false,
+    children,
+    class: className,
+    ...rest
+}: Props = $props();
 </script>
 
-<section {...rest} class="sheet" class:sheet--flush={flush}>
+<section {...rest} class={["sheet", flush && "sheet--flush", className]}>
     <h1 class="sheet__title visually-hidden-narrow" class:visually-hidden={hideTitle}>{title}</h1>
     <div class="sheet__body">
         {@render children()}
@@ -25,9 +32,7 @@ let { title, hideTitle = false, flush = false, children, ...rest }: Props = $pro
 <style>
 @layer components {
     .sheet {
-        --sheet-inset: var(--space-5);
-
-        padding: var(--space-5) var(--sheet-inset);
+        padding: var(--space-5);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
         background: var(--surface);
@@ -51,18 +56,16 @@ let { title, hideTitle = false, flush = false, children, ...rest }: Props = $pro
 
     @media (width < 43.75em) {
         .sheet {
-            --sheet-inset: var(--space-4);
-
-            padding-block: var(--space-2) var(--sheet-clearance, var(--space-4));
+            padding: var(--space-2) var(--space-4) var(--sheet-clearance, var(--space-4));
             border-inline: 0;
             border-radius: 0;
         }
     }
 
-    /* After the phone rule, which sets the inset again. */
+    /* After the phone rule, which sets the padding again. */
     .sheet--flush {
-        --sheet-inset: 0px;
-        padding-block-start: var(--space-2);
+        padding-block-start: var(--sheet-top, var(--space-2));
+        padding-inline: 0;
     }
 }
 </style>

@@ -60,13 +60,13 @@ $effect(() => {
     <title>{title} - Verso</title>
 </svelte:head>
 
-<Sheet {title} hideTitle aria-busy={state === "waiting"}>
+<Sheet class="timeline-page" {title} hideTitle flush aria-busy={state === "waiting"}>
     {#if state === "login"}
-        <p>Log in to see posts.</p>
+        <p class="timeline-page__message">Log in to see posts.</p>
     {:else}
         {@render header()}
         {#if state === "failed"}
-            <p>Couldn't load posts.</p>
+            <p class="timeline-page__message">Couldn't load posts.</p>
         {:else if state === "ready" && feed !== undefined && app.store !== undefined}
             {#key feed}
                 <Timeline
@@ -76,7 +76,28 @@ $effect(() => {
                 />
             {/key}
         {:else}
-            <p>Loading posts…</p>
+            <p class="timeline-page__message">Loading posts…</p>
         {/if}
     {/if}
 </Sheet>
+
+<style>
+@layer components {
+    .timeline-page__message {
+        margin: 0;
+        padding: var(--space-4) var(--post-inset);
+        color: var(--muted);
+    }
+
+    /* The header is in the top bar, so the posts start right under it and its line divides them. */
+    @media (width < 43.75em) {
+        :global(.timeline-page) {
+            --sheet-top: 0;
+        }
+
+        :global(.timeline-page .feed-list__list > :first-child) {
+            border-top-color: transparent;
+        }
+    }
+}
+</style>

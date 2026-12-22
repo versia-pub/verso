@@ -22,7 +22,7 @@ usePageTopBar(() => ({ timeline: current }));
 @layer components {
     .timeline-header {
         display: flex;
-        padding-block-end: var(--space-2);
+        padding: 0 var(--space-2) var(--space-2);
     }
 
     @media (width < 43.75em) {

@@ -18,9 +18,8 @@ let { element = $bindable(), children }: Props = $props();
 <style>
 @layer components {
     .list-end {
-        /* Lets the divider run to the edges of the sheet, past its padding. */
-        margin: 0 calc(-1 * var(--sheet-inset, var(--space-5)));
-        padding-block: var(--space-5) var(--space-2);
+        margin: 0;
+        padding: var(--space-5) var(--post-inset) var(--space-2);
         border-top: 1px solid var(--border);
         color: var(--muted);
         text-align: center;

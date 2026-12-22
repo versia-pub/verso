@@ -73,10 +73,13 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         margin: 0 0 var(--space-2);
     }
 
-    /* The footer is made for a sheet's edge; here it starts under the avatars. */
+    /* These are made for a sheet's edge; here they start under the avatars. */
+    .notification-accounts :global(:is(.paged-list-view__message, .list-footer__error)) {
+        padding: 0;
+    }
+
     .notification-accounts :global(.list-more) {
         justify-content: flex-start;
-        margin-inline: 0;
         padding-block: 0;
         border-top: 0;
     }

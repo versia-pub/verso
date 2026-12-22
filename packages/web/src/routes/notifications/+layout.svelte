@@ -28,15 +28,34 @@ const tabs = $derived([
     <title>Notifications - Verso</title>
 </svelte:head>
 
-<Sheet title="Notifications" hideTitle aria-busy={app.session.loading}>
+<Sheet title="Notifications" hideTitle flush aria-busy={app.session.loading}>
     {#if !app.session.loading && !app.session.signedIn}
-        <p>Log in to see your notifications.</p>
+        <p class="notifications__message">Log in to see your notifications.</p>
     {:else if notifications === undefined || app.store === undefined || app.client === undefined}
-        <p>Loading notifications…</p>
+        <p class="notifications__message">Loading notifications…</p>
     {:else}
-        <LinkTabs label="Notifications" {tabs} />
+        <div class="notifications__tabs">
+            <LinkTabs label="Notifications" {tabs} />
+        </div>
         {#key notifications}
             {@render children()}
         {/key}
     {/if}
 </Sheet>
+
+<style>
+@layer components {
+    .notifications__tabs {
+        padding: 0 var(--space-2) var(--space-2);
+    }
+
+    .notifications__tabs :global(.link-tabs) {
+        margin-block-end: 0;
+    }
+
+    .notifications__message {
+        margin: 0;
+        padding: var(--space-4) var(--post-inset);
+    }
+}
+</style>
