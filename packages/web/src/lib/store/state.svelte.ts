@@ -49,10 +49,22 @@ export class FeedState {
         return this.#feed.done;
     }
 
+    /** Whether the newest page has ever been shown, from the server or as saved. */
+    get loaded(): boolean {
+        this.#track();
+        return this.#feed.loaded;
+    }
+
     /** Whether a load of the newest page has ever finished, failed or not. */
     get settled(): boolean {
         this.#track();
         return this.#feed.settled;
+    }
+
+    /** Whether what is shown is only what was saved. */
+    get cached(): boolean {
+        this.#track();
+        return this.#feed.cached;
     }
 
     /** The message of the last failure, until the next load starts. */

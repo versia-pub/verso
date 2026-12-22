@@ -83,14 +83,18 @@ const firstLoad = $derived(
     feed.error === undefined && (waiting || (isEmpty && (feed.loading || !asked))),
 );
 const retry = $derived(isEmpty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
-const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error === undefined);
+// Older pages load by themselves only once the server has answered for what is shown.
+const more = $derived(
+    !feed.done && !feed.loading && !feed.stale && !feed.cached && feed.error === undefined,
+);
 // Nothing moves under the viewer when the list is empty or they're at the top, so they go straight in.
 const straightIn = $derived(isEmpty || (scroller ? scrollTop : scrollY) <= TOP);
 
-// Loads the newest page once, if it never was. A feed can hold just a post the viewer made.
+// Loads the newest page once, if it never was. A feed can hold just a post the viewer made, and a
+// saved one is refreshed by what shows it.
 $effect(() => {
     untrack(() => {
-        if ((isEmpty || !feed.settled) && !feed.loading) void feed.loadNewest();
+        if ((isEmpty || !feed.settled) && !feed.loading && !feed.cached) void feed.loadNewest();
         asked = true;
     });
 });

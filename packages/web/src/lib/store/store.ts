@@ -351,6 +351,15 @@ export class Store {
         return this.#feed(name, "status", async (query) => this.addStatuses(await load(query)));
     }
 
+    /** Stores saved `statuses` and shows them in the feed `name`, if it can still be seeded. */
+    seedFeed(name: string, statuses: readonly Status[]): void {
+        const feed = this.#feeds.get(name);
+        // Saved copies are older than any the store got since, which they mustn't overwrite.
+        if (feed?.kind !== "status" || !feed.seedable) return;
+
+        feed.seed(this.addStatuses(statuses));
+    }
+
     /** The feed called `name`, if it was made. */
     existingFeed(name: string): Feed | undefined {
         return this.#feeds.get(name);

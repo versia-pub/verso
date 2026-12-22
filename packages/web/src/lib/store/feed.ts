@@ -48,6 +48,7 @@ export class Feed {
     /** Whether the newest page has ever been loaded. */
     #loaded = false;
     #settled = false;
+    #cached = false;
     /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
     #epoch = 0;
     /** The running load of the newest page, which resolves to the message of its failure. */
@@ -87,6 +88,11 @@ export class Feed {
         return this.#done;
     }
 
+    /** Whether the newest page has ever been shown, from the server or as saved. */
+    get loaded(): boolean {
+        return this.#loaded;
+    }
+
     /** Whether a load of the newest page has ever finished, failed or not. */
     get settled(): boolean {
         return this.#settled;
@@ -100,6 +106,29 @@ export class Feed {
     /** Whether to load the newest page again, as the feed has missed too much to catch up. */
     get stale(): boolean {
         return this.#stale;
+    }
+
+    /** Whether what is shown is only what was saved, as the server hasn't answered yet. */
+    get cached(): boolean {
+        return this.#cached;
+    }
+
+    /** Whether `seed` would show what it is given. */
+    get seedable(): boolean {
+        return !this.#loaded && this.#ids.length === 0 && this.#newest === undefined &&
+            this.#older === undefined;
+    }
+
+    /** Shows the ids saved by an earlier launch, on a feed that has never loaded. */
+    seed(ids: readonly string[]): void {
+        if (!this.seedable) return;
+
+        this.#ids = unique(ids);
+        this.#incoming = this.#incoming.filter((id) => !this.#ids.includes(id));
+        this.#loaded = true;
+        this.#settled = true;
+        this.#cached = true;
+        this.changed();
     }
 
     /** Replaces what is shown with the newest page, and drops any older page being loaded. */
@@ -188,6 +217,7 @@ export class Feed {
         }
 
         this.#loaded = true;
+        this.#cached = false;
         this.#stale = false;
         this.#error = undefined;
     }
@@ -256,15 +286,22 @@ export class Feed {
 
     /**
      * Gets what came after the newest known id while the feed wasn't subscribed, as incoming. It
-     * marks the feed stale if that fails or takes more than a few pages. A feed that was loaded and is empty
-     * gets its newest page, and one that was never loaded does nothing.
+     * marks the feed stale if that fails or takes more than a few pages. A feed that was loaded and
+     * is empty gets its newest page, one whose first load failed loads again, and one that was never
+     * loaded does nothing.
      */
     async catchUp(): Promise<void> {
         // A page being loaded may lack what came between it and what was pushed since.
         const pushed = this.#pushed;
         const idle = this.#newest === undefined ? this.#incoming : undefined;
         await this.#newest;
-        if (!this.#loaded) return;
+        if (!this.#loaded) {
+            if (this.#error !== undefined) await this.loadNewest();
+            return;
+        }
+
+        // Saved statuses may have been edited or deleted, which paging by `min_id` wouldn't show.
+        if (this.#cached) return await this.refreshCached();
 
         const known = this.#incoming.findIndex((id) => !pushed?.has(id));
         const before = idle ?? (known === -1 ? [] : this.#incoming.slice(known));
@@ -313,6 +350,18 @@ export class Feed {
             ...this.#incoming,
         ]);
         this.changed();
+    }
+
+    /** Replaces what is only saved with the newest page, and marks the feed stale if that fails. */
+    async refreshCached(): Promise<void> {
+        await this.#newest;
+        if (!this.#cached) return;
+
+        await this.refresh();
+        // A newer load may have replaced that one, so its outcome is the one that counts.
+        while (this.#newest !== undefined) await this.#newest;
+
+        if (this.#cached) this.markStale();
     }
 
     /** Marks the feed as needing its newest page loaded again. */
