@@ -39,8 +39,8 @@ let { text, element = $bindable(null) }: Props = $props();
 
         /* Inside the box, which clips the ring. */
         &:focus-visible {
-            outline: 2px solid var(--on-image);
-            outline-offset: -2px;
+            outline: var(--focus-width) solid var(--on-image);
+            outline-offset: calc(-1 * var(--focus-width));
         }
     }
 }

@@ -62,7 +62,7 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
 
         /* Inside the box, so the ring stays off the names below. */
         &:focus-visible {
-            outline-offset: -3px;
+            outline-offset: calc(-1 * var(--focus-width));
         }
 
         /* Tinted while the list is open, so the stack shows it will close it. */

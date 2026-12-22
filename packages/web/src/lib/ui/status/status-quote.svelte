@@ -72,12 +72,18 @@ const media = $derived(quoteMedia(status));
         border-radius: var(--radius-md);
         color: var(--text);
         font-weight: 400;
+        transition: background-color var(--duration-fast) var(--ease-out);
     }
 
     @media (hover: hover) {
         .status-quote:hover {
-            background: var(--soft);
+            background: var(--hover);
         }
+    }
+
+    /* A link in the text is its own target, so it doesn't press the card. */
+    .status-quote:active:not(:has(a:not(.status-quote__link):active)) {
+        background: var(--press);
     }
 
     .status-quote__head {
@@ -118,7 +124,7 @@ const media = $derived(quoteMedia(status));
             content: "";
             position: absolute;
             inset: 0;
-            border-radius: inherit;
+            border-radius: var(--radius-md);
         }
 
         &:focus-visible {
@@ -126,7 +132,7 @@ const media = $derived(quoteMedia(status));
         }
 
         &:focus-visible::after {
-            outline: 2px solid var(--focus-ring);
+            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
         }
     }

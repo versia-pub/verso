@@ -254,7 +254,7 @@ afterNavigate(({ type, from, to }) => {
 
     /* Inset, so the sheet doesn't clip the ring after focus lands here. */
     .thread__list:focus-visible {
-        outline-offset: -3px;
+        outline-offset: calc(-1 * var(--focus-width));
     }
 
     /* Enough to scroll the opened post up past the sheet's top edge and the top bar. */

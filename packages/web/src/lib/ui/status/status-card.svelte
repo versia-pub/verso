@@ -34,6 +34,7 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
         color: var(--text);
         font-weight: 400;
         text-decoration: none;
+        transition: background-color var(--duration-fast) var(--ease-out);
     }
 
     .status-card__image {
@@ -72,8 +73,12 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
 
     @media (hover: hover) {
         .status-card:hover {
-            background: var(--soft);
+            background: var(--hover);
         }
+    }
+
+    .status-card:active {
+        background: var(--press);
     }
 }
 </style>

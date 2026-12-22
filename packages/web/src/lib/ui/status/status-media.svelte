@@ -263,7 +263,7 @@ const animate = (video: HTMLVideoElement): void => {
         }
 
         &:focus-visible {
-            outline: 2px solid var(--focus-ring);
+            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
         }
     }
@@ -284,8 +284,8 @@ const animate = (video: HTMLVideoElement): void => {
 
         /* Inside the tile, which clips the ring. */
         &:focus-visible {
-            outline: 3px solid var(--focus-ring);
-            outline-offset: -3px;
+            outline: var(--focus-width) solid var(--focus-ring);
+            outline-offset: calc(-1 * var(--focus-width));
         }
     }
 
@@ -323,8 +323,8 @@ const animate = (video: HTMLVideoElement): void => {
     .status-media__more,
     .status-media__cover {
         &:focus-visible {
-            outline: 3px solid var(--focus-ring);
-            outline-offset: -3px;
+            outline: var(--focus-width) solid var(--focus-ring);
+            outline-offset: calc(-1 * var(--focus-width));
         }
     }
 
@@ -361,7 +361,9 @@ const animate = (video: HTMLVideoElement): void => {
         color: var(--text);
         font-weight: 600;
         cursor: pointer;
-        transition: scale var(--duration-press) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
     }
 
     .status-media__hide:active,
@@ -387,11 +389,22 @@ const animate = (video: HTMLVideoElement): void => {
     }
 
     .status-media__hide {
+        --status-media-hide-fill: color-mix(in srgb, var(--surface) 85%, transparent);
         position: absolute;
         inset-block-start: var(--space-2);
         inset-inline-start: var(--space-2);
         border-radius: var(--radius-pill);
-        background: color-mix(in srgb, var(--surface) 85%, transparent);
+        background: var(--status-media-hide-fill);
+
+        @media (hover: hover) {
+            &:hover {
+                background: color-mix(in oklab, var(--status-media-hide-fill) 92%, var(--text));
+            }
+        }
+
+        &:active {
+            background: color-mix(in oklab, var(--status-media-hide-fill) 88%, var(--text));
+        }
     }
 }
 </style>

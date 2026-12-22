@@ -137,7 +137,9 @@ const turnsOn =
         font-size: var(--text-sm);
         font-weight: 600;
         text-decoration: none;
-        transition: scale var(--duration-press) var(--ease-out);
+        transition:
+            color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
 
         /* The hover box reaches past the button, so the icon lines up with the text above. */
         &::before {
@@ -165,7 +167,7 @@ const turnsOn =
         }
 
         &:focus-visible::before {
-            outline: 3px solid var(--focus-ring);
+            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
         }
 
@@ -304,9 +306,17 @@ const turnsOn =
             }
 
             &::before {
-                background: var(--soft);
+                background: var(--hover);
             }
         }
+    }
+
+    .status-actions__action:active:not(:disabled)::before {
+        background: var(--press);
+    }
+
+    .status-actions__action.status-actions__action--tint[aria-pressed="true"]:active:not(:disabled)::before {
+        background: color-mix(in srgb, var(--link) 24%, transparent);
     }
 }
 </style>

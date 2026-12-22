@@ -40,10 +40,18 @@ let { href, children, class: className, ...rest }: Props = $props();
         color: inherit;
         text-decoration: none;
         text-underline-offset: 0.2em;
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
 
         &:hover,
         &:focus-visible {
             text-decoration: underline;
+        }
+
+        &:active {
+            background: color-mix(in oklab, var(--soft) 88%, var(--text));
+            scale: var(--scale-press);
         }
     }
 }

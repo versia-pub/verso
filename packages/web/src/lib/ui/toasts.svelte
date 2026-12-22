@@ -137,11 +137,9 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         width: var(--size-target);
         height: var(--size-target);
         border-radius: var(--radius-md);
-        transition: scale var(--duration-press) var(--ease-out);
-
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-        }
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
 
         &:focus-visible {
             outline-color: currentcolor;
@@ -151,6 +149,11 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
             &:hover {
                 background: color-mix(in srgb, currentcolor 16%, transparent);
             }
+        }
+
+        &:not(:disabled):active {
+            background: color-mix(in srgb, currentcolor 24%, transparent);
+            scale: var(--scale-press);
         }
     }
 

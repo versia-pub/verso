@@ -141,7 +141,7 @@ $effect(() => {
     .paged-list-view__list:focus-visible,
     .paged-list-view__empty:focus-visible,
     .paged-list-view__loading:focus-visible {
-        outline-offset: -3px;
+        outline-offset: calc(-1 * var(--focus-width));
     }
 
     .paged-list-view__message {

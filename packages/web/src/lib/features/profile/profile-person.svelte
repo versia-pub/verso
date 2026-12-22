@@ -87,8 +87,8 @@ const bio = $derived(plainText(account.note));
         }
 
         &:focus-visible::after {
-            outline: 3px solid var(--focus-ring);
-            outline-offset: -3px;
+            outline: var(--focus-width) solid var(--focus-ring);
+            outline-offset: calc(-1 * var(--focus-width));
         }
     }
 

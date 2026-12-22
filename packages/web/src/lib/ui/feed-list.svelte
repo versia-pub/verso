@@ -293,7 +293,7 @@ const watchTop = (element: HTMLElement) => {
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
     .feed-list__empty:focus-visible,
     .feed-list__loading:focus-visible {
-        outline-offset: -3px;
+        outline-offset: calc(-1 * var(--focus-width));
     }
 
     .feed-list__list {

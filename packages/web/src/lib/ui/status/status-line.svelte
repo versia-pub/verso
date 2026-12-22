@@ -44,7 +44,7 @@ let { icon: Icon, id, href, children }: Props = $props();
 
         /* The line runs to the screen's edges, which would clip a ring drawn outside it. */
         &:focus-visible {
-            outline-offset: -3px;
+            outline-offset: calc(-1 * var(--focus-width));
         }
     }
 
