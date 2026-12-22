@@ -1,8 +1,9 @@
-import { expect, test } from "./fixtures.ts";
+import { accountMenu, expect, test } from "./fixtures.ts";
+import { forgetLaunch } from "./launch-fixtures.ts";
 import { member } from "./profile-fixtures.ts";
 
 test("settings saved on the account apply on a new page load, and the custom CSS is there before the app", async ({ browser }) => {
-    const { page, token } = await member(browser, "prefs");
+    const { page, username, token } = await member(browser, "prefs");
 
     const saved = await page.request.put("/api/v1/web_preferences", {
         headers: { Authorization: `Bearer ${token}` },
@@ -28,10 +29,12 @@ test("settings saved on the account apply on a new page load, and the custom CSS
     await expect(page.locator("body")).toHaveCSS("outline-width", "3px");
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);
 
-    // The app keeps the snapshot while the account is still being checked.
+    // The app keeps the snapshot while the account is still being checked, and none was saved.
+    await forgetLaunch(page);
     await page.route("**/api/v1/accounts/verify_credentials", () => {});
-    await page.reload();
+    await page.goto("/");
     await expect(page.locator(".app-shell")).toBeAttached();
+    await expect(accountMenu(page, username)).toHaveCount(0);
     expect(await inline("--accent")).toBe(accent);
     expect(await inline("--bg")).toBe(bg);
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);

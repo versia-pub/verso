@@ -19,21 +19,21 @@ import type { ToastsState } from "./toasts.svelte.ts";
 /** The session, the instance, the store and the live connection, which are read as they change. */
 export type App = {
     readonly session: Session;
-    /** The instance, once it has answered. */
+    /** The instance, as saved or as the server sent it. */
     readonly instance: Instance | undefined;
-    /** Makes requests as the current account once it is checked, or with no token when signed out. */
+    /** Makes requests as the current account once it is known, or with no token when signed out. */
     readonly client: Client | undefined;
-    /** The current account's store once it is checked, or a signed-out visitor's. */
+    /** The current account's store once it is known, or a signed-out visitor's. */
     readonly store: StoreState | undefined;
-    /** The current account's live connection, once the account is checked. None when signed out. */
+    /** The current account's live connection, once the account is known. None when signed out. */
     readonly live: LiveState | undefined;
-    /** The current account's unread count, follow requests and mentions, once it is checked. */
+    /** The current account's unread count, follow requests and mentions, once it is known. */
     readonly notifications: NotificationsState | undefined;
-    /** What the current account may do to a status, once the account is checked. */
+    /** What the current account may do to a status, once the account is known. */
     readonly actions: StatusActions | undefined;
-    /** What the current account may do to another account's relationship, once it is checked. */
+    /** What the current account may do to another account's relationship, once it is known. */
     readonly relationships: RelationshipActions | undefined;
-    /** Fetches the statuses the store lacks, once the account is checked or for a signed-out visitor. */
+    /** Fetches the statuses the store lacks, once the account is known or for a signed-out visitor. */
     readonly lookup: StatusLookup | undefined;
     /** What went wrong, as the shell's banner shows it. */
     readonly errors: readonly AppError[];
@@ -64,8 +64,12 @@ export type AppError = {
     /** Tells it apart from the other errors shown. */
     readonly id: string;
     readonly message: string;
+    /** `danger` for a failure, or none for a calm notice. */
+    readonly tone?: "danger";
     /** Tries again, if that may help. */
     readonly retry?: () => void;
+    /** Whether a retry is running, so Retry keeps its focus but does nothing. */
+    readonly busy?: boolean;
 };
 
 const key = Symbol("app");

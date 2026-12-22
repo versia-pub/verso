@@ -11,6 +11,7 @@
         "packages/web/.runes",
         "packages/web/.svelte-kit",
         "packages/web/build",
+        "packages/web/src/routes/+layout.ts",
         "packages/web/src/service-worker/index.ts"
     ],
     "compilerOptions": {
@@ -36,10 +37,16 @@
     "fmt": {
         "indentWidth": 4,
         "lineWidth": 100,
-        "exclude": ["!packages/web/src/service-worker/index.ts"]
+        "exclude": [
+            "!packages/web/src/routes/+layout.ts",
+            "!packages/web/src/service-worker/index.ts"
+        ]
     },
     "lint": {
-        "exclude": ["!packages/web/src/service-worker/index.ts"],
+        "exclude": [
+            "!packages/web/src/routes/+layout.ts",
+            "!packages/web/src/service-worker/index.ts"
+        ],
         "plugins": [
             "./lint/plugin.ts"
         ],

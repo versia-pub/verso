@@ -58,6 +58,19 @@ keeps the app's page, scripts, styles and fonts, but no posts or media, and show
 when the network can't be reached. Only people who are logged in get it, and the dev server never
 registers it.
 
+### Saved launch
+
+The app keeps one record in the browser's IndexedDB: the current account, the instance's details and
+the newest 20 posts on Home, including followers-only and direct ones. Media files aren't saved.
+[`launch-saver.svelte.ts`](../packages/web/src/lib/app/launch-saver.svelte.ts) writes the record and
+[`launch.ts`](../packages/web/src/lib/app/launch.ts) reads it.
+
+The next launch shows the record before asking the server for current data. If the server can't be
+reached, the saved posts stay up under a notice with a Retry button.
+
+The record is deleted when the account logs out, its token is refused or you switch accounts. A
+different version of the app deletes it too.
+
 ## Pages Verso renders
 
 Verso renders the front page, profiles, posts and hashtags. The views are in

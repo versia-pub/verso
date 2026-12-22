@@ -9,6 +9,7 @@ import {
     test,
     tokenOf,
 } from "./fixtures.ts";
+import { forgetLaunch } from "./launch-fixtures.ts";
 
 // The browser's line for each request these tests fail.
 test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
@@ -185,8 +186,10 @@ test("a post on an empty Home shows its row", async ({ page }) => {
 
 test("a post on a Home that failed to load shows its row", async ({ page }) => {
     await start(page, "unloaded");
+    // A saved Home would stand in for the failed load.
+    await forgetLaunch(page);
     await page.route("**/api/v1/timelines/home*", down);
-    await page.reload();
+    await page.goto("/");
     await expect(page.getByText("Couldn't load posts.")).toBeVisible();
     await holdPosts(page);
     const text = newText("anyway");

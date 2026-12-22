@@ -5,11 +5,12 @@ import "../lib/ui/tokens.css";
 import "../lib/ui/base.css";
 import "../lib/ui/popover-surface.css";
 import "../lib/ui/view-transition.css";
-import type { Snippet } from "svelte";
+import { untrack } from "svelte";
+import { version } from "$app/env";
 import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
 import { page } from "$app/state";
 import { MediaQuery } from "svelte/reactivity";
-import { createClient, type Instance } from "../lib/api/mod.ts";
+import { createClient } from "../lib/api/mod.ts";
 import {
     type Appearance,
     appearanceOf,
@@ -21,6 +22,11 @@ import { PageRefresh } from "../lib/app/page-refresh.svelte.ts";
 import { PageTopBar } from "../lib/app/page-top-bar.svelte.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { Outbox } from "../lib/app/outbox.svelte.ts";
+import { InstanceState } from "../lib/app/instance.svelte.ts";
+import { LaunchSaver } from "../lib/app/launch-saver.svelte.ts";
+import { launchStore } from "../lib/app/launch-store.ts";
+import { savedHomeOnce } from "../lib/app/launch.ts";
+import { Reconnect } from "../lib/app/reconnect.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { registerServiceWorker } from "../lib/app/service-worker.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
@@ -35,6 +41,7 @@ import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { showPosted } from "../lib/features/timeline/posted.ts";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { settingsTopBar } from "../lib/routes/settings.ts";
+import { currentAccount } from "../lib/session/accounts.ts";
 import { browserContext } from "../lib/session/browser.ts";
 import { Preferences } from "../lib/session/preferences/state.svelte.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
@@ -43,8 +50,11 @@ import { announce } from "../lib/ui/announce.svelte.ts";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import { ToastsState } from "../lib/ui/toasts.svelte.ts";
+import type { LayoutProps } from "./$types";
 
-let { children }: { children: Snippet } = $props();
+let { children, data }: LayoutProps = $props();
+// Read once, as the layout's `load` runs once.
+const launch = untrack(() => data.launch);
 
 onNavigate(transitionNavigation);
 
@@ -59,16 +69,18 @@ beforeNavigate(({ from }) => {
 afterNavigate(({ type, from, to }) => {
     const store = runtime.current?.store;
     if (store === undefined || type === undefined || to === null) return;
-    if (!restoresScroll(navEntries, type, from?.url.pathname, to.url.pathname)) return;
+    // Kit's types say otherwise, but `url` is null on the first load.
+    if (!restoresScroll(navEntries, type, from?.url?.pathname, to.url.pathname)) return;
 
     const y = recalledScroll(store, to.url.pathname);
     if (y !== undefined) globalThis.scrollTo({ top: y, behavior: "instant" });
 });
 
 const pageTopBar = new PageTopBar();
-const session = createSession(browserContext());
-let instance = $state.raw<Instance>();
-let instanceError = $state<string>();
+const context = browserContext();
+const session = createSession(context);
+const instance = new InstanceState(() => createClient(location.origin).instance.get());
+if (launch !== undefined) instance.seed(launch.instance);
 let started = false;
 const toasts = new ToastsState();
 // Replies then show without their parent, so the viewer should know.
@@ -77,9 +89,24 @@ const lookupFailed = (): void => void toasts.show("Couldn't load some posts.", "
 const runtime = new Runtime({
     origin: location.origin,
     session,
-    instance: () => instance,
+    instance: () => instance.current,
     onLookupError: lookupFailed,
     delay: (status) => outbox.delay(status),
+    savedHome: savedHomeOnce(launch),
+});
+new LaunchSaver({
+    store: launchStore,
+    version,
+    session,
+    instance,
+    accountStore: () => runtime.current?.store,
+    storedId: () => currentAccount(context)?.id,
+});
+const reconnect = new Reconnect({
+    session,
+    instance,
+    live: () => runtime.current?.live?.state,
+    wake: () => runtime.current?.live?.live.wake(),
 });
 const composer = new ComposerHost(session);
 const preferences = new Preferences({ session });
@@ -105,7 +132,7 @@ const pageRefresh = new PageRefresh({
 provideApp({
     session,
     get instance() {
-        return instance;
+        return instance.current;
     },
     get client() {
         return runtime.current?.client;
@@ -147,7 +174,7 @@ const applyLatest = (): void => {
     }
 };
 
-// The account is known only once it is checked, and app.html has applied its snapshot until then.
+// app.html has applied its snapshot until the session has a saved or checked account, or has none.
 $effect(() => {
     if (session.loading) return;
 
@@ -164,30 +191,62 @@ $effect(() => {
 const bare = $derived(page.url.pathname === "/oauth/web-callback");
 const pending = $derived(
     session.loading ||
-        (!session.signedIn && instance === undefined && instanceError === undefined),
+        (!session.signedIn && instance.current === undefined && instance.error === undefined),
 );
 const entries = $derived(
     pending ? [] : visibleEntries(
         navEntries,
         session.account,
-        instance?.configuration.permissions.anonymous ?? [],
+        instance.current?.configuration.permissions.anonymous ?? [],
         session.signedIn,
     ),
 );
+const unreachable = $derived(reconnect.unreachable);
+const CANT_CONNECT = "Can't connect. Posts may be out of date.";
+
+const retryConnection = async (): Promise<void> => {
+    await reconnect.retry();
+    if (unreachable) announce(CANT_CONNECT);
+};
+
+let wasUnreachable = false;
+$effect(() => {
+    if (unreachable) announce(CANT_CONNECT);
+    else if (wasUnreachable && session.confirmed && instance.error === undefined) {
+        announce("Connected.");
+    }
+
+    wasUnreachable = unreachable;
+});
+
 const errors = $derived.by((): AppError[] => {
+    // What was saved is on screen, so one notice stands in for the errors.
+    if (unreachable) {
+        return [{
+            id: "connection",
+            message: CANT_CONNECT,
+            retry: () => void retryConnection(),
+            busy: reconnect.busy,
+        }];
+    }
+
     const shown: AppError[] = [];
 
     if (session.error !== undefined) {
         shown.push({
             id: "session",
+            tone: "danger",
             message: session.error,
-            retry: session.signedIn && session.account === undefined
-                ? () => void session.retry()
-                : undefined,
+            retry: session.signedIn && !session.confirmed ? () => void session.retry() : undefined,
         });
     }
-    if (instanceError !== undefined) {
-        shown.push({ id: "instance", message: instanceError, retry: () => void loadInstance() });
+    if (instance.error !== undefined) {
+        shown.push({
+            id: "instance",
+            tone: "danger",
+            message: instance.error,
+            retry: () => void instance.load(),
+        });
     }
 
     return shown;
@@ -211,7 +270,7 @@ const notificationsPanel = $derived(
 
 const shell = $derived({
     session,
-    instance,
+    instance: instance.current,
     entries,
     pathname: page.url.pathname,
     errors,
@@ -235,21 +294,12 @@ const shell = $derived({
     badges: { "/notifications": runtime.current?.notifications?.unread.count ?? 0 },
 });
 
-const loadInstance = async (): Promise<void> => {
-    try {
-        instance = await createClient(location.origin).instance.get();
-        instanceError = undefined;
-    } catch (thrown) {
-        instanceError = `Couldn't load the instance: ${messageOf(thrown)}`;
-    }
-};
-
 $effect(() => {
     if (bare || started) return;
     started = true;
 
-    void session.start();
-    void loadInstance();
+    void session.start(launch?.account);
+    void instance.load();
 });
 
 // Pages the server renders put their view here, until the app starts.

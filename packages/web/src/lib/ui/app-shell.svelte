@@ -8,6 +8,7 @@ import type { Session } from "../session/state.svelte.ts";
 import type { AppError } from "./app-context.ts";
 import Announcer from "./announcer.svelte";
 import Button from "./button.svelte";
+import { keepFocus } from "./keep-focus.ts";
 import ListNotice from "./list-notice.svelte";
 import NavIcon from "./nav-icon.svelte";
 import PullRefresh from "./pull-refresh.svelte";
@@ -76,6 +77,8 @@ const title = $derived(instance?.title ?? "Verso");
 const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
 const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 const onrefresh = $derived(refresh.current && (() => void refresh.run()));
+
+let main: HTMLElement | undefined = $state();
 </script>
 
 <a class="app-shell__skip visually-hidden" href="#main">Skip to content</a>
@@ -107,29 +110,34 @@ const onrefresh = $derived(refresh.current && (() => void refresh.run()));
         {pathname}
     />
 
-    <main id="main" class="app-shell__main" tabindex="-1">
+    <main id="main" class="app-shell__main" tabindex="-1" bind:this={main}>
         {#if refresh.current !== undefined}
             <PullRefresh {refresh} />
         {/if}
 
         <div class="app-shell__alerts">
             {#each errors as error (error.id)}
-                <ListNotice
-                    tone="danger"
-                    id="app-shell-error-{error.id}"
-                    message={error.message}
-                    alert
-                >
-                    {#if error.retry !== undefined}
-                        <Button
-                            variant="soft"
-                            aria-describedby="app-shell-error-{error.id}"
-                            onclick={error.retry}
-                        >
-                            Retry
-                        </Button>
-                    {/if}
-                </ListNotice>
+                <!-- A notice can go by itself, with focus on its Retry. -->
+                <div {@attach keepFocus(() => main)}>
+                    <ListNotice
+                        tone={error.tone}
+                        id="app-shell-error-{error.id}"
+                        message={error.message}
+                        alert={error.tone === "danger"}
+                    >
+                        {#if error.retry !== undefined}
+                            <Button
+                                variant="soft"
+                                class="app-shell__retry"
+                                aria-describedby="app-shell-error-{error.id}"
+                                aria-disabled={error.busy ? "true" : undefined}
+                                onclick={error.busy ? undefined : error.retry}
+                            >
+                                {error.busy ? "Retrying…" : "Retry"}
+                            </Button>
+                        {/if}
+                    </ListNotice>
+                </div>
             {/each}
         </div>
 
@@ -242,6 +250,7 @@ const onrefresh = $derived(refresh.current && (() => void refresh.run()));
 
     .app-shell__alerts {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-2);
 
         &:empty {
@@ -251,6 +260,31 @@ const onrefresh = $derived(refresh.current && (() => void refresh.run()));
 
     .app-shell__alerts :global(.list-notice) {
         margin: 0;
+    }
+
+    /* The page behind a calm notice is nearly its colour. */
+    .app-shell__alerts :global(.list-notice:not(.list-notice--danger)) {
+        border: 1px solid var(--border);
+    }
+
+    /* Wraps beside the button, until it would be too narrow to read. */
+    .app-shell__alerts :global(.list-notice__message) {
+        flex: 1 1 0;
+        min-width: min(10rem, 100%);
+    }
+
+    /* As wide as "Retrying…", so that its text changes in place. */
+    .app-shell__alerts :global(.list-notice__actions:has(.app-shell__retry)) {
+        min-width: min(7rem, 100%);
+    }
+
+    .app-shell__alerts :global(.app-shell__retry) {
+        flex: 1;
+
+        &[aria-disabled="true"] {
+            color: var(--muted);
+            opacity: 1;
+        }
     }
 
     .app-shell__fab {
@@ -306,7 +340,7 @@ const onrefresh = $derived(refresh.current && (() => void refresh.run()));
         }
 
         .app-shell__alerts {
-            padding-inline: var(--space-3);
+            padding: var(--space-3) var(--space-3) 0;
         }
 
         .app-shell__fab {

@@ -1,4 +1,14 @@
-import { accountMenu, expect, finishLogin, logIn, newUsername, test } from "./fixtures.ts";
+import {
+    accountMenu,
+    expect,
+    finishLogin,
+    logIn,
+    newUsername,
+    post,
+    test,
+    tokenOf,
+} from "./fixtures.ts";
+import { expectSaved } from "./launch-fixtures.ts";
 import type { Page } from "@playwright/test";
 
 test.use({
@@ -36,6 +46,33 @@ test("opens the app without a connection once logged in", async ({ page, context
     const response = await page.goto("/");
 
     expect(await response?.text()).toContain(serverView);
+});
+
+test("shows the saved posts and a notice when launched without a connection, until it is back", async ({ page, context }) => {
+    await logIn(page, newUsername("cached"));
+    await workerActive(page);
+    const text = `saved ${crypto.randomUUID().slice(0, 8)}`;
+    await post(page, await tokenOf(page), text, { visibility: "private" });
+    await page.goto("/");
+    await expectSaved(page, text);
+
+    await context.setOffline(true);
+    const response = await page.reload();
+
+    expect(response?.fromServiceWorker()).toBe(true);
+    await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
+    await expect(page.locator(".app-shell__alerts > div").filter({ hasText: "Can't connect." }))
+        .toBeVisible({ timeout: 10_000 });
+    // Notifications aren't saved, so their panel has its own error.
+    await expect(page.getByText(/Couldn't load/)).toHaveText("Couldn't load notifications.");
+
+    await context.setOffline(false);
+    // The browser doesn't fire it where there is no network, as in the Nix sandbox.
+    await page.evaluate(() => dispatchEvent(new Event("online")));
+
+    await expect(page.locator(".app-shell__alerts > div")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByText(/Couldn't load/)).toHaveCount(0);
+    await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
 });
 
 // The worker answers the server's pages too, redirects included.

@@ -9,6 +9,7 @@ import {
     test,
     tokenOf,
 } from "./fixtures.ts";
+import { forgetLaunch } from "./launch-fixtures.ts";
 
 /** Resolves once the page subscribes to `stream`, so posts made after it arrive. Call before navigating. */
 const subscribed = (page: Page, stream: string): Promise<void> =>
@@ -260,13 +261,16 @@ test.describe("actions", () => {
 
             await expect(button).toHaveAttribute("aria-pressed", "true");
             await expect(button).toHaveAccessibleName(label + action.on);
-            await page.reload();
+            // Without the saved launch, only the server can say the button is on.
+            await forgetLaunch(page);
+            await page.goto("/");
             await expect(button).toHaveAttribute("aria-pressed", "true");
 
             await button.click();
 
             await expect(button).toHaveAttribute("aria-pressed", "false");
-            await page.reload();
+            await forgetLaunch(page);
+            await page.goto("/");
             await expect(button).toHaveAttribute("aria-pressed", "false");
         });
     }
