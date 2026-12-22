@@ -6,6 +6,7 @@
 import type {
     GroupedNotificationsResults,
     Notification,
+    Status,
     Stream,
     StreamEvent,
     Subscription,
@@ -40,6 +41,8 @@ export type LiveContext = {
      * it, a group that arrives live has only that notification until its page loads.
      */
     readonly fetchGroup?: (key: string) => Promise<GroupedNotificationsResults>;
+    /** A promise to hold a new status back from the feeds until, or `undefined` to add it now. */
+    readonly delay?: (status: Status) => Promise<void> | undefined;
     /** Waits `ms` milliseconds, so tests don't. Defaults to `wait`. */
     readonly sleep?: (ms: number) => Promise<void>;
     /** Gives a number from 0 up to 1 to spread out reconnects. Defaults to `Math.random`. */
@@ -268,11 +271,9 @@ export class Live {
         const { store } = this.#context;
 
         switch (event.event) {
-            case "update": {
-                const id = store.addStatus(event.status);
-                for (const feed of this.#routed(event.stream, "statuses")) feed.push(id);
+            case "update":
+                this.#addUpdate(event.status, event.stream);
                 break;
-            }
             case "status.update":
                 store.addStatus(event.status);
                 break;
@@ -302,6 +303,25 @@ export class Live {
                 // Conversations, announcements and merged notifications aren't in v1.
                 break;
         }
+    }
+
+    #addUpdate(status: Status, stream: readonly string[]): void {
+        const { store, delay } = this.#context;
+        const id = store.addStatus(status);
+        const push = (): void => {
+            for (const feed of this.#routed(stream, "statuses")) feed.push(id);
+        };
+
+        const held = delay?.(status);
+        if (held === undefined) {
+            push();
+
+            return;
+        }
+
+        held.then(() => {
+            if (!this.#closed && store.status(id) !== undefined) push();
+        }).catch((error) => this.#fail(error));
     }
 
     /** Replaces the group `key`, made from one notification, with the server's. */

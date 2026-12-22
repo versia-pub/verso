@@ -33,12 +33,15 @@ export class Toasts {
         return () => this.#listeners.delete(fn);
     }
 
-    /** Shows `message`, or restarts the time of the same message if it is already shown. */
-    show(message: string, kind: ToastKind = "info"): void {
+    /**
+     * Shows `message`, or restarts the time of the same message if it is already shown. Returns
+     * the id to dismiss it with.
+     */
+    show(message: string, kind: ToastKind = "info"): number {
         const shown = this.#items.find((toast) => toast.message === message);
         if (shown !== undefined) {
             this.#start(shown.id);
-            return;
+            return shown.id;
         }
 
         const id = this.#next++;
@@ -49,6 +52,8 @@ export class Toasts {
 
         this.#set(items);
         this.#start(id);
+
+        return id;
     }
 
     /** Waits for `done` and shows `message` as an error if it rejects. True if it resolved. */

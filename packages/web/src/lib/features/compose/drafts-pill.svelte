@@ -5,13 +5,11 @@ type Props = {
     count: number;
     /** Whether the drafts list is open. */
     expanded: boolean;
-    /** Whether it can be opened. */
-    disabled?: boolean;
     /** Called to open or close the list. */
     onClick: () => void;
 };
 
-let { count, expanded, disabled = false, onClick }: Props = $props();
+let { count, expanded, onClick }: Props = $props();
 
 let button = $state<HTMLButtonElement>();
 
@@ -25,10 +23,7 @@ export const focus = (): void => button?.focus();
     class="drafts-pill"
     aria-label="Drafts, {count}"
     aria-expanded={expanded}
-    aria-disabled={disabled}
-    onclick={() => {
-        if (!disabled) onClick();
-    }}
+    onclick={onClick}
 >
     <span class="drafts-pill__icon"><FileText size={20} aria-hidden="true" /></span>
     <span class="drafts-pill__label">Drafts</span>
@@ -59,7 +54,7 @@ export const focus = (): void => button?.focus();
             filter var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
-        &:not([aria-disabled="true"]):active {
+        &:active {
             scale: var(--scale-press);
         }
 
@@ -74,13 +69,13 @@ export const focus = (): void => button?.focus();
     }
 
     @media (hover: hover) and (width >= 43.75em) {
-        .drafts-pill:not([aria-disabled="true"]):hover {
+        .drafts-pill:hover {
             filter: brightness(0.96);
         }
     }
 
     @media (hover: hover) and (width < 43.75em) {
-        .drafts-pill:not([aria-disabled="true"], [aria-expanded="true"]):hover {
+        .drafts-pill:not([aria-expanded="true"]):hover {
             background: var(--soft);
         }
     }

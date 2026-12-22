@@ -3,7 +3,8 @@
  * @module
  */
 import type { Session } from "../session/state.svelte.ts";
-import type { ComposerOpener, ComposerTarget } from "../ui/app-context.ts";
+import type { ComposerOpener } from "../ui/app-context.ts";
+import type { ComposerTarget } from "../features/compose/target.ts";
 
 /** An open composer. */
 export type Composing = {

@@ -14,8 +14,8 @@ type Props = {
     items: readonly MediaAttachment[];
     /** Whether to blur the media until the viewer shows it. */
     sensitive: boolean;
-    /** The status's page, where media past the shown ones can be seen. */
-    href: string;
+    /** The status's page, when it has one, where media past the shown ones can be seen. */
+    href?: string;
 };
 
 let { id, items, sensitive, href }: Props = $props();
@@ -138,7 +138,10 @@ const animate = (video: HTMLVideoElement): void => {
                             </span>
                         {/snippet}
                         {#if moreAt === undefined}
-                            <a class="status-media__more" {href}>{@render more()}</a>
+                            <svelte:element
+                                this={href === undefined ? "span" : "a"}
+                                class="status-media__more"
+                                {href}>{@render more()}</svelte:element>
                         {:else}
                             <button
                                 type="button"
@@ -299,6 +302,9 @@ const animate = (video: HTMLVideoElement): void => {
         font-weight: 700;
         text-decoration: none;
         border: 0;
+    }
+
+    .status-media__more:is(a, button) {
         cursor: pointer;
     }
 

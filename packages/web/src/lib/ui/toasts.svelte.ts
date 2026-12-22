@@ -16,8 +16,8 @@ export class ToastsState {
         return this.#toasts.items;
     }
 
-    show(message: string, kind: ToastKind = "info"): void {
-        this.#toasts.show(message, kind);
+    show(message: string, kind: ToastKind = "info"): number {
+        return this.#toasts.show(message, kind);
     }
 
     act(done: Promise<unknown> | undefined, message: string): Promise<boolean> {

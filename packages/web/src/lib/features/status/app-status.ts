@@ -3,6 +3,7 @@
  * @module
  */
 import type { Status } from "../../api/mod.ts";
+import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import { actionTarget, type StatusAction } from "../../store/actions.ts";
 import type { App } from "../../ui/app-context.ts";
 import { brandIcon } from "../../ui/brand.ts";
@@ -15,6 +16,18 @@ export const domainOf = (app: Pick<App, "instance">): string =>
 /** The instance's icon, shown beside the domain of a local account. */
 export const instanceIconOf = (app: Pick<App, "instance">): string | undefined =>
     app.instance && brandIcon(app.instance.icon);
+
+/** The current account's unsent posts, newest first, under that account once it is loaded. */
+export const pendingOf = (app: Pick<App, "outbox" | "session">): readonly OutboxPost[] => {
+    const { account, currentId } = app.session;
+    if (currentId === undefined) return [];
+
+    const posts = app.outbox.of(currentId);
+    // A post made while another account was current has only a stub of its poster.
+    if (account?.id !== currentId) return posts;
+
+    return posts.map((post) => ({ ...post, status: { ...post.status, account } }));
+};
 
 /** Opens the composer to answer a status. Undefined for a signed-out visitor, who can't. */
 export const replyOf = (

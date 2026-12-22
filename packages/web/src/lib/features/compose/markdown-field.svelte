@@ -55,7 +55,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
 
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        void composer.post();
+        composer.post();
     } else if (event.key === "Escape") {
         event.preventDefault();
         onEscape();
@@ -79,7 +79,6 @@ const onPaste = (event: ClipboardEvent): void => {
     class="markdown-field"
     aria-label="Write a post"
     spellcheck="true"
-    readonly={composer.posting}
     value={composer.draft.text}
     oninput={(event) => composer.change({ text: event.currentTarget.value })}
     onkeydown={onKeyDown}
@@ -103,10 +102,6 @@ const onPaste = (event: ClipboardEvent): void => {
         field-sizing: content;
         overflow-wrap: anywhere;
         resize: none;
-
-        &:read-only {
-            color: var(--muted);
-        }
     }
 }
 </style>

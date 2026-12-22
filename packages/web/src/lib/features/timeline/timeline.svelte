@@ -1,11 +1,12 @@
 <script lang="ts">
 import { SvelteSet } from "svelte/reactivity";
 import { prefersReducedMotion } from "svelte/motion";
+import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import FeedRow from "../../ui/feed-row.svelte";
-import { keepFocus } from "../../ui/keep-focus.ts";
+import { keepFocus, keepRowFocus } from "../../ui/keep-focus.ts";
 import ListNotice from "../../ui/list-notice.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
@@ -20,6 +21,8 @@ type Props = {
     pinned?: FeedState;
     /** The original page of the account whose posts these are, when it is on another server. */
     original?: string;
+    /** Unsent posts, shown above the feed's. */
+    pending?: readonly OutboxPost[];
 };
 
 const TEXT: FeedListText = {
@@ -35,6 +38,7 @@ let {
     emptyText = "Nothing here yet. Posts from people you follow will show up.",
     pinned,
     original,
+    pending = [],
 }: Props = $props();
 
 const app = useApp();
@@ -45,10 +49,12 @@ const revealed = new SvelteSet<string>();
 const statusesOf = (ids: readonly string[]) => ids.flatMap((id) => app.store?.status(id) ?? []);
 
 const pinnedStatuses = $derived(pinned === undefined ? [] : statusesOf(pinned.ids));
+const pendingById = $derived(new Map(pending.map((post) => [post.status.id, post])));
 const statuses = $derived.by(() => {
     const pins = new Set(pinnedStatuses.map(({ id }) => id));
+    const loaded = statusesOf(feed.ids).filter(({ id }) => !pins.has(id));
 
-    return statusesOf(feed.ids).filter(({ id }) => !pins.has(id));
+    return [...pending.map((post) => post.status), ...loaded];
 });
 // Pins that load late would push the posts down, so nothing shows until they settle.
 const pinnedSettled = $derived(pinned === undefined || pinned.settled);
@@ -97,6 +103,7 @@ const retryPinned = async (): Promise<void> => {
     {feed}
     bind:list
     waiting={!pinnedSettled}
+    extraRows={pending.length > 0}
     text={TEXT}
     onreveal={reveal}
     end={original === undefined ? undefined : originalEnd}
@@ -123,12 +130,14 @@ const retryPinned = async (): Promise<void> => {
                     revealed.delete(status.id);
                 }
             }}
+            {@attach pendingById.has(status.id) && keepRowFocus}
         >
             <FeedRow id={status.id}>
                 <ThreadStatus
                     {status}
                     joinAbove={joins[i]}
                     joinBelow={joins[i + 1] ?? false}
+                    pending={pendingById.get(status.id)}
                 />
             </FeedRow>
         </li>

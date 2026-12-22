@@ -77,6 +77,8 @@
         --radius-pill: 999px;
 
         --size-target: 44px;
+        /* The height of a post's row of actions, which a post still being sent keeps. */
+        --size-action: 2rem;
         --size-avatar: 40px;
         /* The padding, gap and avatar of a post, which notification rows share so they line up. */
         --post-inset: 1.25rem;

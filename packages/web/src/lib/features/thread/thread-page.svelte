@@ -6,12 +6,14 @@ import type { Status } from "../../api/mod.ts";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
+import { keepRowFocus } from "../../ui/keep-focus.ts";
 import { reveal } from "../../ui/motion.ts";
 import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import { nameOf } from "../../ui/status/name.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
+import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import {
     cachedThread,
@@ -20,6 +22,7 @@ import {
     phaseMessage,
     phaseOf,
     shownThread,
+    withReplies,
 } from "./thread.ts";
 
 type Props = {
@@ -40,11 +43,11 @@ let lateFor: string | undefined;
 // Where the opened post was when the latest thread came in.
 let before: number | undefined;
 
-// Loads the thread when the page opens and again each time the composer closes, which may have
-// added a reply.
+// Loads the thread when the page opens and again each time a post is taken, which may have added a
+// reply.
 const load = new PageLoad({
     key: () => {
-        void app.composer.closes;
+        void app.outbox.posted;
 
         return access === "ready" && app.client !== undefined && app.store !== undefined
             ? id
@@ -85,7 +88,16 @@ const shown = $derived(shownThread(id, thread, cached));
 const phase = $derived(phaseOf(id, thread, cached, load.problem));
 const lookup = (ids: readonly string[]) => ids.flatMap((each) => app.store?.status(each) ?? []);
 const ancestors = $derived(lookup(shown?.ancestors ?? []));
-const rest = $derived(lookup(shown === undefined ? [] : [shown.focal, ...shown.descendants]));
+const pending = $derived(pendingOf(app));
+const pendingById = $derived(new Map(pending.map((post) => [post.status.id, post])));
+// The viewer's replies, which the loaded thread may not have yet.
+const extra = $derived([
+    ...pending.map((post) => post.status),
+    ...lookup(app.outbox.replies),
+]);
+const rest = $derived(
+    withReplies(lookup(shown === undefined ? [] : [shown.focal, ...shown.descendants]), extra),
+);
 const statuses = $derived([...ancestors, ...rest]);
 // The post the page is about has no line down to its first reply, which sits under its larger body.
 const joins = $derived(
@@ -143,7 +155,8 @@ afterNavigate(({ type, from, to }) => {
     <li
     class="thread__item"
     class:thread__item--bare={joins[i] || i === 0}
-    in:arrive={i > ancestors.length}
+    in:arrive={i > ancestors.length && !extra.some(({ id }) => id === status.id)}
+    {@attach pendingById.has(status.id) && keepRowFocus}
 >
     <ThreadStatus
         {status}
@@ -152,6 +165,7 @@ afterNavigate(({ type, from, to }) => {
         showParent={false}
         focal={status.id === id}
         replyShown={status.in_reply_to_id !== id}
+        pending={pendingById.get(status.id)}
     />
 </li>
 {/snippet}
@@ -168,7 +182,7 @@ afterNavigate(({ type, from, to }) => {
             </ol>
         {/if}
         <div class="thread__main" class:thread__main--below={roomAbove || ancestors.length > 0} bind:this={main}>
-            <ol class="thread__list" aria-label="This post and its replies">
+            <ol class="thread__list" tabindex="-1" aria-label="This post and its replies">
                 {#each rest as status, i (status.id)}
                     {@render row(status, ancestors.length + i)}
                 {/each}
@@ -200,6 +214,11 @@ afterNavigate(({ type, from, to }) => {
         &.thread__item--bare {
             border-top: 0;
         }
+    }
+
+    /* Inset, so the sheet doesn't clip the ring after focus lands here. */
+    .thread__list:focus-visible {
+        outline-offset: -3px;
     }
 
     /* Enough to scroll the opened post up past the sheet's top edge and the top bar. */

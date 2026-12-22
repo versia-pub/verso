@@ -63,9 +63,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                 variant="icon"
                 {...trigger}
                 {@attach (node) => void (button = node)}
-                popovertarget={composer.posting ? undefined : trigger.popovertarget}
                 aria-label="More options"
-                aria-disabled={composer.posting}
             >
                 <Ellipsis size={20} aria-hidden="true" />
             </Button>
@@ -86,7 +84,6 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                         type="datetime-local"
                         min={earliest}
                         value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
-                        disabled={composer.posting}
                         onchange={(event) =>
                         composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
                     />
@@ -96,7 +93,6 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                     <select
                         id="{id}-language"
                         class="input"
-                        disabled={composer.posting}
                         onchange={(event) =>
                         composer.change({ language: event.currentTarget.value || null })}
                     >
@@ -126,10 +122,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                                 <Button
                                     variant="icon"
                                     aria-label={insert.label}
-                                    aria-disabled={composer.posting}
-                                    onclick={() => {
-                                        if (!composer.posting) onBlock(insert);
-                                    }}
+                                    onclick={() => onBlock(insert)}
                                 >
                                     <Icon size={20} aria-hidden="true" />
                                 </Button>
@@ -140,9 +133,9 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                 <button
                     type="button"
                     class="more-menu__emoji"
-                    aria-disabled={composer.posting || composer.emoji.catalog === undefined}
+                    aria-disabled={composer.emoji.catalog === undefined}
                     onclick={() => {
-                        if (!composer.posting && composer.emoji.catalog !== undefined) onEmoji();
+                        if (composer.emoji.catalog !== undefined) onEmoji();
                     }}
                 >
                     <SmilePlus size={20} aria-hidden="true" />
@@ -151,7 +144,6 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                 {#if draft.media.length > 0 && draft.spoiler === ""}
                     <Checkbox
                         checked={draft.sensitive}
-                        disabled={composer.posting}
                         onChange={(sensitive) => composer.change({ sensitive })}
                     >
                         Hide media behind a warning
@@ -159,7 +151,6 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                 {/if}
                 <Checkbox
                     checked={draft.markdownMode}
-                    disabled={composer.posting}
                     onChange={(markdownMode) =>
                     composer.change(
                         markdownMode ? { markdownMode } : { markdownMode, text: normaliseMarkdown(draft.text) },

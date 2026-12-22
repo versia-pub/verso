@@ -2,6 +2,7 @@ import { assertEquals, assertStrictEquals } from "@std/assert";
 import { createClient, type Instance, type Notification } from "../api/mod.ts";
 import { credentialAccount, groupResults, notification } from "../api/testing.ts";
 import type { LiveAccount } from "../live/account.ts";
+import type { LiveContext } from "../live/live.ts";
 import { FakeStream, settle } from "../live/testing.ts";
 import { addAccount, type StoredAccount, switchTo } from "../session/accounts.ts";
 import { testContext } from "../session/testing.ts";
@@ -50,6 +51,7 @@ type Started = {
     readonly onNotification: (notification: Notification) => void;
     readonly onOpen: () => void;
     readonly onLookupError: (error: unknown) => void;
+    readonly delay: LiveContext["delay"];
 };
 
 type World = Disposable & {
@@ -78,11 +80,12 @@ type Options = {
     readonly failChecks?: boolean;
     /** The instance's streaming URL, from the start. */
     readonly url?: string;
+    readonly delay?: LiveContext["delay"];
 };
 
 /** A runtime on a session of `stored`, with starters that record what they start and stop. */
 const world = (options: Options = {}): World => {
-    const { stored = [alice], current = stored[0]?.id, failChecks = false, url } = options;
+    const { stored = [alice], current = stored[0]?.id, failChecks = false, url, delay } = options;
     const log: string[] = [];
     const started: Started[] = [];
     const requested: string[] = [];
@@ -131,6 +134,7 @@ const world = (options: Options = {}): World => {
         onNotification: (notification: Notification) => void,
         onOpen: () => void,
         onLookupError: (error: unknown) => void,
+        delay?: LiveContext["delay"],
     ): LiveAccount => {
         const client = createClient(origin, { token, fetch });
         const store = new StoreState(new Store());
@@ -151,6 +155,7 @@ const world = (options: Options = {}): World => {
             onNotification,
             onOpen,
             onLookupError,
+            delay,
         });
 
         return {
@@ -199,6 +204,7 @@ const world = (options: Options = {}): World => {
             onLookupError: (error) => lookupErrors.push(error),
             startAccount,
             startGuest,
+            delay,
         });
     });
 
@@ -265,6 +271,16 @@ Deno.test("an account that is checked runs with its token, streaming URL and fol
     assertEquals(current?.live !== undefined && current.actions !== undefined, true);
     assertStrictEquals(current?.store, app.started[0]?.store);
     assertEquals(app.requested.includes("/api/v1/markers"), true);
+});
+
+Deno.test("an account's connection is given what holds live posts back", async () => {
+    const delay = () => undefined;
+    using app = world({ delay });
+
+    await app.session.start();
+    await settle();
+
+    assertStrictEquals(app.started[0]?.delay, delay);
 });
 
 Deno.test("an account whose instance hasn't loaded runs without a streaming URL", async () => {

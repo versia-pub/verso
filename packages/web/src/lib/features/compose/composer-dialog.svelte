@@ -1,12 +1,12 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { MediaQuery } from "svelte/reactivity";
-import { type ComposerTarget, useApp } from "../../ui/app-context.ts";
+import { useApp } from "../../ui/app-context.ts";
+import type { ComposerTarget } from "./target.ts";
 import Button from "../../ui/button.svelte";
 import Modal from "../../ui/modal.svelte";
 import { conceal, reveal, transitionsEnded } from "../../ui/motion.ts";
 import ToastList from "../../ui/toasts.svelte";
-import { showPosted } from "../timeline/posted.ts";
 import { ComposerState } from "./composer-state.svelte.ts";
 import ComposerBody from "./composer-body.svelte";
 import ComposerHeader from "./composer-header.svelte";
@@ -54,15 +54,7 @@ const composer = new ComposerState({
     app,
     target: () => target,
     setText: (text) => body?.setMarkdown(text),
-    onPosted: (status, accountId) => {
-        if (accountId === app.session.currentId) showPosted(app, status);
-        dialog?.close();
-    },
-    onScheduled: () => {
-        // After the close, so the page behind the dialog is there to announce it.
-        dialog?.close();
-        app.toasts.show("Scheduled your post.");
-    },
+    onSent: () => dialog?.close(),
 });
 
 const title = $derived(composer.draft.inReplyToId === null ? "New post" : "Reply");
@@ -127,11 +119,10 @@ const finish = (reason: "closed" | "removed"): void => {
         if (node?.open) node.close();
         // Focus may still be in the closed dialog, or lost with a removed one, where the browser can't return it.
         const active = document.activeElement;
-        if (
-            opener?.isConnected &&
-            (active === null || active === document.body || node?.contains(active))
-        ) {
-            (opener as HTMLElement).focus();
+        if (active === null || active === document.body || node?.contains(active)) {
+            if (opener?.isConnected) (opener as HTMLElement).focus();
+            // The opener is gone, as a failed post's Edit button is.
+            else document.getElementById("main")?.focus({ preventScroll: true });
         }
 
         if (reason === "removed" || node === undefined) {
@@ -162,9 +153,7 @@ $effect(() => {
     composer.reload();
 });
 
-const close = (): void => {
-    if (!composer.posting) dialog?.close();
-};
+const close = (): void => dialog?.close();
 
 const openDrafts = (): void => {
     composer.flush();
@@ -183,11 +172,7 @@ const closeDrafts = async (): Promise<void> => {
 </script>
 
 {#snippet post()}
-    <Button
-    aria-disabled={composer.disabled}
-    aria-busy={composer.posting}
-    onclick={() => void composer.post()}
->
+    <Button aria-disabled={composer.disabled} onclick={() => composer.post()}>
         {composer.scheduled ? "Schedule" : "Post"}
     </Button>
 {/snippet}
@@ -205,9 +190,6 @@ const closeDrafts = async (): Promise<void> => {
         body?.focus();
     }}
     onDismiss={close}
-    oncancel={(event) => {
-        if (composer.posting) event.preventDefault();
-    }}
     onkeydown={(event) => {
         // Escape leaves the list, not the dialog. Cancelling the key, not the `cancel` event,
         // since Chrome lets a second Escape through after a cancelled `cancel`.
@@ -253,7 +235,6 @@ const closeDrafts = async (): Promise<void> => {
             <div class="composer-dialog__schedule" in:reveal out:conceal>
                 <ScheduleChip
                     scheduledAt={composer.draft.scheduledAt}
-                    disabled={composer.posting}
                     onClear={() => {
                         composer.change({ scheduledAt: null });
                         // The chip's button is gone, which would drop focus to the dialog.

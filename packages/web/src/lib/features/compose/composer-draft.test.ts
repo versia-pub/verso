@@ -2,7 +2,7 @@ import { assertEquals, assertRejects, assertThrows } from "@std/assert";
 import { ApiError, createClient } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
 import { memoryStore } from "../../session/testing.ts";
-import { afterPost, draftClash, draftTarget, loadDraft, moveDraft } from "./composer-draft.ts";
+import { draftClash, draftTarget, loadDraft, moveDraft } from "./composer-draft.ts";
 import { draftIdFor, emptyDraft, listDrafts, saveDraft } from "./drafts.ts";
 
 const saved = (text: string) => ({ ...emptyDraft("unlisted"), id: draftIdFor(), text });
@@ -76,17 +76,16 @@ Deno.test("drafts of another account are not loaded, and a failing store is repo
     assertEquals([loaded.draft.text, loaded.failed], ["", true]);
 });
 
-Deno.test("a posted draft keeps its id, target and visibility and loses the rest", () => {
-    const draft = { ...saved("hello"), inReplyToId: "9", quotedStatusId: "8", spoiler: "cw" };
+Deno.test("the draft a target carries is used only when no saved one has its id", () => {
+    const store = memoryStore();
+    const carried = { ...saved("carried"), id: "sent" };
+    saveDraft(store, "1", { ...saved("other"), id: "new" });
 
-    const next = afterPost(draft);
+    const unsaved = loadDraft(store, "1", { draftId: "sent", draft: carried }, "public");
+    saveDraft(store, "1", { ...carried, text: "kept" });
+    const kept = loadDraft(store, "1", { draftId: "sent", draft: carried }, "public");
 
-    assertEquals(
-        [next.id, next.inReplyToId, next.quotedStatusId, next.visibility],
-        [draft.id, "9", "8", "unlisted"],
-    );
-    assertEquals([next.text, next.spoiler], ["", ""]);
-    assertEquals(next.updatedAt, "");
+    assertEquals([unsaved.draft.text, kept.draft.text], ["carried", "kept"]);
 });
 
 Deno.test("moving a draft saves it under the new account and deletes it from the old one", () => {

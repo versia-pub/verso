@@ -19,6 +19,7 @@ import {
 } from "../lib/app/appearance.ts";
 import { PageTopBar } from "../lib/app/page-top-bar.svelte.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
+import { Outbox } from "../lib/app/outbox.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
 import {
@@ -29,12 +30,14 @@ import {
 } from "../lib/app/tab-scroll.ts";
 import { messageOf } from "../lib/errors.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
+import { showPosted } from "../lib/features/timeline/posted.ts";
 import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { settingsTopBar } from "../lib/routes/settings.ts";
 import { browserContext } from "../lib/session/browser.ts";
 import { Preferences } from "../lib/session/preferences/state.svelte.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
 import { deviceStore } from "../lib/session/stored.ts";
+import { announce } from "../lib/ui/announce.svelte.ts";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import { ToastsState } from "../lib/ui/toasts.svelte.ts";
@@ -67,16 +70,30 @@ let instanceError = $state<string>();
 let started = false;
 const toasts = new ToastsState();
 // Replies then show without their parent, so the viewer should know.
-const lookupFailed = (): void => toasts.show("Couldn't load some posts.", "error");
+const lookupFailed = (): void => void toasts.show("Couldn't load some posts.", "error");
 
 const runtime = new Runtime({
     origin: location.origin,
     session,
     instance: () => instance,
     onLookupError: lookupFailed,
+    delay: (status) => outbox.delay(status),
 });
 const composer = new ComposerHost(session);
 const preferences = new Preferences({ session });
+const outbox = new Outbox({
+    currentId: () => session.currentId,
+    accounts: () => session.accounts,
+    toasts,
+    onPosted: (status, accountId) => {
+        // Another account's post must not go into the current account's store.
+        if (accountId !== session.currentId) return;
+
+        showPosted({ client: runtime.current?.client, store: runtime.current?.store }, status);
+    },
+    open: composer.open,
+    announce,
+});
 
 provideApp({
     session,
@@ -109,6 +126,7 @@ provideApp({
     },
     toasts,
     composer,
+    outbox,
     preferences,
     topBar: pageTopBar,
 });

@@ -94,6 +94,27 @@ Deno.test("a draft without a time is posted", async () => {
     assertEquals(calls.map(({ method }) => method), ["post"]);
 });
 
+Deno.test("posting and scheduling pass the idempotency key on", async () => {
+    const keys: (string | undefined)[] = [];
+    const api: SubmitApi = {
+        post: (_body, options) => {
+            keys.push(options?.idempotencyKey);
+
+            return Promise.resolve(status());
+        },
+        schedule: (_body, _at, options) => {
+            keys.push(options?.idempotencyKey);
+
+            return Promise.resolve({ id: "s1" } as ScheduledStatus);
+        },
+    };
+
+    await submit(api, draft(), { idempotencyKey: "a" });
+    await submit(api, draft({ scheduledAt: "2027-01-01T00:00:00.000Z" }), { idempotencyKey: "b" });
+
+    assertEquals(keys, ["a", "b"]);
+});
+
 Deno.test("a draft with a time is scheduled", async () => {
     const { api, calls, scheduled } = fakeApi();
     const result = await submit(api, draft({ scheduledAt: "2027-01-01T00:00:00.000Z" }));

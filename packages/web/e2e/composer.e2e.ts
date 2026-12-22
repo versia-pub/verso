@@ -62,6 +62,16 @@ const selectionBox = (page: Page) =>
 
 const homePosts = (page: Page): Locator => page.getByRole("article");
 
+/** Presses Post and waits for the server's answer, which the composer closes without. */
+const submit = async (page: Page, composer: Locator): Promise<void> => {
+    const answered = page.waitForResponse((response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/statuses"
+    );
+    await composer.getByRole("button", { name: "Post", exact: true }).click();
+    await answered;
+};
+
 const get = async (page: Page, token: string, path: string) => {
     const response = await page.request.get(path, {
         headers: { Authorization: `Bearer ${token}` },
@@ -112,7 +122,7 @@ test("replies to another user's status with their mention filled in", async ({ p
     await editor.focus();
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.type(` ${reply}`);
-    await composer.getByRole("button", { name: "Post", exact: true }).click();
+    await submit(page, composer);
 
     await expect(composer).toBeHidden();
     const context = await get(page, token, `/api/v1/statuses/${created.id}/context`);
@@ -245,28 +255,6 @@ test("a press that starts in the composer and ends on the backdrop keeps it open
     await expect(composer).toBeHidden();
 });
 
-test("a press on the backdrop doesn't close the composer while it posts", async ({ page }) => {
-    await start(page, "posting");
-    const composer = await openComposer(page);
-    await composer.getByRole("textbox", { name: "Write a post" }).fill(newText("slow"));
-    let release = (): void => {};
-    const held = new Promise<void>((resolve) => release = resolve);
-    await page.route("**/api/v1/statuses", async (route) => {
-        await held;
-        await route.continue();
-    });
-    const button = composer.getByRole("button", { name: "Post", exact: true });
-    await button.click();
-    await expect(button).toHaveAttribute("aria-busy", "true");
-
-    await page.mouse.click(5, 5);
-
-    await expect(composer).toHaveJSProperty("open", true);
-
-    release();
-    await expect(composer).toBeHidden();
-});
-
 test("going to the drafts list and back keeps the composer open and focuses the Drafts button", async ({ page }) => {
     await start(page, "drafts");
     const original = newText("original");
@@ -369,7 +357,7 @@ test("posts in the language picked from the list", async ({ page }) => {
     await composer.getByRole("button", { name: "More options" }).click();
     await page.getByRole("combobox", { name: "Language" }).selectOption({ label: "German" });
     await page.keyboard.press("Escape");
-    await composer.getByRole("button", { name: "Post", exact: true }).click();
+    await submit(page, composer);
 
     await expect(composer).toBeHidden();
     expect((await latestStatus(page, token)).language).toBe("de");

@@ -45,7 +45,7 @@ export const toStatusDraft = (draft: Draft): StatusCreate => {
 export const submit = async (
     api: SubmitApi,
     draft: Draft,
-    options?: { readonly signal?: AbortSignal },
+    options?: { readonly signal?: AbortSignal; readonly idempotencyKey?: string },
 ): Promise<Submitted> => {
     const body = toStatusDraft(draft);
 

@@ -4,9 +4,15 @@ import { mediaAttachment } from "../../api/testing.ts";
 import { memoryStore, type Reply } from "../../session/testing.ts";
 import { draftMedia, emptyPoll } from "./attachments.ts";
 import { AUTOSAVE_DELAY } from "./autosave.ts";
-import { listDrafts } from "./drafts.ts";
+import { emptyDraft, listDrafts } from "./drafts.ts";
 import { composeLimits } from "./limits.ts";
 import { alice, bob, composer, gate, minutesAhead, png, saveFor } from "./testing.ts";
+import { settle } from "../../live/testing.ts";
+import { importRunes } from "../../testing/runes.ts";
+
+const { observe } = await importRunes<typeof import("../../testing/root.svelte.ts")>(
+    import.meta.resolve("../../testing/root.svelte.ts"),
+);
 
 const media = (id: string) => draftMedia(mediaAttachment({ id, description: "A cat" }), "1");
 
@@ -155,18 +161,49 @@ Deno.test("posting is off until there is something to post", async () => {
     assertEquals(c.state.disabled, false);
 });
 
-Deno.test("posting is off while a post is going out", async () => {
+Deno.test("once handed off, the composer keeps its text, and posting or saving does nothing", async () => {
+    const held = gate<Reply>();
+    using c = await composer({
+        routes: {
+            "POST /api/v1/statuses": () => held.promise,
+            "POST /api/v2/media": { body: mediaAttachment() },
+        },
+    });
+    const time = new FakeTime();
+    c.state.change({ text: "Hi" });
+
+    c.state.post();
+    c.state.post();
+    c.state.change({ text: "Later" });
+    await c.state.addFiles([png()]);
+    c.state.startPoll();
+    time.tick(AUTOSAVE_DELAY);
+    c.state.flush();
+    c.state.destroy();
+    // Settling below needs real timers.
+    time.restore();
+
+    assertEquals([c.sent(), c.state.draft.text, c.state.draft.poll], [1, "Hi", null]);
+    assertEquals(c.seen.map(({ path }) => path), ["/api/v1/statuses"]);
+    assertEquals(listDrafts(c.store, "1").map(({ text, id }) => [text, id === "new"]), [[
+        "Hi",
+        false,
+    ]]);
+    held.open({ status: 500 });
+    await c.settled();
+});
+
+Deno.test("reloading a composer that handed off leaves its text", async () => {
     const held = gate<Reply>();
     using c = await composer({ routes: { "POST /api/v1/statuses": () => held.promise } });
     c.state.change({ text: "Hi" });
+    c.state.post();
 
-    const posting = c.state.post();
+    c.state.reload();
 
-    assertEquals([c.state.posting, c.state.disabled], [true, true]);
-
-    c.state.destroy();
+    assertEquals([c.state.draft.text, c.texts], ["Hi", []]);
     held.open({ status: 500 });
-    await posting;
+    await c.settled();
 });
 
 Deno.test("posting is off while a clash waits for a decision", async () => {
@@ -308,7 +345,7 @@ Deno.test("an account that isn't signed in can't be switched to", async () => {
     assertEquals([c.state.accountId, c.state.clashWith], ["1", undefined]);
 });
 
-Deno.test("the account can't be switched while a post is going out", async () => {
+Deno.test("the account can't be switched once the draft is handed off", async () => {
     const held = gate<Reply>();
     using c = await composer({
         accounts: [alice, bob],
@@ -316,14 +353,41 @@ Deno.test("the account can't be switched while a post is going out", async () =>
     });
     c.state.change({ text: "Hi" });
 
-    const posting = c.state.post();
+    c.state.post();
     c.state.switchAccount("2");
 
     assertEquals(c.state.accountId, "1");
+    assertEquals(texts(c.store, "2"), []);
+
+    held.open({ status: 500 });
+    await c.settled();
+});
+
+Deno.test("a draft the outbox holds is left out of the other drafts until it is let go", async () => {
+    using c = await composer({
+        routes: { "POST /api/v1/statuses": { status: 500, body: { error: "Nope" } } },
+    });
+    c.state.change({ text: "Hi" });
+    await c.post();
+    const [held] = c.outbox.of("1");
+    const counts = observe(() => c.state.otherDrafts().length);
+    await settle();
+
+    c.outbox.dismiss(held?.id ?? "");
+    await settle();
+
+    assertEquals(counts.seen, [0, 1]);
+    counts.stop();
+});
+
+Deno.test("a draft a target carries is saved, so closing the composer doesn't lose it", async () => {
+    const draft = { ...emptyDraft("public"), id: "sent", text: "Kept in memory" };
+    using c = await composer({ target: { draftId: "sent", draft } });
 
     c.state.destroy();
-    held.open({ status: 500 });
-    await posting;
+
+    assertEquals(c.state.draft.text, "Kept in memory");
+    assertEquals(texts(c.store, "1"), ["Kept in memory"]);
 });
 
 Deno.test("other drafts are the account's other drafts that have something in them", async () => {

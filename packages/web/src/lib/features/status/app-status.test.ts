@@ -1,9 +1,11 @@
 import { assertEquals } from "@std/assert";
 import type { Status } from "../../api/mod.ts";
+import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import type { StatusActions } from "../../store/actions.ts";
-import type { App, ComposerTarget } from "../../ui/app-context.ts";
+import type { App } from "../../ui/app-context.ts";
+import type { ComposerTarget } from "../compose/target.ts";
 import type { ToastsState } from "../../ui/toasts.svelte.ts";
-import { domainOf, instanceIconOf, replyOf, toggleOf } from "./app-status.ts";
+import { domainOf, instanceIconOf, pendingOf, replyOf, toggleOf } from "./app-status.ts";
 
 const status = (fields: Partial<Status>): Status => ({ reblog: null, ...fields }) as Status;
 
@@ -87,4 +89,21 @@ Deno.test("actions are off until the account is checked", () => {
         toggleOf({ actions: undefined, toasts: undefined as unknown as ToastsState }),
         undefined,
     );
+});
+
+const unsent = { accountId: "me", status: { account: { id: "me", acct: "stub" } } } as OutboxPost;
+
+/** The names on the rows while `account` is the loaded account and `currentId` the current one. */
+const posters = (currentId: string | undefined, account?: { id: string; acct: string }) =>
+    pendingOf({
+        session: { currentId, account } as App["session"],
+        outbox: { of: (id: string) => id === "me" ? [unsent] : [] } as unknown as App["outbox"],
+    }).map((post) => post.status.account.acct);
+
+Deno.test("unsent posts are the current account's, under it once it is loaded", () => {
+    assertEquals(posters("me", { id: "me", acct: "alice" }), ["alice"]);
+    assertEquals(posters("me"), ["stub"]);
+    // The account that was current is still loaded while the next one is checked.
+    assertEquals(posters("me", { id: "other", acct: "bob" }), ["stub"]);
+    assertEquals(posters(undefined), []);
 });

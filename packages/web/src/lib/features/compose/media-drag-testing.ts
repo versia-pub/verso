@@ -68,7 +68,6 @@ const build = (TileDrag: TileDragClass, ids: string[]) => {
     const captured = new Set<number>();
     const moves: [string, number][] = [];
     const drops: string[] = [];
-    let blocked = false;
 
     const tiles = new Map(ids.map((id) => [
         id,
@@ -102,7 +101,6 @@ const build = (TileDrag: TileDragClass, ids: string[]) => {
 
     const drag = new TileDrag({
         ids: () => [...ids],
-        blocked: () => blocked,
         move: (id, to) => {
             moves.push([id, to]);
             ids.splice(ids.indexOf(id), 1);
@@ -140,9 +138,6 @@ const build = (TileDrag: TileDragClass, ids: string[]) => {
         moves,
         drops,
         ids,
-        block: (value: boolean): void => {
-            blocked = value;
-        },
         /** Takes the tile out of the list. */
         remove: (id: string): void => void ids.splice(ids.indexOf(id), 1),
         attach: (): void => {

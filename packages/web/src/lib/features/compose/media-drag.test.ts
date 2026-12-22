@@ -174,7 +174,6 @@ const refused: [string, Down, (r: Rig) => void][] = [
     ["with a secondary button", { button: 2 }, () => {}],
     ["from a pointer that isn't the primary one", { primary: false }, () => {}],
     ["on an element marked data-no-drag", { noDrag: true }, () => {}],
-    ["while dragging is blocked", {}, (r) => r.block(true)],
 ];
 
 for (const [name, init, prepare] of refused) {
@@ -193,18 +192,6 @@ for (const [name, init, prepare] of refused) {
         });
     }
 }
-
-Deno.test("a hold doesn't start a drag when dragging got blocked meanwhile", () => {
-    using r = rig();
-
-    r.down("a", { type: "touch" });
-    r.block(true);
-    r.time.tick(HOLD_MS);
-
-    assertEquals(r.drag.id, null);
-    assertEquals(r.captured.size, 0);
-    assertEquals(r.contextmenu(), false);
-});
 
 Deno.test("a second pointer's press, moves and release are ignored during a press and a drag", async () => {
     using r = rig();

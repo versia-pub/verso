@@ -123,7 +123,7 @@ export class TileDrag {
         const target = event.target as Element;
         const tile = target.closest<HTMLElement>("[data-media-id]");
         if (
-            tile === null || event.button !== 0 || !event.isPrimary || this.#options.blocked() ||
+            tile === null || event.button !== 0 || !event.isPrimary ||
             this.#phase.name !== "idle" || target.closest("[data-no-drag]") !== null
         ) return;
 
@@ -166,7 +166,7 @@ export class TileDrag {
 
     #begin(): void {
         const phase = this.#phase;
-        if (phase.name !== "pressed" || this.#options.blocked()) {
+        if (phase.name !== "pressed") {
             this.#clearPress();
 
             return;

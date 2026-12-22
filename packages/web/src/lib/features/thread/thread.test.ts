@@ -11,6 +11,7 @@ import {
     shownThread,
     type Thread,
     THREADS_KEPT,
+    withReplies,
 } from "./thread.ts";
 
 const apiError = (code: number): ApiError =>
@@ -172,4 +173,45 @@ Deno.test("a store keeps at most so many threads, dropping the oldest", () => {
     assertEquals(cachedThread(store, "0"), undefined);
     assertEquals(cachedThread(store, "1"), threadOf("1"));
     assertEquals(cachedThread(store, `${THREADS_KEPT}`), threadOf(`${THREADS_KEPT}`));
+});
+
+/** A post at minute `at`, replying to `parent`. */
+const reply = (id: string, parent: string | null, at = 0) => ({
+    id,
+    in_reply_to_id: parent,
+    created_at: new Date(at * 60_000).toISOString(),
+});
+
+const ids = (posts: readonly { id: string }[]): string[] => posts.map(({ id }) => id);
+
+// "a" has the replies "b", with "c" under it, and "d".
+const tree = [reply("a", null), reply("b", "a"), reply("c", "b"), reply("d", "a")];
+
+Deno.test("an extra reply goes after everything under its parent", () => {
+    const toFocal = withReplies(tree, [reply("x", "a")]);
+    const nested = withReplies(tree, [reply("x", "b")]);
+    const leaf = withReplies(tree, [reply("x", "c")]);
+
+    assertEquals(ids(toFocal), ["a", "b", "c", "d", "x"]);
+    assertEquals(ids(nested), ["a", "b", "c", "x", "d"]);
+    assertEquals(ids(leaf), ["a", "b", "c", "x", "d"]);
+});
+
+Deno.test("extra replies to one post show oldest first, however they are given", () => {
+    const added = withReplies(tree, [reply("new", "b", 2), reply("old", "b", 1)]);
+
+    assertEquals(ids(added), ["a", "b", "c", "old", "new", "d"]);
+});
+
+Deno.test("an extra reply to another extra reply goes under it, even if it looks older", () => {
+    const added = withReplies(tree, [reply("child", "parent", 1), reply("parent", "d", 2)]);
+
+    assertEquals(ids(added), ["a", "b", "c", "d", "parent", "child"]);
+});
+
+Deno.test("an extra reply whose parent isn't there, or that is there already, is left out", () => {
+    const added = withReplies(tree, [reply("x", "elsewhere"), reply("y", null), reply("c", "b")]);
+
+    assertEquals(ids(added), ["a", "b", "c", "d"]);
+    assertEquals(withReplies([], [reply("x", "a")]), []);
 });

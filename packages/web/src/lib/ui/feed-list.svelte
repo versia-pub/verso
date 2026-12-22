@@ -37,6 +37,8 @@ type Props = {
     onreveal?: (ids: readonly string[]) => void;
     /** Shows the loading message in place of the list while true. */
     waiting?: boolean;
+    /** Whether there are rows besides the feed's, so the list shows even when the feed has none. */
+    extraRows?: boolean;
     /** The list, for focus. */
     list?: HTMLElement;
     /** What shows when the list is empty, for focus. */
@@ -61,6 +63,7 @@ let {
     paged = true,
     onreveal,
     waiting = false,
+    extraRows = false,
     list = $bindable(),
     emptyElement = $bindable(),
     atTop = $bindable(false),
@@ -186,17 +189,18 @@ const watchTop = (element: HTMLElement) => {
 
     <div class="feed-list__top" {@attach watchTop}></div>
 
-    {#if firstLoad}
-        <p class="feed-list__message">{text.loading}</p>
-    {:else if isEmpty && feed.error === undefined}
+    {#if extraRows || (!isEmpty && !firstLoad)}
+        <ol class="feed-list__list" tabindex="-1" bind:this={list}>
+            {@render children()}
+        </ol>
+    {:else if !firstLoad && feed.error === undefined}
         <div class="feed-list__empty" tabindex="-1" bind:this={emptyElement}>
             {@render emptyContent()}
             {#if end}<p class="feed-list__message feed-list__message--end">{@render end()}</p>{/if}
         </div>
-    {:else if !isEmpty}
-        <ol class="feed-list__list" tabindex="-1" bind:this={list}>
-            {@render children()}
-        </ol>
+    {/if}
+    {#if firstLoad}
+        <p class="feed-list__message">{text.loading}</p>
     {/if}
 
     {#if feed.error !== undefined || (!isEmpty && paged && !firstLoad)}

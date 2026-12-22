@@ -39,7 +39,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
     session={app.session}
     value={composer.accountId}
     onChange={(id) => composer.switchAccount(id)}
-    disabled={composer.posting || draftsOpen}
+    disabled={draftsOpen}
 />
 {/snippet}
 
@@ -49,7 +49,6 @@ export const focusDrafts = (): void => draftsPill?.focus();
     bind:this={draftsPill}
     count={draftCount}
     expanded={draftsOpen}
-    disabled={composer.posting}
     onClick={onDrafts}
 />
     {/if}
@@ -64,7 +63,6 @@ export const focusDrafts = (): void => draftsPill?.focus();
             variant="icon"
             class="composer-header__close"
             aria-label="Close"
-            aria-disabled={composer.posting}
             onclick={onClose}
         >
             <X size={20} aria-hidden="true" />
@@ -74,7 +72,6 @@ export const focusDrafts = (): void => draftsPill?.focus();
         <Button
             variant="ghost"
             style="margin-inline-start: calc(-1 * var(--space-3))"
-            aria-disabled={composer.posting}
             onclick={onClose}
         >
             Cancel

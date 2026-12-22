@@ -27,16 +27,6 @@ let editing = $state<{ id: string; kind: MediaDialogKind } | null>(null);
 
 const editingIndex = $derived(items.findIndex((item) => item.id === editing?.id));
 
-// The post is being sent, so a dialog's edits would be too late.
-$effect(() => {
-    if (!composer.posting) return;
-
-    editing = null;
-    for (const menu of root?.querySelectorAll<HTMLElement>("[popover]:popover-open") ?? []) {
-        menu.hidePopover();
-    }
-});
-
 const announcePlace = (mediaId: string): void => {
     const index = items.findIndex((item) => item.id === mediaId);
     const item = items[index];
@@ -47,7 +37,6 @@ const announcePlace = (mediaId: string): void => {
 
 const drag = new TileDrag({
     ids: () => items.map((item) => item.id),
-    blocked: () => composer.posting,
     move: (id, to) => composer.moveMedia(id, to),
     onDrop: announcePlace,
 });
@@ -85,7 +74,7 @@ const closed = async (): Promise<void> => {
 const move = async (index: number, by: -1 | 1): Promise<void> => {
     const item = items[index];
     const to = index + by;
-    if (item === undefined || to < 0 || to >= items.length || composer.posting) return;
+    if (item === undefined || to < 0 || to >= items.length) return;
 
     composer.moveMedia(item.id, to);
     announcePlace(item.id);
@@ -94,15 +83,11 @@ const move = async (index: number, by: -1 | 1): Promise<void> => {
 };
 
 const choose = (index: number, mediaId: string, action: MediaDialogKind | "remove"): void => {
-    if (composer.posting) return;
-
     if (action === "remove") void remove(index, mediaId);
     else editing = { id: mediaId, kind: action };
 };
 
 const remove = async (index: number, mediaId: string): Promise<void> => {
-    if (composer.posting) return;
-
     if (editing?.id === mediaId) editing = null;
     composer.removeMedia(mediaId);
     await tick();

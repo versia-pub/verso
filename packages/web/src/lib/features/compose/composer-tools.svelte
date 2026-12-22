@@ -59,7 +59,7 @@ let emojiOpen = $state(false);
 // Whether the cursor was in the field when the Text style menu opened, which Escape returns it to.
 let fromEditor = false;
 
-const emojiOff = $derived(composer.emoji.catalog === undefined || composer.posting);
+const emojiOff = $derived(composer.emoji.catalog === undefined);
 
 /** Opens the emoji picker, unless it can't be used now. */
 export const openEmoji = (): void => {
@@ -118,9 +118,7 @@ export const pickMedia = (): void => {
                     variant="icon"
                     class="composer-tools__style"
                     {...trigger}
-                    popovertarget={composer.posting ? undefined : trigger.popovertarget}
                     aria-label="Text style"
-                    aria-disabled={composer.posting}
                     onmousedown={(event) => event.preventDefault()}
                     onclick={() => (fromEditor = editorFocused())}
                 >
@@ -137,11 +135,7 @@ export const pickMedia = (): void => {
                 >
                     {#each blocks as insert (insert.id)}
                         {@const Icon = insertIcons[insert.id]}
-                        <MenuItem
-                            onclickcapture={() => {
-                                if (!composer.posting) onBlock(insert);
-                            }}
-                        >
+                        <MenuItem onclickcapture={() => onBlock(insert)}>
                             <Icon size={20} aria-hidden="true" />
                             {insert.label}
                         </MenuItem>

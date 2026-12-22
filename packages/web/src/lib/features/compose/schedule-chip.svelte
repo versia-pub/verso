@@ -6,13 +6,11 @@ import { formatScheduled, SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule
 type Props = {
     /** The ISO time the post is scheduled for. */
     scheduledAt: string;
-    /** Whether the chip can be cleared. */
-    disabled?: boolean;
     /** Called to schedule nothing. */
     onClear: () => void;
 };
 
-let { scheduledAt, disabled = false, onClear }: Props = $props();
+let { scheduledAt, onClear }: Props = $props();
 
 // Read when the time changes, not as the clock moves; posting checks again.
 const soon = $derived(scheduleProblem(scheduledAt, new Date()) === "soon");
@@ -32,10 +30,7 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
         type="button"
         class="schedule-chip__clear"
         aria-label="Don't schedule"
-        aria-disabled={disabled}
-        onclick={() => {
-            if (!disabled) onClear();
-        }}
+        onclick={onClear}
     >
         <X size={16} aria-hidden="true" />
     </button>
@@ -87,13 +82,13 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
-        &:not([aria-disabled="true"]):active {
+        &:active {
             scale: var(--scale-press);
         }
     }
 
     @media (hover: hover) {
-        .schedule-chip__clear:not([aria-disabled="true"]):hover {
+        .schedule-chip__clear:hover {
             background: var(--accent-soft);
         }
     }

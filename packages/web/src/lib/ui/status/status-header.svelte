@@ -11,8 +11,8 @@ type Props = {
     account: Account;
     /** The instance's domain, for a local account. */
     domain: string;
-    /** The path of the status's page in the app. */
-    url: string;
+    /** The path of the status's page in the app, when it has one. */
+    url?: string;
     /** When the status was posted. */
     createdAt: string;
     /** The id of the author's name, for what is named by the author. */
@@ -44,9 +44,14 @@ const remote = $derived(account.acct.includes("@"));
         </DomainChip>
     {/if}
     {#if !stacked}
-        <a class="status-header__link" href={url} aria-label={postedLabel(createdAt, clock.now)}>
+        <svelte:element
+            this={url === undefined ? "span" : "a"}
+            class="status-header__link"
+            href={url}
+            aria-label={url === undefined ? undefined : postedLabel(createdAt, clock.now)}
+        >
             <time datetime={createdAt} title={fullTime(createdAt)}>{relativeTime(createdAt, clock.now)}</time>
-        </a>
+        </svelte:element>
     {/if}
 </header>
 
@@ -146,13 +151,13 @@ const remote = $derived(account.acct.includes("@"));
         text-decoration: none;
         white-space: nowrap;
 
-        &:hover,
+        &:any-link:hover,
         &:focus-visible {
             text-decoration: underline;
         }
 
         /* A 44px target around the short time. */
-        &::after {
+        &:any-link::after {
             content: "";
             position: absolute;
             inset: calc((var(--size-target) - 100%) / -2);

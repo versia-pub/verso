@@ -50,6 +50,11 @@ export class DraftAccount {
         this.#autosave.schedule(draft);
     }
 
+    /** Drops the change waiting to be saved. */
+    cancel(): void {
+        this.#autosave.cancel();
+    }
+
     /** Saves now, if a change is waiting. */
     flush(): void {
         this.#autosave.flush();

@@ -132,7 +132,7 @@ const turnsOn =
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
-        min-height: 2rem;
+        min-height: var(--size-action);
         color: var(--muted);
         font-size: var(--text-sm);
         font-weight: 600;

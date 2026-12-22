@@ -3,7 +3,9 @@
  * @module
  */
 import { getContext, setContext } from "svelte";
-import type { Client, Instance, Status } from "../api/mod.ts";
+import type { Client, Instance } from "../api/mod.ts";
+import type { Outbox } from "../app/outbox.svelte.ts";
+import type { ComposerTarget } from "../features/compose/target.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { LiveState } from "../live/state.svelte.ts";
 import type { Preferences } from "../session/preferences/state.svelte.ts";
@@ -39,24 +41,12 @@ export type App = {
     readonly toasts: ToastsState;
     /** The full composer, which the layout shows over the page. */
     readonly composer: ComposerOpener;
+    /** The posts being sent or failed. */
+    readonly outbox: Outbox;
     /** The viewer's settings, from this device and their account. */
     readonly preferences: Preferences;
     /** What the page asks the phone top bar to say, and the href to go back to without history. */
     readonly topBar: { current: { readonly title: string; readonly back: string } | undefined };
-};
-
-/** What the full composer starts with. */
-export type ComposerTarget = {
-    /** The account the draft belongs to, if it isn't the current one. */
-    readonly accountId?: string;
-    /** The saved draft to open, which wins over the one kept for `replyTo` and `quoteOf`. */
-    readonly draftId?: string;
-    /** The status it answers. Its author is mentioned. */
-    readonly replyTo?: Status;
-    /** The status it quotes. */
-    readonly quoteOf?: Status;
-    /** Text it starts with, after any mentions. A draft saved for the same target is shown instead. */
-    readonly text?: string;
 };
 
 /** Opens the full composer. */

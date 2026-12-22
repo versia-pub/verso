@@ -93,17 +93,21 @@ export const listDrafts = (store: KeyValueStore, accountId: string): Draft[] =>
     newestFirst(drafts(store, accountId).get());
 
 /**
- * Saves `draft`, replacing the one with its id, and returns it as saved. Of the others, only the
- * latest are kept, so the draft is never the one dropped. Throws if the storage is full.
+ * Saves `draft`, replacing the one with the id `replaced`, or else its own, and returns it as saved.
+ * Of the others, only the latest are kept, so the draft is never the one dropped. Throws if the
+ * storage is full, which leaves the drafts as they were.
  */
 export const saveDraft = (
     store: KeyValueStore,
     accountId: string,
     draft: Draft,
     now: () => Date = () => new Date(),
+    replaced: string = draft.id,
 ): Draft => {
     const saved = { ...draft, updatedAt: now().toISOString() };
-    const others = newestFirst(drafts(store, accountId).get().filter(({ id }) => id !== draft.id));
+    const others = newestFirst(
+        drafts(store, accountId).get().filter(({ id }) => id !== draft.id && id !== replaced),
+    );
 
     drafts(store, accountId).set([saved, ...others].slice(0, maxDrafts));
 

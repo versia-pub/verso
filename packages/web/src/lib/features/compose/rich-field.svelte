@@ -38,7 +38,7 @@ $effect(() => {
     ready = view !== undefined;
 });
 
-const all = $derived(
+const inserts = $derived(
     makeInserts(() => view, {
         poll: composer.canStartPoll,
         media: composer.canAddMedia,
@@ -46,10 +46,10 @@ const all = $derived(
         onMedia,
     }),
 );
-const inserts = $derived(composer.posting ? [] : all);
 
 /** The inserts that are editor commands: the text blocks. */
-export const blocks = (): readonly Insert[] => all.filter((insert) => insert.command !== undefined);
+export const blocks = (): readonly Insert[] =>
+    inserts.filter((insert) => insert.command !== undefined);
 
 export const focus = (): void => view?.focus();
 
@@ -97,10 +97,9 @@ const closeOnEscape = (event: KeyboardEvent): void => {
         bind:editorState
         bind:focused
         initial={composer.draft.text}
-        locked={composer.posting}
         onChange={(text) => composer.change({ text })}
         onSubmit={() => {
-            void composer.post();
+            composer.post();
 
             return true;
         }}

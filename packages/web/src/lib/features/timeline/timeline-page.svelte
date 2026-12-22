@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import { untrack } from "svelte";
 import { useApp } from "../../ui/app-context.ts";
 import Sheet from "../../ui/sheet.svelte";
+import { pendingOf } from "../status/app-status.ts";
 import { readState } from "./access.ts";
 import { catchUpOnReturn, follow } from "./follow.ts";
 import { feedName, loader, type TimelineKind } from "./sources.ts";
@@ -65,6 +66,7 @@ $effect(() => {
                 <Timeline
                     {feed}
                     emptyText={timeline.kind === "home" ? undefined : "No posts here yet."}
+                    pending={timeline.kind === "home" ? pendingOf(app) : undefined}
                 />
             {/key}
         {:else}

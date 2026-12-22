@@ -8,6 +8,7 @@ import type { Client, Instance } from "../api/mod.ts";
 import { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import { startAccount } from "../live/account.ts";
 import { startGuest } from "../live/guest.ts";
+import type { LiveContext } from "../live/live.ts";
 import type { LiveState } from "../live/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
@@ -35,6 +36,8 @@ export type RuntimeOptions = {
     readonly instance: () => Instance | undefined;
     /** Called when fetching the statuses a store lacks fails. */
     readonly onLookupError: (error: unknown) => void;
+    /** `LiveContext.delay` for an account's connection. */
+    readonly delay?: LiveContext["delay"];
     /** Start an account's store and connection. Tests replace it. */
     readonly startAccount?: typeof startAccount;
     /** Start a signed-out visitor's client and store. Tests replace it. */
@@ -63,6 +66,7 @@ const runAccount = (
         (notification) => state?.notified(notification),
         () => state?.refreshUnread(),
         options.onLookupError,
+        options.delay,
     );
     const notifications = new NotificationsState(
         account.client,

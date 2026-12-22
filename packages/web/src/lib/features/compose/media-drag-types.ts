@@ -7,8 +7,6 @@ import type { Point } from "./reorder.ts";
 export type Options = {
     /** The ids of the tiles that can be dragged, in order. */
     ids: () => readonly string[];
-    /** Whether dragging is off, like while the post is being sent. */
-    blocked: () => boolean;
     /** Puts the tile `id` at index `to`. */
     move: (id: string, to: number) => void;
     /** Called when the tile `id` is let go of where the viewer dropped it. */

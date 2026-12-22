@@ -33,3 +33,12 @@ export const keepFocus = (fallback: () => HTMLElement | undefined): Attachment =
         });
     };
 };
+
+/** Moves focus from a row that goes to its list, or to the main content if the list goes too. */
+export const keepRowFocus = (row: Element): ReturnType<Attachment> => {
+    const list = row.closest("ol");
+
+    return keepFocus(() => list?.isConnected ? list : document.getElementById("main") ?? undefined)(
+        row,
+    );
+};

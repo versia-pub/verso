@@ -2,7 +2,7 @@
  * Loading a status together with the posts it replies to and the replies under it.
  * @module
  */
-import { ApiError, type Client } from "../../api/mod.ts";
+import { ApiError, type Client, type Status } from "../../api/mod.ts";
 import type { PageProblem } from "../../load/page-load.svelte.ts";
 import type { Store } from "../../store/store.ts";
 
@@ -39,6 +39,32 @@ export const loadThread = async (
         if (error instanceof ApiError && error.status === 404) return undefined;
 
         throw error;
+    }
+};
+
+type Reply = Pick<Status, "id" | "in_reply_to_id" | "created_at">;
+
+/**
+ * `posts`, the opened post and the replies under it, with those of `extra` they lack: each after
+ * everything under its parent, oldest first. One whose parent isn't there is left out.
+ */
+export const withReplies = <T extends Reply>(posts: readonly T[], extra: readonly T[]): T[] => {
+    const all = [...posts];
+    const left = extra.toSorted((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    const at = (id: string | null): number => all.findIndex((post) => post.id === id);
+
+    // Looks again after each one, as it may be the parent of an older one.
+    for (;;) {
+        const next = left.findIndex((reply) => at(reply.in_reply_to_id) !== -1);
+        if (next === -1) return all;
+
+        const [reply] = left.splice(next, 1);
+        if (at(reply.id) !== -1) continue;
+
+        const under = new Set([reply.in_reply_to_id]);
+        let end = at(reply.in_reply_to_id) + 1;
+        while (end < all.length && under.has(all[end].in_reply_to_id)) under.add(all[end++].id);
+        all.splice(end, 0, reply);
     }
 };
 

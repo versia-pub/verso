@@ -15,8 +15,6 @@ type Props = {
     initial?: string;
     /** The editor's accessible name. */
     label?: string;
-    /** Stops edits, for while the text is being sent. The editor keeps its focus. */
-    locked?: boolean;
     /** Called with the Markdown after each change the viewer makes. */
     onChange?: (markdown: string) => void;
     /** Called on Mod-Enter. Returns whether it took the key. */
@@ -36,7 +34,6 @@ type Props = {
 let {
     initial = "",
     label = "Write a post",
-    locked = false,
     onChange,
     onSubmit,
     onFiles,
@@ -117,8 +114,6 @@ const mount: Attachment<HTMLElement> = (node) => {
                 return true;
             },
             dispatchTransaction: (transaction) => {
-                if (locked && transaction.docChanged) return;
-
                 const next = mounted.state.apply(transaction);
                 mounted.updateState(next);
                 editorState = next;
@@ -126,13 +121,6 @@ const mount: Attachment<HTMLElement> = (node) => {
                 if (transaction.docChanged) onChange?.(serializeMarkdown(next.doc));
             },
             handleDOMEvents: {
-                beforeinput: (_view, event) => {
-                    if (!locked) return false;
-
-                    event.preventDefault();
-
-                    return true;
-                },
                 focus: () => void (focused = true),
                 // Removing a focused editor blurs it where state can't be set, so this waits.
                 blur: () => queueMicrotask(() => (focused = false)),
@@ -149,7 +137,7 @@ const mount: Attachment<HTMLElement> = (node) => {
 };
 </script>
 
-<div class="editor" class:editor--locked={locked}>
+<div class="editor">
     {#if empty}
         <p class="editor__placeholder" aria-hidden="true">{splash}</p>
     {/if}
@@ -202,10 +190,6 @@ const mount: Attachment<HTMLElement> = (node) => {
         text-overflow: ellipsis;
         white-space: nowrap;
         pointer-events: none;
-    }
-
-    .editor--locked .editor__surface :global(.ProseMirror) {
-        color: var(--muted);
     }
 
     .editor__surface :global(.ProseMirror-selectednode) {

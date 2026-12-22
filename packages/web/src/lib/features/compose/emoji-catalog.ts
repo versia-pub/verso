@@ -170,6 +170,9 @@ export class EmojiCatalog {
     #custom?: Promise<CustomEmoji[]>;
     #unicode?: Promise<UnicodeData>;
 
+    /** The instance's custom emoji, once a load of them has finished. */
+    loadedCustom: readonly Emoji[] = [];
+
     constructor(api: EmojiCatalogApi, loaders: EmojiCatalogLoaders = {}) {
         this.#api = api;
         this.#loaders = {
@@ -243,7 +246,11 @@ export class EmojiCatalog {
 
     // The loads are shared by every call. A failed one is dropped, so the next call retries.
     #customEmojis(): Promise<CustomEmoji[]> {
-        this.#custom ??= this.#api.emojis.list().catch((error) => {
+        this.#custom ??= this.#api.emojis.list().then((custom) => {
+            this.loadedCustom = custom.map(pickerEmoji);
+
+            return custom;
+        }).catch((error) => {
             this.#custom = undefined;
 
             throw error;

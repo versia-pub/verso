@@ -1,12 +1,14 @@
 <script lang="ts">
 import type { TransitionConfig } from "svelte/transition";
 import type { Status as ApiStatus } from "../../api/mod.ts";
+import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { collapse } from "../../ui/motion.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
 import { domainOf, replyOf, toggleOf } from "./app-status.ts";
+import PendingFooter from "./pending-footer.svelte";
 
 type Props = {
     status: ApiStatus;
@@ -22,6 +24,8 @@ type Props = {
     replyShown?: boolean;
     /** Whether a line says it is pinned to its author's profile. */
     pinned?: boolean;
+    /** The unsent post `status` is a preview of, which has its state in place of actions. */
+    pending?: OutboxPost;
 };
 
 let {
@@ -32,6 +36,7 @@ let {
     focal = false,
     replyShown = true,
     pinned = false,
+    pending,
 }: Props = $props();
 
 const app = useApp();
@@ -62,6 +67,12 @@ const arrive = (node: HTMLElement): TransitionConfig => {
 };
 </script>
 
+{#snippet pendingFooter()}
+    {#if pending !== undefined}
+        <PendingFooter post={pending} />
+    {/if}
+{/snippet}
+
 {#if parent !== undefined}
     <div class="thread-status__parent" in:arrive>
         {#if booster !== undefined}
@@ -91,8 +102,9 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     aria-describedby={parent !== undefined && booster !== undefined ? boostId : undefined}
     joinAbove={joinAbove || parent !== undefined}
     {joinBelow}
-    onreply={reply && (() => reply(status.reblog ?? status))}
-    onfavourite={toggle && (() => toggle(status, "favourite"))}
-    onboost={toggle && (() => toggle(status, "boost"))}
-    onbookmark={toggle && (() => toggle(status, "bookmark"))}
+    onreply={pending === undefined && reply ? () => reply(status.reblog ?? status) : undefined}
+    onfavourite={pending === undefined && toggle ? () => toggle(status, "favourite") : undefined}
+    onboost={pending === undefined && toggle ? () => toggle(status, "boost") : undefined}
+    onbookmark={pending === undefined && toggle ? () => toggle(status, "bookmark") : undefined}
+    footer={pending === undefined ? undefined : pendingFooter}
 />

@@ -10,6 +10,7 @@ import { StatusLookup } from "../store/lookup.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import { Store } from "../store/store.ts";
+import type { LiveContext } from "./live.ts";
 import { LiveState } from "./state.svelte.ts";
 
 /** An account's store and its open connection, with the home and notifications feeds subscribed. */
@@ -34,6 +35,7 @@ export type LiveAccount = {
  * Starts the connection of the account with `token`, to the streaming `url` if there is one.
  * Calls `onNotification` with each live notification that is new to the store, `onOpen` each
  * time the connection opens, and `onLookupError` when fetching the statuses it lacks fails.
+ * `delay` is `LiveContext.delay`.
  */
 export const startAccount = (
     origin: string,
@@ -42,6 +44,7 @@ export const startAccount = (
     onNotification: (notification: Notification) => void,
     onOpen: () => void,
     onLookupError: (error: unknown) => void,
+    delay?: LiveContext["delay"],
 ): LiveAccount => {
     const client = createClient(origin, { token });
     const store = new StoreState(new Store());
@@ -51,6 +54,7 @@ export const startAccount = (
         connect: (subscribe) => client.streaming.connect({ subscribe, url }),
         onNotification,
         onOpen,
+        delay,
     });
 
     const notifications = store.store.groupFeed(

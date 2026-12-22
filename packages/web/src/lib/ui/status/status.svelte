@@ -1,6 +1,7 @@
 <script lang="ts">
 import Pin from "@lucide/svelte/icons/pin";
 import { goto } from "$app/navigation";
+import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Status, StatusReaction } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
@@ -54,6 +55,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     focal?: boolean;
     /** Whether the reply line shows to sighted readers; a screen reader always hears it. */
     replyShown?: boolean;
+    /** Shown in place of the actions. With it the status has no page yet, so nothing opens one. */
+    footer?: Snippet;
 };
 
 let {
@@ -72,6 +75,7 @@ let {
     parentGone = false,
     focal = false,
     replyShown = true,
+    footer,
     ...rest
 }: Props = $props();
 
@@ -81,6 +85,8 @@ const shown = $derived(status.reblog ?? status);
 const quoted = $derived(quotedStatus(shown.quote));
 const notice = $derived(quoteNotice(shown.quote));
 const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : status.account);
+const page = $derived(footer === undefined ? postPath(shown) : undefined);
+const tappable = $derived(!focal && page !== undefined);
 
 const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
     if (!tapOpens(readTap(event, event.currentTarget))) return;
@@ -97,9 +103,9 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
     {...rest}
     class="status"
     class:status--focal={focal}
-    class:status--tappable={!focal}
+    class:status--tappable={tappable}
     aria-labelledby={nameId}
-    onclick={focal ? undefined : open}
+    onclick={tappable ? open : undefined}
 >
     {#if boostedBy !== undefined}
         <StatusBoost booster={boostedBy} {viewerId} />
@@ -127,7 +133,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
             <StatusHeader
                 account={shown.account}
                 {domain}
-                url={postPath(shown)}
+                url={page}
                 createdAt={shown.created_at}
                 {nameId}
                 stacked={focal}
@@ -146,7 +152,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     id={shown.id}
                     items={shown.media_attachments}
                     sensitive={mediaHidden(shown.sensitive, shown.spoiler_text)}
-                    href={postPath(shown)}
+                    href={page}
                 />
                 {#if shown.poll !== null}
                     <StatusPoll poll={shown.poll} />
@@ -164,13 +170,17 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
             {#if focal}
                 <StatusFocalMeta status={shown} />
             {/if}
-            <StatusActions
-                status={shown}
-                {onreply}
-                {onfavourite}
-                {onboost}
-                {onbookmark}
-            />
+            {#if footer !== undefined}
+                {@render footer()}
+            {:else}
+                <StatusActions
+                    status={shown}
+                    {onreply}
+                    {onfavourite}
+                    {onboost}
+                    {onbookmark}
+                />
+            {/if}
         </div>
     </div>
 </article>

@@ -64,6 +64,18 @@ Deno.test(
 );
 
 Deno.test(
+    "showing a message returns its id, which is the same while it is already shown",
+    timed((_time, toasts) => {
+        const first = toasts.show("Saved");
+        const again = toasts.show("Saved");
+        const other = toasts.show("Deleted");
+
+        assertEquals(toasts.items.map(({ id }) => id), [first, other]);
+        assertEquals(again, first);
+    }),
+);
+
+Deno.test(
     "a held message stays, and two holds need two releases",
     timed((time, toasts) => {
         toasts.show("Saved");

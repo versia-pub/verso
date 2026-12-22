@@ -31,7 +31,7 @@ const clashAcct = $derived(
             message="Some media has no description, so people using screen readers won't know what it shows."
         >
             <Button variant="soft" onclick={onDescribe}>Describe</Button>
-            <Button variant="soft" onclick={() => void composer.post()}>Post anyway</Button>
+            <Button variant="soft" onclick={() => composer.post()}>Post anyway</Button>
         </ListNotice>
     {/if}
 </div>

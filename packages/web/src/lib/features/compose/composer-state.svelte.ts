@@ -1,29 +1,31 @@
 /**
- * A composer's draft, its autosave and posting it.
+ * A composer's draft, its autosave and handing it off to be posted.
  * @module
  */
-import type { Client, Status } from "../../api/mod.ts";
+import type { Client } from "../../api/mod.ts";
 import { deleteDraft, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { otherDrafts } from "./draft-list.ts";
-import { checkFile, draftMedia, emptyPoll, moved, rehost, undescribed } from "./attachments.ts";
+import { checkFile, draftMedia, emptyPoll, moved, undescribed } from "./attachments.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { Focus } from "./focus.ts";
 import { Uploads } from "./media.ts";
-import type { App, ComposerTarget } from "../../ui/app-context.ts";
+import type { App } from "../../ui/app-context.ts";
+import type { ComposerTarget } from "./target.ts";
 import { remaining } from "./count.ts";
-import { afterPost, loadDraft } from "./composer-draft.ts";
+import { loadDraft } from "./composer-draft.ts";
 import { DraftAccount } from "./draft-account.svelte.ts";
 import { type PendingUpload, PendingUploads } from "./composer-uploads.svelte.ts";
 import { composeLimits } from "./limits.ts";
 import { SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
-import { canSubmit, submit, type Submitted } from "./submit.ts";
+import { canSubmit } from "./submit.ts";
 import { EmojiState } from "./emoji-state.svelte.ts";
 import type { Emoji } from "./emoji-catalog.ts";
 import { Suggestions } from "./suggestions.ts";
+import { handOff, type HandOffApp } from "./hand-off.ts";
 
 /** What a composer reads of the app. */
-export type ComposerApp = Pick<App, "session" | "instance" | "client" | "toasts">;
+export type ComposerApp = HandOffApp & Pick<App, "instance" | "client">;
 
 export type ComposerOptions = {
     readonly app: ComposerApp;
@@ -31,20 +33,10 @@ export type ComposerOptions = {
     readonly target?: () => ComposerTarget;
     /** Replaces the editor's text. */
     readonly setText: (text: string) => void;
-    /** Called with the status and the id of the account that posted it, unless the composer is gone. */
-    readonly onPosted?: (status: Status, accountId: string) => void;
-    /** Called when the server has taken a scheduled post. */
-    readonly onScheduled?: () => void;
+    /** Called once the draft is handed off to be posted. */
+    readonly onSent?: () => void;
     /** Where drafts and emoji choices are kept. Defaults to the device's storage. */
     readonly store?: KeyValueStore;
-};
-
-/** The file at `url`, which throws if the server doesn't send it. */
-const fetchFile = async (url: string): Promise<Blob> => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Couldn't fetch ${url}`);
-
-    return await response.blob();
 };
 
 /** One draft of one account, as the composer shows it. */
@@ -57,10 +49,11 @@ export class ComposerState {
     #warned = false;
     #askedAlt = false;
     #destroyed = false;
+    /** The outbox has the draft, so nothing may save it again. */
+    #sent = false;
 
     /** Empty until the constructor loads it. */
     draft = $state.raw<Draft>(emptyDraft("public"));
-    posting = $state(false);
     /** Whether to ask for descriptions before posting media without them. */
     askAlt = $state(false);
     /** Changes when the saved drafts of the account do, for what `otherDrafts` is derived into. */
@@ -81,7 +74,7 @@ export class ComposerState {
         remaining(this.draft.text, this.draft.spoiler, this.limits.characters),
     );
     readonly disabled = $derived(
-        this.posting || this.clashWith !== undefined || this.pending.length > 0 ||
+        this.clashWith !== undefined || this.pending.length > 0 ||
             !canSubmit(this.draft, this.limits) ||
             scheduleProblem(this.draft.scheduledAt, new Date()) === "soon",
     );
@@ -143,12 +136,13 @@ export class ComposerState {
         return this.#uploads.items;
     }
 
-    /** The account's other saved drafts with something in them, the latest saved first. */
+    /** The account's other drafts with something in them that aren't being sent, newest first. */
     otherDrafts(): Draft[] {
         void this.draftsVersion;
 
         try {
-            return otherDrafts(listDrafts(this.#store, this.accountId), this.#draftId);
+            return otherDrafts(listDrafts(this.#store, this.accountId), this.#draftId)
+                .filter(({ id }) => !this.#app.outbox.holds(id));
         } catch {
             // A derived may not change state, as the toast does.
             queueMicrotask(() => this.#warn());
@@ -171,6 +165,8 @@ export class ComposerState {
 
     /** Applies `changes` to the draft and saves it a moment later. */
     change(changes: Partial<Draft>): void {
+        if (this.#sent) return;
+
         this.draft = { ...this.draft, ...changes };
         this.#account.schedule(this.draft);
     }
@@ -182,7 +178,7 @@ export class ComposerState {
 
     /** Takes the draft saved for the target again, as after another composer changed it. */
     reload(): void {
-        if (this.#destroyed) return;
+        if (this.#destroyed || this.#sent) return;
 
         const { text } = this.draft;
 
@@ -195,14 +191,14 @@ export class ComposerState {
      * own for this, nothing moves until `resolveClash`. Choosing the current account cancels that.
      */
     switchAccount(id: string): void {
-        if (this.posting) return;
+        if (this.#sent) return;
 
         this.#show(this.#account.switchTo(id, this.draft));
     }
 
     /** Moves the draft to the account that has a draft for this already, over it or beside it. */
     resolveClash(keepBoth: boolean): void {
-        if (this.posting) return;
+        if (this.#sent) return;
 
         this.#show(this.#account.resolveClash(keepBoth, this.draft));
     }
@@ -210,7 +206,7 @@ export class ComposerState {
     /** Uploads the files that fit, and says why the others don't. Refuses with a poll. */
     async addFiles(files: Iterable<File>): Promise<void> {
         const { client } = this;
-        if (client === undefined || this.posting) return;
+        if (client === undefined || this.#sent) return;
         if (this.draft.poll !== null) {
             this.#app.toasts.show("Remove the poll to add media.", "error");
 
@@ -264,15 +260,13 @@ export class ComposerState {
 
     /** Moves the media `id` to index `to` in the draft. */
     moveMedia(id: string, to: number): void {
-        if (this.posting) return;
-
         const from = this.draft.media.findIndex((item) => item.id === id);
         this.change({ media: moved(this.draft.media, from, to) });
     }
 
     /** Adds a poll, unless the draft has media or uploads. */
     startPoll(): void {
-        if (this.posting || !this.canStartPoll) return;
+        if (!this.canStartPoll) return;
 
         this.change({ poll: emptyPoll(this.limits) });
     }
@@ -293,10 +287,10 @@ export class ComposerState {
         this.askAlt = false;
     }
 
-    /** Posts or schedules the draft, and starts a new one with the same target. */
-    async post(): Promise<void> {
+    /** Hands the draft to the outbox to post or schedule, which leaves the composer spent. */
+    post(): void {
         const { client } = this;
-        if (client === undefined || this.posting) return;
+        if (client === undefined || this.#sent) return;
 
         // Read before `disabled`, which is stale once the clock passes the time, and tells the viewer why.
         if (scheduleProblem(this.draft.scheduledAt, new Date()) === "soon") {
@@ -314,75 +308,26 @@ export class ComposerState {
         }
 
         this.askAlt = false;
-        this.posting = true;
-        let result: Submitted | undefined;
-
-        try {
-            const uploads = new Uploads(client.media);
-            const { media, error } = await this.#rehost(uploads);
-
-            if (error !== undefined) throw error;
-            if (!canSubmit(this.draft, this.limits)) return;
-
-            await Promise.all(
-                media.map(({ id, description, focus }) => uploads.describe(id, description, focus)),
-            );
-            result = await submit(client.statuses, this.draft);
-
-            this.#startNext();
-        } catch (error) {
-            const reason = error instanceof Error && error.message !== ""
-                ? `: ${error.message}`
-                : "";
-            this.#app.toasts.show(`Couldn't post${reason}`, "error");
-            result = undefined;
-        } finally {
-            this.posting = false;
-        }
-
-        if (result?.kind === "scheduled") this.#options.onScheduled?.();
-        else if (result !== undefined && !this.#destroyed) {
-            this.#options.onPosted?.(result.status, this.accountId);
-        }
+        this.#sent = true;
+        // Closing would otherwise save the draft under its old id again.
+        this.#account.cancel();
+        handOff(this.draft, {
+            app: this.#app,
+            store: this.#store,
+            accountId: this.accountId,
+            client,
+            limits: this.limits,
+            emojis: this.emoji.catalog?.loadedCustom ?? [],
+            target: this.#options.target?.() ?? {},
+        });
+        this.#options.onSent?.();
     }
 
-    /** Saves what is waiting and stops `onPosted` from being called. */
+    /** Saves what is waiting and stops the uploads. */
     destroy(): void {
         this.#destroyed = true;
         this.#uploads.destroy();
         this.#account.flush();
-    }
-
-    /** Rehosts the media the account doesn't own, and puts the result in the draft. */
-    async #rehost(uploads: Uploads): ReturnType<typeof rehost> {
-        const result = await rehost(
-            this.draft.media,
-            this.accountId,
-            (blob, description) => uploads.upload(blob, { description }),
-            fetchFile,
-        );
-        const { media, dropped } = result;
-
-        if (dropped > 0) {
-            const noun = dropped === 1 ? "attachment" : "attachments";
-            this.#app.toasts.show(
-                `${dropped} ${noun} couldn't be moved to this account and were left out.`,
-                "error",
-            );
-        }
-        this.change({ media });
-
-        return result;
-    }
-
-    /** Starts the next draft, with the same target, after one was posted. */
-    #startNext(): void {
-        this.draft = afterPost(this.draft);
-        this.#account.schedule(this.draft);
-        this.#account.flush();
-        this.#options.setText("");
-        this.#askedAlt = false;
-        this.draftsVersion++;
     }
 
     /** Shows the draft that moved with its account, if one did. */
@@ -398,13 +343,16 @@ export class ComposerState {
 
     #load(): Draft {
         const { session, toasts } = this.#app;
+        const target = this.#options.target?.() ?? {};
         const { draft, failed } = loadDraft(
             this.#store,
             this.accountId,
-            this.#options.target?.() ?? {},
+            target,
             session.account?.source.privacy ?? "public",
         );
         if (failed) toasts.show("Couldn't open your saved draft.", "error");
+        // A draft that only the target holds would be lost on close.
+        if (draft === target.draft) this.#account.schedule(draft);
 
         return draft;
     }

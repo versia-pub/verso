@@ -4,7 +4,7 @@
  */
 import { ApiError, type Client, type Status, type Visibility } from "../../api/mod.ts";
 import type { KeyValueStore } from "../../session/context.ts";
-import type { ComposerTarget } from "../../ui/app-context.ts";
+import type { ComposerTarget } from "./target.ts";
 import { isEmpty } from "./autosave.ts";
 import {
     deleteDraft,
@@ -44,7 +44,7 @@ export const loadDraft = (
         failed = true;
     }
 
-    const saved = drafts.find((draft) => draft.id === target.draftId) ??
+    const saved = drafts.find((draft) => draft.id === target.draftId) ?? target.draft ??
         drafts.find((draft) => draft.id === id);
     if (saved !== undefined) return { draft: saved, failed };
 
@@ -61,14 +61,6 @@ export const loadDraft = (
         failed,
     };
 };
-
-/** `draft` once it is posted: no content, and the same target and visibility. */
-export const afterPost = (draft: Draft): Draft => ({
-    ...emptyDraft(draft.visibility),
-    id: draft.id,
-    inReplyToId: draft.inReplyToId,
-    quotedStatusId: draft.quotedStatusId,
-});
 
 /** Whether moving `draft` to the account `to` would replace a draft of the same id with content. */
 export const draftClash = (store: KeyValueStore, to: string, draft: Draft): boolean =>
