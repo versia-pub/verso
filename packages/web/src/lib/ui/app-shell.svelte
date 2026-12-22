@@ -16,7 +16,7 @@ import SideNav from "./side-nav.svelte";
 import TabBar from "./tab-bar.svelte";
 import ToastList from "./toasts.svelte";
 import type { ToastsState } from "./toasts.svelte.ts";
-import TopBar from "./top-bar.svelte";
+import TopBar, { type TopBarContent } from "./top-bar.svelte";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
     session: Session;
@@ -37,15 +37,8 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     sideMenu?: Snippet;
     /** The name of the side nav when it shows `sideMenu`. */
     sideMenuLabel?: string;
-    /** What the phone's top bar says in place of the instance's title, and where it goes back to. */
-    topBar?: {
-        readonly title: string;
-        readonly back?: {
-            readonly href: string;
-            readonly label: string;
-            readonly history?: boolean;
-        };
-    };
+    /** What the phone's top bar shows in place of the instance's title. */
+    topBar?: TopBarContent;
     /** Lets the main column run on under the side column's track, for a page with no side column. */
     wide?: boolean;
     /** Called when the viewer asks for a new post. */
@@ -105,8 +98,7 @@ let main: HTMLElement | undefined = $state();
     <TopBar
         {session}
         entries={menu}
-        title={topBar?.title ?? title}
-        back={topBar?.back}
+        content={topBar ?? { title }}
         {pathname}
     />
 

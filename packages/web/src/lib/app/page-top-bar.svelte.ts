@@ -1,25 +1,28 @@
 /**
- * The phone top bar a page asks for: a title and a way back.
+ * The phone top bar a page asks for: a title and a way back, or the timeline switcher.
  * @module
  */
-import { useApp } from "../ui/app-context.ts";
+import { type PageTopBarContent, useApp } from "../ui/app-context.ts";
 
 /** What the page below the layout set for the phone top bar. */
 export class PageTopBar {
-    /**
-     * The title and the href to go to when there is no history to go back in. Raw, so a page's
-     * cleanup can tell by identity whether it is still the page's own.
-     */
-    current = $state.raw<{ readonly title: string; readonly back: string }>();
+    /** Raw, so a page's cleanup can tell by identity whether it is still the page's own. */
+    current = $state.raw<PageTopBarContent>();
 }
 
 /** Shows `get()` in the phone top bar while the calling page is mounted. `back` defaults to "/". */
-export const usePageTopBar = (get: () => { title: string; back?: string }): void => {
+export const usePageTopBar = (
+    get: () =>
+        | { title: string; back?: string; timeline?: never }
+        | { timeline: string; title?: never; back?: never },
+): void => {
     const bar = useApp().topBar;
 
     $effect(() => {
-        const { title, back = "/" } = get();
-        const mine = { title, back };
+        const asked = get();
+        const mine: PageTopBarContent = asked.timeline === undefined
+            ? { title: asked.title, back: asked.back ?? "/" }
+            : { timeline: asked.timeline };
         bar.current = mine;
 
         return () => {

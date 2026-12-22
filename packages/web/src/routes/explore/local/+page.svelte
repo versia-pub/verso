@@ -1,6 +1,6 @@
 <script lang="ts">
+import TimelineHeader from "../../../lib/features/timeline/timeline-header.svelte";
 import TimelinePage from "../../../lib/features/timeline/timeline-page.svelte";
-import TimelineTabs from "../../../lib/features/timeline/timeline-tabs.svelte";
 import type { TimelineKind } from "../../../lib/features/timeline/sources.ts";
 
 const timeline: TimelineKind = { kind: "local" };
@@ -8,6 +8,6 @@ const timeline: TimelineKind = { kind: "local" };
 
 <TimelinePage {timeline} title="Local">
     {#snippet header()}
-        <TimelineTabs />
+        <TimelineHeader current="/explore/local" />
     {/snippet}
 </TimelinePage>

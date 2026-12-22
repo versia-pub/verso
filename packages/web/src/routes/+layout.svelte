@@ -286,6 +286,8 @@ const shell = $derived({
         ? settingsTopBar(page.url.pathname)
         : pageTopBar.current === undefined
         ? undefined
+        : pageTopBar.current.timeline !== undefined
+        ? pageTopBar.current
         : {
             title: pageTopBar.current.title,
             back: { href: pageTopBar.current.back, label: "Back", history: true },

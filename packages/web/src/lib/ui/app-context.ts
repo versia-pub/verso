@@ -16,6 +16,14 @@ import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 import type { ToastsState } from "./toasts.svelte.ts";
 
+/**
+ * What a page asks the phone top bar to show: a title and the href to go to when there is no
+ * history to go back in, or the href of the timeline on the page.
+ */
+export type PageTopBarContent =
+    | { readonly title: string; readonly back: string; readonly timeline?: never }
+    | { readonly timeline: string; readonly title?: never; readonly back?: never };
+
 /** The session, the instance, the store and the live connection, which are read as they change. */
 export type App = {
     readonly session: Session;
@@ -45,8 +53,8 @@ export type App = {
     readonly outbox: Outbox;
     /** The viewer's settings, from this device and their account. */
     readonly preferences: Preferences;
-    /** What the page asks the phone top bar to say, and the href to go back to without history. */
-    readonly topBar: { current: { readonly title: string; readonly back: string } | undefined };
+    /** What the page asks the phone top bar to show. */
+    readonly topBar: { current: PageTopBarContent | undefined };
     /** The refresh the page below offers, which resolves to the message of what went wrong. */
     readonly refresh: { current: (() => Promise<string | undefined>) | undefined };
 };

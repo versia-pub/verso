@@ -439,7 +439,9 @@ test("on a phone, Back on a post opened directly goes to Home", async ({ page })
     await page.setViewportSize({ width: 390, height: 800 });
 
     await page.goto(`/@${acct}/${ids[2]}`);
-    await page.locator("header.top-bar").getByRole("link", { name: "Back" }).click();
+    const back = page.locator("header.top-bar").getByRole("link", { name: "Back" });
+    await expect(back).toHaveAttribute("href", "/");
+    await back.click();
 
     await expect(page).toHaveURL(/\/$/);
 });

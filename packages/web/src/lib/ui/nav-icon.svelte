@@ -3,11 +3,13 @@ import type { SVGAttributes } from "svelte/elements";
 import type { LucideIcon } from "@lucide/svelte";
 import Bell from "@lucide/svelte/icons/bell";
 import Bookmark from "@lucide/svelte/icons/bookmark";
+import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import Cloud from "@lucide/svelte/icons/cloud";
 import Compass from "@lucide/svelte/icons/compass";
+import Globe from "@lucide/svelte/icons/globe";
 import House from "@lucide/svelte/icons/house";
 import Laptop from "@lucide/svelte/icons/laptop";
 import List from "@lucide/svelte/icons/list";
@@ -16,18 +18,22 @@ import Palette from "@lucide/svelte/icons/palette";
 import PenLine from "@lucide/svelte/icons/pen-line";
 import Shield from "@lucide/svelte/icons/shield";
 import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
+import Users from "@lucide/svelte/icons/users";
 import type { NavIcon } from "../routes/nav.ts";
 import type { SettingsIcon } from "../routes/settings.ts";
+import type { TimelineIcon } from "../routes/timelines.ts";
 
-/** Every icon the UI draws: the navigation's, and those of its actions. */
+/** Every icon the UI draws: those of the navigation and the timelines, and those of its actions. */
 export type IconName =
     | NavIcon
     | SettingsIcon
+    | TimelineIcon
     | "pen"
     | "menu"
     | "chevrons"
     | "chevron-left"
     | "chevron-right"
+    | "chevron-down"
     | "laptop"
     | "cloud";
 
@@ -45,6 +51,9 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     palette: Palette,
     "chevron-left": ChevronLeft,
     "chevron-right": ChevronRight,
+    "chevron-down": ChevronDown,
+    users: Users,
+    globe: Globe,
     laptop: Laptop,
     cloud: Cloud,
 };

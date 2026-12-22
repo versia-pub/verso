@@ -3,7 +3,7 @@
  * @module
  */
 import type { CredentialAccount } from "../api/mod.ts";
-import type { StoredAccount } from "./accounts.ts";
+import { currentAccount, type StoredAccount } from "./accounts.ts";
 import type { SessionContext } from "./context.ts";
 import { SessionController, type SessionSnapshot } from "./controller.ts";
 
@@ -27,8 +27,10 @@ export class Session {
     pending = $state(false);
 
     readonly #controller: SessionController;
+    readonly #storedAtStart: boolean;
 
     constructor(context: SessionContext, assign: (url: URL) => void) {
+        this.#storedAtStart = currentAccount(context) !== undefined;
         this.#controller = new SessionController(context, assign, (snapshot) => {
             this.#mirror(snapshot);
         });
@@ -37,6 +39,11 @@ export class Session {
     /** Whether an account is stored, even if its details haven't been checked. */
     get signedIn(): boolean {
         return this.currentId !== undefined;
+    }
+
+    /** Whether the viewer is signed in, or will be if the first check accepts their stored account. */
+    get expectsSignedIn(): boolean {
+        return this.loading ? this.#storedAtStart : this.signedIn;
     }
 
     /** The stored current account. */

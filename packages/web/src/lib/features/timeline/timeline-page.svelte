@@ -61,15 +61,13 @@ $effect(() => {
 </svelte:head>
 
 <Sheet {title} hideTitle aria-busy={state === "waiting"}>
-    {#if state === "waiting"}
-        <p>Loading posts…</p>
-    {:else if state === "failed"}
-        <p>Couldn't load posts.</p>
-    {:else if state === "login"}
+    {#if state === "login"}
         <p>Log in to see posts.</p>
     {:else}
         {@render header()}
-        {#if feed !== undefined && app.store !== undefined}
+        {#if state === "failed"}
+            <p>Couldn't load posts.</p>
+        {:else if state === "ready" && feed !== undefined && app.store !== undefined}
             {#key feed}
                 <Timeline
                     {feed}

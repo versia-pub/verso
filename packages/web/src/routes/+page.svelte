@@ -1,8 +1,8 @@
 <script lang="ts">
 import { readState } from "../lib/features/timeline/access.ts";
 import type { TimelineKind } from "../lib/features/timeline/sources.ts";
+import TimelineHeader from "../lib/features/timeline/timeline-header.svelte";
 import TimelinePage from "../lib/features/timeline/timeline-page.svelte";
-import TimelineTabs from "../lib/features/timeline/timeline-tabs.svelte";
 import { useApp } from "../lib/ui/app-context.ts";
 import Sheet from "../lib/ui/sheet.svelte";
 
@@ -14,18 +14,11 @@ const local: TimelineKind = { kind: "local" };
 
 const instance = $derived(app.instance);
 const state = $derived(readState(app));
-// The timeline sets the title when there is one.
-const heading = $derived(
-    state === "waiting" || state === "failed"
-        ? "Home"
-        : state === "login"
-        ? `Welcome to ${instance?.title}`
-        : undefined,
-);
+const title = $derived(instance === undefined ? "Home" : `Welcome to ${instance.title}`);
 </script>
 
-{#snippet tabs()}
-    <TimelineTabs />
+{#snippet homeHeader()}
+    <TimelineHeader current="/" />
 {/snippet}
 
 {#snippet welcome()}
@@ -37,31 +30,27 @@ const heading = $derived(
 </div>
 {/snippet}
 
-{#snippet welcomeAndTabs()}
-    {@render welcome()}
-    <TimelineTabs current="/explore/local" />
+{#snippet welcomeAndHeader()}
+    {#if instance !== undefined}
+        {@render welcome()}
+    {/if}
+    <TimelineHeader current="/explore/local" />
 {/snippet}
 
 <svelte:head>
-    {#if heading !== undefined}
-        <title>{heading} - Verso</title>
+    {#if state === "login"}
+        <title>{title} - Verso</title>
     {/if}
 </svelte:head>
 
-{#if state === "waiting"}
-    <Sheet title="Home" aria-busy="true">
-    <p>Loading posts…</p>
-</Sheet>
-{:else if session.signedIn}
-    <TimelinePage timeline={home} title="Home" header={tabs} />
-{:else if state === "failed"}
-    <Sheet title="Home">
-    <p>Couldn't load posts.</p>
-</Sheet>
-{:else if state === "ready"}
-    <TimelinePage timeline={local} title="Welcome to {instance?.title}" header={welcomeAndTabs} />
+{#if session.expectsSignedIn}
+    <TimelinePage timeline={home} title="Home" header={homeHeader} />
+{:else if state === "login"}
+    <Sheet {title}>
+        {@render welcome()}
+    </Sheet>
 {:else}
-    <Sheet title="Welcome to {instance?.title}">{@render welcome()}</Sheet>
+    <TimelinePage timeline={local} {title} header={welcomeAndHeader} />
 {/if}
 
 <style>
