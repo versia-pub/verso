@@ -28,6 +28,7 @@ import ProfileHeader from "./profile-header.svelte";
 import ProfileMoved from "./profile-moved.svelte";
 import ProfileNote from "./profile-note.svelte";
 import ProfilePeople from "./profile-people.svelte";
+import ProfileSkeleton from "./profile-skeleton.svelte";
 import { movedTo, profileState } from "./profile-state.ts";
 import { type ProfileTab, profileTabs } from "./sources.ts";
 import { type FollowSide, SIDE_LABELS, sideHref, SIDES, TAB_LABELS, tabHref } from "./tabs.ts";
@@ -139,6 +140,9 @@ const message = $derived.by(() => {
 
     return phaseMessage(phase);
 });
+const loading = $derived(
+    account === undefined && (access === "waiting" || (access === "ready" && phase === "loading")),
+);
 
 const toggleBackgrounds = (): void => {
     try {
@@ -241,8 +245,12 @@ $effect(() => {
             {/if}
         {/if}
     {/if}
+    {#if loading}
+        <ProfileSkeleton posts={side === undefined} />
+    {/if}
     <PageStatus
         {message}
+        quiet={loading}
         failed={access === "ready" && phase === "failed" ? "Couldn't load the profile." : undefined}
         onretry={() => load.retry()}
     />

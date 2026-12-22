@@ -6,6 +6,8 @@ import { reveal } from "./motion.ts";
 type Props = {
     /** What the page says while it waits or can't load, as muted text. */
     message?: string;
+    /** Hides `message` from sight, while a skeleton shows. */
+    quiet?: boolean;
     /** Says the thing doesn't exist, with a way home. */
     missing?: string;
     /** Says the load failed, with a Retry button that calls `onretry`. */
@@ -15,7 +17,7 @@ type Props = {
     children?: Snippet;
 };
 
-let { message, missing, failed, onretry, children }: Props = $props();
+let { message, quiet = false, missing, failed, onretry, children }: Props = $props();
 
 let region = $state<HTMLElement>();
 
@@ -32,7 +34,7 @@ const retry = (): void => {
             <ListNotice message={missing} action="Home" href="/" />
         </div>
     {:else if message !== undefined}
-        <p class="page-status__message">{message}</p>
+        <p class={quiet ? "visually-hidden" : "page-status__message"}>{message}</p>
     {:else if failed !== undefined}
         <div class="page-status__notice" in:reveal>
             <ListNotice message={failed} action="Retry" onaction={retry} />

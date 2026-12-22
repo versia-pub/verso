@@ -10,17 +10,21 @@ import { keepRowFocus } from "../../ui/keep-focus.ts";
 import { reveal } from "../../ui/motion.ts";
 import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
+import SkeletonPost from "../../ui/skeleton/skeleton-post.svelte";
+import SkeletonRows from "../../ui/skeleton/skeleton-rows.svelte";
 import { nameOf } from "../../ui/status/name.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
+import SkeletonFocal from "./skeleton-focal.svelte";
 import {
     cachedThread,
     cacheThread,
     loadThread,
     phaseMessage,
     phaseOf,
+    replyPlaceholders,
     shownThread,
     withReplies,
 } from "./thread.ts";
@@ -120,6 +124,15 @@ const message = $derived.by(() => {
 
     return phaseMessage(phase);
 });
+// Nothing of the post to show yet, so its shape stands in.
+const postLoading = $derived(
+    access === "waiting" || (access === "ready" && phase === "post-loading"),
+);
+const repliesLoading = $derived(access === "ready" && phase === "replies-loading");
+// The viewer's own replies show already.
+const awaited = $derived(
+    repliesLoading ? replyPlaceholders((focal?.replies_count ?? 0) - extra.length) : 0,
+);
 
 // Replies that arrive after the opened post fade in. It and the ancestors don't.
 const arrive = (node: Element, reply: boolean): TransitionConfig =>
@@ -187,10 +200,33 @@ afterNavigate(({ type, from, to }) => {
                     {@render row(status, ancestors.length + i)}
                 {/each}
             </ol>
+            <!-- Inside, as what follows a `--below` part starts past the window. -->
+            {#if awaited > 0}
+                <!-- The fade says that more follows, which one or two rows stand for in full. -->
+                <SkeletonRows
+                    count={awaited}
+                    --skeleton-mask={awaited < 3 ? "none" : undefined}
+                >
+                    {#snippet row(index)}
+                        <SkeletonPost {index} />
+                    {/snippet}
+                </SkeletonRows>
+            {/if}
         </div>
+    {:else if postLoading}
+        <SkeletonRows count={4} bareFirst>
+            {#snippet row(index)}
+                {#if index === 0}
+                    <SkeletonFocal />
+                {:else}
+                    <SkeletonPost index={index - 1} />
+                {/if}
+            {/snippet}
+        </SkeletonRows>
     {/if}
     <PageStatus
         {message}
+        quiet={postLoading || repliesLoading}
         missing={access === "ready" && phase === "missing" ? message : undefined}
         failed={access === "ready" && phase === "post-failed"
             ? "Couldn't load the post."

@@ -8,6 +8,7 @@ import {
     loadThread,
     phaseMessage,
     phaseOf,
+    replyPlaceholders,
     shownThread,
     type Thread,
     THREADS_KEPT,
@@ -214,4 +215,10 @@ Deno.test("an extra reply whose parent isn't there, or that is there already, is
 
     assertEquals(ids(added), ["a", "b", "c", "d"]);
     assertEquals(withReplies([], [reply("x", "a")]), []);
+});
+
+Deno.test("a placeholder row stands for each reply on its way, up to three", () => {
+    const rows = [-1, 0, 1, 3, 4, 200].map(replyPlaceholders);
+
+    assertEquals(rows, [0, 0, 1, 3, 3, 3]);
 });
