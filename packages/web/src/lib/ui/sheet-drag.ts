@@ -6,19 +6,10 @@ import type { Attachment } from "svelte/attachments";
 import { prefersReducedMotion } from "svelte/motion";
 import { dismisses, lockAxis, type Sample, velocityOf } from "./drag.ts";
 import { BASE, EASE_OUT } from "./motion.ts";
+import { canScroll, scrollersOf } from "./scrollers.ts";
 
 /** The media query under which menus and the emoji picker are bottom sheets. */
 export const PHONE = "(width < 43.75em)";
-
-/** The scroll metrics of an element that scrolls up and down. */
-export type Scroller = { scrollTop: number; scrollHeight: number; clientHeight: number };
-
-/** Whether any of `scrollers` can still scroll the way a finger moving `dy` px pushes it. */
-export const canScroll = (scrollers: readonly Scroller[], dy: number): boolean =>
-    scrollers.some(({ scrollTop, scrollHeight, clientHeight }) =>
-        // A fractional `scrollTop` ends just short of the bottom, as the heights are whole.
-        dy > 0 ? scrollTop > 0 : scrollHeight - clientHeight - scrollTop >= 1
-    );
 
 /** The scrim's shade with its sheet dragged `offset` px down: 1 at rest, 0 at the sheet's height. */
 export const shadeAt = (offset: number, height: number): number =>
@@ -43,17 +34,6 @@ type Finger = {
     mode: "undecided" | "drag" | "browser" | "blocked";
     offset: number;
     samples: Sample[];
-};
-
-/** The elements from `target` up to `sheet` that scroll up and down. */
-const scrollersOf = (target: Element, sheet: Element): Element[] => {
-    const found: Element[] = [];
-    for (let element: Element | null = target; element !== null; element = element.parentElement) {
-        if (/auto|scroll/.test(getComputedStyle(element).overflowY)) found.push(element);
-        if (element === sheet) break;
-    }
-
-    return found;
 };
 
 /**

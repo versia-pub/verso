@@ -25,6 +25,7 @@ import { keepFocus } from "./keep-focus.ts";
 import ListFooter from "./list-footer.svelte";
 import ListNotice from "./list-notice.svelte";
 import { EXIT, motionMs } from "./motion.ts";
+import { TOP } from "./scrollers.ts";
 
 type Props = {
     feed: FeedState;
@@ -52,9 +53,6 @@ type Props = {
     /** The rows, as list items. */
     children: Snippet;
 };
-
-/** How near the top of the page counts as at the top, in pixels. */
-const TOP = 8;
 
 let {
     feed,
