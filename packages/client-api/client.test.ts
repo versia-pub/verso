@@ -371,3 +371,20 @@ Deno.test("a stream gives events it doesn't know, and ends at a message that isn
     assertEquals(error.status, 101);
     assertEquals(socket.closedWith, 1003);
 });
+
+Deno.test("posting and scheduling send an idempotency key only when given one", async () => {
+    const { client, sent } = fake(() => json({ error: "No" }, { status: 422 }));
+    const at = "2027-01-01T00:00:00.000Z";
+
+    await assertRejects(() => client.statuses.post({}, { idempotencyKey: "a" }), ApiError);
+    await assertRejects(() => client.statuses.schedule({}, at, { idempotencyKey: "b" }), ApiError);
+    await assertRejects(() => client.statuses.post({}), ApiError);
+    await assertRejects(() => client.statuses.schedule({}, at), ApiError);
+
+    assertEquals(sent.map((request) => request.headers.get("idempotency-key")), [
+        "a",
+        "b",
+        null,
+        null,
+    ]);
+});

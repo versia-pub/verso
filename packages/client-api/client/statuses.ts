@@ -4,8 +4,20 @@ import { AsyncRefresh } from "../async_refresh.ts";
 import { ScheduledStatus } from "../scheduled_status.ts";
 import { Context, Status, StatusEdit, StatusReaction, StatusSource } from "../status.ts";
 import type { StatusCreate, StatusReblog, StatusUpdate } from "../requests/statuses.ts";
-import { type CallOptions, type Http, path } from "./http.ts";
+import { type CallOptions, type Http, path, type RequestOptions } from "./http.ts";
 import { Page, type PageQuery } from "./pages.ts";
+
+/** What posting and scheduling take, last. */
+type PostOptions = CallOptions & {
+    /** Sent as `Idempotency-Key`: a repeat within an hour gives the first request's status. */
+    readonly idempotencyKey?: string;
+};
+
+/** `options` as a request's, with its key as a header. */
+const withKey = ({ idempotencyKey, ...options }: PostOptions = {}): RequestOptions => ({
+    ...options,
+    headers: idempotencyKey === undefined ? undefined : { "Idempotency-Key": idempotencyKey },
+});
 
 /** Posting, viewing, editing and deleting statuses, and liking, sharing and reacting to them. */
 export class StatusMethods {
@@ -35,8 +47,11 @@ export class StatusMethods {
      * Posts a status.
      * @see https://docs.joinmastodon.org/methods/statuses/#create
      */
-    post(draft: StatusCreate, options?: CallOptions): Promise<Status> {
-        return this.http.json(Status, "POST", "/api/v1/statuses", { ...options, json: draft });
+    post(draft: StatusCreate, options?: PostOptions): Promise<Status> {
+        return this.http.json(Status, "POST", "/api/v1/statuses", {
+            ...withKey(options),
+            json: draft,
+        });
     }
 
     /**
@@ -47,10 +62,10 @@ export class StatusMethods {
     schedule(
         draft: Omit<StatusCreate, "scheduled_at">,
         scheduledAt: string,
-        options?: CallOptions,
+        options?: PostOptions,
     ): Promise<ScheduledStatus> {
         return this.http.json(ScheduledStatus, "POST", "/api/v1/statuses", {
-            ...options,
+            ...withKey(options),
             json: { ...draft, scheduled_at: scheduledAt },
         });
     }
