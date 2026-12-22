@@ -18,6 +18,12 @@ export const snapshotKey = "verso.appearance";
 
 const customCssId = "verso-custom-css";
 
+/** The page's background colour in each of the system's colour schemes. */
+export type ThemeColors = { light: string; dark: string };
+
+/** The default accent's `--bg`, which `tokens.css` and `app.html` repeat. */
+export const defaultBackground: ThemeColors = { light: "#f6f1f9", dark: "#120a17" };
+
 /** The appearance `get` gives. */
 export const appearanceOf = (
     get: <K extends PreferenceKey>(key: K) => PreferenceValues[K],
@@ -39,6 +45,22 @@ export const crossfades = (before: Appearance | undefined, after: Appearance): b
 const paletteOf = (accent: string): Partial<Record<PaletteProperty, string>> =>
     accent === preferenceDefinitions.accent.default ? {} : paletteFor(accent);
 
+/**
+ * The colours of the browser's own bars for `appearance`. A forced theme has its colour in both
+ * schemes. Custom CSS is not read.
+ */
+export const themeColors = ({ theme, accent }: Appearance): ThemeColors => {
+    const bg = paletteOf(accent)["--bg"];
+    const pair = bg?.match(/^light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)$/);
+    const colors = bg === undefined
+        ? defaultBackground
+        : { light: pair?.[1] ?? bg, dark: pair?.[2] ?? bg };
+
+    if (theme !== "light" && theme !== "dark") return colors;
+
+    return { light: colors[theme], dark: colors[theme] };
+};
+
 /** Puts `appearance` on the page, replacing what an earlier call or `app.html` put there. */
 export const applyAppearance = (
     root: HTMLElement,
@@ -51,6 +73,11 @@ export const applyAppearance = (
     for (const property of paletteProperties) root.style.removeProperty(property);
     for (const [property, value] of Object.entries(paletteOf(appearance.accent))) {
         root.style.setProperty(property, value);
+    }
+
+    for (const [scheme, color] of Object.entries(themeColors(appearance))) {
+        head.querySelector(`meta[name="theme-color"][media*="${scheme}"]`)
+            ?.setAttribute("content", color);
     }
 
     // A percentage, so the browser's own font size setting still counts.
@@ -78,12 +105,16 @@ const applyCustomCss = (head: HTMLElement, css: string): void => {
     if (head.lastElementChild !== style) head.append(style);
 };
 
-/** Keeps `appearance` and its palette for the next page load to apply before the app starts. */
+/** Keeps `appearance` and its colours for the next page load to apply before the app starts. */
 export const saveSnapshot = (store: KeyValueStore, appearance: Appearance): void => {
     try {
         store.setItem(
             snapshotKey,
-            JSON.stringify({ ...appearance, palette: paletteOf(appearance.accent) }),
+            JSON.stringify({
+                ...appearance,
+                palette: paletteOf(appearance.accent),
+                themeColors: themeColors(appearance),
+            }),
         );
     } catch {
         // The snapshot is only a hint for the first paint, so a full or blocked store costs nothing.

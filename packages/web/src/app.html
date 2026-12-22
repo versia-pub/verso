@@ -6,6 +6,8 @@
         <link rel="icon" href="/_web/icons/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/_web/icons/apple-touch-180.png" />
         <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f1f9" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#120a17" />
         <script>document.documentElement.classList.add("js")</script>
         <script>
             // Applies the last appearance the app saved, so the first paint already has it.
@@ -17,6 +19,10 @@
                     if (/^--[a-z-]+$/.test(k) && /^(#[0-9a-f]{6,8}|light-dark\(#[0-9a-f]{6,8}, #[0-9a-f]{6,8}\))$/.test(a.palette[k])) {
                         d.style.setProperty(k, a.palette[k]);
                     }
+                }
+                for (var t in a.themeColors) {
+                    var m = document.querySelector('meta[name="theme-color"][media*="' + t + '"]');
+                    if (m && /^#[0-9a-f]{6}$/.test(a.themeColors[t])) m.setAttribute("content", a.themeColors[t]);
                 }
                 if (a.textSize >= 12 && a.textSize <= 24 && a.textSize !== 16) {
                     d.style.setProperty("font-size", (a.textSize / 16) * 100 + "%");

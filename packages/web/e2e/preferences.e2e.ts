@@ -58,12 +58,20 @@ test("a theme kept on the device survives a reload and applies before the app st
 
     await page.reload();
 
+    const themeColors = page.locator('meta[name="theme-color"]');
+    const expectDarkBars = async () => {
+        await expect(themeColors).toHaveCount(2);
+        await expect(themeColors.first()).toHaveAttribute("content", "#120a17");
+        await expect(themeColors.last()).toHaveAttribute("content", "#120a17");
+    };
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("html")).toHaveCSS("font-size", "20px");
+    await expectDarkBars();
 
     await page.route("**/_web/**/*.js", () => {});
     await page.reload({ waitUntil: "domcontentloaded" });
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("html")).toHaveCSS("font-size", "20px");
+    await expectDarkBars();
 });

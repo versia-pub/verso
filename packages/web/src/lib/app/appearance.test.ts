@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import { memoryStore } from "../session/testing.ts";
 import { preferenceDefinitions } from "../session/preferences/mod.ts";
 import {
@@ -6,7 +6,9 @@ import {
     appearanceOf,
     applyAppearance,
     crossfades,
+    defaultBackground,
     saveSnapshot,
+    themeColors,
 } from "./appearance.ts";
 import { paletteFor, paletteProperties } from "./palette.ts";
 
@@ -42,6 +44,15 @@ class FakeElement {
         this.attributes.set(name, value);
     }
 
+    /** Only the `theme-color` selector of `applyAppearance`. */
+    querySelector(selector: string): FakeElement | null {
+        const scheme = selector.match(/^meta\[name="theme-color"\]\[media\*="(\w+)"\]$/)?.[1];
+
+        return this.children.find((child) =>
+            scheme !== undefined && child.attributes.get("media")?.includes(scheme)
+        ) ?? null;
+    }
+
     removeAttribute(name: string): void {
         this.attributes.delete(name);
     }
@@ -73,6 +84,72 @@ const page = () => {
             ),
     };
 };
+
+/** A page with the two `theme-color` metas of `app.html`, and their contents. */
+const pageWithMetas = () => {
+    const made = page();
+    const metas = (["light", "dark"] as const).map((scheme) => {
+        const meta = new FakeElement();
+        meta.setAttribute("media", `(prefers-color-scheme: ${scheme})`);
+        meta.setAttribute("content", defaultBackground[scheme]);
+        made.head.append(meta);
+
+        return meta;
+    });
+
+    return { ...made, contents: () => metas.map((meta) => meta.attributes.get("content")) };
+};
+
+/** The light and dark `--bg` of an accent's palette. */
+const backgroundsOf = (accent: string): string[] => [
+    ...paletteFor(accent)["--bg"].match(/#[0-9a-f]{6}/g) ?? [],
+];
+
+Deno.test("the theme colours are the accent's background, the forced theme's in both schemes", () => {
+    for (const accent of [defaults.accent, "#ff8800"]) {
+        const [light, dark] = accent === defaults.accent
+            ? [defaultBackground.light, defaultBackground.dark]
+            : backgroundsOf(accent);
+        const of = (theme: Appearance["theme"]) => themeColors({ ...defaults, accent, theme });
+
+        assertEquals(of("system"), { light, dark });
+        assertEquals(of("light"), { light, dark: light });
+        assertEquals(of("dark"), { light: dark, dark });
+    }
+});
+
+Deno.test("the theme-color metas follow the accent and theme, and go back with them", () => {
+    const { apply, contents } = pageWithMetas();
+
+    apply({ ...defaults, accent: "#ff8800" });
+
+    assertEquals(contents(), backgroundsOf("#ff8800"));
+
+    apply({ ...defaults, theme: "dark" });
+
+    assertEquals(contents(), [defaultBackground.dark, defaultBackground.dark]);
+
+    apply(defaults);
+
+    assertEquals(contents(), [defaultBackground.light, defaultBackground.dark]);
+});
+
+Deno.test("the default background is the one in tokens.css and app.html", async () => {
+    const read = (path: string) => Deno.readTextFile(new URL(path, import.meta.url));
+    const tokens = await read("../ui/tokens.css");
+    const html = await read("../../app.html");
+
+    // The light `:root` first, then the two dark blocks.
+    assertEquals(
+        Array.from(tokens.matchAll(/--bg: (#[0-9a-f]+);/g), (match) => match[1]),
+        [defaultBackground.light, defaultBackground.dark, defaultBackground.dark],
+    );
+    for (const scheme of ["light", "dark"] as const) {
+        const color = defaultBackground[scheme];
+        const meta = `media="(prefers-color-scheme: ${scheme})" content="${color}"`;
+        assert(html.includes(meta), meta);
+    }
+});
 
 Deno.test("the appearance is picked from the four settings of a getter", () => {
     const seen: string[] = [];
@@ -180,6 +257,7 @@ Deno.test("the snapshot is stored as JSON, and a store that fails is ignored", (
     assertEquals(JSON.parse(store.items.get("verso.appearance") ?? ""), {
         ...appearance,
         palette: {},
+        themeColors: { light: defaultBackground.dark, dark: defaultBackground.dark },
     });
 
     saveSnapshot(store, { ...appearance, accent: "#ff8800" });
