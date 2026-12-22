@@ -18,7 +18,7 @@ import type { Route } from "./route.ts";
 import { signReply, verifyRequest } from "./signatures.ts";
 import { viewPage, viewPolicy } from "./views.tsx";
 import { checkPermission, rateLimitKey, viewerOf, withPermissions } from "./viewer.ts";
-import { chooseEncoding, opensWebApp, type WebApp, webPrefix } from "./web.ts";
+import { chooseEncoding, opensWebApp, serviceWorkerPath, type WebApp, webPrefix } from "./web.ts";
 import { webManifest } from "./web_manifest.ts";
 
 const logger = getLogger(["verso", "http"]);
@@ -198,7 +198,7 @@ export const createApp = (
         const countWeb = (c: HonoContext<AppEnv>) =>
             countInBucket({ rateLimit: { bucket: "web", times: 10 } }, c);
 
-        app.get(`${webPrefix}*`, async (c) => {
+        const serveFile = async (c: HonoContext<AppEnv>) => {
             await countWeb(c);
             const file = web.files.get(c.req.path);
             if (!file) throw new NotFound();
@@ -212,9 +212,16 @@ export const createApp = (
             const encoding = chooseEncoding(c.req.header("accept-encoding"), file);
             if (file.br || file.gzip) headers.vary = "accept-encoding";
             if (encoding) headers["content-encoding"] = encoding;
+            // A worker's own fetches follow this policy, not the page's.
+            if (c.req.path === serviceWorkerPath) {
+                headers["content-security-policy"] =
+                    "default-src 'none'; connect-src 'self'; frame-ancestors 'none'";
+            }
 
             return c.body((encoding && file[encoding]) || file.bytes, 200, headers);
-        });
+        };
+        app.get(`${webPrefix}*`, serveFile);
+        app.get(serviceWorkerPath, serveFile);
 
         app.get("/manifest.webmanifest", async (c) => {
             await countWeb(c);

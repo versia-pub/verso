@@ -71,35 +71,40 @@ const devJsonImports = (): Plugin => ({
 
 const compressible = new Set([".js", ".css", ".json", ".svg", ".html", ".txt", ".map"]);
 
-/** Writes a `.br` and a `.gz` beside each compressible file in `build/_web`, if smaller. */
+/** Writes a `.br` and a `.gz` beside the file at `path`, each if smaller. */
+const compress = async (path: string): Promise<void> => {
+    const bytes = await readFile(path);
+    const variants = {
+        br: brotliCompressSync(bytes, {
+            params: {
+                [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY,
+                [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length,
+            },
+        }),
+        gz: gzipSync(bytes, { level: 9 }),
+    };
+    for (const [suffix, compressed] of Object.entries(variants)) {
+        if (compressed.length < bytes.length) await writeFile(`${path}.${suffix}`, compressed);
+    }
+};
+
+/** Compresses each compressible file in `build/_web`, and the service worker. */
 const precompress = (): Plugin => ({
     name: "verso-precompress",
     // Listed after `sveltekit()`, whose adapter writes `build/` in its own post `buildApp` hook.
     buildApp: {
         order: "post",
         handler: async () => {
-            const dir = fileURLToPath(new URL("build/_web/", import.meta.url));
-            for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+            const build = fileURLToPath(new URL("build/", import.meta.url));
+            const entries = await readdir(`${build}_web`, { recursive: true, withFileTypes: true });
+            for (const entry of entries) {
                 const extension = entry.name.slice(entry.name.lastIndexOf("."));
                 if (!entry.isFile() || !compressible.has(extension)) continue;
 
-                const path = `${entry.parentPath}/${entry.name}`;
-                const bytes = await readFile(path);
-                const variants = {
-                    br: brotliCompressSync(bytes, {
-                        params: {
-                            [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY,
-                            [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length,
-                        },
-                    }),
-                    gz: gzipSync(bytes, { level: 9 }),
-                };
-                for (const [suffix, compressed] of Object.entries(variants)) {
-                    if (compressed.length < bytes.length) {
-                        await writeFile(`${path}.${suffix}`, compressed);
-                    }
-                }
+                await compress(`${entry.parentPath}/${entry.name}`);
             }
+
+            await compress(`${build}service-worker.js`);
         },
     },
 });
@@ -111,6 +116,8 @@ export default defineConfig(({ command }) => ({
             adapter: adapter({ fallback: "index.html" }),
             // Where the app's scripts and styles go, under the site root.
             appDir: "_web",
+            // `lib/app/service-worker.ts` registers it instead, only for someone logged in.
+            serviceWorker: { register: false },
             // Kit's default is the build time, which makes every build differ.
             version: { name: denoConfig.version },
         }),

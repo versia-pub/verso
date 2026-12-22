@@ -28,6 +28,7 @@ export const reservedPaths: readonly string[] = [
     "/nodeinfo",
     "/oauth",
     "/openapi.json",
+    "/service-worker.js",
 ];
 
 /** Whether `path` is one of `reservedPaths` or under one. */

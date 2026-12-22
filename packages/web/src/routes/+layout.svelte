@@ -21,6 +21,7 @@ import { PageTopBar } from "../lib/app/page-top-bar.svelte.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { Outbox } from "../lib/app/outbox.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
+import { registerServiceWorker } from "../lib/app/service-worker.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
 import {
     keepsScroll,
@@ -282,6 +283,12 @@ const whenIdle = (run: () => void): () => void => {
 $effect(() => {
     if (!session.signedIn) return;
     return whenIdle(() => void loadComposer().catch(() => undefined));
+});
+
+// Only once logged in, so a visitor who opens one post doesn't download the app.
+$effect(() => {
+    if (import.meta.env.DEV || !session.signedIn) return;
+    return whenIdle(registerServiceWorker);
 });
 
 $effect(() => {

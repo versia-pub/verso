@@ -1,6 +1,6 @@
 /**
- * The web app, built from `packages/web`: its files under `/_web/`, and the page that starts it,
- * which browsers get at any address no route serves.
+ * The web app, built from `packages/web`: its files under `/_web/`, its service worker, and the
+ * page that starts it, which browsers get at any address no route serves.
  * @module
  */
 import { getMimeType } from "@hono/hono/utils/mime";
@@ -16,7 +16,10 @@ export type WebFile = {
 
 /** The built web app, read once at startup. */
 export type WebApp = {
-    /** The files under `/_web/`, by path, such as `/_web/version.json`. */
+    /**
+     * The files under `/_web/`, and the service worker if the build has one, by the path each is
+     * served at, such as `/_web/version.json`.
+     */
     readonly files: ReadonlyMap<string, WebFile>;
     /** The page that starts the app. */
     readonly page: Uint8Array<ArrayBuffer>;
@@ -26,6 +29,9 @@ export type WebApp = {
 
 /** Where the web app's files are served from. */
 export const webPrefix = "/_web/";
+
+/** Where the service worker is served from: at the root, so it controls every page. */
+export const serviceWorkerPath = "/service-worker.js";
 
 /** Whether a request for `path` with `method` and `accept` should get the web app's page. */
 export const opensWebApp = (method: string, path: string, accept: string): boolean =>
@@ -99,37 +105,53 @@ export const chooseEncoding = (
     return best;
 };
 
+/** The contents of the file at `url`, or nothing if there is none. */
+const readIfThere = async (url: URL): Promise<Uint8Array<ArrayBuffer> | undefined> => {
+    try {
+        return await Deno.readFile(url);
+    } catch (error) {
+        if (error instanceof Deno.errors.NotFound) return undefined;
+        throw error;
+    }
+};
+
+/** The file at `url`, with the `.br` and `.gz` files beside it, or nothing if there is none. */
+const webFile = async (url: URL): Promise<WebFile | undefined> => {
+    const bytes = await readIfThere(url);
+    if (!bytes) return undefined;
+
+    const br = await readIfThere(new URL(`${url.href}.br`));
+    const gzip = await readIfThere(new URL(`${url.href}.gz`));
+    return {
+        bytes,
+        type: getMimeType(url.pathname) ?? "application/octet-stream",
+        ...(br && { br }),
+        ...(gzip && { gzip }),
+    };
+};
+
 /**
  * Reads the web app built into `root`, which ends in `/`, or nothing if it isn't built. Its files
  * are kept in memory, so serving one never touches the disk.
  */
 export const loadWebApp = async (root: URL): Promise<WebApp | undefined> => {
-    let page;
-    try {
-        page = await Deno.readFile(new URL("index.html", root));
-    } catch (error) {
-        if (error instanceof Deno.errors.NotFound) return undefined;
-        throw error;
-    }
+    const page = await readIfThere(new URL("index.html", root));
+    if (!page) return undefined;
 
     const dir = new URL(webPrefix.slice(1), root);
     const files = new Map<string, WebFile>();
     const paths = new Set(await Array.fromAsync(filesUnder(dir)));
-    const read = (path: string) => Deno.readFile(new URL(path, dir));
     for (const path of paths) {
         // A `.br` or `.gz` file beside its original is that file's compressed form.
         const original = path.replace(/\.(br|gz)$/, "");
         if (original !== path && paths.has(original)) continue;
 
-        const br = paths.has(`${path}.br`) ? await read(`${path}.br`) : undefined;
-        const gzip = paths.has(`${path}.gz`) ? await read(`${path}.gz`) : undefined;
-        files.set(`${webPrefix}${path}`, {
-            bytes: await read(path),
-            type: getMimeType(path) ?? "application/octet-stream",
-            ...(br && { br }),
-            ...(gzip && { gzip }),
-        });
+        const file = await webFile(new URL(path, dir));
+        if (file) files.set(`${webPrefix}${path}`, file);
     }
+
+    const worker = await webFile(new URL(serviceWorkerPath.slice(1), root));
+    if (worker) files.set(serviceWorkerPath, worker);
 
     return { files, page, policy: await pagePolicy(new TextDecoder().decode(page)) };
 };

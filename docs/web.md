@@ -53,6 +53,11 @@ changing an SVG, render its PNGs again. `maskable-512.png` and `apple-touch-180.
 rsvg-convert -w 512 maskable.svg -o maskable-512.png
 ```
 
+A [service worker](../packages/web/src/service-worker) lets the app open without a connection. It
+keeps the app's page, scripts, styles and fonts, but no posts or media, and shows the kept page only
+when the network can't be reached. Only people who are logged in get it, and the dev server never
+registers it.
+
 ## Pages Verso renders
 
 Verso renders the front page, profiles, posts and hashtags. The views are in

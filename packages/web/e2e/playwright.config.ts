@@ -8,7 +8,8 @@ export default defineConfig({
     testMatch: "*.e2e.ts",
     forbidOnly: true,
     outputDir: join(tmpdir(), "verso-e2e-results"),
-    use: { baseURL: `http://localhost:${port}` },
+    // Requests a service worker answers skip `page.route`, so only `offline.e2e.ts` lets it in.
+    use: { baseURL: `http://localhost:${port}`, serviceWorkers: "block" },
     projects: [{ name: "chromium", use: { browserName: "chromium" } }],
     webServer: {
         command:

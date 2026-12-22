@@ -1,0 +1,9 @@
+{
+    "extends": "$app/tsconfig/service-worker",
+    "compilerOptions": {
+        // `$app/types` types the routes, which reaches the app code that imports the client API.
+        "paths": { "@versia/client-api": ["../../../client-api/mod.ts"] }
+    },
+    "include": ["."],
+    "exclude": ["*.test.ts"]
+}

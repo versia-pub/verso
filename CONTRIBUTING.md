@@ -31,7 +31,7 @@ Nix only sees files that git knows about, so `git add` new files before running 
 | `deno task update-openapi`           | Rewrite the OpenAPI snapshot after a deliberate API change |
 | `deno task verso <command>`          | Run Verso, as below                                        |
 | `deno task build-web`                | Build the web frontend into `packages/web/build`           |
-| `deno task --cwd packages/web check` | Type-check the web frontend's Svelte files                 |
+| `deno task --cwd packages/web check` | Type-check the web frontend's Svelte files and worker      |
 | `deno task dev-web`                  | Run the web frontend with hot reload on a throwaway Verso  |
 | `deno task e2e`                      | Build the web frontend and run its end-to-end tests        |
 | `nix fmt`                            | Format the Nix files                                       |

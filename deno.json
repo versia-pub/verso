@@ -10,7 +10,8 @@
     "exclude": [
         "packages/web/.runes",
         "packages/web/.svelte-kit",
-        "packages/web/build"
+        "packages/web/build",
+        "packages/web/src/service-worker/index.ts"
     ],
     "compilerOptions": {
         "jsx": "precompile",
@@ -34,9 +35,11 @@
     },
     "fmt": {
         "indentWidth": 4,
-        "lineWidth": 100
+        "lineWidth": 100,
+        "exclude": ["!packages/web/src/service-worker/index.ts"]
     },
     "lint": {
+        "exclude": ["!packages/web/src/service-worker/index.ts"],
         "plugins": [
             "./lint/plugin.ts"
         ],

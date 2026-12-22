@@ -1,5 +1,5 @@
 import { brotliCompressSync, brotliDecompressSync, gunzipSync, gzipSync } from "node:zlib";
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "@std/assert";
 import { devLogin } from "../auth/dev_login.ts";
 import { defaultSettings } from "../config/settings.ts";
 import { urlBuilder } from "../kernel/urls.ts";
@@ -23,9 +23,10 @@ const startHash = "'sha256-DIm7WJS6ZKDYe5qFLPy+h4JFI9Bol5QmYC57mt3Fb00='";
 const goHash = "'sha256-5KYv+PUboo5h+0+YAtGRPbwv5d/QxzHslP4YGnUaxRw='";
 
 const script = "start = () => {};";
+const worker = "addEventListener('fetch', () => {});";
 
 /** A built web app in a temporary directory, removed when disposed. */
-const builtApp = async () => {
+const builtApp = async (options: { readonly worker?: boolean } = {}) => {
     const dir = await Deno.makeTempDir();
     await Deno.mkdir(`${dir}/_web/immutable/entry`, { recursive: true });
     await Deno.writeTextFile(`${dir}/index.html`, page);
@@ -35,6 +36,10 @@ const builtApp = async () => {
     await Deno.writeTextFile(`${dir}/_web/immutable/entry/start.js`, script);
     await Deno.writeFile(`${dir}/_web/immutable/entry/start.js.gz`, gzipSync(script));
     await Deno.writeTextFile(`${dir}/_web/version.json`, '{"version":"1"}');
+    if (options.worker) {
+        await Deno.writeTextFile(`${dir}/service-worker.js`, worker);
+        await Deno.writeFile(`${dir}/service-worker.js.br`, brotliCompressSync(worker));
+    }
 
     return {
         root: new URL(`file://${dir}/`),
@@ -50,12 +55,13 @@ const open = async (
     options: {
         readonly built?: boolean;
         readonly limited?: boolean;
+        readonly worker?: boolean;
         readonly name?: string;
     } = {},
 ) => {
     const instance = { ...defaultSettings.instance, name: options.name };
     const test = await createTestContext({ settings: { instance } });
-    const build = await builtApp();
+    const build = await builtApp(options);
     const web = options.built === false ? undefined : await loadWebApp(build.root);
     const policy = { limit: 1, windowSeconds: 30 };
     const rateLimits = options.limited
@@ -141,6 +147,14 @@ Deno.test("a web app that isn't built is nothing", async () => {
     }
 });
 
+Deno.test("a web app that can't be read is an error", async () => {
+    await using build = await builtApp();
+    await Deno.remove(new URL("index.html", build.root));
+    await Deno.mkdir(new URL("index.html", build.root));
+
+    await assertRejects(() => loadWebApp(build.root));
+});
+
 Deno.test("a browser gets the web app's page at an address no route serves", async () => {
     await using test = await open();
 
@@ -223,6 +237,10 @@ Deno.test("the web app's files are served with their types, and cached if they n
     assertEquals(app.body, script);
     assertEquals(app.headers.get("content-type"), "text/javascript; charset=utf-8");
     assertEquals(app.headers.get("cache-control"), "public, max-age=31536000, immutable");
+    assertEquals(
+        app.headers.get("content-security-policy"),
+        "default-src 'none'; frame-ancestors 'none'",
+    );
 
     assertEquals(version.status, 200);
     assertEquals(version.body, '{"version":"1"}');
@@ -327,23 +345,61 @@ Deno.test("the manifest of an instance without a name has its domain's", async (
     assertEquals(JSON.parse(response.body).name, "social.example");
 });
 
-Deno.test("without a build, a browser gets a 404 for the manifest", async () => {
-    await using test = await open({ built: false });
+Deno.test("the service worker is served from the root, compressed, and checked on every use", async () => {
+    await using test = await open({ worker: true });
 
-    const response = await test.request("/manifest.webmanifest", { headers: browser });
+    const plain = await test.request("/service-worker.js");
+    const br = await test.request("/service-worker.js", { headers: { "accept-encoding": "br" } });
 
-    assertEquals(response.status, 404);
-    assertEquals(JSON.parse(response.body), { error: "Record not found" });
+    assertEquals(plain.status, 200);
+    assertEquals(plain.body, worker);
+    assertEquals(br.headers.get("content-encoding"), "br");
+    assertEquals(new TextDecoder().decode(brotliDecompressSync(br.bytes)), worker);
+    for (const response of [plain, br]) {
+        assertEquals(response.headers.get("content-type"), "text/javascript; charset=utf-8");
+        assertEquals(response.headers.get("cache-control"), "no-cache");
+        assertEquals(response.headers.get("vary"), "accept-encoding");
+    }
 });
 
-Deno.test("the manifest is counted with the web app's files", async () => {
-    await using test = await open({ limited: true });
+Deno.test("the service worker's policy lets it fetch from this site, and nothing else", async () => {
+    await using test = await open({ worker: true });
+
+    const response = await test.request("/service-worker.js");
+
+    assertEquals(
+        response.headers.get("content-security-policy"),
+        "default-src 'none'; connect-src 'self'; frame-ancestors 'none'",
+    );
+});
+
+Deno.test("without a worker or a build, a browser gets a 404 for the root files", async () => {
+    await using unbuilt = await open({ built: false });
+    await using built = await open();
+
+    for (
+        const [test, path] of [
+            [unbuilt, "/manifest.webmanifest"],
+            [unbuilt, "/service-worker.js"],
+            [built, "/service-worker.js"],
+        ] as const
+    ) {
+        const response = await test.request(path, { headers: browser });
+
+        assertEquals(response.status, 404, path);
+        assertEquals(JSON.parse(response.body), { error: "Record not found" });
+    }
+});
+
+Deno.test("the manifest and the worker are counted with the web app's files", async () => {
+    await using test = await open({ limited: true, worker: true });
+    const paths = ["/manifest.webmanifest", "/service-worker.js"];
 
     for (let i = 0; i < 10; i++) {
-        assertEquals((await test.request("/manifest.webmanifest")).status, 200);
+        assertEquals((await test.request(paths[i % 2] ?? "")).status, 200);
     }
 
-    for (const path of ["/manifest.webmanifest", "/_web/version.json"]) {
+    for (const path of [...paths, "/_web/version.json"]) {
         assertEquals((await test.request(path)).status, 429, path);
     }
 });
