@@ -13,7 +13,7 @@ const linkify = new LinkifyIt();
 const hashtagPattern = String.raw`[\p{L}\p{M}\p{N}_·‌]*[\p{L}\p{M}_·‌][\p{L}\p{M}\p{N}_·‌]*`;
 
 /** Mentions, hashtags and shortcodes, as the server finds them. */
-const pattern = new RegExp(
+export const pattern = new RegExp(
     [
         String.raw`(?<![\p{L}\p{N}_/])@(?<username>[a-z0-9_]+(?:[a-z0-9_.-]*[a-z0-9_])?)` +
         String.raw`(?:@(?<domain>[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+))?`,

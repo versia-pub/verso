@@ -16,7 +16,7 @@ export type Submitted =
     | { readonly kind: "scheduled"; readonly scheduled: ScheduledStatus };
 
 /** The options of the draft's poll that aren't blank. */
-const filledOptions = (draft: Draft): string[] =>
+export const filledOptions = (draft: Draft): string[] =>
     (draft.poll?.options ?? []).filter((option) => option.trim() !== "");
 
 /** `draft` as the API takes it. */
