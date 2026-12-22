@@ -205,10 +205,6 @@ const removeOption = (index: number): void => {
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        &:active {
-            scale: var(--scale-press);
-        }
     }
 
     .poll-editor__add {
@@ -227,10 +223,6 @@ const removeOption = (index: number): void => {
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        &:active {
-            scale: var(--scale-press);
-        }
     }
 
     .poll-editor__settings {
@@ -275,13 +267,24 @@ const removeOption = (index: number): void => {
 
     @media (hover: hover) {
         .poll-editor__remove:hover {
-            background: var(--soft);
+            background: var(--hover);
             color: var(--text);
         }
 
         .poll-editor__add:hover {
-            background: var(--soft);
+            background: var(--hover);
         }
+    }
+
+    .poll-editor__remove:active {
+        background: var(--press);
+        color: var(--text);
+        scale: var(--scale-press);
+    }
+
+    .poll-editor__add:active {
+        background: var(--press);
+        scale: var(--scale-press);
     }
 }
 </style>

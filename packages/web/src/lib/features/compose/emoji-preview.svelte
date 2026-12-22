@@ -146,10 +146,6 @@ let { emoji, tone, onTone }: Props = $props();
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
-        &:active {
-            scale: var(--scale-press);
-        }
-
         &[aria-expanded="true"] {
             background: var(--accent-soft);
         }
@@ -169,7 +165,9 @@ let { emoji, tone, onTone }: Props = $props();
         border-radius: var(--radius-md);
         font-size: 1.25rem;
         line-height: 1;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
 
         &[aria-checked="true"] {
             background: var(--accent-soft);
@@ -179,8 +177,23 @@ let { emoji, tone, onTone }: Props = $props();
     @media (hover: hover) {
         .emoji-preview__tone:not([aria-expanded="true"]):hover,
         .emoji-preview__option:not([aria-checked="true"]):hover {
-            background: var(--soft);
+            background: var(--hover);
         }
+    }
+
+    .emoji-preview__tone:not([aria-expanded="true"]):active,
+    .emoji-preview__option:not([aria-checked="true"]):active {
+        background: var(--press);
+    }
+
+    .emoji-preview__tone[aria-expanded="true"]:active,
+    .emoji-preview__option[aria-checked="true"]:active {
+        background: var(--accent-strong);
+    }
+
+    .emoji-preview__tone:active,
+    .emoji-preview__option:active {
+        scale: var(--scale-press);
     }
 }
 </style>

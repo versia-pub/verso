@@ -163,7 +163,9 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         width: var(--size-target);
         height: var(--size-target);
         border-radius: var(--radius-md);
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
 
         &[aria-pressed="true"] {
             background: var(--accent);
@@ -172,7 +174,11 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
 
         &:focus-visible {
             outline-color: var(--bubble-text);
-            outline-offset: -3px;
+            outline-offset: calc(-1 * var(--focus-width));
+        }
+
+        &:active {
+            scale: var(--scale-press);
         }
     }
 
@@ -180,6 +186,14 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         .format-bubble__button:not([aria-pressed="true"]):hover {
             background: color-mix(in srgb, var(--bubble-text) 16%, transparent);
         }
+    }
+
+    .format-bubble__button:not([aria-pressed="true"]):active {
+        background: color-mix(in srgb, var(--bubble-text) 24%, transparent);
+    }
+
+    .format-bubble__button[aria-pressed="true"]:active {
+        background: color-mix(in oklab, var(--accent) 88%, var(--on-accent));
     }
 }
 </style>

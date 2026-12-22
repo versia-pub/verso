@@ -131,7 +131,7 @@ const choose = (event: PointerEvent): void => {
         cursor: inherit;
 
         &:focus-visible {
-            outline: 2px solid var(--on-inverse);
+            outline: var(--focus-width) solid var(--on-inverse);
             outline-offset: 3px;
         }
     }

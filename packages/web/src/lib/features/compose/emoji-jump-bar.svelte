@@ -119,7 +119,9 @@ const wheel: Attachment<HTMLElement> = (node) => {
         border: 1px solid transparent;
         border-radius: var(--radius-sm);
         color: var(--muted);
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out);
 
         &[aria-current="true"] {
             background: var(--accent-soft);
@@ -130,13 +132,27 @@ const wheel: Attachment<HTMLElement> = (node) => {
                 border-color: Highlight;
             }
         }
+
+        /* Inset, since the bar clips what reaches past its buttons. */
+        &:focus-visible {
+            outline-offset: calc(-1 * var(--focus-width));
+        }
     }
 
     @media (hover: hover) {
         .emoji-jump-bar__button:not([aria-current="true"]):hover {
-            background: var(--soft);
+            background: var(--hover);
             color: var(--text);
         }
+    }
+
+    .emoji-jump-bar__button:not([aria-current="true"]):active {
+        background: var(--press);
+        color: var(--text);
+    }
+
+    .emoji-jump-bar__button[aria-current="true"]:active {
+        background: var(--accent-strong);
     }
 
     .emoji-jump-bar__image {

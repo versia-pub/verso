@@ -193,7 +193,7 @@ const mount: Attachment<HTMLElement> = (node) => {
     }
 
     .editor__surface :global(.ProseMirror-selectednode) {
-        outline: 2px solid var(--focus-ring);
+        outline: var(--focus-width) solid var(--focus-ring);
     }
 }
 </style>

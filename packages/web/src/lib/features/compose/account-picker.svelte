@@ -77,10 +77,6 @@ const avatarOf = (accountId: string): string | undefined =>
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-        }
     }
 
     .account-picker__static {
@@ -97,12 +93,17 @@ const avatarOf = (accountId: string): string | undefined =>
 
     @media (hover: hover) {
         .account-picker__button:not(:disabled):hover {
-            background: var(--soft);
+            background: var(--hover);
         }
     }
 
     .account-picker__button:not(:disabled):focus-visible {
-        background: var(--soft);
+        background: var(--hover);
+    }
+
+    .account-picker__button:not(:disabled):active {
+        background: var(--press);
+        scale: var(--scale-press);
     }
 
     /* The handle is in the button's name and in the list. */

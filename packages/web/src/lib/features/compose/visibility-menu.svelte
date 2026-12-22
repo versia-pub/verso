@@ -87,10 +87,6 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        &:active {
-            scale: var(--scale-press);
-        }
     }
 
     .visibility-menu__button :global(.visibility-menu__chevron) {
@@ -116,13 +112,18 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
     }
 
     .visibility-menu__button[aria-expanded="true"] {
-        background-color: var(--soft);
+        background-color: var(--hover);
     }
 
     @media (hover: hover) {
         .visibility-menu__button:hover {
-            background-color: var(--soft);
+            background-color: var(--hover);
         }
+    }
+
+    .visibility-menu__button:active {
+        background-color: var(--press);
+        scale: var(--scale-press);
     }
 }
 </style>

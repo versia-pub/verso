@@ -193,6 +193,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         border-radius: var(--radius-md);
         color: var(--text);
         font: inherit;
+        transition: background-color var(--duration-fast) var(--ease-out);
 
         @media (width < 22.5em) {
             display: flex;
@@ -200,8 +201,12 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
 
         @media (hover: hover) {
             &:not([aria-disabled="true"]):hover {
-                background: var(--soft);
+                background: var(--hover);
             }
+        }
+
+        &:not([aria-disabled="true"]):active {
+            background: var(--press);
         }
     }
 

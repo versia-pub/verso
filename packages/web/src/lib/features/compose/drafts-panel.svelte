@@ -163,10 +163,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        &:active {
-            scale: var(--scale-press);
-        }
     }
 
     .drafts-panel__empty {
@@ -204,11 +200,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
             scale var(--duration-press) var(--ease-out);
 
         &:focus-visible {
-            outline-offset: -3px;
-        }
-
-        &:not([aria-disabled="true"]):active {
-            scale: var(--scale-press);
+            outline-offset: calc(-1 * var(--focus-width));
         }
 
         &[aria-busy="true"] {
@@ -245,12 +237,18 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
     @media (hover: hover) {
         .drafts-panel__back:hover,
         .drafts-panel__pick:not([aria-disabled="true"]):hover {
-            background: var(--soft);
+            background: var(--hover);
         }
 
         .drafts-panel :global(.drafts-panel__delete):not([aria-disabled="true"]):hover {
             color: var(--danger);
         }
+    }
+
+    .drafts-panel__back:active,
+    .drafts-panel__pick:not([aria-disabled="true"]):active {
+        background: var(--press);
+        scale: var(--scale-press);
     }
 
     @media (width < 43.75em) {

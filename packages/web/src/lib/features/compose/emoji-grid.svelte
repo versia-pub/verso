@@ -192,6 +192,10 @@ const keyOf = (item: PickerItem): string =>
                 outline: 2px solid Highlight;
             }
         }
+
+        &:active {
+            background: var(--accent-strong);
+        }
     }
 
     .emoji-grid__char {

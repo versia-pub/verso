@@ -105,9 +105,20 @@ $effect(() => {
         padding: 0 var(--space-3);
         border-radius: var(--radius-md);
         cursor: pointer;
+        transition: background-color var(--duration-fast) var(--ease-out);
 
         &[aria-selected="true"] {
-            background: var(--soft);
+            background: var(--hover);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background: var(--hover);
+            }
+        }
+
+        &:active {
+            background: var(--press);
         }
     }
 }
