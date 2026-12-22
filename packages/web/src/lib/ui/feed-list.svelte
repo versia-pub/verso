@@ -86,10 +86,10 @@ const more = $derived(!feed.done && !feed.loading && !feed.stale && feed.error =
 // Nothing moves under the viewer when the list is empty or they're at the top, so they go straight in.
 const straightIn = $derived(isEmpty || (scroller ? scrollTop : scrollY) <= TOP);
 
-// Loads the newest page once, if nothing has been loaded yet.
+// Loads the newest page once, if it never was. A feed can hold just a post the viewer made.
 $effect(() => {
     untrack(() => {
-        if (feed.ids.length === 0 && !feed.loading) void feed.loadNewest();
+        if ((isEmpty || !feed.settled) && !feed.loading) void feed.loadNewest();
         asked = true;
     });
 });
