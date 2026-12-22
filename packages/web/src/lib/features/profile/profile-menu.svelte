@@ -89,6 +89,7 @@ const focusFirst = (panel: HTMLElement): void => {
 
     <MenuContent
         placement="below"
+        pinned
         aria-label={label}
         style="--popover-width: 18rem"
         onbeforetoggle={onBeforeToggle}

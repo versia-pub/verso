@@ -5,6 +5,9 @@ export type Anchor = { left: number; top: number; bottom: number };
 
 export type Size = { width: number; height: number };
 
+/** The part of the viewport a popover may cover, by its edges. */
+export type Area = { left: number; top: number; right: number; bottom: number };
+
 /** The part of an anchor between `top` and `bottom`, or `undefined` if it is outside them. */
 export const clipAnchor = (
     anchor: Anchor,
@@ -18,30 +21,43 @@ export const clipAnchor = (
 
 /**
  * Where a fixed popover goes next to an anchor. It starts at the anchor's left edge, stays `gap`
- * inside the viewport, and sits on the preferred side unless only the other one fits.
+ * inside the area, and sits on the preferred side unless only the other one fits.
  */
 export const placeNear = (
     anchor: Anchor,
     size: Size,
-    viewport: Size,
+    area: Area,
     gap: number,
     prefer: "above" | "below",
 ): { left: number; top: number } => {
-    const left = Math.max(gap, Math.min(anchor.left, viewport.width - size.width - gap));
+    const left = Math.max(area.left + gap, Math.min(anchor.left, area.right - size.width - gap));
     const above = anchor.top - size.height - gap;
     const below = anchor.bottom + gap;
-    const aboveFits = above >= gap;
-    const belowFits = below + size.height <= viewport.height;
+    const aboveFits = above >= area.top + gap;
+    const belowFits = below + size.height <= area.bottom;
     // Where neither side fits, it covers the anchor.
-    const lowest = Math.max(gap, viewport.height - size.height - gap);
+    const lowest = Math.max(area.top + gap, area.bottom - size.height - gap);
 
     if (aboveFits && (prefer === "above" || !belowFits)) return { left, top: above };
 
     return { left, top: belowFits ? below : lowest };
 };
 
-/** The distance from the anchor, and the least left to the viewport's edge. */
+/** The distance from the anchor, and the least left to the safe area's edge. */
 const GAP = 8;
+
+/** The viewport without a phone's notch, status bar and home indicator, as `element` sees it. */
+const safeArea = (element: Element): Area => {
+    const style = getComputedStyle(element);
+    const inset = (side: keyof Area) => parseFloat(style.getPropertyValue(`--safe-${side}`)) || 0;
+
+    return {
+        left: inset("left"),
+        top: inset("top"),
+        right: innerWidth - inset("right"),
+        bottom: innerHeight - inset("bottom"),
+    };
+};
 
 /**
  * Shows a manual popover next to an anchor in the composer's body, and keeps it there while that
@@ -71,7 +87,7 @@ export const floatNear = (
         const { left, top } = placeNear(
             anchor,
             { width: popover.offsetWidth, height: popover.offsetHeight },
-            { width: innerWidth, height: innerHeight },
+            safeArea(popover),
             GAP,
             prefer,
         );

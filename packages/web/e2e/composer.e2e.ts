@@ -639,6 +639,24 @@ test("the command list and format bubble follow the text they belong to", async 
     await expect(bubble).toBeHidden();
 });
 
+test("the format bubble stays clear of a notch", async ({ page, context }) => {
+    await start(page, "notch");
+    await page.setViewportSize({ width: 393, height: 852 });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34 } });
+    const composer = await openComposer(page);
+    await composer.getByRole("textbox", { name: "Write a post" }).click();
+    await page.keyboard.type("selected");
+    await page.keyboard.press("Shift+Home");
+    const bubble = page.locator(".format-bubble");
+    await expect(bubble).toBeVisible();
+
+    await bubble.getByRole("button", { name: "Link" }).click();
+    await expect(bubble.getByRole("textbox", { name: "Link address" })).toBeFocused();
+
+    expect((await box(bubble)).y).toBeGreaterThanOrEqual(59 + 8);
+});
+
 test("posts with a content warning", async ({ page }) => {
     await start(page, "warning");
     const composer = await openComposer(page);

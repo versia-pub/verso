@@ -151,6 +151,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         --fab-size: 60px;
         --app-shell-bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
         --app-shell-aside-min: 0px;
+        --app-shell-end: max(var(--space-5), env(safe-area-inset-bottom));
         /* Equal side tracks keep the main column on the viewport's centre while they fit. */
         display: grid;
         grid-template-columns:
@@ -158,7 +159,9 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         align-items: start;
         gap: var(--space-5);
         min-height: 100dvh;
-        padding: var(--space-5);
+        /* A phone on its side has this layout, with the notch on the left or right. */
+        padding: var(--space-5) max(var(--space-5), env(safe-area-inset-right))
+            var(--app-shell-end) max(var(--space-5), env(safe-area-inset-left));
 
         &.app-shell--aside {
             --app-shell-aside-min: 20rem;
@@ -172,8 +175,10 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 
     .app-shell__skip {
         position: absolute;
-        inset-inline-start: var(--space-2);
-        top: var(--space-2);
+        inset-inline-start: calc(
+            max(env(safe-area-inset-left), env(safe-area-inset-right)) + var(--space-2)
+        );
+        top: calc(env(safe-area-inset-top) + var(--space-2));
         z-index: 10;
         padding: var(--space-2) var(--space-4);
         border-radius: var(--radius-md);
@@ -186,7 +191,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         flex-direction: column;
         gap: var(--space-4);
         min-width: 0;
-        min-height: calc(100dvh - 2 * var(--space-5));
+        min-height: calc(100dvh - var(--space-5) - var(--app-shell-end));
 
         &:focus {
             outline: none;

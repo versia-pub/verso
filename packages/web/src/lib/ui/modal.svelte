@@ -198,13 +198,14 @@ $effect(() => {
             height: 100dvh;
             max-height: none;
             margin: 0;
+            padding-block-start: env(safe-area-inset-top);
             border: 0;
             border-radius: 0;
             box-shadow: none;
         }
 
         .modal--sheet {
-            max-height: calc(100dvh - var(--space-6));
+            max-height: calc(100dvh - var(--space-6) - env(safe-area-inset-top));
             margin: auto 0 0;
             border-inline: 0;
             border-block-end: 0;

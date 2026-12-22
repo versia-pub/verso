@@ -132,7 +132,7 @@ const toTop = (event: MouseEvent, href: string): void => {
         gap: var(--space-1);
         min-width: 12.5rem;
         max-width: var(--side-nav-width);
-        height: calc(100dvh - 2 * var(--space-5));
+        height: calc(100dvh - var(--space-5) - var(--app-shell-end, var(--space-5)));
     }
 
     .side-nav__brand {

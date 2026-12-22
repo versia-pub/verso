@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { clipAnchor, placeNear } from "./placement.ts";
 
-const viewport = { width: 400, height: 300 };
+const viewport = { left: 0, top: 0, right: 400, bottom: 300 };
 const size = { width: 100, height: 40 };
 
 Deno.test("a popover starts at the anchor's left edge", () => {
@@ -107,4 +107,29 @@ Deno.test("a popover preferring below stays below when its bottom lands on the v
     const place = placeNear({ left: 50, top: 232, bottom: 252 }, size, viewport, 8, "below");
 
     assertEquals(place.top, 260);
+});
+
+/** The viewport of a phone with a notch, a home indicator and unsafe sides. */
+const safe = { left: 30, top: 50, right: 370, bottom: 280 };
+
+Deno.test("a popover is held a gap inside the sides of the safe area", () => {
+    const start = placeNear({ left: 2, top: 150, bottom: 170 }, size, safe, 8, "below");
+    const end = placeNear({ left: 390, top: 150, bottom: 170 }, size, safe, 8, "below");
+
+    assertEquals([start.left, end.left], [38, 262]);
+});
+
+Deno.test("a popover flips rather than go under a notch or a home indicator", () => {
+    const above = placeNear({ left: 50, top: 105, bottom: 125 }, size, safe, 8, "above");
+    const below = placeNear({ left: 50, top: 213, bottom: 233 }, size, safe, 8, "below");
+
+    assertEquals([above.top, below.top], [133, 165]);
+});
+
+Deno.test("a popover that fits on neither side stays in the safe area", () => {
+    const anchor = { left: 50, top: 100, bottom: 200 };
+    const low = placeNear(anchor, { width: 100, height: 150 }, safe, 8, "below");
+    const tall = placeNear(anchor, { width: 100, height: 400 }, safe, 8, "below");
+
+    assertEquals([low.top, tall.top], [122, 58]);
 });

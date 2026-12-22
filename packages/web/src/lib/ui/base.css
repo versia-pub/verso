@@ -12,6 +12,8 @@
         -webkit-tap-highlight-color: transparent;
         /* Keeps the layout still when a modal hides the scrollbar. */
         scrollbar-gutter: stable;
+        /* Keeps a focused element clear of the home indicator. */
+        scroll-padding-block-end: env(safe-area-inset-bottom);
     }
 
     /* The page behind a modal dialog doesn't scroll. */
@@ -22,7 +24,8 @@
     /* Keeps a focused element clear of the sticky top bar and the fixed tab bar. */
     @media (width < 43.75em) {
         html {
-            scroll-padding-block: var(--size-top-bar) calc(var(--size-tab-bar) + var(--space-4));
+            scroll-padding-block: var(--size-top-bar)
+                calc(var(--size-tab-bar) + env(safe-area-inset-bottom) + var(--space-4));
         }
     }
 

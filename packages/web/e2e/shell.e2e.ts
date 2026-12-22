@@ -98,4 +98,20 @@ test.describe("on a phone", () => {
         await expect(menu.getByRole("menuitem", { name: "Settings" }))
             .toHaveAttribute("aria-current", "page");
     });
+
+    test("keeps the bars clear of a notch and a home indicator", async ({ page, context }) => {
+        const height = 800;
+        const insets = { top: 59, bottom: 34 };
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets });
+
+        const menu = await page.getByRole("banner").getByRole("button", { name: "Menu" })
+            .boundingBox();
+        const tab = await page.getByRole("navigation", { name: "Main" })
+            .getByRole("link", { name: "Home" }).boundingBox();
+
+        expect(menu?.y).toBeGreaterThanOrEqual(insets.top);
+        expect(tab === null ? undefined : tab.y + tab.height)
+            .toBeLessThanOrEqual(height - insets.bottom);
+    });
 });

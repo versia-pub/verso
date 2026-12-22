@@ -101,7 +101,7 @@ const goBack = (event: MouseEvent): void => {
         align-items: center;
         gap: var(--space-2);
         min-height: var(--size-top-bar);
-        padding: 0 var(--space-3);
+        padding: env(safe-area-inset-top) var(--space-3) 0;
         background: var(--bg);
     }
 

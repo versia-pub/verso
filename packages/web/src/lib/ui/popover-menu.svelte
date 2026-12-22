@@ -72,8 +72,11 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
 /* For a window too short for either side of the button, which it may cover. */
 @position-try --popover-pinned {
     top: auto;
-    bottom: var(--space-4);
-    left: min(anchor(left), calc(100vw - var(--space-4) - var(--popover-below-width)));
+    bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    left: min(
+        anchor(left),
+        calc(100vw - max(var(--space-4), env(safe-area-inset-right)) - var(--popover-below-width))
+    );
     margin: 0;
 }
 
@@ -139,18 +142,18 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
     @supports not (anchor-name: --x) {
         .popover-menu--above {
             bottom: calc(var(--space-5) + var(--size-target) + var(--space-5));
-            left: var(--space-5);
+            left: max(var(--space-5), env(safe-area-inset-left));
             width: min(var(--popover-width, 15rem), calc(100vw - 2 * var(--space-4)));
             margin: 0;
         }
 
         .popover-menu--below {
             top: calc(var(--size-top-bar) + var(--space-1));
-            left: var(--space-3);
+            left: max(var(--space-3), env(safe-area-inset-left));
             margin: 0;
 
             &.popover-menu--pinned {
-                inset: auto 0 var(--space-4);
+                inset: auto 0 max(var(--space-4), env(safe-area-inset-bottom));
                 margin-inline: auto;
             }
         }
@@ -196,7 +199,7 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
         .popover-menu:not(.popover-menu--anchored) > .popover-menu__sheet {
             display: flex;
             flex-direction: column;
-            max-height: calc(100dvh - var(--space-6));
+            max-height: calc(100dvh - var(--space-6) - env(safe-area-inset-top));
             padding-block-end: env(safe-area-inset-bottom);
             border-block-start: 1px solid var(--border);
             border-radius: var(--radius-xl) var(--radius-xl) 0 0;
