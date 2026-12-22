@@ -17,6 +17,7 @@ import {
     crossfades,
     saveSnapshot,
 } from "../lib/app/appearance.ts";
+import { PageRefresh } from "../lib/app/page-refresh.svelte.ts";
 import { PageTopBar } from "../lib/app/page-top-bar.svelte.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { Outbox } from "../lib/app/outbox.svelte.ts";
@@ -95,6 +96,11 @@ const outbox = new Outbox({
     open: composer.open,
     announce,
 });
+const pageRefresh = new PageRefresh({
+    wake: () => runtime.current?.live?.live.wake(),
+    announce,
+    toasts,
+});
 
 provideApp({
     session,
@@ -130,6 +136,7 @@ provideApp({
     outbox,
     preferences,
     topBar: pageTopBar,
+    refresh: pageRefresh,
 });
 
 // The latest, so a crossfade that starts its update late still applies what is current.
@@ -210,6 +217,7 @@ const shell = $derived({
     errors,
     toasts,
     onCompose: () => composer.open(),
+    refresh: pageRefresh,
     aside: session.signedIn && !onNotifications && !onSettings && notificationsPanel !== undefined
         ? notifications
         : undefined,

@@ -2,6 +2,7 @@
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Instance } from "../api/mod.ts";
+import type { PageRefresh } from "../app/page-refresh.svelte.ts";
 import type { NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { AppError } from "./app-context.ts";
@@ -9,6 +10,7 @@ import Announcer from "./announcer.svelte";
 import Button from "./button.svelte";
 import ListNotice from "./list-notice.svelte";
 import NavIcon from "./nav-icon.svelte";
+import PullRefresh from "./pull-refresh.svelte";
 import SideNav from "./side-nav.svelte";
 import TabBar from "./tab-bar.svelte";
 import ToastList from "./toasts.svelte";
@@ -47,6 +49,8 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     wide?: boolean;
     /** Called when the viewer asks for a new post. */
     onCompose: () => void;
+    /** The open page's refresh, which a pull runs. */
+    refresh: PageRefresh;
 };
 
 let {
@@ -64,6 +68,7 @@ let {
     wide = false,
     badges,
     onCompose,
+    refresh,
     ...rest
 }: Props = $props();
 
@@ -101,6 +106,10 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     />
 
     <main id="main" class="app-shell__main" tabindex="-1">
+        {#if refresh.current !== undefined}
+            <PullRefresh {refresh} />
+        {/if}
+
         <div class="app-shell__alerts">
             {#each errors as error (error.id)}
                 <ListNotice

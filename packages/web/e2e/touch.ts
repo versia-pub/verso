@@ -3,10 +3,12 @@ import type { Page } from "@playwright/test";
 /** A point in the viewport, in CSS px. */
 export type Point = { x: number; y: number };
 
+type TouchType = "touchStart" | "touchMove" | "touchEnd" | "touchCancel";
+
 /** The fingers on a page. */
 type Touches = {
     /** One step of a gesture, for one that something happens in the middle of. */
-    send: (type: "touchStart" | "touchMove" | "touchEnd", points: Point[]) => Promise<unknown>;
+    send: (type: TouchType, points: Point[]) => Promise<unknown>;
     /** Moves each finger from its first point to its last in `steps` steps, `wait` ms apart. */
     drag: (paths: Point[][], steps: number, wait: number) => Promise<void>;
 };
@@ -14,7 +16,7 @@ type Touches = {
 /** Fingers on the page through CDP, which Playwright's touchscreen can only tap with. */
 export const touches = async (page: Page): Promise<Touches> => {
     const cdp = await page.context().newCDPSession(page);
-    const send = (type: "touchStart" | "touchMove" | "touchEnd", points: Point[]) =>
+    const send = (type: TouchType, points: Point[]) =>
         cdp.send("Input.dispatchTouchEvent", {
             type,
             touchPoints: points.map(({ x, y }, id) => ({ x, y, id })),

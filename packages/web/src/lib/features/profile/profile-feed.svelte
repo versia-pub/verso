@@ -1,6 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import type { Account } from "../../api/mod.ts";
+import { type Refresh, usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { originalUrl } from "../../ui/original.ts";
 import Timeline from "../timeline/timeline.svelte";
@@ -17,9 +18,11 @@ import { TAB_EMPTY } from "./tabs.ts";
 type Props = {
     account: Account;
     tab: ProfileTab;
+    /** Loads the rest of the profile again, for a refresh of the tab. */
+    onrefresh: Refresh;
 };
 
-let { account, tab }: Props = $props();
+let { account, tab, onrefresh }: Props = $props();
 
 const app = useApp();
 
@@ -36,6 +39,24 @@ const pinned = $derived.by(() => {
     if (tab !== "posts" || client === undefined || store === undefined) return undefined;
 
     return store.feed(pinnedFeedName(account.id), pinnedLoader(client, account.id));
+});
+
+// Reads the feeds and not `account`, which changes during a refresh and would end it early.
+usePageRefresh(() => {
+    const shown = feed;
+    const pins = pinned;
+    if (shown === undefined) return undefined;
+
+    return async () => {
+        // The order of pins isn't by id, so they are replaced, and their failure has its notice.
+        const [missed, stale] = await Promise.all([
+            shown.refresh(),
+            onrefresh(),
+            pins?.loadNewest(),
+        ]);
+
+        return missed ?? stale;
+    };
 });
 
 // The list loads an empty feed as it shows, and openFeed leaves a feed that is loading alone.

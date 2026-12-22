@@ -2,6 +2,7 @@
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import { goto } from "$app/navigation";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
+import { messageOf } from "../../errors.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
@@ -52,6 +53,22 @@ let adding = $state(false);
 // The account whose limited profile the viewer chose to show anyway.
 let revealedId = $state<string>();
 
+/** Puts the account at `acct` in the store, and gives its id if it exists. */
+const fetchAccount = async (acct: string, signal?: AbortSignal): Promise<string | undefined> => {
+    const { client, store } = app;
+    if (client === undefined || store === undefined) return undefined;
+
+    const found = await loadProfile(client, store.store, acct, app.session.signedIn, signal);
+    // The account shows without the relationship, which leaves its buttons off.
+    found?.relationships.catch(() => {
+        if (signal?.aborted !== true) {
+            app.toasts.show("Couldn't load your relationship with this account.", "error");
+        }
+    });
+
+    return found?.id;
+};
+
 // Loads the account when the page opens, and again for another account or after a retry.
 const load = new PageLoad({
     key: () =>
@@ -59,21 +76,19 @@ const load = new PageLoad({
             ? wanted
             : undefined,
     scope: () => app.store,
-    load: async (acct, signal) => {
-        const { client, store } = app;
-        if (client === undefined || store === undefined) return undefined;
-
-        const found = await loadProfile(client, store.store, acct, app.session.signedIn, signal);
-        // The account shows without the relationship, which leaves its buttons off.
-        found?.relationships.catch(() => {
-            if (!signal.aborted) {
-                app.toasts.show("Couldn't load your relationship with this account.", "error");
-            }
-        });
-
-        return found?.id;
-    },
+    load: fetchAccount,
 });
+
+const refreshAccount = async (): Promise<string | undefined> => {
+    try {
+        // The page's own load says that an account is gone.
+        if (await fetchAccount(wanted) === undefined) load.retry();
+
+        return undefined;
+    } catch (error) {
+        return messageOf(error);
+    }
+};
 
 // The account in the store, which shows while the lookup refreshes it.
 const cachedId = $derived.by(() => {
@@ -222,7 +237,7 @@ $effect(() => {
             {#if side !== undefined}
                 <ProfilePeople {account} {side} />
             {:else if tabs.includes(tab)}
-                <ProfileFeed {account} {tab} />
+                <ProfileFeed {account} {tab} onrefresh={refreshAccount} />
             {/if}
         {/if}
     {/if}

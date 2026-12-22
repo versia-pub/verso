@@ -47,6 +47,8 @@ export type App = {
     readonly preferences: Preferences;
     /** What the page asks the phone top bar to say, and the href to go back to without history. */
     readonly topBar: { current: { readonly title: string; readonly back: string } | undefined };
+    /** The refresh the page below offers, which resolves to the message of what went wrong. */
+    readonly refresh: { current: (() => Promise<string | undefined>) | undefined };
 };
 
 /** Opens the full composer. */

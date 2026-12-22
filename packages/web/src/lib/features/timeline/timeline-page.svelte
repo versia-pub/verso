@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { untrack } from "svelte";
+import { usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Sheet from "../../ui/sheet.svelte";
 import { pendingOf } from "../status/app-status.ts";
@@ -30,6 +31,13 @@ const feed = $derived.by(() => {
     if (client === undefined || store === undefined) return undefined;
 
     return store.feed(name, loader(timeline, client));
+});
+
+usePageRefresh(() => {
+    const shown = feed;
+    if (state !== "ready" || shown === undefined) return undefined;
+
+    return () => shown.refresh();
 });
 
 // Streams the timeline's new statuses into its feed while the page is open.
