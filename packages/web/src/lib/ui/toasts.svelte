@@ -91,6 +91,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
 <style>
 @layer components {
     .toasts {
+        --toasts-from: var(--space-2);
         position: fixed;
         inset-inline: 0;
         bottom: var(--app-shell-bottom, var(--space-3));
@@ -161,7 +162,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
 
     @keyframes toasts-rise {
         from {
-            translate: 0 var(--space-2);
+            translate: 0 var(--toasts-from);
         }
     }
 
@@ -174,9 +175,11 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     }
 
     @media (width < 43.75em) {
+        /* Under the top bar, clear of the buttons at the end of a page. */
         .toasts {
-            bottom: calc(var(--app-shell-bottom, var(--space-3)) + var(--fab-size, 0px) + 2 *
-                var(--space-4));
+            --toasts-from: calc(-1 * var(--space-2));
+            top: calc(var(--size-top-bar) + var(--space-2));
+            bottom: auto;
         }
     }
 }
