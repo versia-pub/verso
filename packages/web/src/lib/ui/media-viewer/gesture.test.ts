@@ -1,7 +1,6 @@
 import { assertAlmostEquals, assertEquals } from "@std/assert";
 import {
     clamp,
-    dismisses,
     groundFade,
     MAX_SCALE,
     panBy,
@@ -209,31 +208,6 @@ Deno.test("stepScale snaps to the minimum when within a thousandth of it", () =>
     assertEquals(stepScale(1.4, -1), 1);
 });
 
-Deno.test("a drag dismisses past a quarter of the stage in either direction", () => {
-    assertEquals(dismisses(75, 0, 300), false);
-    assertEquals(dismisses(76, 0, 300), true);
-    assertEquals(dismisses(-75, 0, 300), false);
-    assertEquals(dismisses(-76, 0, 300), true);
-});
-
-Deno.test("a fast flick the same way as the drag dismisses", () => {
-    assertEquals(dismisses(30, 0.6, 300), true);
-    assertEquals(dismisses(-30, -0.6, 300), true);
-    assertEquals(dismisses(30, 0.5, 300), false);
-});
-
-Deno.test("a fast flick the opposite way does not dismiss", () => {
-    assertEquals(dismisses(30, -0.9, 300), false);
-    assertEquals(dismisses(-30, 0.9, 300), false);
-});
-
-Deno.test("a tiny drag does not dismiss however fast", () => {
-    assertEquals(dismisses(24, 2, 300), false);
-    assertEquals(dismisses(-24, -2, 300), false);
-    assertEquals(dismisses(0, 2, 300), false);
-    assertEquals(dismisses(25, 2, 300), true);
-});
-
 Deno.test("the ground fades from 1 at rest to 0.3 at half the stage", () => {
     assertAlmostEquals(groundFade(0, 300), 1);
     assertAlmostEquals(groundFade(75, 300), 0.65);
@@ -249,10 +223,6 @@ Deno.test("the ground fades the same for an upward drag", () => {
 Deno.test("the ground does not fade on a stage with no height", () => {
     assertEquals(groundFade(50, 0), 1);
     assertEquals(groundFade(0, 0), 1);
-});
-
-Deno.test("a drag of nothing at no speed does not dismiss", () => {
-    assertEquals(dismisses(0, 0, 0), false);
 });
 
 Deno.test("a wheel turn is in pixels as is, 16 px a line and 800 px a page", () => {

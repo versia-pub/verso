@@ -6,7 +6,6 @@
 import type { Attachment } from "svelte/attachments";
 import {
     clamp,
-    dismisses,
     MIN_SCALE,
     panBy,
     pinch,
@@ -19,44 +18,21 @@ import {
     wheelScale,
     zoomAt,
 } from "./gesture.ts";
+import { dismisses, lockAxis, type Sample, SLOP, velocityOf } from "../drag.ts";
 
 const FRAME = ".media-viewer__frame";
 // Presses on these belong to the control.
 const CONTROLS = "button, a, video[controls]";
-// Movement under this is still a tap, and over it picks the axis of a drag.
-const SLOP = 8;
 const TAP_MS = 300;
 const TAP_DISTANCE = 24;
-const VELOCITY_MS = 100;
-
-/** A pointer position at a time, along one axis. */
-export type Sample = { time: number; offset: number };
 
 /** Where and when a tap ended. */
 export type Tap = { time: number; x: number; y: number };
-
-/** The speed in px/ms over the samples of the last 100 ms before `now`, or 0 with under two. */
-export const velocityOf = (samples: Sample[], now: number): number => {
-    const recent = samples.filter(({ time }) => now - time <= VELOCITY_MS);
-    const first = recent[0];
-    const last = recent[recent.length - 1];
-
-    if (first === undefined || last === undefined || last.time <= first.time) return 0;
-
-    return (last.offset - first.offset) / (last.time - first.time);
-};
 
 /** Whether `next` follows `previous` closely enough in time and place to be a double-tap. */
 export const isDoubleTap = (previous: Tap | undefined, next: Tap): boolean =>
     previous !== undefined && next.time - previous.time <= TAP_MS &&
     Math.hypot(next.x - previous.x, next.y - previous.y) <= TAP_DISTANCE;
-
-/** The axis a drag of `dx` and `dy` px has taken, or `undefined` while it is too short to tell. */
-export const lockAxis = (dx: number, dy: number): "x" | "y" | undefined => {
-    if (Math.hypot(dx, dy) < SLOP) return undefined;
-
-    return Math.abs(dy) > Math.abs(dx) ? "y" : "x";
-};
 
 /** What a key does to the zoom, or `undefined` for any other key. */
 export const zoomKey = (key: string): "in" | "out" | "reset" | undefined => {

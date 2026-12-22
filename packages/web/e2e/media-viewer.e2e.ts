@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { withMedia } from "./media-fixtures.ts";
+import { touches } from "./touch.ts";
 
 /** Posts two pictures and returns the viewer, closed, and the tile that opens it. */
 const post = async (page: Page, prefix: string) => {
@@ -112,35 +113,6 @@ test("opens a post's pictures in a viewer that Escape, Back and a click beside t
 
 test.describe("on a touch screen", () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-
-    type Point = { x: number; y: number };
-
-    const touches = async (page: Page) => {
-        const cdp = await page.context().newCDPSession(page);
-        const send = (type: "touchStart" | "touchMove" | "touchEnd", points: Point[]) =>
-            cdp.send("Input.dispatchTouchEvent", {
-                type,
-                touchPoints: points.map(({ x, y }, id) => ({ x, y, id })),
-            });
-
-        return {
-            /** Moves each finger from its first point to its last in `steps` steps, `wait` ms apart. */
-            drag: async (paths: Point[][], steps: number, wait: number) => {
-                await send("touchStart", paths.map((path) => path[0]));
-                for (let step = 1; step <= steps; step++) {
-                    await send(
-                        "touchMove",
-                        paths.map(([from, to]) => ({
-                            x: from.x + (to.x - from.x) * step / steps,
-                            y: from.y + (to.y - from.y) * step / steps,
-                        })),
-                    );
-                    await page.waitForTimeout(wait);
-                }
-                await send("touchEnd", []);
-            },
-        };
-    };
 
     const openOnPhone = async (page: Page, prefix: string) => {
         const { tile, viewer } = await post(page, prefix);

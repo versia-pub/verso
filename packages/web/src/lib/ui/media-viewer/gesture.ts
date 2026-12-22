@@ -28,8 +28,6 @@ export const STEP = 2;
 export const UNZOOMED: View = Object.freeze({ scale: 1, x: 0, y: 0 });
 
 const SNAP = 1e-3;
-const FLICK_SPEED = 0.5;
-const FLICK_MIN_OFFSET = 24;
 const LINE_PX = 16;
 const PAGE_PX = 800;
 
@@ -134,15 +132,6 @@ export const stepScale = (scale: number, direction: 1 | -1): number => {
     const next = clampScale(direction === 1 ? scale * STEP : scale / STEP);
 
     return next - MIN_SCALE < SNAP ? MIN_SCALE : next;
-};
-
-/** Whether a vertical drag of `offset` px released at `velocity` px/ms dismisses the viewer. */
-export const dismisses = (offset: number, velocity: number, stageHeight: number): boolean => {
-    if (Math.abs(offset) > stageHeight / 4) return true;
-
-    const sameWay = Math.sign(velocity) === Math.sign(offset);
-
-    return Math.abs(velocity) > FLICK_SPEED && sameWay && Math.abs(offset) > FLICK_MIN_OFFSET;
 };
 
 /** The ground's opacity during a drag of `offset` px, from 1 at rest to 0.3 at half the stage. */
