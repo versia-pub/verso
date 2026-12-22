@@ -1,4 +1,6 @@
 <script lang="ts">
+import { PHONE, sheetDrag } from "../../ui/sheet-drag.ts";
+import SheetHandle from "../../ui/sheet-handle.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import type { Emoji } from "./emoji-catalog.ts";
 import EmojiGrid from "./emoji-grid.svelte";
@@ -113,7 +115,14 @@ const jump = (sectionId: string): void => {
     tabindex="-1"
     style:position-anchor={anchor}
     ontoggle={onToggle}
+    {@attach sheetDrag({
+        sheet: () => panel,
+        isSheet: () => matchMedia(PHONE).matches,
+        close: () => panel?.hidePopover(),
+    })}
 >
+    <SheetHandle />
+
     <EmojiSearch
         bind:field
         value={picker.query}
@@ -239,7 +248,8 @@ const jump = (sectionId: string): void => {
             inset: auto 0 0;
             position-area: none;
             width: auto;
-            height: 50dvh;
+            /* Half the page, or enough for a few rows of emoji in a short window. */
+            height: max(50dvh, min(17rem, 100dvh - var(--space-6)));
             min-height: 0;
             margin: 0;
             padding-block-end: env(safe-area-inset-bottom);

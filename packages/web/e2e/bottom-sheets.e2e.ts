@@ -301,6 +301,13 @@ test("Escape in a composer menu closes the menu and keeps the composer", async (
     await expect(visibility).toBeFocused();
 });
 
+test("the emoji picker shows emoji in a short window", async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    const { picker } = await openPicker(page);
+
+    expect((await boxOf(picker.getByRole("grid", { name: "Emoji" }))).height).toBeGreaterThan(80);
+});
+
 test("a menu taller than a short window scrolls, and dragging down while scrolled scrolls back", async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: 260 });
     const { menu, sheet, body } = await openMenu(page);
@@ -315,6 +322,38 @@ test("a menu taller than a short window scrolls, and dragging down while scrolle
     await expect.poll(() => scrollTop(body)).toBeLessThan(scrolled);
     await expect(menu).toBeVisible();
     await expectAtRest(menu, sheet);
+});
+
+test("a drag on the emoji picker's handle closes it and keeps the composer", async ({ page }) => {
+    const { composer, picker } = await openPicker(page);
+
+    await swipe(page, picker.locator(".sheet-handle"), { by: 200 });
+
+    await expect(picker).toBeHidden();
+    await expect(composer).toBeVisible();
+
+    await composer.getByRole("button", { name: "Emoji" }).tap();
+    const box = await boxOf(picker);
+    expect(box.y + box.height).toBeCloseTo(viewport.height, 0);
+    expect(await picker.getAttribute("style")).not.toMatch(/translate|transition/);
+});
+
+test("a downward swipe in a scrolled emoji grid scrolls it, and from its top closes the picker", async ({ page }) => {
+    const { picker } = await openPicker(page);
+    const grid = picker.getByRole("grid", { name: "Emoji" });
+    await swipe(page, grid, { down: 180, by: -150, wait: 30 });
+    await expect.poll(() => scrollTop(grid)).toBeGreaterThan(0);
+    const scrolled = await scrollTop(grid);
+
+    await swipe(page, grid, { down: 20, by: 100, wait: 30 });
+
+    await expect.poll(() => scrollTop(grid)).toBeLessThan(scrolled);
+    await expect(picker).toBeVisible();
+
+    await grid.evaluate((element) => element.scrollTo(0, 0));
+    await swipe(page, grid, { down: 20, by: 180 });
+
+    await expect(picker).toBeHidden();
 });
 
 test("the skin tone menu stays a small menu beside its button", async ({ page }) => {
