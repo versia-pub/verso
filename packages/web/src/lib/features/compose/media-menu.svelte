@@ -34,7 +34,8 @@ let { label, described, previewable, onChoose }: Props = $props();
     </MenuItem>
 {/snippet}
 
-<MenuContent placement="below" sheet aria-label={label} style="--popover-width: 14rem" data-no-drag>
+<MenuContent placement="below" pinned aria-label={label} style="--popover-width: 14rem"
+    data-no-drag>
     {@render item("description", described ? "Edit description" : "Add description")}
     {#if previewable}
         {@render item("focus", "Set focus point")}

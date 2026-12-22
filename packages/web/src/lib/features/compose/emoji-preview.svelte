@@ -48,6 +48,7 @@ let { emoji, tone, onTone }: Props = $props();
                 orientation="horizontal"
                 placement="above"
                 align="end"
+                anchored
                 aria-label="Skin tone"
             >
                 <div class="emoji-preview__tones">

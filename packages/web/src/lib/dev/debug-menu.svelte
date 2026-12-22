@@ -264,6 +264,13 @@ const start = (groups: readonly SeedGroup[]): void => {
             inset-inline-end: auto;
             inset-inline-start: var(--space-4);
         }
+
+        /* The menu is a bottom sheet here, which the panel fills under its handle. */
+        .debug-menu__panel {
+            width: auto;
+            max-height: calc(100dvh - var(--space-6) - 1.25rem - 2 * var(--space-2) - 1px -
+                env(safe-area-inset-bottom));
+        }
     }
 }
 </style>

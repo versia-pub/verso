@@ -1,6 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
+import { closeOnLeave, closeOnPick, closeOnScrim } from "./popover-close.ts";
+import { PHONE, sheetDrag } from "./sheet-drag.ts";
+import SheetHandle from "./sheet-handle.svelte";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
     /** The `popovertarget` of the button that opens it. */
@@ -12,40 +15,52 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     /** Above only: `end` lines its right edge up with the button's and fits its content. */
     align?: "start" | "end";
     /** Sits at the bottom of the page when no side has room, or without anchor positioning. */
-    sheet?: boolean;
+    pinned?: boolean;
+    /** Stays beside its button on phones too, where it would otherwise be a bottom sheet. */
+    anchored?: boolean;
     children: Snippet;
 };
 
-let { id, anchor, placement, align = "start", sheet = false, children, ...rest }: Props = $props();
+let {
+    id,
+    anchor,
+    placement,
+    align = "start",
+    pinned = false,
+    anchored = false,
+    children,
+    ...rest
+}: Props = $props();
 
-// Native popovers stay open when a link inside them is followed.
-const closeOnPick = (popover: HTMLElement): () => void => {
-    const onclick = (event: Event): void => {
-        if (
-            event.target instanceof Element &&
-            event.target.closest('a, button:not([aria-disabled="true"])') !== null &&
-            event.target.closest("[data-keep-open]") === null
-        ) {
-            popover.hidePopover();
-        }
-    };
-    popover.addEventListener("click", onclick);
+let popover = $state<HTMLDivElement>();
+let sheet = $state<HTMLDivElement>();
 
-    return () => popover.removeEventListener("click", onclick);
-};
+const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
 </script>
 
 <div
     {...rest}
     {id}
+    bind:this={popover}
     class="popover-surface popover-menu popover-menu--{placement}"
-    class:popover-menu--sheet={sheet}
+    class:popover-menu--pinned={pinned}
     class:popover-menu--end={align === "end"}
+    class:popover-menu--anchored={anchored}
     style:position-anchor={anchor}
     popover="auto"
     {@attach closeOnPick}
+    {@attach closeOnScrim(isSheet)}
+    {@attach closeOnLeave(isSheet)}
+    {@attach sheetDrag({ sheet: () => sheet, isSheet, close: () => popover?.hidePopover() })}
 >
-    {@render children()}
+    <div bind:this={sheet} class="popover-menu__sheet">
+        {#if !anchored}
+            <SheetHandle />
+        {/if}
+        <div class="popover-menu__body">
+            {@render children()}
+        </div>
+    </div>
 </div>
 
 <style>
@@ -112,7 +127,7 @@ const closeOnPick = (popover: HTMLElement): () => void => {
     }
 
     /* Its own list, as Chromium tries only the first five. */
-    .popover-menu--sheet {
+    .popover-menu--pinned {
         position-try-fallbacks:
             flip-block,
             flip-inline,
@@ -134,9 +149,95 @@ const closeOnPick = (popover: HTMLElement): () => void => {
             left: var(--space-3);
             margin: 0;
 
-            &.popover-menu--sheet {
+            &.popover-menu--pinned {
                 inset: auto 0 var(--space-4);
                 margin-inline: auto;
+            }
+        }
+    }
+
+    /* On a phone the popover is the scrim, and the sheet inside it has the surface. */
+    @media (width < 43.75em) {
+        .popover-menu:not(.popover-menu--anchored) {
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            max-height: none;
+            margin: 0;
+            padding: 0;
+            /* Not `hidden`, which focusing an item would scroll while the sheet is still below. */
+            overflow: clip;
+            flex-direction: column;
+            justify-content: flex-end;
+            border: 0;
+            border-radius: 0;
+            background: color-mix(
+                in srgb,
+                var(--scrim) calc(60% * var(--sheet-shade, 1)),
+                transparent
+            );
+            box-shadow: none;
+            position-try-fallbacks: none;
+            /* A browser without `overlay` can't keep it on top while it leaves, so it goes at once. */
+            transition: none;
+
+            &:popover-open {
+                display: flex;
+                transition: background-color var(--duration-base) var(--ease-out);
+            }
+
+            &:not(:popover-open) {
+                opacity: 1;
+                background: transparent;
+                pointer-events: none;
+            }
+        }
+
+        .popover-menu:not(.popover-menu--anchored) > .popover-menu__sheet {
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100dvh - var(--space-6));
+            padding-block-end: env(safe-area-inset-bottom);
+            border-block-start: 1px solid var(--border);
+            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+            background: var(--surface);
+            box-shadow: var(--shadow-pop);
+            transition: translate var(--duration-spring) var(--ease-out);
+        }
+
+        .popover-menu:not(.popover-menu--anchored) .popover-menu__body {
+            min-height: 0;
+            /* The items' radius plus this padding, so the corners nest, with room for focus rings. */
+            padding: var(--space-2);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .popover-menu:not(.popover-menu--anchored, :popover-open) > .popover-menu__sheet {
+            translate: 0 100%;
+        }
+
+        @starting-style {
+            .popover-menu:not(.popover-menu--anchored):popover-open {
+                opacity: 1;
+                background: transparent;
+            }
+
+            .popover-menu:not(.popover-menu--anchored):popover-open > .popover-menu__sheet {
+                translate: 0 100%;
+            }
+        }
+
+        @supports (overlay: auto) {
+            .popover-menu:not(.popover-menu--anchored, :popover-open) {
+                transition:
+                    background-color var(--duration-base) var(--ease-out),
+                    display var(--duration-base) allow-discrete,
+                    overlay var(--duration-base) allow-discrete;
+            }
+
+            .popover-menu:not(.popover-menu--anchored, :popover-open) > .popover-menu__sheet {
+                transition-duration: var(--duration-base);
             }
         }
     }

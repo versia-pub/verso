@@ -57,6 +57,7 @@ const menu = findMenu();
         border-radius: var(--radius-md);
         color: var(--text);
         font: inherit;
+        font-size: var(--text-md);
         font-weight: 600;
         text-align: start;
         text-decoration: none;

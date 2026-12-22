@@ -35,7 +35,10 @@ const onKeyDown: typeof onkeydown = (event) => {
         menu.focusTrigger();
         currentTarget.hidePopover();
     } else if (menu.role === "menu" && event.key === "Escape") {
+        // Moving focus closes a sheet, so the browser would give this Escape to the dialog under it.
+        event.preventDefault();
         menu.focusTrigger();
+        currentTarget.hidePopover();
     }
 
     onkeydown?.(event);

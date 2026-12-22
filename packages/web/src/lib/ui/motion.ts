@@ -6,7 +6,7 @@ import { fade, fly, type TransitionConfig } from "svelte/transition";
 export const EXIT = 150;
 export const BASE = 200;
 const SPRING = 350;
-const EASE_OUT = "cubic-bezier(0.2, 0, 0, 1)";
+export const EASE_OUT = "cubic-bezier(0.2, 0, 0, 1)";
 
 /** The duration for a Svelte transition: none when the viewer prefers reduced motion. */
 export const motionMs = (ms: number): number => prefersReducedMotion.current ? 0 : ms;
