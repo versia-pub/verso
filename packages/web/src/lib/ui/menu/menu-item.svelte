@@ -13,10 +13,24 @@ type Props = HTMLAttributes<HTMLElement> & {
     href?: string;
     /** Makes it a choice among the items: `true` marks the one picked. */
     checked?: boolean;
+    /** Drawn before the label. */
+    icon?: Snippet;
+    /** A second, muted line under the label. */
+    description?: string;
+    /** The label. */
     children: Snippet;
 };
 
-let { danger = false, href, checked, children, class: className, ...rest }: Props = $props();
+let {
+    danger = false,
+    href,
+    checked,
+    icon,
+    description,
+    children,
+    class: className,
+    ...rest
+}: Props = $props();
 
 const menu = findMenu();
 </script>
@@ -38,7 +52,15 @@ const menu = findMenu();
         className,
     ]}
 >
-    {@render children()}
+    {@render icon?.()}
+    {#if description === undefined}
+        {@render children()}
+    {:else}
+        <span class="menu-item__text">
+            <span class="menu-item__label">{@render children()}</span>
+            <span class="menu-item__description">{description}</span>
+        </span>
+    {/if}
     {#if checked}
         <Check size={20} aria-hidden="true" class="menu-item__check" />
     {/if}
@@ -83,6 +105,27 @@ const menu = findMenu();
         & :global(.menu-item__check) {
             margin-inline-start: auto;
         }
+    }
+
+    .menu-item__text {
+        display: grid;
+        flex: 1;
+        font-weight: 400;
+        text-wrap: pretty;
+    }
+
+    .menu-item__label {
+        font-weight: 600;
+    }
+
+    .menu-item__description {
+        color: var(--muted);
+        font-size: var(--text-sm);
+    }
+
+    /* `--muted` is under 4.5:1 on the checked row in dark. */
+    .menu-item--checked .menu-item__description {
+        color: var(--text);
     }
 
     :global(.menu-item--choice + .menu-item--choice) {

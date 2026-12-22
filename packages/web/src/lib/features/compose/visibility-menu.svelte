@@ -55,12 +55,15 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
 
         <MenuContent placement="below" aria-label="Visibility">
             {#each options as option (option.value)}
-                <MenuItem checked={option.value === value} onclick={() => onChange(option.value)}>
-                    <option.icon size={20} aria-hidden="true" />
-                    <span class="visibility-menu__text">
-                        <span class="visibility-menu__label">{option.label}</span>
-                        <span class="visibility-menu__description">{option.description}</span>
-                    </span>
+                <MenuItem
+                    checked={option.value === value}
+                    description={option.description}
+                    onclick={() => onChange(option.value)}
+                >
+                    {#snippet icon()}
+                        <option.icon size={20} aria-hidden="true" />
+                    {/snippet}
+                    {option.label}
                 </MenuItem>
             {/each}
         </MenuContent>
@@ -110,22 +113,6 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
             gap: var(--space-1);
             padding-inline: var(--space-2);
         }
-    }
-
-    .visibility-menu__text {
-        display: grid;
-        flex: 1;
-        font-weight: 400;
-        text-wrap: pretty;
-    }
-
-    .visibility-menu__label {
-        font-weight: 600;
-    }
-
-    .visibility-menu__description {
-        color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .visibility-menu__button[aria-expanded="true"] {
