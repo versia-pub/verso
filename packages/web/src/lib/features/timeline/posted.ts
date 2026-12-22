@@ -1,4 +1,5 @@
 import type { Status } from "../../api/mod.ts";
+import type { Feed } from "../../store/feed.ts";
 import type { App } from "../../ui/app-context.ts";
 import { feedName as profileFeedName, type ProfileTab } from "../profile/sources.ts";
 import { feedName, loader, type TimelineKind } from "./sources.ts";
@@ -14,6 +15,9 @@ const tabsOf = (status: Status): readonly ProfileTab[] => {
     return ["replies", ...(reply ? [] : ["posts" as const]), ...(media ? ["media" as const] : [])];
 };
 
+const hasLoaded = (feed: Feed): boolean =>
+    feed.ids.length > 0 || (feed.settled && feed.error === undefined);
+
 /**
  * Shows the current account's new post at the top of Home and of the loaded tabs of its profile,
  * without waiting for the stream.
@@ -28,6 +32,6 @@ export const showPosted = (app: Pick<App, "client" | "store">, status: Status): 
     // Adding to a feed that isn't loaded would hide the rest of it.
     for (const tab of tabsOf(status)) {
         const feed = store.store.existingFeed(profileFeedName(status.account.id, tab));
-        if (feed !== undefined && feed.ids.length > 0) feed.prepend(id);
+        if (feed !== undefined && hasLoaded(feed)) feed.prepend(id);
     }
 };

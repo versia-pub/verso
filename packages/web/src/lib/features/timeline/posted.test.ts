@@ -72,12 +72,28 @@ Deno.test("a reply with media goes to the media tab only if the author's shows r
     assertEquals(shown.ids(), ["posts:", "replies:", "media:new,old"]);
 });
 
-Deno.test("a feed with no ids is left alone, and none is made for an unopened one", () => {
+Deno.test("a feed that never loaded is left alone, and none is made for an unopened one", () => {
     const { app, ids } = setup(["replies"]);
 
     showPosted(app, posted({}));
 
     assertEquals(ids(), ["posts:", "replies:new,old", "media:"]);
+});
+
+Deno.test("a feed that loaded empty gets the post, and one that failed to load doesn't", async () => {
+    const { app, feeds, ids } = setup([]);
+    await feeds.get("posts")?.loadNewest();
+    const failed = app.store?.store.feed(
+        feedName("2", "posts"),
+        () => Promise.reject(new Error("down")),
+    );
+    await failed?.loadNewest();
+
+    showPosted(app, posted({}));
+    showPosted(app, posted({ id: "newer", account: { ...status().account, id: "2" } }));
+
+    assertEquals(ids(), ["posts:new", "replies:", "media:"]);
+    assertEquals(failed?.ids, []);
 });
 
 Deno.test("no feed is made for a profile that was never opened", () => {
