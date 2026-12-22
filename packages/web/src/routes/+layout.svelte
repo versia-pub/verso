@@ -277,7 +277,9 @@ const shell = $derived({
     toasts,
     onCompose: () => composer.open(),
     refresh: pageRefresh,
-    aside: session.signedIn && !onNotifications && !onSettings && notificationsPanel !== undefined
+    // Already while the account is checked, so the main column doesn't move after it.
+    aside: session.expectsSignedIn && !onNotifications && !onSettings &&
+            notificationsPanel !== undefined
         ? notifications
         : undefined,
     sideMenu: onSettings ? settingsMenu : undefined,

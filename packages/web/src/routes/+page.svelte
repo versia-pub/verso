@@ -5,6 +5,8 @@ import TimelineHeader from "../lib/features/timeline/timeline-header.svelte";
 import TimelinePage from "../lib/features/timeline/timeline-page.svelte";
 import { useApp } from "../lib/ui/app-context.ts";
 import Sheet from "../lib/ui/sheet.svelte";
+import Skeleton from "../lib/ui/skeleton/skeleton.svelte";
+import SkeletonBar from "../lib/ui/skeleton/skeleton-bar.svelte";
 
 const app = useApp();
 const { session } = app;
@@ -35,6 +37,19 @@ const title = $derived(instance === undefined ? "Home" : `Welcome to ${instance.
         <div class="welcome-inset">
             {@render welcome()}
         </div>
+    {:else if state === "waiting"}
+        <div class="welcome-inset">
+    <Skeleton --skeleton-mask="none">
+        <div class="welcome">
+            <div class="welcome__title">
+                <SkeletonBar width="11rem" />
+            </div>
+            <div class="welcome__text">
+                <SkeletonBar width="75%" />
+            </div>
+        </div>
+    </Skeleton>
+</div>
     {/if}
     <TimelineHeader current="/explore/local" />
 {/snippet}
