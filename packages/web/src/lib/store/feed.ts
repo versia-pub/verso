@@ -50,7 +50,8 @@ export class Feed {
     #settled = false;
     /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
     #epoch = 0;
-    #newest: Promise<void> | undefined;
+    /** The running load of the newest page, which resolves to the message of its failure. */
+    #newest: Promise<string | undefined> | undefined;
     /** What was added since the newest page was asked for, which may lack it. */
     #pushed: Set<string> | undefined;
     #older: Promise<void> | undefined;
@@ -102,11 +103,26 @@ export class Feed {
     }
 
     /** Replaces what is shown with the newest page, and drops any older page being loaded. */
-    loadNewest(): Promise<void> {
+    async loadNewest(): Promise<void> {
+        await this.#startNewest(false);
+    }
+
+    /**
+     * Gets the newest page without setting `loading` or `error`, and keeps the older ids if the
+     * page meets them. Resolves to the message of what went wrong, and never rejects.
+     */
+    refresh(): Promise<string | undefined> {
+        // Joins `loadNewest`, but not another refresh, which may be one that hangs.
+        const joined = this.#loading ? this.#newest : undefined;
+
+        return joined ?? this.#startNewest(true);
+    }
+
+    #startNewest(quiet: boolean): Promise<string | undefined> {
         const epoch = ++this.#epoch;
         this.#older = undefined;
 
-        const newest = this.#loadNewest(epoch).finally(() => {
+        const newest = this.#loadNewest(epoch, quiet).finally(() => {
             if (this.#newest === newest) this.#newest = undefined;
         });
         this.#newest = newest;
@@ -114,36 +130,66 @@ export class Feed {
         return newest;
     }
 
-    async #loadNewest(epoch: number): Promise<void> {
-        this.#begin();
+    async #loadNewest(epoch: number, quiet: boolean): Promise<string | undefined> {
+        if (!quiet) {
+            this.#begin();
+        } else if (this.#loading) {
+            // The older load that this one drops returns without clearing it.
+            this.#loading = false;
+            this.changed();
+        }
         this.#pushed = new Set();
+        let failure: string | undefined;
 
         try {
-            const ids = unique(await this.load({}));
+            const page = unique(await this.load({}));
             if (epoch !== this.#epoch) return;
 
-            // A list at its top shows what is pushed at once, so it may be in either.
-            const held = unique([...this.#incoming, ...this.#ids]);
-            this.#incoming = held.filter((id) =>
-                this.#pushed?.has(id) &&
-                (this.#policy.requeues ? ids[0] !== id : !ids.includes(id))
-            );
-            this.#pushed = undefined;
-            this.#loaded = true;
-            this.#ids = ids;
-            this.#tail = ids.at(-1);
-            this.#done = false;
-            this.#stale = false;
+            this.#apply(page, quiet);
         } catch (error) {
             if (epoch !== this.#epoch) return;
 
-            this.#pushed = undefined;
-            this.#error = messageOf(error);
+            failure = messageOf(error);
+            if (!quiet) this.#error = failure;
         }
 
+        this.#pushed = undefined;
         this.#settled = true;
         this.#loading = false;
         this.changed();
+
+        return failure;
+    }
+
+    /** Takes in the newest page, and with `keep` holds on to the older ids if the page meets them. */
+    #apply(page: readonly string[], keep: boolean): void {
+        const { requeues } = this.#policy;
+        // A list at its top shows what is pushed at once, so it may be in either.
+        const held = unique([...this.#incoming, ...this.#ids]);
+        const unseen = held.filter((id) =>
+            this.#pushed?.has(id) && (requeues ? page[0] !== id : !page.includes(id))
+        );
+        const last = page.at(-1);
+        // A group's place moves, so a meeting point proves nothing in a group feed.
+        // A stale feed can have a gap above the meeting point, and one just pushed a gap below it.
+        const meets = keep && !requeues && !this.#stale && last !== undefined &&
+            this.#ids.includes(last) && !this.#pushed?.has(last);
+
+        if (meets) {
+            const start = page.findIndex((id) => this.#ids.includes(id));
+            const older = this.#ids.slice(this.#ids.indexOf(last) + 1);
+            this.#incoming = [...unseen, ...page.slice(0, start)];
+            this.#ids = unique([...page.slice(start), ...older]);
+        } else {
+            this.#incoming = unseen;
+            this.#ids = page;
+            this.#tail = last;
+            this.#done = false;
+        }
+
+        this.#loaded = true;
+        this.#stale = false;
+        this.#error = undefined;
     }
 
     /**
@@ -215,10 +261,13 @@ export class Feed {
      */
     async catchUp(): Promise<void> {
         // A page being loaded may lack what came between it and what was pushed since.
-        const before = this.#newest === undefined ? this.#incoming : [];
+        const pushed = this.#pushed;
+        const idle = this.#newest === undefined ? this.#incoming : undefined;
         await this.#newest;
         if (!this.#loaded) return;
 
+        const known = this.#incoming.findIndex((id) => !pushed?.has(id));
+        const before = idle ?? (known === -1 ? [] : this.#incoming.slice(known));
         const epoch = this.#epoch;
         const first = before[0] ?? this.#ids[0];
         let missed: readonly string[] = [];
@@ -257,10 +306,10 @@ export class Feed {
         }
 
         // A group in the missed pages has new notifications, so it is shown again at the front.
-        const known = new Set(this.#policy.requeues ? [] : [...this.#ids, ...this.#incoming]);
+        const listed = new Set(this.#policy.requeues ? [] : [...this.#ids, ...this.#incoming]);
         this.#incoming = unique([
             ...this.#incoming.filter((id) => !before.includes(id)),
-            ...missed.filter((id) => !known.has(id)),
+            ...missed.filter((id) => !listed.has(id)),
             ...this.#incoming,
         ]);
         this.changed();

@@ -72,6 +72,11 @@ export class FeedState {
         return this.#feed.loadNewest();
     }
 
+    /** Gets the newest page quietly, and resolves to the message of what went wrong, if any. */
+    refresh(): Promise<string | undefined> {
+        return this.#feed.refresh();
+    }
+
     /** Adds the page older than the last id. */
     loadOlder(): Promise<void> {
         return this.#feed.loadOlder();
