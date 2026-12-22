@@ -12,6 +12,7 @@ import ListOriginal from "../../ui/list-original.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
 import ThreadStatus from "../status/thread-status.svelte";
+import TimelineSkeleton from "./timeline-skeleton.svelte";
 
 type Props = {
     feed: FeedState;
@@ -27,7 +28,6 @@ type Props = {
 
 const TEXT: FeedListText = {
     stale: "This timeline is out of date.",
-    loading: "Loading posts…",
     error: "Couldn't load posts.",
     more: "Load older posts",
     incoming: newPostsLabel,
@@ -108,6 +108,10 @@ const retryPinned = async (): Promise<void> => {
     onreveal={reveal}
     end={original === undefined ? undefined : originalEnd}
 >
+    {#snippet skeleton()}
+        <TimelineSkeleton />
+    {/snippet}
+
     {#snippet empty()}
         <p class="timeline__message">{emptyText}</p>
     {/snippet}

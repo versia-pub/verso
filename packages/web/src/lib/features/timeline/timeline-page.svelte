@@ -9,6 +9,7 @@ import { readState } from "./access.ts";
 import { catchUpOnReturn, follow } from "./follow.ts";
 import { feedName, loader, type TimelineKind } from "./sources.ts";
 import Timeline from "./timeline.svelte";
+import TimelineSkeleton from "./timeline-skeleton.svelte";
 
 type Props = {
     /** Which timeline to show. Pass the same object while it stays the same timeline. */
@@ -60,7 +61,7 @@ $effect(() => {
     <title>{title} - Verso</title>
 </svelte:head>
 
-<Sheet class="timeline-page" {title} hideTitle flush aria-busy={state === "waiting"}>
+<Sheet class="timeline-page" {title} hideTitle flush>
     {#if state === "login"}
         <p class="timeline-page__message">Log in to see posts.</p>
     {:else}
@@ -76,7 +77,7 @@ $effect(() => {
                 />
             {/key}
         {:else}
-            <p class="timeline-page__message">Loading posts…</p>
+            <TimelineSkeleton />
         {/if}
     {/if}
 </Sheet>
@@ -95,7 +96,7 @@ $effect(() => {
             --sheet-top: 0;
         }
 
-        :global(.timeline-page .feed-list__list > :first-child) {
+        :global(.timeline-page :is(.feed-list__list > *, .skeleton-rows__row):first-child) {
             border-top-color: transparent;
         }
     }

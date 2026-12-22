@@ -1,5 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { page } from "$app/state";
+import NotificationsWaiting from "../../lib/features/notifications/notifications-waiting.svelte";
 import { useApp } from "../../lib/ui/app-context.ts";
 import LinkTabs from "../../lib/ui/link-tabs.svelte";
 import Sheet from "../../lib/ui/sheet.svelte";
@@ -13,6 +15,13 @@ let { children }: Props = $props();
 const app = useApp();
 
 const notifications = $derived(app.notifications);
+const tab = $derived(
+    page.route.id === "/notifications/requests"
+        ? "requests"
+        : page.route.id === "/notifications/mentions"
+        ? "mentions"
+        : "all",
+);
 const tabs = $derived([
     { href: "/notifications", label: "All" },
     { href: "/notifications/mentions", label: "Mentions" },
@@ -29,17 +38,19 @@ const tabs = $derived([
 </svelte:head>
 
 <Sheet title="Notifications" hideTitle flush aria-busy={app.session.loading}>
-    {#if !app.session.loading && !app.session.signedIn}
+    {#if !app.session.expectsSignedIn}
         <p class="notifications__message">Log in to see your notifications.</p>
-    {:else if notifications === undefined || app.store === undefined || app.client === undefined}
-        <p class="notifications__message">Loading notifications…</p>
     {:else}
         <div class="notifications__tabs">
             <LinkTabs label="Notifications" {tabs} />
         </div>
-        {#key notifications}
-            {@render children()}
-        {/key}
+        {#if notifications === undefined || app.store === undefined || app.client === undefined}
+            <NotificationsWaiting {tab} />
+        {:else}
+            {#key notifications}
+                {@render children()}
+            {/key}
+        {/if}
     {/if}
 </Sheet>
 

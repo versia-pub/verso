@@ -2,8 +2,6 @@
 export type FeedListText = {
     /** Says the list is out of date. */
     stale: string;
-    /** Shown while the first page loads. */
-    loading: string;
     /** Says a page couldn't be loaded. */
     error: string;
     /** The label of the button that loads older items. */
@@ -36,7 +34,7 @@ type Props = {
     paged?: boolean;
     /** Called with the ids of what a live update brought, as they are shown. */
     onreveal?: (ids: readonly string[]) => void;
-    /** Shows the loading message in place of the list while true. */
+    /** Shows the skeleton in place of the list while true. */
     waiting?: boolean;
     /** Whether there are rows besides the feed's, so the list shows even when the feed has none. */
     extraRows?: boolean;
@@ -46,6 +44,8 @@ type Props = {
     emptyElement?: HTMLElement;
     /** Whether the top of the list is in view. */
     atTop?: boolean;
+    /** Shown while the first page loads, with its own text for a screen reader. */
+    skeleton: Snippet;
     /** What an empty list says. */
     empty: Snippet;
     /** What ends the list, in place of "You're all caught up.", and shows under an empty list. */
@@ -65,6 +65,7 @@ let {
     list = $bindable(),
     emptyElement = $bindable(),
     atTop = $bindable(false),
+    skeleton,
     empty: emptyContent,
     end,
     children,
@@ -73,6 +74,8 @@ let {
 const feedWindow = new FeedWindow(() => feed, () => scroller);
 provideFeedWindow(feedWindow);
 
+let loadingElement = $state<HTMLElement>();
+let footer = $state<HTMLElement>();
 let asked = $state(false);
 let scrollY = $state(0);
 let scrollTop = $state(0);
@@ -80,7 +83,8 @@ let settled = $state(false);
 
 const isEmpty = $derived(feed.ids.length === 0);
 const firstLoad = $derived(
-    feed.error === undefined && (waiting || (isEmpty && (feed.loading || !asked))),
+    feed.error === undefined &&
+        (waiting || (isEmpty && !feed.loaded && (feed.loading || !asked))),
 );
 const retry = $derived(isEmpty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
 // Older pages load by themselves only once the server has answered for what is shown.
@@ -141,6 +145,10 @@ $effect(() => {
 // Kit restores the scroll position before this, and the travel transition looks up its post after.
 afterNavigate(() => feedWindow.update());
 
+// Where focus goes from the part that had it, like Retry, to the part that takes its place.
+const focusTarget = (): HTMLElement | undefined =>
+    list ?? emptyElement ?? loadingElement ?? footer?.querySelector("button") ?? undefined;
+
 const reveal = (): void => {
     onreveal?.(feed.incoming);
     feed.showIncoming();
@@ -170,7 +178,8 @@ const watchTop = (element: HTMLElement) => {
 
 <svelte:window bind:scrollY />
 
-<div class="feed-list" aria-busy={feed.loading || waiting}>
+<!-- Not busy on the first load, which would hold back the skeleton's announcement. -->
+<div class="feed-list" aria-busy={!firstLoad && (feed.loading || waiting)}>
     <div class="feed-list__incoming" aria-live="polite">
         {#if feed.incoming.length > 0 && !straightIn}
             <button
@@ -204,10 +213,18 @@ const watchTop = (element: HTMLElement) => {
         </div>
     {/if}
     {#if firstLoad}
-        <p class="feed-list__message">{text.loading}</p>
+        <div
+            class="feed-list__loading"
+            tabindex="-1"
+            bind:this={loadingElement}
+            {@attach keepFocus(focusTarget)}
+        >
+            {@render skeleton()}
+        </div>
     {/if}
 
     {#if feed.error !== undefined || (!isEmpty && paged && !firstLoad)}
+        <div bind:this={footer} {@attach keepFocus(focusTarget)}>
         <ListFooter
             error={feed.error === undefined ? undefined : text.error}
             onretry={retry}
@@ -218,6 +235,7 @@ const watchTop = (element: HTMLElement) => {
             watch={more}
             {end}
         />
+        </div>
     {/if}
 </div>
 
@@ -273,7 +291,8 @@ const watchTop = (element: HTMLElement) => {
     }
 
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
-    .feed-list__empty:focus-visible {
+    .feed-list__empty:focus-visible,
+    .feed-list__loading:focus-visible {
         outline-offset: -3px;
     }
 

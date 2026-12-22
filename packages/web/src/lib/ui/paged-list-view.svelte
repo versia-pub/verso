@@ -1,7 +1,7 @@
 <script module lang="ts">
 export type PagedListText = {
-    /** Shown while the first page loads. */
-    loading: string;
+    /** Shown while the first page loads, unless the view has a skeleton. */
+    loading?: string;
     /** Says a page couldn't be loaded. */
     error: string;
     /** The label of the button that loads more. */
@@ -25,11 +25,15 @@ import { type Snippet, untrack } from "svelte";
 import { keepFocus } from "./keep-focus.ts";
 import ListFooter from "./list-footer.svelte";
 
-type Props = {
+/** What shows while the first page loads: the text's line, or a skeleton with its own label. */
+type Loading =
+    | { text: PagedListText & { loading: string }; skeleton?: undefined }
+    | { text: PagedListText; skeleton: Snippet };
+
+type Props = Loading & {
     state: PagedListState;
     /** The rows, which are ids or objects with an `id`. */
     items: readonly T[];
-    text: PagedListText;
     /** The accessible name of the list. */
     label?: string;
     /** Whether more can be loaded, which is `false` for a list that shows only some. */
@@ -56,6 +60,7 @@ let {
     state: source,
     items,
     text,
+    skeleton,
     label,
     paged = true,
     watch = true,
@@ -68,9 +73,15 @@ let {
     end,
 }: Props = $props();
 
+let footer = $state<HTMLElement>();
+
 const isEmpty = $derived(items.length === 0);
 const firstLoad = $derived(isEmpty && !source.done && source.error === undefined);
 const more = $derived(!source.done && !source.loading && source.error === undefined);
+
+// Where focus goes from the part that had it, like Retry, to the part that takes its place.
+const focusTarget = (): HTMLElement | undefined =>
+    list ?? emptyElement ?? footer?.querySelector("button") ?? undefined;
 
 // An error stops it until Retry.
 $effect(() => {
@@ -78,9 +89,21 @@ $effect(() => {
 });
 </script>
 
-<div class="paged-list-view" aria-busy={source.loading}>
+<!-- Not busy on the first load, which would hold back the skeleton's announcement. -->
+<div class="paged-list-view" aria-busy={!firstLoad && source.loading}>
     {#if firstLoad}
-        <p class="paged-list-view__message" tabindex="-1" bind:this={emptyElement}>{text.loading}</p>
+        <div
+            class="paged-list-view__loading"
+            tabindex="-1"
+            bind:this={emptyElement}
+            {@attach keepFocus(focusTarget)}
+        >
+            {#if skeleton}
+                {@render skeleton()}
+            {:else}
+                <p class="paged-list-view__message">{text.loading}</p>
+            {/if}
+        </div>
     {:else if isEmpty && source.error === undefined}
         <div class="paged-list-view__empty" tabindex="-1" bind:this={emptyElement}>
             {@render emptyContent?.()}
@@ -96,8 +119,7 @@ $effect(() => {
     {/if}
 
     {#if source.error !== undefined || (!isEmpty && paged)}
-        <!-- A list that stops paging drops its footer, so focus in it moves to the list. -->
-        <div {@attach keepFocus(() => list)}>
+        <div bind:this={footer} {@attach keepFocus(focusTarget)}>
         <ListFooter
             error={source.error === undefined ? undefined : text.error}
             onretry={() => void source.loadMore()}
@@ -117,7 +139,8 @@ $effect(() => {
 @layer components {
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
     .paged-list-view__list:focus-visible,
-    .paged-list-view__empty:focus-visible {
+    .paged-list-view__empty:focus-visible,
+    .paged-list-view__loading:focus-visible {
         outline-offset: -3px;
     }
 

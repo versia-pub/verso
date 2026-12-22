@@ -11,6 +11,7 @@ import { EMPTY_REQUESTS } from "./empty.ts";
 import NotificationRequest from "./notification-request.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
 import { personOf } from "./row.ts";
+import RequestsSkeleton from "./requests-skeleton.svelte";
 
 type Props = {
     /** Where the follow requests are read from, each time, so the list follows their changes. */
@@ -70,6 +71,10 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
 </li>
 {/snippet}
 
+{#snippet skeleton()}
+    <RequestsSkeleton />
+{/snippet}
+
 {#snippet emptyState()}
     <EmptyState {...EMPTY_REQUESTS} />
 {/snippet}
@@ -78,7 +83,6 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
     state={requests()}
     items={ids}
     text={{
-        loading: "Loading follow requests…",
         error: "Couldn't load follow requests.",
         more: "Load older requests",
     }}
@@ -87,6 +91,7 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
     bind:list
     bind:emptyElement={text}
     {row}
+    {skeleton}
     empty={emptyState}
 />
 

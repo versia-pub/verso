@@ -10,6 +10,7 @@ import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
+import NotificationsSkeleton from "./notifications-skeleton.svelte";
 import { newestShownId, newNotificationsLabel } from "./row.ts";
 
 type Props = {
@@ -27,7 +28,6 @@ type Props = {
 
 const TEXT: FeedListText = {
     stale: "These notifications are out of date.",
-    loading: "Loading notifications…",
     error: "Couldn't load notifications.",
     more: "Load older notifications",
     incoming: newNotificationsLabel,
@@ -170,6 +170,10 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
     bind:emptyElement={emptyText}
     bind:atTop
 >
+    {#snippet skeleton()}
+        <NotificationsSkeleton {feed} {compact} />
+    {/snippet}
+
     {#snippet empty()}
         <EmptyState {...emptyState} />
     {/snippet}
