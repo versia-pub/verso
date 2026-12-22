@@ -78,7 +78,7 @@ const stay = (event: MouseEvent): void => {
         }
 
         &[aria-expanded="true"] {
-            background-color: var(--soft);
+            background-color: var(--hover);
         }
 
         & :global(svg) {
@@ -88,8 +88,12 @@ const stay = (event: MouseEvent): void => {
 
     @media (hover: hover) {
         .timeline-switcher:hover {
-            background-color: var(--soft);
+            background-color: var(--hover);
         }
+    }
+
+    .timeline-switcher:active {
+        background-color: var(--press);
     }
 }
 </style>

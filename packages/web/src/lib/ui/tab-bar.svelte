@@ -72,10 +72,16 @@ const current = $derived(currentEntry(entries, pathname));
         font-size: var(--text-xs);
         font-weight: 500;
         text-decoration: none;
+        transition: color var(--duration-fast) var(--ease-out);
 
         &[aria-current="page"] {
             color: var(--current-text);
             font-weight: 600;
+        }
+
+        /* The pill draws the ring, since the screen edge cuts one around the tab. */
+        &:focus-visible {
+            outline: none;
         }
     }
 
@@ -87,7 +93,14 @@ const current = $derived(currentEntry(entries, pathname));
         width: var(--tab-bar-pill-width);
         height: var(--tab-bar-pill-height);
         border-radius: var(--radius-pill);
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
+    }
+
+    .tab-bar__tab:focus-visible .tab-bar__pill {
+        outline: var(--focus-width) solid var(--focus-ring);
+        outline-offset: 2px;
     }
 
     /* Starts just right of the icon's centre, so it overlaps only the icon's top-right corner. */
@@ -111,6 +124,28 @@ const current = $derived(currentEntry(entries, pathname));
 
     .tab-bar__tab[aria-current="page"] .tab-bar__pill {
         background: var(--accent-strong);
+    }
+
+    @media (hover: hover) {
+        .tab-bar__tab:where(:not([aria-current="page"])):hover {
+            color: var(--text);
+
+            & .tab-bar__pill {
+                background: var(--hover);
+            }
+        }
+    }
+
+    .tab-bar__tab:where(:not([aria-current="page"])):active {
+        color: var(--text);
+
+        & .tab-bar__pill {
+            background: var(--press);
+        }
+    }
+
+    .tab-bar__tab:active .tab-bar__pill {
+        scale: var(--scale-press);
     }
 
     @media (width >= 43.75em) {

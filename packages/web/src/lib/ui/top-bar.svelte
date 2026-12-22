@@ -183,14 +183,6 @@ const goBack = (event: MouseEvent): void => {
         content: "";
     }
 
-    @media (hover: hover) {
-        /* `--soft` hardly shows on the bar's `--bg` in light mode. */
-        .top-bar :global(.top-bar__button.button--icon):not([aria-expanded="true"]):hover,
-        .top-bar :global(.timeline-switcher):not([aria-expanded="true"]):hover {
-            background: var(--border);
-        }
-    }
-
     @media (width >= 43.75em) {
         .top-bar {
             display: none;

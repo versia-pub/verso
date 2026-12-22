@@ -48,6 +48,7 @@ const detail = $derived(
 <style>
 @layer components {
     .account-menu {
+        --account-menu-hover-fill: color-mix(in oklab, var(--surface) 92%, var(--text));
         display: grid;
     }
 
@@ -90,13 +91,17 @@ const detail = $derived(
     }
 
     .account-menu__button[aria-expanded="true"] {
-        background: var(--soft);
+        background: var(--account-menu-hover-fill);
     }
 
     @media (hover: hover) {
         .account-menu__button:hover {
-            background: var(--soft);
+            background: var(--account-menu-hover-fill);
         }
+    }
+
+    .account-menu__button:active {
+        background: color-mix(in oklab, var(--surface) 88%, var(--text));
     }
 }
 </style>

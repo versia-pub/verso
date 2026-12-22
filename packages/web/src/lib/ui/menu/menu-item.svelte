@@ -83,7 +83,9 @@ const menu = findMenu();
         font-weight: 600;
         text-align: start;
         text-decoration: none;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out);
 
         & :global(svg) {
             flex: none;
@@ -134,8 +136,16 @@ const menu = findMenu();
 
     @media (hover: hover) {
         .menu-item:not([aria-disabled="true"], [aria-current="page"], .menu-item--checked):hover {
-            background: var(--soft);
+            background: var(--hover);
         }
+    }
+
+    .menu-item:not([aria-disabled="true"]):active {
+        background: var(--press);
+    }
+
+    .menu-item:is([aria-current="page"], .menu-item--checked):not([aria-disabled="true"]):active {
+        background: var(--accent-strong);
     }
 }
 </style>

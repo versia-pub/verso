@@ -296,6 +296,20 @@ let main: HTMLElement | undefined = $state();
         color: var(--on-accent);
         cursor: pointer;
         box-shadow: var(--shadow-fab);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .app-shell__fab:hover {
+            background: color-mix(in oklab, var(--accent) 92%, var(--on-accent));
+        }
+    }
+
+    .app-shell__fab:active {
+        background: color-mix(in oklab, var(--accent) 88%, var(--on-accent));
+        scale: var(--scale-press);
     }
 
     @media (width < 68.75em) {

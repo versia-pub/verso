@@ -70,6 +70,17 @@ let { groups, summary }: Props = $props();
         & > li + li {
             border-block-start: 1px solid var(--border);
         }
+
+        /* Passes the corners on to the rows, whose focus ring follows them. */
+        & > li:first-child {
+            border-start-start-radius: inherit;
+            border-start-end-radius: inherit;
+        }
+
+        & > li:last-child {
+            border-end-start-radius: inherit;
+            border-end-end-radius: inherit;
+        }
     }
 
     .settings-list__row {
@@ -78,17 +89,24 @@ let { groups, summary }: Props = $props();
         gap: var(--space-3);
         min-height: 3.5rem;
         padding: var(--space-2) var(--space-3);
+        border-radius: inherit;
         color: var(--text);
         text-decoration: none;
         transition: background-color var(--duration-fast) var(--ease-out);
 
+        @media (hover: hover) {
+            &:hover {
+                background: var(--hover);
+            }
+        }
+
         &:active {
-            background: var(--soft);
+            background: var(--press);
         }
 
         /* Inset, since the rounded list clips anything outside its rows. */
         &:focus-visible {
-            outline-offset: -3px;
+            outline-offset: calc(-1 * var(--focus-width));
         }
     }
 

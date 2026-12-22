@@ -149,7 +149,8 @@ const longTitle = $derived(Array.from(title).length > 14);
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--soft);
+        border: 1px solid var(--border);
+        background: var(--surface);
         color: var(--text);
         font-family: var(--font-display);
         font-size: var(--text-xl);
@@ -212,7 +213,9 @@ const longTitle = $derived(Array.from(title).length > 14);
         color: var(--text);
         font-weight: 500;
         text-decoration: none;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out);
     }
 
     .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"])) {
@@ -249,13 +252,17 @@ const longTitle = $derived(Array.from(title).length > 14);
     }
 
     @media (hover: hover) {
-        .side-nav :global(.side-nav__link:hover) {
-            background: var(--soft);
+        .side-nav :global(.side-nav__link:where(:not([aria-current="page"], [aria-current="location"])):hover) {
+            background: var(--hover);
         }
+    }
 
-        .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]):hover) {
-            background: var(--accent-soft);
-        }
+    .side-nav :global(.side-nav__link:active) {
+        background: var(--press);
+    }
+
+    .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]):active) {
+        background: var(--accent-strong);
     }
 }
 </style>

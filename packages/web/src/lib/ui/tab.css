@@ -11,7 +11,9 @@
         font: inherit;
         font-weight: 600;
         text-decoration: none;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out);
 
         &[aria-current="page"],
         &[aria-selected="true"] {
@@ -21,9 +23,14 @@
     }
 
     @media (hover: hover) {
-        .tab:not([aria-current="page"], [aria-selected="true"]):hover {
-            background: var(--soft);
+        .tab:where(:not([aria-current="page"], [aria-selected="true"])):hover {
+            background: var(--hover);
             color: var(--text);
         }
+    }
+
+    .tab:active {
+        background: var(--press);
+        color: var(--text);
     }
 }
