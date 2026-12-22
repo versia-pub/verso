@@ -34,13 +34,15 @@ let { checked, onChange, ...rest }: Props = $props();
     }
 
     .switch__input {
+        --switch-fill: var(--border);
+        --switch-label: var(--text);
         position: relative;
         width: 2.75rem;
         height: 1.625rem;
         margin: 0;
         border-radius: var(--radius-pill);
         appearance: none;
-        background: var(--border);
+        background: var(--switch-fill);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 60%, transparent);
         cursor: inherit;
         transition: background-color var(--duration-fast) var(--ease-out);
@@ -58,7 +60,8 @@ let { checked, onChange, ...rest }: Props = $props();
         }
 
         &:checked {
-            background: var(--accent);
+            --switch-fill: var(--accent);
+            --switch-label: var(--on-accent);
         }
 
         &:checked::after {
@@ -66,9 +69,19 @@ let { checked, onChange, ...rest }: Props = $props();
         }
 
         &:focus-visible {
-            outline: 3px solid var(--focus-ring);
+            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
         }
+    }
+
+    @media (hover: hover) {
+        .switch:hover .switch__input:not(:disabled, [aria-disabled="true"]) {
+            background: color-mix(in oklab, var(--switch-fill) 92%, var(--switch-label));
+        }
+    }
+
+    .switch:active .switch__input:not(:disabled, [aria-disabled="true"]) {
+        background: color-mix(in oklab, var(--switch-fill) 88%, var(--switch-label));
     }
 }
 </style>

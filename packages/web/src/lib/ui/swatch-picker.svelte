@@ -77,17 +77,29 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
         box-shadow: 0 0 0 1px var(--border);
         color: var(--muted);
         cursor: pointer;
-        transition: box-shadow var(--duration-fast) var(--ease-out);
+        transition:
+            box-shadow var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
 
         &:checked,
         &.swatch-picker__swatch--selected {
             box-shadow: 0 0 0 3px var(--text);
         }
 
+        @media (hover: hover) {
+            &:not(:checked, .swatch-picker__swatch--selected):hover {
+                box-shadow: 0 0 0 2px var(--muted);
+            }
+        }
+
         &:focus-visible,
         &:has(:focus-visible) {
-            outline: 3px solid var(--focus-ring);
+            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
+        }
+
+        &:active {
+            scale: var(--scale-press);
         }
     }
 

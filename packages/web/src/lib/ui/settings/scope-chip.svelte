@@ -55,6 +55,7 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
         cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out),
             border-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
@@ -89,10 +90,18 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
         }
 
         .scope-chip--all:hover {
-            border-color: var(--muted);
-            background: var(--soft);
+            background: var(--hover);
             color: var(--text);
         }
+    }
+
+    .scope-chip--device:active {
+        background: var(--accent-strong);
+    }
+
+    .scope-chip--all:active {
+        background: var(--press);
+        color: var(--text);
     }
 }
 </style>

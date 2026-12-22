@@ -51,6 +51,8 @@ let { checked, onChange, children, ...rest }: Props = $props();
     }
 
     .checkbox__input {
+        --checkbox-fill: var(--surface);
+        --checkbox-label: var(--text);
         box-sizing: border-box;
         inline-size: 20px;
         block-size: 20px;
@@ -58,15 +60,17 @@ let { checked, onChange, children, ...rest }: Props = $props();
         border: 2px solid var(--muted);
         border-radius: var(--radius-xs);
         appearance: none;
-        background: var(--surface);
+        background: var(--checkbox-fill);
         cursor: inherit;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             border-color var(--duration-fast) var(--ease-out);
 
+        /* The clear border lets the fill and its hover reach the edge. */
         &:checked {
-            border-color: var(--accent);
-            background: var(--accent);
+            --checkbox-fill: var(--accent);
+            --checkbox-label: var(--on-accent);
+            border-color: transparent;
         }
     }
 
@@ -98,6 +102,14 @@ let { checked, onChange, children, ...rest }: Props = $props();
         .checkbox:hover .checkbox__input:not(:checked, :disabled) {
             border-color: var(--text);
         }
+
+        .checkbox:hover .checkbox__input:not(:disabled, [aria-disabled="true"]) {
+            background: color-mix(in oklab, var(--checkbox-fill) 92%, var(--checkbox-label));
+        }
+    }
+
+    .checkbox:active .checkbox__input:not(:disabled, [aria-disabled="true"]) {
+        background: color-mix(in oklab, var(--checkbox-fill) 88%, var(--checkbox-label));
     }
 }
 </style>

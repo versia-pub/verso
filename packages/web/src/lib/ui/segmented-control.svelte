@@ -53,7 +53,9 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         color: var(--muted);
         font-weight: 600;
         cursor: pointer;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out);
 
         &:has(:checked) {
             background: var(--surface);
@@ -62,15 +64,20 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         }
 
         &:has(:focus-visible) {
-            outline: 3px solid var(--focus-ring);
+            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
         }
 
         @media (hover: hover) {
             &:not(:has(:checked)):hover {
-                background: var(--border);
+                background: var(--hover);
                 color: var(--text);
             }
+        }
+
+        &:not(:has(:checked)):active {
+            background: var(--press);
+            color: var(--text);
         }
     }
 

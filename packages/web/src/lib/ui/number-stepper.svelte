@@ -104,7 +104,7 @@ const commit = (input: HTMLInputElement): void => {
         background: var(--surface);
 
         &:has(.number-stepper__input:focus-visible) {
-            outline: 3px solid var(--focus-ring);
+            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
         }
     }
@@ -123,25 +123,37 @@ const commit = (input: HTMLInputElement): void => {
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
+        /* The outer corners follow the container's, so it doesn't cut the focus ring. */
+        &:first-child {
+            border-start-start-radius: inherit;
+            border-end-start-radius: inherit;
+        }
+
+        &:last-child {
+            border-start-end-radius: inherit;
+            border-end-end-radius: inherit;
+        }
+
         &:disabled {
             color: var(--muted);
             cursor: default;
         }
 
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-        }
-
         /* Inside the edge, where the container's overflow doesn't clip it. */
         &:focus-visible {
-            outline: 3px solid var(--focus-ring);
-            outline-offset: -3px;
+            outline: var(--focus-width) solid var(--focus-ring);
+            outline-offset: calc(-1 * var(--focus-width));
         }
 
         @media (hover: hover) {
             &:not(:disabled):hover {
-                background: var(--soft);
+                background: var(--hover);
             }
+        }
+
+        &:not(:disabled):active {
+            background: var(--press);
+            scale: var(--scale-press);
         }
     }
 
