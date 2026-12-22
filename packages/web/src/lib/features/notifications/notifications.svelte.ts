@@ -92,6 +92,11 @@ export class NotificationsState {
         return this.#client.groupedNotifications.accounts(groupKey);
     }
 
+    /** Takes in a newer count of follow requests. */
+    recountRequests(count: number): void {
+        this.#notifications.requests.recount(count);
+    }
+
     /** Gets the marker and the unread count. */
     start(): Promise<void> {
         return this.#notifications.start();

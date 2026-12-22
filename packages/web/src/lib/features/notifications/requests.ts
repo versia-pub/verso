@@ -81,6 +81,14 @@ export class FollowRequests {
         return this.#count;
     }
 
+    /** Takes in a newer `count` of requests from the server. */
+    recount(count: number): void {
+        if (count === this.#count) return;
+
+        this.#count = count;
+        this.#context.onChange();
+    }
+
     /** Whether the server is answering the request of `id`. */
     pending(id: string): boolean {
         return this.#pending.has(id);

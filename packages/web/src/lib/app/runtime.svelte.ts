@@ -4,8 +4,9 @@
  * @module
  */
 import { untrack } from "svelte";
-import type { Client, Instance } from "../api/mod.ts";
+import type { Client, Instance, Status } from "../api/mod.ts";
 import { NotificationsState } from "../features/notifications/notifications.svelte.ts";
+import { feedName } from "../features/timeline/sources.ts";
 import { startAccount } from "../live/account.ts";
 import { startGuest } from "../live/guest.ts";
 import type { LiveContext } from "../live/live.ts";
@@ -38,6 +39,8 @@ export type RuntimeOptions = {
     readonly onLookupError: (error: unknown) => void;
     /** `LiveContext.delay` for an account's connection. */
     readonly delay?: LiveContext["delay"];
+    /** The home statuses saved for the account, shown until the server answers. */
+    readonly savedHome?: (accountId: string) => readonly Status[] | undefined;
     /** Start an account's store and connection. Tests replace it. */
     readonly startAccount?: typeof startAccount;
     /** Start a signed-out visitor's client and store. Tests replace it. */
@@ -46,6 +49,14 @@ export type RuntimeOptions = {
 
 /** Services that are running, and how to stop them. */
 type Running = { readonly services: Services; readonly stop: () => void };
+
+const HOME = feedName({ kind: "home" });
+
+/** Shows the saved home statuses, then asks for the newest ones. */
+const launchHome = (store: StoreState, saved: readonly Status[]): void => {
+    store.store.seedFeed(HOME, saved);
+    void store.store.existingFeed(HOME)?.refresh();
+};
 
 /**
  * Starts the account with `token`, with its notifications kept up to date. Stopping it ends what
@@ -57,6 +68,7 @@ const runAccount = (
     token: string,
     url: string | undefined,
     requestCount: number,
+    saved: readonly Status[] | undefined,
 ): Running => {
     let state: NotificationsState | undefined;
     const account = start(
@@ -68,6 +80,7 @@ const runAccount = (
         options.onLookupError,
         options.delay,
     );
+    if (saved !== undefined) launchHome(account.store, saved);
     const notifications = new NotificationsState(
         account.client,
         account.store,
@@ -104,7 +117,7 @@ export class Runtime {
     readonly #options: RuntimeOptions;
     #current = $state.raw<Services>();
 
-    // Only an account that is checked and stored may run, so its id and token go together.
+    // Only an account that the session holds and has stored may run, so its id and token go together.
     readonly #accountId = $derived.by(() => {
         const { account, currentId } = this.#options.session;
 
@@ -134,6 +147,7 @@ export class Runtime {
                         token,
                         options.instance()?.configuration.urls.streaming,
                         options.session.account?.source?.follow_requests_count ?? 0,
+                        options.savedHome?.(accountId),
                     );
                 }
                 if (!guest) return undefined;
@@ -149,6 +163,22 @@ export class Runtime {
             this.#current = running?.services;
 
             return running?.stop;
+        });
+
+        // The live connection does this too, but it may never open.
+        $effect(() => {
+            const store = this.#current?.store.store;
+            if (store === undefined || !this.#options.session.confirmed) return;
+
+            untrack(() => void store.existingFeed(HOME)?.refreshCached());
+        });
+
+        // A check gives a newer account than the one its services started with.
+        $effect(() => {
+            const count = this.#options.session.account?.source?.follow_requests_count;
+            if (count === undefined) return;
+
+            untrack(() => this.#current?.notifications?.recountRequests(count));
         });
     }
 
