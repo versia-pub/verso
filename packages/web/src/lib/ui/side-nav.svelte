@@ -1,15 +1,14 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { prefersReducedMotion } from "svelte/motion";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Instance } from "../api/mod.ts";
-import { scrollsToTop } from "../app/tab-scroll.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountMenu from "./account-menu.svelte";
 import { badgeText } from "./badge.ts";
 import { brandIcon } from "./brand.ts";
 import Button from "./button.svelte";
+import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
@@ -24,6 +23,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     menu?: Snippet;
     /** The name of the nav when it shows `menu`. */
     menuLabel?: string;
+    /** Refreshes the page, if it can. A click on its link does that at the top. */
+    onrefresh?: () => void;
     /** Called when the viewer asks for a new post. */
     onCompose: () => void;
 };
@@ -36,6 +37,7 @@ let {
     badges = {},
     menu,
     menuLabel = "Main",
+    onrefresh,
     onCompose,
     ...rest
 }: Props = $props();
@@ -45,13 +47,6 @@ const icon = $derived(instance === undefined ? undefined : brandIcon(instance.ic
 const title = $derived(instance?.title ?? "Verso");
 // About what fits on one line of the column at the full size.
 const longTitle = $derived(Array.from(title).length > 14);
-
-const toTop = (event: MouseEvent, href: string): void => {
-    if (!scrollsToTop(event, href, pathname)) return;
-
-    event.preventDefault();
-    globalThis.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
-};
 </script>
 
 <header {...rest} class="side-nav">
@@ -86,7 +81,7 @@ const toTop = (event: MouseEvent, href: string): void => {
                     <a
                         class="side-nav__link"
                         href={entry.href}
-                        onclick={(event) => toTop(event, entry.href)}
+                        onclick={(event) => onNavClick(event, entry, pathname, onrefresh)}
                         aria-current={entry === current ? "page" : undefined}
                     >
                         <NavIcon icon={entry.icon} />

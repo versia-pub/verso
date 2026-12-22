@@ -1,9 +1,8 @@
 <script lang="ts">
-import { prefersReducedMotion } from "svelte/motion";
 import type { HTMLAttributes } from "svelte/elements";
-import { scrollsToTop } from "../app/tab-scroll.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import { badgeText } from "./badge.ts";
+import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
@@ -12,18 +11,13 @@ type Props = HTMLAttributes<HTMLElement> & {
     pathname: string;
     /** How many there are to count on the entries, by their `href`. Zero or none shows no badge. */
     badges?: Readonly<Record<string, number>>;
+    /** Refreshes the page, if it can. A click on its link does that at the top. */
+    onrefresh?: () => void;
 };
 
-let { entries, pathname, badges = {}, ...rest }: Props = $props();
+let { entries, pathname, badges = {}, onrefresh, ...rest }: Props = $props();
 
 const current = $derived(currentEntry(entries, pathname));
-
-const toTop = (event: MouseEvent, href: string): void => {
-    if (!scrollsToTop(event, href, pathname)) return;
-
-    event.preventDefault();
-    globalThis.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
-};
 </script>
 
 <nav {...rest} class="tab-bar" aria-label="Main">
@@ -32,7 +26,7 @@ const toTop = (event: MouseEvent, href: string): void => {
         <a
             class="tab-bar__tab"
             href={entry.href}
-            onclick={(event) => toTop(event, entry.href)}
+            onclick={(event) => onNavClick(event, entry, pathname, onrefresh)}
             aria-current={entry === current ? "page" : undefined}
         >
             <span class="tab-bar__pill">

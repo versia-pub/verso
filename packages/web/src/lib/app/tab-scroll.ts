@@ -35,7 +35,16 @@ export const restoresScroll = (
     (type === "link" || type === "goto") && from !== undefined && from !== to &&
     keepsScroll(entries, to);
 
-/** Whether clicking the nav link to `href` on `pathname` should scroll to the top instead of navigating. */
-export const scrollsToTop = (event: MouseEvent, href: string, pathname: string): boolean =>
-    href === pathname && event.button === 0 &&
+/**
+ * Whether clicking the link of `entry` on `pathname` acts on the page instead of navigating. Below
+ * the entry's own page, it does so only where the page `refreshes`.
+ */
+export const staysOnPage = (
+    event: MouseEvent,
+    entry: NavEntry,
+    pathname: string,
+    refreshes: boolean,
+): boolean =>
+    (entry.href === pathname || (refreshes && currentEntry([entry], pathname) !== undefined)) &&
+    event.button === 0 &&
     !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);

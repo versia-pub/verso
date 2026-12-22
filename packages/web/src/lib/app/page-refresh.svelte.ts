@@ -1,5 +1,5 @@
 /**
- * The refresh the open page offers, which a pull runs.
+ * The refresh the open page offers, which a pull or a click on its nav link runs.
  * @module
  */
 import { useApp } from "../ui/app-context.ts";

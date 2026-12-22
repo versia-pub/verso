@@ -49,7 +49,7 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     wide?: boolean;
     /** Called when the viewer asks for a new post. */
     onCompose: () => void;
-    /** The open page's refresh, which a pull runs. */
+    /** The open page's refresh, which a pull or a click on the current nav link runs. */
     refresh: PageRefresh;
 };
 
@@ -75,6 +75,7 @@ let {
 const title = $derived(instance?.title ?? "Verso");
 const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
 const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
+const onrefresh = $derived(refresh.current && (() => void refresh.run()));
 </script>
 
 <a class="app-shell__skip visually-hidden" href="#main">Skip to content</a>
@@ -95,6 +96,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
         {badges}
         menu={sideMenu}
         menuLabel={sideMenuLabel}
+        {onrefresh}
         {onCompose}
     />
     <TopBar
@@ -147,7 +149,7 @@ const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
     {/if}
 
     {#if tabs.length > 1}
-        <TabBar entries={tabs} {pathname} {badges} />
+        <TabBar entries={tabs} {pathname} {badges} {onrefresh} />
     {/if}
 
     <ToastList {toasts} />

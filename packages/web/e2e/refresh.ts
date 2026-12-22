@@ -9,6 +9,8 @@ export const HOME = "/api/v1/timelines/home";
 
 const sheet = (page: Page) => page.locator("main > .sheet");
 export const indicator = (page: Page): Locator => page.locator(".pull-refresh");
+export const tab = (page: Page, name: string): Locator =>
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
 export const article = (page: Page, text: string): Locator =>
     page.getByRole("article").filter({ hasText: text });
 export const scrollY = (page: Page): Promise<number> => page.evaluate(() => globalThis.scrollY);

@@ -1,11 +1,11 @@
 import { assertEquals } from "@std/assert";
-import { navEntries } from "../routes/nav.ts";
+import { navEntries, type NavEntry } from "../routes/nav.ts";
 import {
     keepsScroll,
     recalledScroll,
     rememberScroll,
     restoresScroll,
-    scrollsToTop,
+    staysOnPage,
 } from "./tab-scroll.ts";
 
 const click = (init: Partial<MouseEvent> = {}): MouseEvent =>
@@ -17,6 +17,13 @@ const click = (init: Partial<MouseEvent> = {}): MouseEvent =>
         altKey: false,
         ...init,
     }) as MouseEvent;
+
+const entry = (href: string): NavEntry => {
+    const found = navEntries.find((each) => each.href === href);
+    if (found === undefined) throw new Error(`No entry for ${href}`);
+
+    return found;
+};
 
 Deno.test("a page's scroll is recalled for the store and path it was kept with", () => {
     const store = {};
@@ -74,21 +81,29 @@ Deno.test("scroll is not restored on a page outside the nav", () => {
     assertEquals(restoresScroll(navEntries, "link", "/", "/@alice"), false);
 });
 
-Deno.test("clicking the link to the current page scrolls to the top", () => {
-    assertEquals(scrollsToTop(click(), "/explore", "/explore"), true);
+Deno.test("clicking the link to the current page stays on it, whether or not it refreshes", () => {
+    assertEquals(staysOnPage(click(), entry("/explore"), "/explore", false), true);
+    assertEquals(staysOnPage(click(), entry("/"), "/", true), true);
 });
 
-Deno.test("clicking a link to another page or a sub-path navigates", () => {
-    assertEquals(scrollsToTop(click(), "/notifications", "/notifications/mentions"), false);
-    assertEquals(scrollsToTop(click(), "/", "/explore"), false);
+Deno.test("clicking the link above the current page stays on it only where it refreshes", () => {
+    const notifications = entry("/notifications");
+
+    assertEquals(staysOnPage(click(), notifications, "/notifications/mentions", true), true);
+    assertEquals(staysOnPage(click(), notifications, "/notifications/requests", false), false);
+});
+
+Deno.test("clicking a link to another page navigates", () => {
+    assertEquals(staysOnPage(click(), entry("/"), "/explore/local", true), false);
+    assertEquals(staysOnPage(click(), entry("/explore"), "/", true), false);
 });
 
 Deno.test("a modified or non-primary click navigates", () => {
     for (
         const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }]
     ) {
-        assertEquals(scrollsToTop(click(init), "/", "/"), false);
+        assertEquals(staysOnPage(click(init), entry("/"), "/", true), false);
     }
-    assertEquals(scrollsToTop(click({ button: 1 }), "/", "/"), false);
-    assertEquals(scrollsToTop(click({ button: 2 }), "/", "/"), false);
+    assertEquals(staysOnPage(click({ button: 1 }), entry("/"), "/", true), false);
+    assertEquals(staysOnPage(click({ button: 2 }), entry("/"), "/", true), false);
 });
