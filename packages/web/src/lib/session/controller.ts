@@ -3,7 +3,7 @@
  * @module
  */
 import type { CredentialAccount } from "../api/mod.ts";
-import { messageOf } from "../errors.ts";
+import { isUnreached, messageOf } from "../errors.ts";
 import { currentAccount, listAccounts, type StoredAccount, switchTo } from "./accounts.ts";
 import type { SessionContext } from "./context.ts";
 import { startLogin } from "./login.ts";
@@ -11,16 +11,20 @@ import { logout, restore } from "./session.ts";
 
 /** What the UI reads of the session at one moment. */
 export type SessionSnapshot = {
-    /** The current account, once checked with the instance. Kept when a later check fails. */
+    /** The current account, as checked or as known at start. Kept when a later check fails. */
     readonly account: CredentialAccount | undefined;
+    /** Whether the instance has checked `account` since the page opened. */
+    readonly confirmed: boolean;
     /** Every stored account. */
     readonly accounts: readonly StoredAccount[];
-    /** The id of the stored current account, which `account` follows once it is checked. */
+    /** The id of the stored current account. */
     readonly currentId: string | undefined;
-    /** Whether the first check is still going. */
+    /** Whether the first check is still going and no known account was given. */
     readonly loading: boolean;
     /** What the last action threw. */
     readonly error: string | undefined;
+    /** Whether `error` is from a check that got no answer from the instance. */
+    readonly unreached: boolean;
     /** Whether an action is running. */
     readonly pending: boolean;
 };
@@ -29,10 +33,12 @@ export type SessionSnapshot = {
 export class SessionController {
     #snapshot: SessionSnapshot = {
         account: undefined,
+        confirmed: false,
         accounts: [],
         currentId: undefined,
         loading: true,
         error: undefined,
+        unreached: false,
         pending: false,
     };
     readonly #context: SessionContext;
@@ -56,10 +62,18 @@ export class SessionController {
         return this.#snapshot;
     }
 
-    /** Checks the stored accounts. It does so once, however often it is called. */
-    start(): Promise<void> {
+    /**
+     * Checks the stored accounts. It does so once, however often it is called. `known` is shown
+     * meanwhile if it is the stored current account.
+     */
+    start(known?: CredentialAccount): Promise<void> {
         if (this.#started) return Promise.resolve();
         this.#started = true;
+
+        const stored = this.#stored();
+        if (known !== undefined && known.id === stored.currentId) {
+            this.#update({ ...stored, account: known, confirmed: false, loading: false });
+        }
 
         return this.#act(() => {}, true);
     }
@@ -74,7 +88,7 @@ export class SessionController {
         return this.#act(() => switchTo(this.#context, id), false);
     }
 
-    /** Signs out of the account `id`. Only a change of current account needs the next one checked. */
+    /** Signs out of the account `id`, and checks the next one if that changes the current one. */
     logout(id: string): Promise<void> {
         // The account's connection closes before its token is revoked, or it reconnects and its
         // catch-up is refused. Effects that follow the session run before the next task.
@@ -89,7 +103,7 @@ export class SessionController {
 
     /** Sends the user to log in, to come back to `returnTo`. */
     async login(returnTo: string): Promise<void> {
-        this.#update({ error: undefined });
+        this.#update({ error: undefined, unreached: false });
 
         try {
             this.#assign(await startLogin(this.#context, returnTo));
@@ -111,11 +125,19 @@ export class SessionController {
         };
     }
 
-    /** Runs `action`, then checks the current account if `verify` or if it isn't the one held. */
+    /** Stops showing a refused account while the action `mine` checks the next one. */
+    #forget(mine: number): void {
+        const dropped = mine === this.#latest ? { account: undefined, confirmed: false } : {};
+
+        this.#update({ ...this.#stored(), ...dropped });
+    }
+
+    /** Runs `action`, then checks the current account if `verify`, or if it isn't held and confirmed. */
     async #act(action: () => Promise<void> | void, verify: boolean): Promise<void> {
         const mine = ++this.#latest;
         let error: string | undefined;
-        this.#update({ error: undefined, pending: true });
+        let unreached = false;
+        this.#update({ error: undefined, unreached, pending: true });
 
         try {
             await action();
@@ -124,13 +146,17 @@ export class SessionController {
         }
 
         const stored = this.#stored();
-        let account = this.#snapshot.account;
+        let { account, confirmed } = this.#snapshot;
 
-        if (verify || stored.currentId !== account?.id) {
+        // An unconfirmed account's own check may be the older action whose result is dropped.
+        if (verify || !confirmed || stored.currentId !== account?.id) {
             try {
-                account = await restore(this.#context);
+                account = await restore(this.#context, () => this.#forget(mine));
+                confirmed = account !== undefined;
             } catch (thrown) {
-                error = messageOf(thrown);
+                // What the action threw comes first: a later check won't report it again.
+                unreached = error === undefined && isUnreached(thrown);
+                error ??= messageOf(thrown);
             }
         }
 
@@ -144,6 +170,14 @@ export class SessionController {
         const now = this.#stored();
         const kept = account?.id === now.currentId ? account : undefined;
 
-        this.#update({ ...now, account: kept, error, loading: false, pending: false });
+        this.#update({
+            ...now,
+            account: kept,
+            confirmed: kept !== undefined && confirmed,
+            error,
+            unreached,
+            loading: false,
+            pending: false,
+        });
     }
 }

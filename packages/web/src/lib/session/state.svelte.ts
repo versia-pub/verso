@@ -9,16 +9,20 @@ import { SessionController, type SessionSnapshot } from "./controller.ts";
 
 /** The session of the signed-in accounts, kept in step with what is stored. */
 export class Session {
-    /** The current account, once checked with the instance. Kept when a later check fails. */
+    /** The current account, as checked or as known at start. Kept when a later check fails. */
     account = $state.raw<CredentialAccount>();
+    /** Whether the instance has checked `account` since the page opened. */
+    confirmed = $state(false);
     /** Every stored account. */
     accounts = $state.raw<readonly StoredAccount[]>([]);
-    /** The id of the stored current account, which `account` follows once it is checked. */
+    /** The id of the stored current account. */
     currentId = $state<string>();
-    /** Whether the first check is still going. */
+    /** Whether the first check is still going and no known account was given. */
     loading = $state(true);
     /** What the last action threw. */
     error = $state<string>();
+    /** Whether `error` is from a check that got no answer from the instance. */
+    unreached = $state(false);
     /** Whether an action is running. */
     pending = $state(false);
 
@@ -41,8 +45,8 @@ export class Session {
     }
 
     /** Checks the stored accounts. It does so once, however often it is called. */
-    start(): Promise<void> {
-        return this.#controller.start();
+    start(known?: CredentialAccount): Promise<void> {
+        return this.#controller.start(known);
     }
 
     /** Checks the current account again, as after a failure. */
@@ -67,10 +71,12 @@ export class Session {
 
     #mirror(snapshot: SessionSnapshot): void {
         this.account = snapshot.account;
+        this.confirmed = snapshot.confirmed;
         this.accounts = snapshot.accounts;
         this.currentId = snapshot.currentId;
         this.loading = snapshot.loading;
         this.error = snapshot.error;
+        this.unreached = snapshot.unreached;
         this.pending = snapshot.pending;
     }
 }

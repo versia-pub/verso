@@ -25,10 +25,13 @@ const isRefused = (error: unknown): boolean => error instanceof ApiError && erro
 
 /**
  * The current account's own view, checked with the instance. An account whose token the instance
- * refuses is forgotten, and the next one is tried. Any other failure is retried, then thrown.
- * Gives `undefined` when no account is left.
+ * refuses is forgotten, `removed` is called, and the next one is tried. Any other failure is
+ * retried, then thrown. Gives `undefined` when no account is left.
  */
-export const restore = async (context: SessionContext): Promise<CredentialAccount | undefined> => {
+export const restore = async (
+    context: SessionContext,
+    removed?: () => void,
+): Promise<CredentialAccount | undefined> => {
     for (let stored = currentAccount(context); stored !== undefined;) {
         try {
             return await verify(context, stored.token);
@@ -36,6 +39,7 @@ export const restore = async (context: SessionContext): Promise<CredentialAccoun
             if (!isRefused(error)) throw error;
 
             removeAccount(context, stored.id);
+            removed?.();
             stored = currentAccount(context);
         }
     }
