@@ -56,6 +56,7 @@ export const pagePolicy = async (page: string): Promise<string> => {
         "img-src 'self' https: blob:",
         "media-src 'self' https: blob:",
         "connect-src 'self'",
+        "manifest-src 'self'",
         "base-uri 'none'",
         "form-action 'self'",
     ].join("; ");

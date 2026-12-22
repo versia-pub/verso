@@ -133,7 +133,9 @@ export default defineConfig(({ command }) => ({
                 // Returning the URL has Vite serve the request itself.
                 bypass: (req) => {
                     const path = new URL(req.url ?? "/", origin).pathname;
-                    return path === webCallbackPath || !isReserved(path) ? req.url : undefined;
+                    // The icons are in `static/`, so Vite has them even without a build.
+                    const own = path === webCallbackPath || path.startsWith("/_web/icons/");
+                    return own || !isReserved(path) ? req.url : undefined;
                 },
             },
         },

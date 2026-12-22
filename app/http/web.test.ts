@@ -46,8 +46,15 @@ const builtApp = async () => {
  * An app serving the built web app, and the response to a request for `path`. A limited app allows
  * one request every 30 seconds.
  */
-const open = async (options: { readonly built?: boolean; readonly limited?: boolean } = {}) => {
-    const test = await createTestContext();
+const open = async (
+    options: {
+        readonly built?: boolean;
+        readonly limited?: boolean;
+        readonly name?: string;
+    } = {},
+) => {
+    const instance = { ...defaultSettings.instance, name: options.name };
+    const test = await createTestContext({ settings: { instance } });
     const build = await builtApp();
     const web = options.built === false ? undefined : await loadWebApp(build.root);
     const policy = { limit: 1, windowSeconds: 30 };
@@ -97,7 +104,7 @@ Deno.test("a built web app is read with its files' types and its inline scripts'
         web.policy,
         `default-src 'none'; script-src 'self' ${startHash} ${goHash}; ` +
             "style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; " +
-            "media-src 'self' https: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'",
+            "media-src 'self' https: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'",
     );
 });
 
@@ -295,6 +302,50 @@ Deno.test("the web app's files are limited apart from other requests, which page
 
     assertEquals((await test.request("/home", { headers: browser })).status, 200);
     assertEquals((await test.request("/home", { headers: browser })).status, 429);
+});
+
+Deno.test("the manifest is served under the instance's name, and checked on every use", async () => {
+    await using test = await open({ name: "Tea Room" });
+
+    const response = await test.request("/manifest.webmanifest", { headers: browser });
+    const head = await test.request("/manifest.webmanifest", { method: "HEAD" });
+
+    assertEquals(response.status, 200);
+    assertEquals(JSON.parse(response.body).name, "Tea Room");
+    assertEquals(response.headers.get("content-type"), "application/manifest+json");
+    assertEquals(response.headers.get("cache-control"), "no-cache");
+    assertEquals(head.status, 200);
+    assertEquals(head.headers.get("content-type"), "application/manifest+json");
+    assertEquals(head.body, "");
+});
+
+Deno.test("the manifest of an instance without a name has its domain's", async () => {
+    await using test = await open();
+
+    const response = await test.request("/manifest.webmanifest");
+
+    assertEquals(JSON.parse(response.body).name, "social.example");
+});
+
+Deno.test("without a build, a browser gets a 404 for the manifest", async () => {
+    await using test = await open({ built: false });
+
+    const response = await test.request("/manifest.webmanifest", { headers: browser });
+
+    assertEquals(response.status, 404);
+    assertEquals(JSON.parse(response.body), { error: "Record not found" });
+});
+
+Deno.test("the manifest is counted with the web app's files", async () => {
+    await using test = await open({ limited: true });
+
+    for (let i = 0; i < 10; i++) {
+        assertEquals((await test.request("/manifest.webmanifest")).status, 200);
+    }
+
+    for (const path of ["/manifest.webmanifest", "/_web/version.json"]) {
+        assertEquals((await test.request(path)).status, 429, path);
+    }
 });
 
 Deno.test("reserved paths match whole segments", () => {

@@ -39,6 +39,20 @@ other sites.
 An address that no route serves gets the app's page if the request accepts HTML, unless it is under
 one of `reservedPaths`. A new top-level route must be added there, and a test fails if it isn't.
 
+### Installing it
+
+Browsers can install the app from `/manifest.webmanifest`, which names it after the instance, or its
+domain if it has no name. The server builds it in
+[`app/http/web_manifest.ts`](../app/http/web_manifest.ts).
+
+The icons are in [`packages/web/static/_web/icons`](../packages/web/static/_web/icons). After
+changing an SVG, render its PNGs again. `maskable-512.png` and `apple-touch-180.png` come from
+`maskable.svg`, and the others from `icon.svg`:
+
+```sh
+rsvg-convert -w 512 maskable.svg -o maskable-512.png
+```
+
 ## Pages Verso renders
 
 Verso renders the front page, profiles, posts and hashtags. The views are in

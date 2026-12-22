@@ -19,6 +19,7 @@ import { signReply, verifyRequest } from "./signatures.ts";
 import { viewPage, viewPolicy } from "./views.tsx";
 import { checkPermission, rateLimitKey, viewerOf, withPermissions } from "./viewer.ts";
 import { chooseEncoding, opensWebApp, type WebApp, webPrefix } from "./web.ts";
+import { webManifest } from "./web_manifest.ts";
 
 const logger = getLogger(["verso", "http"]);
 
@@ -194,8 +195,11 @@ export const createApp = (
     // never change.
     const { web } = options;
     if (web) {
+        const countWeb = (c: HonoContext<AppEnv>) =>
+            countInBucket({ rateLimit: { bucket: "web", times: 10 } }, c);
+
         app.get(`${webPrefix}*`, async (c) => {
-            await countInBucket({ rateLimit: { bucket: "web", times: 10 } }, c);
+            await countWeb(c);
             const file = web.files.get(c.req.path);
             if (!file) throw new NotFound();
 
@@ -210,6 +214,15 @@ export const createApp = (
             if (encoding) headers["content-encoding"] = encoding;
 
             return c.body((encoding && file[encoding]) || file.bytes, 200, headers);
+        });
+
+        app.get("/manifest.webmanifest", async (c) => {
+            await countWeb(c);
+            const manifest = webManifest(ctx.settings.instance, ctx.urls.domain);
+            return c.body(JSON.stringify(manifest), 200, {
+                "content-type": "application/manifest+json",
+                "cache-control": "no-cache",
+            });
         });
     }
 

@@ -22,6 +22,7 @@ export const reservedPaths: readonly string[] = [
     "/docs",
     "/health",
     "/instance",
+    "/manifest.webmanifest",
     "/media",
     "/metrics",
     "/nodeinfo",
