@@ -33,6 +33,10 @@ POST /api/v2/media
 Files are stored under their SHA-256, so identical uploads share one file, and uploading an already
 processed image again reuses the result.
 
+Video and audio may be given a `thumbnail`, on upload or with `PUT /api/v1/media/:id` until a status
+has them. It's processed in the request and only its preview is stored, which takes the place of the
+one ffmpeg would give.
+
 Any file type is accepted:
 
 - An image is recognised by its bytes, in [`app/kernel/images.ts`](../app/kernel/images.ts): JPEG

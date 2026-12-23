@@ -20,9 +20,20 @@ export const FocusPoint = z.string()
         description: "Two floating points (x,y), comma-delimited, ranging from -1.0 to 1.0.",
     });
 
+/** A picture to show video or audio as, or an empty string for none. */
+const Thumbnail = (media: MediaLimits) =>
+    z.union([
+        z.literal("").transform(() => undefined),
+        z.file().max(media.max_upload_bytes, {
+            error: `Must be at most ${media.max_upload_bytes} bytes`,
+        }),
+    ]).optional().meta({
+        description: "The custom thumbnail of the media to be attached, encoded using " +
+            "multipart form data.",
+    });
+
 /**
- * The body of a request that uploads media. Mastodon accepts thumbnails for videos and audio, but
- * Verso doesn't support them yet.
+ * The body of a request that uploads media.
  * @see https://docs.joinmastodon.org/methods/media/#v2
  */
 // deno-lint-ignore explicit-module-boundary-types -- the client derives its types from the schema
@@ -35,11 +46,7 @@ export const MediaCreate = (media: MediaLimits, limits: Limits) => {
             description: "The file to be attached, encoded using multipart form data. The " +
                 "file must have a MIME type.",
         }),
-        thumbnail: z.unknown()
-            .refine((value) => value === undefined || value === "", {
-                error: "Thumbnails aren't supported yet",
-            })
-            .optional(),
+        thumbnail: Thumbnail(media),
         description: MediaDescription(limits).optional(),
         focus: FocusPoint.optional(),
     });
@@ -47,12 +54,13 @@ export const MediaCreate = (media: MediaLimits, limits: Limits) => {
 export type MediaCreate = Body<ReturnType<typeof MediaCreate>>;
 
 /**
- * The body of a request that changes the description or focus point of media.
+ * The body of a request that changes the description, focus point or thumbnail of media.
  * @see https://docs.joinmastodon.org/methods/media/#update
  */
 // deno-lint-ignore explicit-module-boundary-types -- the client derives its types from the schema
-export const MediaUpdate = (limits: Limits) =>
+export const MediaUpdate = (media: MediaLimits, limits: Limits) =>
     z.object({
+        thumbnail: Thumbnail(media),
         description: MediaDescription(limits).optional(),
         focus: FocusPoint.optional(),
     });

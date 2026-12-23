@@ -12,7 +12,7 @@ import { serveFile } from "./serving.ts";
 import { findUpload } from "./upload_queries.ts";
 import { deleteUploads, describeUpload, processingFailed, upload } from "./uploads.ts";
 
-/** Room for the form's other fields and boundaries, besides the file. */
+/** Room for the form's other fields and boundaries, besides the files. */
 const formBytes = 64 * 1024;
 
 const MediaId = z.object({ id: z.string() });
@@ -45,13 +45,16 @@ export const mediaRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         docs: "https://docs.joinmastodon.org/methods/media/#v2",
         tags: ["media"],
         auth: { require: "user", scope: "write:media", permission: "owner:media" },
-        maxBodyBytes: Math.max(media.max_upload_bytes, media.max_file_bytes) + formBytes,
+        // The file and its thumbnail.
+        maxBodyBytes: Math.max(media.max_upload_bytes, media.max_file_bytes) +
+            media.max_upload_bytes + formBytes,
         body: MediaCreate(media, limits),
         responses: { 200: MediaAttachment, 202: MediaAttachment },
         handler: async (ctx, { body, viewer }) => {
             const row = await upload(ctx, viewer.accountId, {
                 file: body.file,
                 mediaType: body.file.type,
+                thumbnail: body.thumbnail,
                 description: body.description || undefined,
                 focus: body.focus,
             });
@@ -92,7 +95,8 @@ export const mediaRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         tags: ["media"],
         auth: { require: "user", scope: "write:media", permission: "owner:media" },
         params: MediaId,
-        body: MediaUpdate(limits),
+        maxBodyBytes: media.max_upload_bytes + formBytes,
+        body: MediaUpdate(media, limits),
         responses: { 200: MediaAttachment, 206: MediaAttachment },
         handler: async (ctx, { params, body, viewer }) => {
             const row = await describeUpload(ctx, viewer.accountId, params.id, body);

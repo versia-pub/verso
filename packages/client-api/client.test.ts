@@ -155,6 +155,19 @@ Deno.test("uploads are sent as forms, without the fields left out", async () => 
     assertInstanceOf(form.get("file"), File);
 });
 
+Deno.test("media is updated with JSON, or with a form to give it a thumbnail", async () => {
+    const { client, sent } = fake(() => json({}, { status: 500 }));
+    const thumbnail = new File([new Uint8Array([1])], "still.png", { type: "image/png" });
+
+    await assertRejects(() => client.media.update("1", { description: "Red" }));
+    await assertRejects(() => client.media.update("1", { thumbnail, description: "Red" }));
+
+    assertEquals(await sent[0].json(), { description: "Red" });
+    const form = await sent[1].formData();
+    assertEquals(form.get("description"), "Red");
+    assertInstanceOf(form.get("thumbnail"), File);
+});
+
 Deno.test("the authorize URL asks for a code, with a PKCE challenge of the verifier", async () => {
     const { client } = fake(() => json({}));
     const pkce = await createPkce();

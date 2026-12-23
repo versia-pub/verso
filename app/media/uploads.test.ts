@@ -12,6 +12,7 @@ import { vipsImages } from "../adapters/vips_images.ts";
 import { fakeBucket, fakeS3 } from "../testing/fake_s3.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";
 import { createInstance } from "../instances/testing.ts";
+import { sidewaysJpeg } from "../testing/image_samples.ts";
 import { findMedia } from "./media_queries.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { deleteFileIfUnused } from "./cleanup.ts";
@@ -27,23 +28,6 @@ const png = (width: number, height: number) =>
         data: new Uint8Array(width * height * 4).map((_, i) => [200, 30, 30, 255][i % 4]),
         channels: 4,
     }));
-
-/**
- * A 3×2 JPEG, taken by a camera held on its side, with the location where it was taken in its EXIF.
- */
-const sidewaysJpeg = Uint8Array.fromBase64(
-    "/9j/4QB8RXhpZgAATU0AKgAAAAgAAwESAAMAAAABAAYAAAITAAMAAAABAAEAAIglAAQAAAABAAAAMgAAAAAAAwAAAAEAAAAE" +
-        "AgMAAAABAAIAAAACTgAAAAACAAUAAAADAAAAXAAAAAAAAAAwAAAAAQAAADMAAAABAAAAAAAAAAH/2wBDABALDA4MChAO" +
-        "DQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8a" +
-        "Gi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAACAAMDASIA" +
-        "AhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIh" +
-        "MUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZn" +
-        "aGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl" +
-        "5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3" +
-        "AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RV" +
-        "VldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU" +
-        "1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiqKKKAP/Z",
-);
 
 const vips = vipsImages({ maxPixels: 8_294_400 });
 

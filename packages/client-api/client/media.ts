@@ -11,10 +11,7 @@ export class MediaMethods {
      * they are, the attachment's `url` is `null`.
      * @see https://docs.joinmastodon.org/methods/media/#v2
      */
-    upload(
-        upload: Omit<MediaCreate, "thumbnail">,
-        options?: CallOptions,
-    ): Promise<MediaAttachment> {
+    upload(upload: MediaCreate, options?: CallOptions): Promise<MediaAttachment> {
         return this.http.json(MediaAttachment, "POST", "/api/v2/media", {
             ...options,
             form: upload,
@@ -22,7 +19,8 @@ export class MediaMethods {
     }
 
     /**
-     * Changes the description or focus point of an upload, until it is attached to a status.
+     * Changes the description, focus point or thumbnail of an upload, until it is attached to a
+     * status.
      * @see https://docs.joinmastodon.org/methods/media/#update
      */
     update(
@@ -32,7 +30,8 @@ export class MediaMethods {
     ): Promise<MediaAttachment> {
         return this.http.json(MediaAttachment, "PUT", path`/api/v1/media/${id}`, {
             ...options,
-            json: changes,
+            // Only a form can carry a file.
+            ...changes.thumbnail ? { form: changes } : { json: changes },
         });
     }
 

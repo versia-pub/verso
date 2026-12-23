@@ -16996,7 +16996,21 @@
                                         "maxLength": 103809024,
                                         "description": "The file to be attached, encoded using multipart form data. The file must have a MIME type."
                                     },
-                                    "thumbnail": {},
+                                    "thumbnail": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "const": ""
+                                            },
+                                            {
+                                                "type": "string",
+                                                "format": "binary",
+                                                "contentEncoding": "binary",
+                                                "maxLength": 16777216
+                                            }
+                                        ],
+                                        "description": "The custom thumbnail of the media to be attached, encoded using multipart form data."
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "A plain-text description of the media, for accessibility purposes."
@@ -17023,7 +17037,21 @@
                                         "maxLength": 103809024,
                                         "description": "The file to be attached, encoded using multipart form data. The file must have a MIME type."
                                     },
-                                    "thumbnail": {},
+                                    "thumbnail": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "const": ""
+                                            },
+                                            {
+                                                "type": "string",
+                                                "format": "binary",
+                                                "contentEncoding": "binary",
+                                                "maxLength": 16777216
+                                            }
+                                        ],
+                                        "description": "The custom thumbnail of the media to be attached, encoded using multipart form data."
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "A plain-text description of the media, for accessibility purposes."
@@ -17050,7 +17078,21 @@
                                         "maxLength": 103809024,
                                         "description": "The file to be attached, encoded using multipart form data. The file must have a MIME type."
                                     },
-                                    "thumbnail": {},
+                                    "thumbnail": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "const": ""
+                                            },
+                                            {
+                                                "type": "string",
+                                                "format": "binary",
+                                                "contentEncoding": "binary",
+                                                "maxLength": 16777216
+                                            }
+                                        ],
+                                        "description": "The custom thumbnail of the media to be attached, encoded using multipart form data."
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "A plain-text description of the media, for accessibility purposes."
@@ -17175,6 +17217,21 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "thumbnail": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "const": ""
+                                            },
+                                            {
+                                                "type": "string",
+                                                "format": "binary",
+                                                "contentEncoding": "binary",
+                                                "maxLength": 16777216
+                                            }
+                                        ],
+                                        "description": "The custom thumbnail of the media to be attached, encoded using multipart form data."
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "A plain-text description of the media, for accessibility purposes."
@@ -17191,6 +17248,21 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "thumbnail": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "const": ""
+                                            },
+                                            {
+                                                "type": "string",
+                                                "format": "binary",
+                                                "contentEncoding": "binary",
+                                                "maxLength": 16777216
+                                            }
+                                        ],
+                                        "description": "The custom thumbnail of the media to be attached, encoded using multipart form data."
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "A plain-text description of the media, for accessibility purposes."
@@ -17207,6 +17279,21 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "thumbnail": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "const": ""
+                                            },
+                                            {
+                                                "type": "string",
+                                                "format": "binary",
+                                                "contentEncoding": "binary",
+                                                "maxLength": 16777216
+                                            }
+                                        ],
+                                        "description": "The custom thumbnail of the media to be attached, encoded using multipart form data."
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "A plain-text description of the media, for accessibility purposes."

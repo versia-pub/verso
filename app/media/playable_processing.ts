@@ -1,6 +1,7 @@
 /**
  * Processing uploaded video and audio: storing it without metadata, in a format browsers play, with
- * a preview from a frame or the cover art. A file that is neither becomes an ordinary one.
+ * a preview from a frame or the cover art unless it has a thumbnail. A file that is neither becomes
+ * an ordinary one.
  * @module
  */
 import { getLogger } from "@logtape/logtape";
@@ -12,6 +13,7 @@ import type { ProcessedImage } from "../kernel/images.ts";
 import { deleteFileIfUnused, enqueueFileCleanup, keepUsed } from "./cleanup.ts";
 import { failProcessing, finishProcessing, MediaJob, processingUpload } from "./finishing.ts";
 import type { MediaRow } from "./media_queries.ts";
+import { addPreview } from "./upload_queries.ts";
 
 const logger = getLogger(["verso", "media"]);
 
@@ -61,7 +63,9 @@ const processPlayableUpload = async (ctx: Context, row: MediaRow, uploaded: stri
     await using playable = result.playable;
     const image = playable.still && await imageOfStill(ctx, row.id, playable.still);
     const preview = image && {
-        mediaType: image.preview.mediaType,
+        ...image.preview,
+        thumbhash: image.thumbhash,
+        blurhash: image.blurhash,
         file: await bytesSource(image.preview.bytes),
     };
 
@@ -78,19 +82,21 @@ const processPlayableUpload = async (ctx: Context, row: MediaRow, uploaded: stri
             width: playable.width,
             height: playable.height,
             duration: playable.duration,
-            ...image && preview && {
-                preview_sha256: preview.file.sha256,
-                preview_width: image.preview.width,
-                preview_height: image.preview.height,
-                thumbhash: image.thumbhash,
-                blurhash: image.blurhash,
-            },
         });
         // The upload was deleted, or another run got there first.
         if (!finished) return await enqueueFileCleanup(tx, files.map(({ file }) => file.sha256));
 
+        // A thumbnail stays, even one given while this ran. The update above locked the row.
+        const unusedPreview = preview && !await addPreview(tx, row.id, {
+            preview_sha256: preview.file.sha256,
+            preview_width: preview.width,
+            preview_height: preview.height,
+            thumbhash: preview.thumbhash,
+            blurhash: preview.blurhash,
+        });
+
         // The original has the metadata.
-        await enqueueFileCleanup(tx, [uploaded]);
+        await enqueueFileCleanup(tx, [uploaded, unusedPreview ? preview.file.sha256 : null]);
     });
 };
 

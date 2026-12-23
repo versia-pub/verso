@@ -138,7 +138,7 @@ rest.
 | `POST /api/v1/statuses/:id/mute`                    | ✅    |                                |
 | `POST /api/v1/statuses/:id/unmute`                  | ✅    |                                |
 | `POST /api/v1/statuses/:id/translate`               | ❌    |                                |
-| `POST /api/v2/media`                                | 🟡    | No custom thumbnails           |
+| `POST /api/v2/media`                                | ✅    |                                |
 | `GET /api/v1/media/:id`                             | ✅    |                                |
 | `PUT /api/v1/media/:id`                             | ✅    |                                |
 | `DELETE /api/v1/media/:id`                          | ✅    |                                |

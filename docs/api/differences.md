@@ -67,6 +67,8 @@ Every card has the type `link`. Verso doesn't make video or rich embeds or use o
 - Images, video and audio are processed after upload. `POST /api/v2/media` returns `202` until
   processing is done, and a file that can't be processed fails with a `422`.
 - Other files are stored as they are, with the type `unknown`.
+- A `thumbnail` uploaded with an image or other file is ignored. Mastodon refuses it.
+- Custom thumbnails aren't sent to other instances, which make their own previews.
 
 ## Notifications
 

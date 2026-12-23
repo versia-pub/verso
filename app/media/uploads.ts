@@ -1,20 +1,27 @@
 /**
  * Media uploaded by users, to attach to their statuses or as their avatars and headers, their
- * descriptions. Images, video and audio are processed by jobs, which store them without metadata and
- * generate previews. Anything else is stored as uploaded.
+ * descriptions and thumbnails. Images, video and audio are processed by jobs, which store them
+ * without metadata and generate previews. Anything else is stored as uploaded.
  * @module
  */
 import { Unprocessable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
+import { bytesSource } from "../kernel/files.ts";
 import { type Fit, formatHeadLength, imageFormatOf, imageFormats } from "../kernel/images.ts";
 import { startsPlayable } from "../kernel/playable.ts";
 import { spool } from "../kernel/spool.ts";
 import type { MediaRow } from "./media_queries.ts";
 import { unattachedUploads } from "./attachment_queries.ts";
-import { deleteFileIfUnused, keepUsed } from "./cleanup.ts";
+import { deleteFileIfUnused, enqueueFileCleanup, keepUsed } from "./cleanup.ts";
 import { playableQueue } from "./playable_processing.ts";
 import { mediaQueue } from "./processing.ts";
-import { deleteMedia, findUpload, insertUpload, updateUpload } from "./upload_queries.ts";
+import {
+    deleteMedia,
+    findUpload,
+    insertUpload,
+    lockPreview,
+    updateUpload,
+} from "./upload_queries.ts";
 
 /** A file being uploaded. */
 export type NewUpload = {
@@ -24,6 +31,8 @@ export type NewUpload = {
     readonly description?: string;
     /** The point an image's thumbnails are cropped around, from -1 to 1 on each axis. */
     readonly focus?: { readonly x: number; readonly y: number };
+    /** A picture to show video or audio as. */
+    readonly thumbnail?: Blob;
 };
 
 /**
@@ -89,6 +98,30 @@ const isTimed = (mediaType: string) =>
 const headOf = (file: Blob) => file.slice(0, formatHeadLength).bytes();
 
 /**
+ * Stores the preview of `thumbnail`, and returns it with the columns that make it a media's
+ * preview. Nothing else of the picture is kept. Refuses one that isn't an image Verso can process.
+ */
+const storeThumbnail = async (ctx: Context, thumbnail: Blob) => {
+    // Only its first frame, as Mastodon's thumbnails are still.
+    const result = await ctx.images.process(thumbnail.stream(), undefined, true);
+    if (!result.ok) throw new Unprocessable(`The thumbnail is ${result.reason}`);
+
+    const { preview, thumbhash, blurhash } = result.image;
+    const file = await bytesSource(preview.bytes);
+    await ctx.files.put(file, preview.mediaType);
+
+    const columns = {
+        preview_sha256: file.sha256,
+        preview_width: preview.width,
+        preview_height: preview.height,
+        thumbhash,
+        blurhash,
+    };
+
+    return { file, mediaType: preview.mediaType, columns };
+};
+
+/**
  * Stores a file uploaded by `accountId`, which starts with `head`. An image is scaled down to fit in
  * `fit` if given, and kept as its first frame only if `still`.
  */
@@ -114,6 +147,11 @@ const store = async (
         : claimed.startsWith("image/")
         ? "application/octet-stream"
         : claimed;
+
+    // Before anything is stored, as it may be refused.
+    const thumbnail = playable && given.thumbnail
+        ? await storeThumbnail(ctx, given.thumbnail)
+        : undefined;
 
     await using file = await spool(given.file.stream());
     // Stored before the transaction, which mustn't wait on the file store; `keepUsed` ensures it is
@@ -148,10 +186,12 @@ const store = async (
         fit_width: fit?.width ?? null,
         fit_height: fit?.height ?? null,
         still,
+        ...thumbnail?.columns,
     };
 
     await ctx.transaction(async (tx) => {
         await keepUsed(tx, file, type);
+        if (thumbnail) await keepUsed(tx, thumbnail.file, thumbnail.mediaType);
         await insertUpload(tx, row);
 
         if (row.processed_at !== null) return;
@@ -204,22 +244,53 @@ export const uploadPicture = async (
 export type UploadDescription = Pick<NewUpload, "description" | "focus">;
 
 /**
- * Updates the description of the upload `id` if `accountId` uploaded it, and returns it, or
- * `undefined` if they didn't. Fields that are omitted stay unchanged; an empty description clears
- * it.
+ * Makes `thumbnail` the preview of the video or audio `row`, uploaded by `accountId`, along with
+ * the changes to its `columns`. Refuses other media.
+ */
+const replaceThumbnail = async (
+    ctx: Context,
+    accountId: string,
+    row: MediaRow,
+    thumbnail: Blob,
+    columns: Parameters<typeof updateUpload>[3],
+) => {
+    if (!isTimed(row.media_type)) {
+        throw new Unprocessable("Only video and audio can have a thumbnail");
+    }
+
+    const preview = await storeThumbnail(ctx, thumbnail);
+    await ctx.transaction(async (tx) => {
+        await keepUsed(tx, preview.file, preview.mediaType);
+        const before = await lockPreview(tx, row.id);
+        await updateUpload(tx, row.id, accountId, { ...columns, ...preview.columns });
+
+        // The upload may have been deleted in the meantime.
+        await enqueueFileCleanup(tx, [before ? before.preview_sha256 : preview.file.sha256]);
+    });
+};
+
+/**
+ * Updates the description or thumbnail of the upload `id` if `accountId` uploaded it, and returns
+ * it, or `undefined` if they didn't, or if a status has it and it is given a thumbnail. Fields that
+ * are omitted stay unchanged; an empty description clears it.
  */
 export const describeUpload = async (
     ctx: Context,
     accountId: string,
     id: string,
-    changes: UploadDescription,
+    changes: UploadDescription & Pick<NewUpload, "thumbnail">,
 ): Promise<MediaRow | undefined> => {
     const columns = {
         ...changes.description !== undefined && { description: changes.description || null },
         ...changes.focus && { focus_x: changes.focus.x, focus_y: changes.focus.y },
     };
 
-    if (Object.keys(columns).length > 0) await updateUpload(ctx, id, accountId, columns);
+    if (changes.thumbnail) {
+        const [row] = await unattachedUploads(ctx, accountId, [id]);
+        if (row === undefined || processingFailed(row)) return row;
+
+        await replaceThumbnail(ctx, accountId, row, changes.thumbnail, columns);
+    } else if (Object.keys(columns).length > 0) await updateUpload(ctx, id, accountId, columns);
 
     return await findUpload(ctx, id, accountId);
 };

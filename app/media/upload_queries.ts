@@ -1,8 +1,15 @@
 import type { Insertable, Updateable } from "kysely";
+import { locking } from "../db/locking.ts";
 import type { Context } from "../kernel/context.ts";
 import type { Fit } from "../kernel/images.ts";
 import type { MediaRow } from "./media_queries.ts";
 import type { MediaTable } from "./tables.ts";
+
+/** What makes a picture the preview of media, with its placeholders. */
+type PreviewColumns = Pick<
+    Updateable<MediaTable>,
+    "preview_sha256" | "preview_width" | "preview_height" | "thumbhash" | "blurhash"
+>;
 
 /** What processing an upload sets: the file it is stored as, and its metadata. */
 export type Processed = Pick<
@@ -53,6 +60,21 @@ export const finishUpload = async (
         .set({ ...processed, processed_at: ctx.clock.now() })
         .where("id", "=", id)
         .where("processed_at", "is", null)
+        .executeTakeFirst();
+
+    return numUpdatedRows > 0n;
+};
+
+/** Sets the preview of the media `id`, unless it has one. Returns whether it changed. */
+export const addPreview = async (
+    ctx: Context,
+    id: string,
+    preview: PreviewColumns,
+): Promise<boolean> => {
+    const { numUpdatedRows } = await ctx.db.updateTable("media")
+        .set(preview)
+        .where("id", "=", id)
+        .where("preview_sha256", "is", null)
         .executeTakeFirst();
 
     return numUpdatedRows > 0n;
@@ -119,12 +141,20 @@ export const findUpload = (
         .where("account_id", "=", accountId)
         .executeTakeFirst();
 
-/** Updates the description of the upload `id`, if `accountId` uploaded it. */
+/** The preview of the media `id`, locking its row until the transaction ends. */
+export const lockPreview = (
+    ctx: Context,
+    id: string,
+): Promise<Pick<MediaRow, "preview_sha256"> | undefined> =>
+    locking(ctx.db, ctx.db.selectFrom("media").select("preview_sha256").where("id", "=", id))
+        .executeTakeFirst();
+
+/** Updates the description or preview of the upload `id`, if `accountId` uploaded it. */
 export const updateUpload = async (
     ctx: Context,
     id: string,
     accountId: string,
-    changes: Pick<Updateable<MediaTable>, "description" | "focus_x" | "focus_y">,
+    changes: Pick<Updateable<MediaTable>, "description" | "focus_x" | "focus_y"> & PreviewColumns,
 ): Promise<void> => {
     await ctx.db.updateTable("media")
         .set(changes)
