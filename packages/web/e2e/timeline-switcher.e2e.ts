@@ -234,3 +234,22 @@ test("is left out where posts need a login, and the bar names the server", async
     await expect(page.locator(".top-bar__title")).toHaveText(title);
     await expect(switcher(page)).toHaveCount(0);
 });
+
+test("pages on a phone name themselves in the bar, beside the menu", async ({ page }) => {
+    await page.setViewportSize(phone);
+    const pages = [
+        ["/notifications", "Notifications"],
+        ["/notifications/mentions", "Notifications"],
+        ["/lists", "Lists"],
+        ["/bookmarks", "Bookmarks"],
+    ];
+    const bar = page.locator("header.top-bar");
+
+    for (const [path, name] of pages) {
+        await page.goto(path);
+
+        await expect(bar.locator(".top-bar__title")).toHaveText(name);
+        await expect(bar.getByRole("button", { name: "Menu" })).toBeVisible();
+        await expect(bar.getByRole("link", { name: "Back" })).toHaveCount(0);
+    }
+});

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
+import { usePageTopBar } from "../app/page-top-bar.svelte.ts";
 import Sheet from "./sheet.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
@@ -8,6 +9,8 @@ type Props = HTMLAttributes<HTMLElement> & {
 };
 
 let { title, ...rest }: Props = $props();
+
+usePageTopBar(() => ({ title, back: null }));
 </script>
 
 <svelte:head>

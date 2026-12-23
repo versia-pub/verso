@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { page } from "$app/state";
+import { usePageTopBar } from "../../lib/app/page-top-bar.svelte.ts";
 import NotificationsWaiting from "../../lib/features/notifications/notifications-waiting.svelte";
 import { useApp } from "../../lib/ui/app-context.ts";
 import LinkTabs from "../../lib/ui/link-tabs.svelte";
@@ -13,6 +14,7 @@ type Props = {
 let { children }: Props = $props();
 
 const app = useApp();
+usePageTopBar(() => ({ title: "Notifications", back: null }));
 
 const notifications = $derived(app.notifications);
 const tab = $derived(
