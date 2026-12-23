@@ -472,7 +472,7 @@ test("a profile's own tab address opens that tab, and an empty tab says so", asy
     await other.goto(`/@${username}/media`);
 
     const main = other.getByRole("main");
-    await expect(main.getByText("No media yet.")).toBeVisible();
+    await expect(main.getByText("No media yet")).toBeVisible();
     await expect(main.getByRole("link", { name: "Media" })).toHaveAttribute("aria-current", "page");
 });
 

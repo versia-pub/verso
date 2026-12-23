@@ -62,10 +62,19 @@ let {
         }
     }
 
-    /* After the phone rule, which sets the padding again. */
+    /* After the phone rule, which sets the padding again.
+       Columns, so an empty list can fill the height that's left. */
     .sheet--flush {
+        display: flex;
+        flex-direction: column;
         padding-block-start: var(--sheet-top, var(--space-2));
         padding-inline: 0;
+
+        .sheet__body {
+            display: flex;
+            flex: 1 0 auto;
+            flex-direction: column;
+        }
     }
 }
 </style>

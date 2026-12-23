@@ -4,6 +4,8 @@ import { prefersReducedMotion } from "svelte/motion";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
+import type { Empty } from "../../ui/empty.ts";
+import EmptyState from "../../ui/empty-state.svelte";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import FeedRow from "../../ui/feed-row.svelte";
 import { keepFocus, keepRowFocus } from "../../ui/keep-focus.ts";
@@ -17,7 +19,7 @@ import TimelineSkeleton from "./timeline-skeleton.svelte";
 type Props = {
     feed: FeedState;
     /** What an empty feed says. */
-    emptyText?: string;
+    empty: Empty;
     /** Statuses shown first, each with a pinned line, and left out of `feed`. Not loaded here. */
     pinned?: FeedState;
     /** The original page of the account whose posts these are, when it is on another server. */
@@ -35,7 +37,7 @@ const TEXT: FeedListText = {
 
 let {
     feed,
-    emptyText = "Nothing here yet. Posts from people you follow will show up.",
+    empty: emptyState,
     pinned,
     original,
     pending = [],
@@ -113,7 +115,7 @@ const retryPinned = async (): Promise<void> => {
     {/snippet}
 
     {#snippet empty()}
-        <p class="timeline__message">{emptyText}</p>
+        <EmptyState {...emptyState} />
     {/snippet}
 
     {#each pinnedStatuses as status (status.id)}
@@ -175,12 +177,6 @@ const retryPinned = async (): Promise<void> => {
 
     .timeline__notice {
         padding-inline: var(--post-inset);
-    }
-
-    .timeline__message {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
-        color: var(--muted);
     }
 }
 </style>

@@ -5,6 +5,7 @@ import { type Refresh, usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { originalUrl } from "../../ui/original.ts";
 import Timeline from "../timeline/timeline.svelte";
+import { TAB_EMPTY } from "./empty.ts";
 import {
     feedName,
     loader,
@@ -13,7 +14,6 @@ import {
     pinnedLoader,
     type ProfileTab,
 } from "./sources.ts";
-import { TAB_EMPTY } from "./tabs.ts";
 
 type Props = {
     account: Account;
@@ -82,7 +82,7 @@ $effect(() => {
     {feed}
     {pinned}
     original={originalUrl(account.url, location.origin)}
-    emptyText={TAB_EMPTY[tab]}
+    empty={TAB_EMPTY[tab]}
 />
     {/key}
 {/if}

@@ -18,13 +18,6 @@ export const TAB_LABELS: Record<ProfileTab, string> = {
     media: "Media",
 };
 
-/** What each tab says when it has no statuses. */
-export const TAB_EMPTY: Record<ProfileTab, string> = {
-    posts: "No posts yet.",
-    replies: "No posts or replies yet.",
-    media: "No media yet.",
-};
-
 /** The path of a tab of the account `acct`, as the route has it, like `@bob@b.example`. */
 export const tabHref = (acct: string, tab: ProfileTab): string => `/${acct}${SUFFIXES[tab]}`;
 

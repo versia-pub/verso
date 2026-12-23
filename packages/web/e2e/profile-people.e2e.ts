@@ -149,7 +149,7 @@ test("an account that hides its lists says so to others, and shows them to itsel
 
     await page.goto(`/@${username}/followers`);
 
-    await expect(page.getByRole("main").getByText("No followers yet.")).toBeVisible();
+    await expect(page.getByRole("main").getByText("No followers yet")).toBeVisible();
 });
 
 test("a row for someone the viewer already follows says Following", async ({ page, browser }) => {

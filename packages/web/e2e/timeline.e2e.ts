@@ -340,6 +340,22 @@ test("shows a tag page with its heading and posts", async ({ page }) => {
     await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
 });
 
+test.describe("a tag nobody has used", () => {
+    // The server sends the app with a 404 for it, which the browser logs.
+    test.use({ ignoredConsoleErrors: [/status of 404/] });
+
+    test("has an empty page that says what shows up there", async ({ page }) => {
+        await logIn(page, newUsername("notag"));
+        const tag = `e2e${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
+
+        await page.goto(`/tags/${tag}`);
+
+        const main = page.getByRole("main");
+        await expect(main.getByText("No posts yet")).toBeVisible();
+        await expect(main.getByText(`Posts with #${tag} show up here.`)).toBeVisible();
+    });
+});
+
 for (const width of [320, 390, 1280]) {
     test(`a count doesn't move the action icons after it at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });

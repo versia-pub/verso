@@ -1,9 +1,7 @@
-import type { LucideIcon } from "@lucide/svelte";
 import AtSign from "@lucide/svelte/icons/at-sign";
 import Bell from "@lucide/svelte/icons/bell";
 import UserPlus from "@lucide/svelte/icons/user-plus";
-
-export type Empty = { icon: LucideIcon; title: string; hint?: string };
+import type { Empty } from "../../ui/empty.ts";
 
 export const EMPTY_ALL: Empty = {
     icon: Bell,

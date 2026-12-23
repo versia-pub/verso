@@ -282,6 +282,18 @@ const watchTop = (element: HTMLElement) => {
         }
     }
 
+    /* In a column, an empty list fills it and centres what it says. */
+    .feed-list:has(> .feed-list__empty),
+    .feed-list__empty {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
+    .feed-list__empty {
+        justify-content: center;
+    }
+
     .feed-list__top {
         height: 0;
     }
@@ -315,6 +327,7 @@ const watchTop = (element: HTMLElement) => {
 
     .feed-list__message--end {
         padding-block-start: 0;
+        text-align: center;
     }
 
     @media (width < 43.75em) {

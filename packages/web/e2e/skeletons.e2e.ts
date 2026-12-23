@@ -80,7 +80,7 @@ test("an empty feed ends on the empty text", async ({ page }) => {
 
     release();
 
-    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+    await expect(page.getByText("Nothing here yet")).toBeVisible();
     await expect(page.locator(".skeleton")).toHaveCount(0);
 });
 
@@ -119,7 +119,7 @@ test("a second skeleton in the same wait shows from the start", async ({ page })
 test("a loaded, empty feed keeps its text while it loads again", async ({ page }) => {
     await freshViewer(page);
     await page.goto("/");
-    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+    await expect(page.getByText("Nothing here yet")).toBeVisible();
     await page.getByRole("banner").getByRole("link", { name: "Explore" }).click();
     await expect(page).toHaveURL(/\/explore\/local$/);
     const release = await hold(page, HOME);
@@ -128,7 +128,7 @@ test("a loaded, empty feed keeps its text while it loads again", async ({ page }
     await page.getByRole("banner").getByRole("link", { name: "Home" }).click();
     await again;
 
-    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+    await expect(page.getByText("Nothing here yet")).toBeVisible();
     await expect(page.locator(".skeleton")).toHaveCount(0);
     release();
 });
@@ -190,7 +190,7 @@ test.describe("when Home fails to load", () => {
         await expect(rows(main(page))).toHaveCount(6);
         await expect(main(page).locator(".feed-list__loading")).toBeFocused();
         release();
-        await expect(page.getByText("Nothing here yet.")).toBeVisible();
+        await expect(page.getByText("Nothing here yet")).toBeVisible();
         await expect(main(page).locator(".feed-list__empty")).toBeFocused();
     });
 

@@ -118,7 +118,7 @@ test("an empty mirrored list ends with a link to the original", async ({ page, b
     await page.goto(`/@${username}@remote.test/followers`);
 
     const main = page.getByRole("main");
-    await expect(main.getByText("No followers yet.")).toBeVisible();
+    await expect(main.getByText("No followers yet")).toBeVisible();
     await expect(main.getByRole("link", { name: "Browse the original" })).toHaveAttribute(
         "href",
         account.url,

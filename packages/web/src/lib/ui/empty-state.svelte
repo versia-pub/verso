@@ -1,12 +1,8 @@
 <script lang="ts">
-import type { LucideIcon } from "@lucide/svelte";
 import type { HTMLAttributes } from "svelte/elements";
+import type { Empty } from "./empty.ts";
 
-type Props = HTMLAttributes<HTMLDivElement> & {
-    icon: LucideIcon;
-    title: string;
-    hint?: string;
-};
+type Props = HTMLAttributes<HTMLDivElement> & Empty;
 
 let { icon: Icon, title, hint, class: className, ...rest }: Props = $props();
 </script>
@@ -53,6 +49,7 @@ let { icon: Icon, title, hint, class: className, ...rest }: Props = $props();
         max-inline-size: 28ch;
         color: var(--muted);
         font-size: var(--text-sm);
+        overflow-wrap: anywhere;
         text-wrap: balance;
     }
 }

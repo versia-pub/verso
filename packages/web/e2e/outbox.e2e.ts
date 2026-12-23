@@ -169,7 +169,7 @@ test("Home loads its newest posts after a post made before it was opened", async
 
 test("a post on an empty Home shows its row", async ({ page }) => {
     await start(page, "empty");
-    const empty = page.getByText("Nothing here yet.");
+    const empty = page.getByText("Nothing here yet");
     await expect(empty).toBeVisible();
     const release = await holdPosts(page);
     const text = newText("first");
@@ -321,7 +321,7 @@ test("Dismiss on the only row of an empty Home moves focus to the main content",
 
     await rows(page, text).getByRole("button", { name: "Dismiss" }).press("Enter");
 
-    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+    await expect(page.getByText("Nothing here yet")).toBeVisible();
     await expect(page.getByRole("main")).toBeFocused();
 });
 

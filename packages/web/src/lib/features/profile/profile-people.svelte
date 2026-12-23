@@ -1,11 +1,13 @@
 <script lang="ts">
 import type { Account } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
+import EmptyState from "../../ui/empty-state.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
 import PagedListView from "../../ui/paged-list-view.svelte";
 import { plainNameOf } from "../../ui/status/name.ts";
+import { SIDE_EMPTY } from "./empty.ts";
 import { FollowList } from "./follow-list.svelte.ts";
 import ProfilePerson from "./profile-person.svelte";
 import type { FollowSide } from "./tabs.ts";
@@ -21,19 +23,17 @@ const app = useApp();
 
 const TEXT: Record<
     FollowSide,
-    { label: string; loading: string; empty: string; hidden: string; error: string }
+    { label: string; loading: string; hidden: string; error: string }
 > = {
     followers: {
         label: "Followers",
         loading: "Loading followers…",
-        empty: "No followers yet.",
         hidden: "hides who follows them.",
         error: "Couldn't load followers.",
     },
     following: {
         label: "Follows",
         loading: "Loading follows…",
-        empty: "Not following anyone yet.",
         hidden: "hides who they follow.",
         error: "Couldn't load follows.",
     },
@@ -114,27 +114,25 @@ const retryRelationships = async (): Promise<void> => {
 {/snippet}
 
 {#snippet empty()}
-    <p class="profile-people__message">{text.empty}</p>
+    <EmptyState {...SIDE_EMPTY[side]} />
 {/snippet}
 
-<div class="profile-people">
-    {#if hidden}
-        <p class="profile-people__message">{plainNameOf(account)} {text.hidden}</p>
-    {:else if list !== undefined}
-        <PagedListView
-            state={list}
-            items={list.ids}
-            text={{ loading: text.loading, error: text.error, more: "Load more" }}
-            label={text.label}
-            autoload
-            bind:list={people}
-            {before}
-            {row}
-            {empty}
-            end={original === undefined ? undefined : originalEnd}
-        />
-    {/if}
-</div>
+{#if hidden}
+    <p class="profile-people__message">{plainNameOf(account)} {text.hidden}</p>
+{:else if list !== undefined}
+    <PagedListView
+    state={list}
+    items={list.ids}
+    text={{ loading: text.loading, error: text.error, more: "Load more" }}
+    label={text.label}
+    autoload
+    bind:list={people}
+    {before}
+    {row}
+    {empty}
+    end={original === undefined ? undefined : originalEnd}
+/>
+{/if}
 
 <style>
 @layer components {

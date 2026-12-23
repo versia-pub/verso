@@ -41,7 +41,7 @@ test("the main column stays put when the account check answers", async ({ page }
 
     release();
 
-    await expect(main(page).getByText("Nothing here yet.")).toBeVisible();
+    await expect(main(page).getByText("Nothing here yet")).toBeVisible();
     await expect(panel).toBeVisible();
     expect(await boxOf(main(page))).toEqual(before);
 });

@@ -137,6 +137,18 @@ $effect(() => {
 
 <style>
 @layer components {
+    /* In a column, an empty list fills it and centres what it says. */
+    .paged-list-view:has(> .paged-list-view__empty),
+    .paged-list-view__empty {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
+    .paged-list-view__empty {
+        justify-content: center;
+    }
+
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
     .paged-list-view__list:focus-visible,
     .paged-list-view__empty:focus-visible,
