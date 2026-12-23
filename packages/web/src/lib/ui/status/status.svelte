@@ -10,7 +10,7 @@ import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
 import { nameOf } from "./name.ts";
 import { postPath } from "./post-path.ts";
-import { readTap, tapOpens, tapTarget } from "./tap.ts";
+import { popoverOpen, readTap, tapOpens, tapTarget } from "./tap.ts";
 import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
 import StatusBoost from "./status-boost.svelte";
@@ -91,8 +91,14 @@ const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : st
 const page = $derived(footer === undefined ? postPath(shown) : undefined);
 const tappable = $derived(!focal && page !== undefined);
 
+let dismissing = false;
+
+const press = (): void => {
+    dismissing = popoverOpen(document);
+};
+
 const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
-    if (!tapOpens(readTap(event, event.currentTarget))) return;
+    if (!tapOpens({ ...readTap(event, event.currentTarget), dismissing })) return;
 
     const target = tapTarget(event);
     if (target === "tab") globalThis.open(postPath(shown), "_blank", "noopener");
@@ -108,6 +114,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
     class:status--focal={focal}
     class:status--tappable={tappable}
     aria-labelledby={nameId}
+    onpointerdown={tappable ? press : undefined}
     onclick={tappable ? open : undefined}
 >
     {#if boostedBy !== undefined}
@@ -196,7 +203,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
 
     @media (hover: none) {
         /* `:active` reaches the card from a pressed control inside it too. Matches `tap.ts`. */
-        .status--tappable:active:not(:has(:is(a, button, input, label, form, summary, video, audio, [role="button"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="option"], .status-media, .status-quote):active)) {
+        .status--tappable:active:not(:has(:is(a, button, input, label, form, summary, video, audio, [popover], [role="button"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="option"], .status-media, .status-quote):active)) {
             background: var(--soft);
         }
     }

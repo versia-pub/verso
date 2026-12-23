@@ -28,6 +28,8 @@ export type MenuState = {
     readonly id: string;
     /** The `anchor-name` the content is positioned against. */
     readonly anchor: string;
+    /** Whether it was last opened at a point, rather than by its button. */
+    readonly atPoint: boolean;
     readonly role: MenuRole;
     /** The props that make a button open this menu. */
     readonly trigger: MenuTriggerProps;

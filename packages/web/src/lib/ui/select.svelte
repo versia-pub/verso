@@ -23,6 +23,7 @@ let { children, ...rest }: Props = $props();
     .select {
         position: relative;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .select__field {

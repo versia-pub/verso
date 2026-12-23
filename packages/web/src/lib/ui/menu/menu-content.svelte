@@ -4,7 +4,7 @@ import PopoverMenu from "../popover-menu.svelte";
 import { useMenu } from "./menu-context.ts";
 import { type Orientation, rove } from "../roving.ts";
 
-type Props = Omit<ComponentProps<typeof PopoverMenu>, "id" | "anchor" | "role"> & {
+type Props = Omit<ComponentProps<typeof PopoverMenu>, "id" | "anchor" | "atPoint" | "role"> & {
     /** Which arrow keys move between the items. */
     orientation?: Orientation;
 };
@@ -51,6 +51,7 @@ const onKeyDown: typeof onkeydown = (event) => {
     {...rest}
     id={menu.id}
     anchor={menu.anchor}
+    atPoint={menu.atPoint}
     role={menu.role}
     tabindex={-1}
     aria-orientation={orientation === "horizontal" && menu.role === "menu" ? "horizontal" : undefined}

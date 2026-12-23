@@ -12,10 +12,12 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     anchor: string;
     /** Which side of the button it opens on, and so how wide it is. */
     placement: "above" | "below";
-    /** Above only: `end` lines its right edge up with the button's and fits its content. */
+    /** `end` lines its right edge up with the button's. Above, it also fits its content. */
     align?: "start" | "end";
     /** Sits at the bottom of the page when no side has room, or without anchor positioning. */
     pinned?: boolean;
+    /** Its anchor is a point, so it starts right there whatever `align` says. */
+    atPoint?: boolean;
     /** Stays beside its button on phones too, where it would otherwise be a bottom sheet. */
     anchored?: boolean;
     children: Snippet;
@@ -27,6 +29,7 @@ let {
     placement,
     align = "start",
     pinned = false,
+    atPoint = false,
     anchored = false,
     children,
     ...rest
@@ -44,7 +47,8 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
     bind:this={popover}
     class="popover-surface popover-menu popover-menu--{placement}"
     class:popover-menu--pinned={pinned}
-    class:popover-menu--end={align === "end"}
+    class:popover-menu--end={align === "end" && !atPoint}
+    class:popover-menu--at-point={atPoint}
     class:popover-menu--anchored={anchored}
     style:position-anchor={anchor}
     popover="auto"
@@ -77,6 +81,13 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
         anchor(left),
         calc(100vw - max(var(--space-4), env(safe-area-inset-right)) - var(--popover-below-width))
     );
+    margin: 0;
+}
+
+/* The same for a menu that ends at its button's right edge. */
+@position-try --popover-pinned-end {
+    top: auto;
+    bottom: max(var(--space-4), env(safe-area-inset-bottom));
     margin: 0;
 }
 
@@ -127,6 +138,17 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
             flip-block flip-inline,
             --popover-shifted,
             flip-block --popover-shifted;
+
+        @supports (anchor-name: --x) {
+            &.popover-menu--end {
+                left: auto;
+                right: anchor(right);
+            }
+        }
+    }
+
+    .popover-menu--at-point {
+        margin: 0;
     }
 
     /* Its own list, as Chromium tries only the first five. */
@@ -136,6 +158,14 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
             flip-inline,
             flip-block flip-inline,
             --popover-pinned;
+
+        &.popover-menu--end {
+            position-try-fallbacks:
+                flip-block,
+                flip-inline,
+                flip-block flip-inline,
+                --popover-pinned-end;
+        }
     }
 
     /* Without anchor positioning: above the side nav's account button, below the top bar. */
