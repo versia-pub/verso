@@ -52,7 +52,10 @@ const handle = $derived(`@${post.account.acct}`);
 const menu = $derived(
     statusMenu(
         status,
-        { id: app.actions === undefined ? undefined : app.session.currentId },
+        {
+            id: app.actions === undefined ? undefined : app.session.currentId,
+            account: app.session.account,
+        },
         app.store?.relationship(authorId),
         location.origin,
         failed,
@@ -100,6 +103,13 @@ const changeOnceLoaded = (
     if (load === undefined) return;
 
     void confirmChoice(load, async () => await change(choice, mute), error, app.toasts);
+};
+
+const report = (): void => {
+    // The dialog returns focus to what had it, and Safari doesn't focus a clicked button.
+    dropdown.focusTrigger();
+    document.getElementById(dropdown.id)?.hidePopover();
+    app.report.open({ account: post.account, post });
 };
 
 const leave = (): void => {
@@ -167,6 +177,9 @@ const choose = (id: ItemId): void => {
         case "pin":
             if (actions === undefined || store === undefined) break;
             void setPinned(post, !post.pinned, actions, store.store, toasts);
+            break;
+        case "report":
+            report();
             break;
         case "delete":
             view = "delete";

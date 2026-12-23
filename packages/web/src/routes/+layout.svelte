@@ -27,6 +27,7 @@ import { LaunchSaver } from "../lib/app/launch-saver.svelte.ts";
 import { launchStore } from "../lib/app/launch-store.ts";
 import { savedHomeOnce } from "../lib/app/launch.ts";
 import { Reconnect } from "../lib/app/reconnect.svelte.ts";
+import { ReportHost } from "../lib/app/report-host.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { registerServiceWorker } from "../lib/app/service-worker.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
@@ -119,6 +120,7 @@ const reconnect = new Reconnect({
     wake: () => runtime.current?.live?.live.wake(),
 });
 const composer = new ComposerHost(session);
+const report = new ReportHost(session);
 const preferences = new Preferences({ session });
 const outbox = new Outbox({
     currentId: () => session.currentId,
@@ -173,6 +175,7 @@ provideApp({
     },
     toasts,
     composer,
+    report,
     outbox,
     preferences,
     topBar: pageTopBar,
@@ -388,6 +391,25 @@ $effect(() => {
     });
 });
 
+type ReportDialogType = typeof import("../lib/features/report/report-dialog.svelte").default;
+let ReportDialog = $state.raw<ReportDialogType>();
+// A new target while the import is pending must not report its failure twice.
+const reportAsked = $derived(report.current !== undefined);
+
+$effect(() => {
+    if (!reportAsked || ReportDialog !== undefined) return;
+
+    import("../lib/features/report/report-dialog.svelte").then(
+        (module) => {
+            ReportDialog = module.default;
+        },
+        (thrown: unknown) => {
+            toasts.show(`Couldn't open the report form: ${messageOf(thrown)}`, "error");
+            report.close();
+        },
+    );
+});
+
 // The viewer stays once loaded and shows the last media while it fades out, as `page.state` clears.
 type MediaViewerType = typeof import("../lib/ui/media-viewer/media-viewer.svelte").default;
 let MediaViewer = $state.raw<MediaViewerType>();
@@ -436,6 +458,12 @@ $effect(() => {
         {@const { id, target, opener } = composer.composing}
         {#key `${id}:${session.currentId}`}
             <ComposerDialog {target} {opener} onClose={composer.ended} />
+        {/key}
+    {/if}
+    {#if report.current !== undefined && ReportDialog !== undefined}
+        {@const { id, target } = report.current}
+        {#key id}
+            <ReportDialog {target} onClose={report.close} />
         {/key}
     {/if}
     {#if MediaViewer !== undefined && viewerMedia !== undefined}

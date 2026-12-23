@@ -151,7 +151,7 @@ test.describe("on a phone", () => {
         expect(sheet.x).toBe(0);
         expect(sheet.width).toBe(390);
         expect(sheet.y + sheet.height).toBeCloseTo(844, 0);
-        await expect(items(menu)).toHaveCount(8);
+        await expect(items(menu)).toHaveCount(9);
         for (const entry of await items(menu).all()) {
             await expect(entry).toBeInViewport({ ratio: 0.99 });
         }
@@ -164,7 +164,7 @@ const expectReachable = async (page: Page): Promise<void> => {
     const size = page.viewportSize();
     if (size === null) throw new Error("No viewport");
 
-    await expect(items(menu)).toHaveCount(8);
+    await expect(items(menu)).toHaveCount(9);
     const box = await boxOf(menu);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);

@@ -4,7 +4,7 @@
  */
 import { Client } from "@versia/client-api";
 
-export { ApiError, createPkce, shortcodePattern } from "@versia/client-api";
+export { ApiError, createPkce, reportCommentLimit, shortcodePattern } from "@versia/client-api";
 export type {
     Account,
     AccountMute,
@@ -26,6 +26,9 @@ export type {
     PreviewCard,
     Quote,
     Relationship,
+    ReportCategory,
+    ReportCreate,
+    Rule,
     ScheduledStatus,
     ShallowQuote,
     Status,

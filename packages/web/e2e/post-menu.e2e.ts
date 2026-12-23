@@ -54,6 +54,7 @@ test("a visitor gets the copies, an author their own post's items, and another a
         "Mute conversation",
         "Mute…",
         "Block…",
+        "Report post…",
     ]);
 });
 

@@ -1,13 +1,14 @@
 import { assertEquals } from "@std/assert";
 import type { Status } from "../../api/mod.ts";
-import { relationship, status } from "../../api/testing.ts";
+import { credentialAccount, relationship, status } from "../../api/testing.ts";
 import { type MenuViewer, type StatusMenu, statusMenu } from "./status-menu.ts";
 
 const ORIGIN = "https://social.example";
 const author = status().account;
-const visitor: MenuViewer = { id: undefined };
-const other: MenuViewer = { id: "9" };
-const own: MenuViewer = { id: author.id };
+const reporter = credentialAccount({ permissions: ["owner:report"] });
+const visitor: MenuViewer = { id: undefined, account: undefined };
+const other: MenuViewer = { id: "9", account: reporter };
+const own: MenuViewer = { id: author.id, account: reporter };
 const REMOTE = "https://other.example/@ann/1";
 
 const labels = (menu: StatusMenu): string[][] =>
@@ -39,14 +40,14 @@ Deno.test("an own post that can't be pinned has no pin item, and a pinned one un
     assertEquals(labels(pinned)[1], ["Unmute conversation", "Unpin from profile"]);
 });
 
-Deno.test("someone else's local post offers to follow, list, mute and block", () => {
+Deno.test("someone else's local post offers to follow, list, mute, block and report", () => {
     const menu = statusMenu(status(), other, relationship(), ORIGIN);
 
     assertEquals(labels(menu), [
         ["Follow", "Add to list… (off)"],
         ["Copy link", "Copy text", "Copy API response"],
         ["Mute conversation"],
-        ["Mute…", "Block…"],
+        ["Mute…", "Block…", "Report post…"],
     ]);
     assertEquals(menu.others?.lists.hint, "Follow to add to lists");
 });
@@ -78,14 +79,14 @@ Deno.test("while the relationship is fetched, what depends on it is off and unex
 
     assertEquals(labels(menu)[0], ["Follow (off)", "Add to list… (off)"]);
     assertEquals(menu.others?.lists.hint, undefined);
-    assertEquals(labels(menu)[3], ["Mute… (off)", "Block… (off)"]);
+    assertEquals(labels(menu)[3], ["Mute… (off)", "Block… (off)", "Report post…"]);
 });
 
 Deno.test("if the relationship couldn't be fetched, mute and block are offered", () => {
     const menu = statusMenu(status(), other, undefined, ORIGIN, true);
 
     assertEquals(labels(menu)[0], ["Follow (off)", "Add to list… (off)"]);
-    assertEquals(labels(menu)[3], ["Mute…", "Block…"]);
+    assertEquals(labels(menu)[3], ["Mute…", "Block…", "Report post…"]);
 });
 
 Deno.test("the follow item says which way it goes", () => {
@@ -110,8 +111,16 @@ Deno.test("a muted or blocked author can be unmuted or unblocked", () => {
     const last = (changes: Parameters<typeof relationship>[0]) =>
         labels(statusMenu(status(), other, relationship(changes), ORIGIN)).at(-1);
 
-    assertEquals(last({ muting: true }), ["Unmute", "Block…"]);
-    assertEquals(last({ blocking: true }), ["Mute…", "Unblock"]);
+    assertEquals(last({ muting: true }), ["Unmute", "Block…", "Report post…"]);
+    assertEquals(last({ blocking: true }), ["Mute…", "Unblock", "Report post…"]);
+});
+
+Deno.test("without the permission to report there is no report item", () => {
+    const viewer = { id: "9", account: credentialAccount() };
+
+    const menu = statusMenu(status(), viewer, undefined, ORIGIN);
+
+    assertEquals(labels(menu).at(-1), ["Mute… (off)", "Block… (off)"]);
 });
 
 Deno.test("the text to copy starts with the content warning, and is left out when empty", () => {
@@ -131,7 +140,7 @@ Deno.test("the menu of a boost acts on the boosted post", () => {
     const menu = statusMenu(boost, other, relationship(), ORIGIN);
 
     assertEquals([menu.post.id, menu.link], ["11", `${ORIGIN}/@alice/11`]);
-    assertEquals(labels(menu).at(-1), ["Mute…", "Block…"]);
+    assertEquals(labels(menu).at(-1), ["Mute…", "Block…", "Report post…"]);
 });
 
 Deno.test("mute and block ask first, and undoing them doesn't", () => {

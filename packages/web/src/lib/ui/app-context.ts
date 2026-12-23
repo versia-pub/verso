@@ -7,6 +7,7 @@ import type { Client, Instance } from "../api/mod.ts";
 import type { Outbox } from "../app/outbox.svelte.ts";
 import type { ComposerTarget } from "../features/compose/target.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
+import type { ReportTarget } from "../features/report/report.ts";
 import type { LiveState } from "../live/state.svelte.ts";
 import type { Preferences } from "../session/preferences/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
@@ -52,6 +53,8 @@ export type App = {
     readonly toasts: ToastsState;
     /** The full composer, which the layout shows over the page. */
     readonly composer: ComposerOpener;
+    /** The dialog that reports an account to the moderators, which the layout shows over the page. */
+    readonly report: { open(target: ReportTarget): void };
     /** The posts being sent or failed. */
     readonly outbox: Outbox;
     /** The viewer's settings, from this device and their account. */

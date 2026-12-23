@@ -2,7 +2,8 @@
  * What a post's ⋯ menu holds for a viewer.
  * @module
  */
-import type { Relationship, Status } from "../../api/mod.ts";
+import { can } from "../../access/mod.ts";
+import type { CredentialAccount, Relationship, Status } from "../../api/mod.ts";
 import { originalUrl } from "../../ui/original.ts";
 import { postPath } from "../../ui/status/post-path.ts";
 import { textWithLines } from "../compose/plain-text.ts";
@@ -13,6 +14,7 @@ import { type RelationButton, relationButton } from "../profile/relation.ts";
 export type MenuViewer = {
     /** The signed-in account's id, once it is checked. Undefined for a visitor. */
     readonly id: string | undefined;
+    readonly account: Pick<CredentialAccount, "permissions"> | undefined;
 };
 
 /** What an item does. */
@@ -28,6 +30,7 @@ export type ItemId =
     | "pin"
     | "mute"
     | "block"
+    | "report"
     | "delete";
 
 /** An item in the menu. */
@@ -148,6 +151,9 @@ export const statusMenu = (
                 danger: true,
             },
         );
+        if (can("owner:report", viewer.account, [])) {
+            removal.push({ id: "report", label: "Report post…", danger: true });
+        }
     }
 
     const copies: MenuEntry[] = [{ id: "link", label: "Copy link" }];

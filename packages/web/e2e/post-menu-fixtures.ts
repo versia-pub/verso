@@ -1,5 +1,5 @@
 /**
- * What the tests of a post's ⋯ menu share.
+ * What the tests of a post's ⋯ menu and its Report dialog share.
  * @module
  */
 import type { Locator, Page } from "@playwright/test";
