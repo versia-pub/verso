@@ -124,7 +124,7 @@ let { groups, summary }: Props = $props();
     .settings-list__label {
         flex: 1;
         min-width: 0;
-        font-weight: 700;
+        font-weight: 600;
     }
 
     .settings-list__summary {

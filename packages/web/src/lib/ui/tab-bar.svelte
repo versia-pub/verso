@@ -70,13 +70,12 @@ const current = $derived(currentEntry(entries, pathname));
         min-width: var(--tab-bar-tab-width);
         color: var(--muted);
         font-size: var(--text-xs);
-        font-weight: 500;
+        font-weight: 600;
         text-decoration: none;
         transition: color var(--duration-fast) var(--ease-out);
 
         &[aria-current="page"] {
             color: var(--current-text);
-            font-weight: 600;
         }
 
         /* The pill draws the ring, since the screen edge cuts one around the tab. */

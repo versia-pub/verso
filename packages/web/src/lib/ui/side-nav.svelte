@@ -209,7 +209,7 @@ const longTitle = $derived(Array.from(title).length > 14);
         padding: 0 var(--side-nav-inset);
         border-radius: var(--radius-md);
         color: var(--text);
-        font-weight: 500;
+        font-weight: 600;
         text-decoration: none;
         transition:
             background-color var(--duration-fast) var(--ease-out),
@@ -219,7 +219,6 @@ const longTitle = $derived(Array.from(title).length > 14);
     .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"])) {
         background: var(--accent-soft);
         color: var(--current-text);
-        font-weight: 600;
     }
 
     .side-nav :global(.side-nav__badge) {

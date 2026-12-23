@@ -262,7 +262,7 @@ const watchTop = (element: HTMLElement) => {
         background: var(--accent);
         box-shadow: var(--shadow-pop);
         color: var(--on-accent);
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
         transition:
             opacity var(--duration-base) var(--ease-out),

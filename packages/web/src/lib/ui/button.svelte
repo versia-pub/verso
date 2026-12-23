@@ -37,7 +37,7 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         padding: 0 var(--button-padding);
         border: 0;
         border-radius: var(--radius-md);
-        font-weight: 700;
+        font-weight: 600;
         text-decoration: none;
         cursor: pointer;
         transition:

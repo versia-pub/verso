@@ -167,7 +167,7 @@ const commit = (input: HTMLInputElement): void => {
         inline-size: calc((var(--digits) + var(--unit-chars) + 1) * 1ch);
         padding-inline: var(--space-3);
         border-inline: 1px solid var(--border);
-        font-weight: 700;
+        font-weight: 600;
     }
 
     /* A width in `ch`, since `field-sizing` isn't in Firefox: the number and unit centre as a pair. */
