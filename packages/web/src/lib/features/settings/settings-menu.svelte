@@ -17,7 +17,7 @@ const role = $derived(app.session.account?.role.name ?? "");
 </script>
 
 <a class="side-nav__link" href="/">
-    <NavIcon icon="chevron-left" />
+    <NavIcon icon="arrow-left" />
     Back to Home
 </a>
 <p class="settings-menu__title">Settings</p>

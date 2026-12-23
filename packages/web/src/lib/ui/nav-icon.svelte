@@ -5,7 +5,6 @@ import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Bell from "@lucide/svelte/icons/bell";
 import Bookmark from "@lucide/svelte/icons/bookmark";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import Cloud from "@lucide/svelte/icons/cloud";
@@ -33,7 +32,6 @@ export type IconName =
     | "menu"
     | "chevrons"
     | "arrow-left"
-    | "chevron-left"
     | "chevron-right"
     | "chevron-down"
     | "laptop"
@@ -52,7 +50,6 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     chevrons: ChevronsUpDown,
     palette: Palette,
     "arrow-left": ArrowLeft,
-    "chevron-left": ChevronLeft,
     "chevron-right": ChevronRight,
     "chevron-down": ChevronDown,
     users: Users,

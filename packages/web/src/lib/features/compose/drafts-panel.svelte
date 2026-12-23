@@ -26,7 +26,7 @@ const kinds = { reply: "Reply", quote: "Quote", post: "Post" } as const;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 let heading = $state<HTMLElement>();
-let back = $state<HTMLButtonElement>();
+let back = $state<HTMLElement>();
 let list = $state<HTMLElement>();
 let busy = $state<string>();
 let gone = false;
@@ -80,10 +80,15 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
 
 <section class="drafts-panel" aria-labelledby={titleId}>
     <div class="drafts-panel__header">
-        <button bind:this={back} type="button" class="drafts-panel__back" onclick={onBack}>
+        <Button
+            variant="icon"
+            class="drafts-panel__back"
+            {@attach (node) => void (back = node)}
+            aria-label="Back"
+            onclick={onBack}
+        >
             <ArrowLeft size={20} aria-hidden="true" />
-            Back
-        </button>
+        </Button>
         <h3 bind:this={heading} id={titleId} class="drafts-panel__title" tabindex="-1">Drafts</h3>
     </div>
 
@@ -149,20 +154,9 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         letter-spacing: var(--tracking-heading);
     }
 
-    .drafts-panel__back {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-height: var(--size-target);
-        /* Pulls the icon back to the text edge, so the hover fill hangs outside it. */
-        margin-inline-start: calc(-1 * var(--space-3));
-        padding-inline: var(--space-3) var(--space-4);
-        border-radius: var(--radius-md);
-        color: var(--text);
-        font-weight: 600;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
+    /* Pulls the icon back to the text edge, so the button's box hangs outside it. */
+    .drafts-panel :global(.drafts-panel__back) {
+        margin-inline-start: calc((20px - var(--size-target)) / 2);
     }
 
     .drafts-panel__empty {
@@ -235,7 +229,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
     }
 
     @media (hover: hover) {
-        .drafts-panel__back:hover,
         .drafts-panel__pick:not([aria-disabled="true"]):hover {
             background: var(--hover);
         }
@@ -245,7 +238,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         }
     }
 
-    .drafts-panel__back:active,
     .drafts-panel__pick:not([aria-disabled="true"]):active {
         background: var(--press);
         scale: var(--scale-press);

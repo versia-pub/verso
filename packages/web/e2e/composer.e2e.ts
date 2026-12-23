@@ -303,6 +303,11 @@ test("going to the drafts list and back keeps the composer open and focuses the 
     await expect(composer).toHaveJSProperty("open", true);
     await expect(composer.getByRole("button", { name: "Drafts, 1" })).toBeFocused();
     await expect(composer.getByRole("textbox", { name: "Write a post" })).toBeVisible();
+
+    await composer.getByRole("button", { name: "Drafts, 1" }).click();
+    await composer.getByRole("button", { name: /^Delete draft:/ }).click();
+
+    await expect(composer.getByRole("button", { name: "Back" })).toBeFocused();
 });
 
 test("opens the composer over Home from /compose", async ({ page }) => {
