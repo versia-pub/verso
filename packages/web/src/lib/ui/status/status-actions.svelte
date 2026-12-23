@@ -118,9 +118,14 @@ const turnsOn =
 <style>
 @layer components {
     .status-actions {
+        /* Equal tracks, so a count doesn't move the icons after it. Only a wide one grows its own. */
+        --status-actions-track: min(4.25rem, (100% - 20px) / 3);
+
         container-type: inline-size;
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(max-content, var(--status-actions-track))) 1fr;
         align-items: center;
+        justify-items: start;
     }
 
     .status-actions__action {
@@ -183,7 +188,7 @@ const turnsOn =
 
         /* Saving for later stands apart from what the post says to others. */
         &.status-actions__action--end {
-            margin-inline-start: auto;
+            justify-self: end;
         }
 
         &:not(:disabled):active {

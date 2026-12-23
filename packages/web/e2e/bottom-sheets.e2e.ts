@@ -260,8 +260,9 @@ test("a tap on the scrim closes the menu without opening the post under it", asy
     await post(page, await tokenOf(page), text);
     await page.reload();
     const card = page.locator("main article").filter({ hasText: text });
-    const { x, y, width, height } = await boxOf(card.getByText(text));
-    const point = { x: x + width / 2, y: y + height / 2 };
+    const { x, y } = await boxOf(card.getByText(text));
+    // The browser gives a tap close above an action icon to the icon.
+    const point = { x: x + 5, y: y + 2 };
     const url = page.url();
     const { menu, sheet } = await openMenu(page);
     expect((await boxOf(sheet)).y).toBeGreaterThan(point.y);
