@@ -74,7 +74,7 @@ const focus = (field: HTMLTextAreaElement): void => {
 <div class="profile-note">
     <div class="profile-note__head">
         <label class="profile-note__label" for="{id}-note">
-            <Lock size={14} aria-hidden="true" />
+            <Lock size={16} aria-hidden="true" />
             Note, only you see it
         </label>
         <span class="profile-note__saved" aria-hidden="true">{saved ? "Saved" : ""}</span>

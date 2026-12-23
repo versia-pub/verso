@@ -232,7 +232,7 @@ $effect(() => {
                 {:else}
                     <div class="profile-page__lists">
                         <a class="tab" href={tabHref(param, "posts")}>
-                            <ArrowLeft size={18} aria-hidden="true" />Posts
+                            <ArrowLeft size={20} aria-hidden="true" />Posts
                         </a>
                         <LinkTabs label="Follow lists" tabs={sides} current={sideHref(param, side)} />
                     </div>

@@ -62,7 +62,7 @@ const commit = (input: HTMLInputElement): void => {
         disabled={value <= min}
         onclick={() => change(stepBy(value, -1, range))}
     >
-        <Minus size={18} aria-hidden="true" />
+        <Minus size={20} aria-hidden="true" />
     </button>
     <span class="number-stepper__field">
         <input
@@ -87,7 +87,7 @@ const commit = (input: HTMLInputElement): void => {
         disabled={value >= max}
         onclick={() => change(stepBy(value, 1, range))}
     >
-        <Plus size={18} aria-hidden="true" />
+        <Plus size={20} aria-hidden="true" />
     </button>
 </div>
 

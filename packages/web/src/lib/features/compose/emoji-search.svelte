@@ -16,7 +16,7 @@ let { value, controls, activeId, field = $bindable(), onInput, onKeyDown }: Prop
 </script>
 
 <div class="emoji-search">
-    <Search class="emoji-search__icon" size={18} aria-hidden="true" />
+    <Search class="emoji-search__icon" size={20} aria-hidden="true" />
     <input
         bind:this={field}
         class="input emoji-search__field"
@@ -51,7 +51,7 @@ let { value, controls, activeId, field = $bindable(), onInput, onKeyDown }: Prop
     }
 
     .emoji-search__field {
-        padding-inline: calc(var(--space-3) + 18px + var(--space-2)) var(--space-3);
+        padding-inline: calc(var(--space-3) + 20px + var(--space-2)) var(--space-3);
     }
 }
 </style>

@@ -76,7 +76,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         aria-label="Dismiss"
         onclick={(event) => dismiss(event, toast.id)}
     >
-        <X size={18} aria-hidden="true" />
+        <X size={20} aria-hidden="true" />
     </button>
 </div>
     {/each}

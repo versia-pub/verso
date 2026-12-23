@@ -75,7 +75,7 @@ const Glyph = $derived(glyphs[icon]);
     {:else if emoji}
         <span class="notification-icon__text">{emoji.emoji}</span>
     {:else}
-        <Glyph size={variant === "badge" ? 12 : 17} aria-hidden="true" />
+        <Glyph size={variant === "badge" ? 12 : 16} aria-hidden="true" />
     {/if}
 </span>
 

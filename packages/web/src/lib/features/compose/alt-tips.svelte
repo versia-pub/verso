@@ -29,7 +29,7 @@ let folded = $state(false);
 <details class="alt-tips alt-tips--fold" bind:open={folded}>
     <summary class="alt-tips__summary" class:alt-tips__summary--open={folded}>
         How to write a good description
-        <ChevronDown size={18} aria-hidden="true" />
+        <ChevronDown size={16} aria-hidden="true" />
     </summary>
     {@render list()}
 </details>

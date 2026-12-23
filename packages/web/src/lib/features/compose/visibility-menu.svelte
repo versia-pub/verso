@@ -48,7 +48,7 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
             class="visibility-menu__button"
             aria-label="Visibility: {current.label}"
         >
-            <current.icon size={18} aria-hidden="true" />
+            <current.icon size={20} aria-hidden="true" />
             <span class="visually-hidden-narrow">{current.label}</span>
             <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
         </button>

@@ -100,7 +100,7 @@ const longTitle = $derived(Array.from(title).length > 14);
     <div class="side-nav__foot">
         {#if session.signedIn}
             <Button onclick={onCompose}>
-                <NavIcon icon="pen" size={18} />
+                <NavIcon icon="pen" size={20} />
                 New post
             </Button>
         {/if}

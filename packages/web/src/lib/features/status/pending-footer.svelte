@@ -32,7 +32,7 @@ const retry = (): void => {
         </p>
     {:else}
         <p class="pending-footer__error">
-            <CircleAlert size={18} aria-hidden="true" />
+            <CircleAlert size={16} aria-hidden="true" />
             <span>Couldn't {post.scheduled ? "schedule" : "post"}: {post.reason}</span>
         </p>
         <div class="pending-footer__actions">
@@ -98,7 +98,7 @@ const retry = (): void => {
         & :global(svg) {
             flex: none;
             /* Centres it on the first line. */
-            margin-block-start: calc((1lh - 1.125rem) / 2);
+            margin-block-start: calc((1lh - 1rem) / 2);
         }
     }
 

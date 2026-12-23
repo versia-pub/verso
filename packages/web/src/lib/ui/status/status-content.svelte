@@ -25,7 +25,7 @@ const html = $derived(statusHtml(status));
 <div class="status-content">
     {#if warned}
         <div class="status-content__warning">
-            <TriangleAlert class="status-content__icon" size={18} aria-hidden="true" />
+            <TriangleAlert class="status-content__icon" size={16} aria-hidden="true" />
             <p class="status-content__spoiler">
                 <EmojiText text={status.spoiler_text} emojis={status.emojis} />
             </p>

@@ -171,7 +171,7 @@ const rememberHeight = (node: HTMLElement): () => void => {
                 <span class="visually-hidden">Replying to </span><strong>{name}</strong><span
                     class="visually-hidden">:</span>
                 {#if excerpt.warning !== undefined}
-                    <TriangleAlert size={14} aria-hidden="true" class="composer-body__warning" /><span
+                    <TriangleAlert size={16} aria-hidden="true" class="composer-body__warning" /><span
                         class="visually-hidden">Content warning: </span>{excerpt.warning}
                 {:else}
                     {excerpt.text}

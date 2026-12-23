@@ -30,7 +30,7 @@ const current = $derived(currentEntry(entries, pathname));
             aria-current={entry === current ? "page" : undefined}
         >
             <span class="tab-bar__pill">
-                <NavIcon icon={entry.icon} size={22} />
+                <NavIcon icon={entry.icon} size={24} />
                 {#if badge > 0}
                     <CountBadge class="tab-bar__badge" count={badge} />
                 {/if}

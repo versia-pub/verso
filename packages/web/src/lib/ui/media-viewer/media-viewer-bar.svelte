@@ -36,7 +36,7 @@ let {
     <div class="media-viewer__group media-viewer__group--start">
         {#if shown}
             <MediaViewerButton bind:button={closeButton} label="Close" onclick={onClose}>
-                <X size={22} aria-hidden="true" />
+                <X size={20} aria-hidden="true" />
             </MediaViewerButton>
         {/if}
     </div>

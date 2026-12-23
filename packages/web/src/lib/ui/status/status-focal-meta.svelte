@@ -29,7 +29,7 @@ const original = $derived(originalUrl(status.url, location.origin));
                 <a class="status-focal-meta__original" href={original} target="_blank"
                     rel="noopener noreferrer">
                     Open original
-                    <ExternalLink size={14} aria-hidden="true" />
+                    <ExternalLink size={16} aria-hidden="true" />
                 </a>
             </span>
         {/if}

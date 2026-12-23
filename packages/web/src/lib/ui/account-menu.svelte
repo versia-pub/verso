@@ -30,7 +30,7 @@ const detail = $derived(
                         <span class="account-menu__name">{name}</span>
                         <span class="account-menu__acct">{detail}</span>
                     </span>
-                    <NavIcon icon="chevrons" size={18} />
+                    <NavIcon icon="chevrons" size={16} />
                 </button>
 
                 <MenuContent placement="above" aria-label="Account">

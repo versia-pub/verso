@@ -31,9 +31,9 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
     aria-describedby={hintId}
     onclick={() => onChange(other)}
 >
-    <NavIcon icon={scope === "device" ? "laptop" : "cloud"} size={14} />
+    <NavIcon icon={scope === "device" ? "laptop" : "cloud"} size={16} />
     {names[scope]}
-    <NavIcon icon="chevrons" size={12} />
+    <NavIcon icon="chevrons" size={16} />
 </button>
 <span id={hintId} class="visually-hidden">{hints[scope]}</span>
 

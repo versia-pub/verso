@@ -99,7 +99,7 @@ const local = $derived(!account.acct.includes("@"));
                 {/if}
             </Chip>
             {#if account.locked}
-                <Lock class="profile-header__lock" size={14} role="img" aria-label="Locked account" />
+                <Lock class="profile-header__lock" size={16} role="img" aria-label="Locked account" />
             {/if}
         </p>
     </div>

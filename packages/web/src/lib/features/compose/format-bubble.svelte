@@ -122,7 +122,7 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
                 onfocus={() => (roving = index)}
                 onclick={format.run}
             >
-                <format.icon size={18} aria-hidden="true" />
+                <format.icon size={20} aria-hidden="true" />
             </button>
         {/each}
     </div>

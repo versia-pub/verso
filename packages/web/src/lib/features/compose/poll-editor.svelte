@@ -92,14 +92,14 @@ const removeOption = (index: number): void => {
                         aria-label="Remove option {index + 1}"
                         onclick={() => removeOption(index)}
                     >
-                        <X size={18} aria-hidden="true" />
+                        <X size={20} aria-hidden="true" />
                     </button>
                 {/if}
             </div>
         {/each}
         {#if !full}
             <button type="button" class="poll-editor__add" onclick={addOption}>
-                <Plus size={18} aria-hidden="true" />
+                <Plus size={20} aria-hidden="true" />
                 Add option
             </button>
         {/if}

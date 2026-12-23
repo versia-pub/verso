@@ -12,7 +12,7 @@ let { icon: Icon, title, hint, class: className, ...rest }: Props = $props();
 </script>
 
 <div class={["empty-state", className]} {...rest}>
-    <span class="empty-state__icon" aria-hidden="true"><Icon size={22} /></span>
+    <span class="empty-state__icon" aria-hidden="true"><Icon size={24} /></span>
     <p class="empty-state__title">{title}</p>
     {#if hint !== undefined}
         <p class="empty-state__hint">{hint}</p>

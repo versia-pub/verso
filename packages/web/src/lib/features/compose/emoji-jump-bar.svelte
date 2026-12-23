@@ -81,7 +81,7 @@ const wheel: Attachment<HTMLElement> = (node) => {
             onclick={() => onJump(id)}
         >
             {#if Icon !== undefined}
-                <Icon size={18} aria-hidden="true" />
+                <Icon size={20} aria-hidden="true" />
             {:else if emoji[0]?.url !== undefined}
                 <img
                     class="emoji-jump-bar__image"
@@ -91,7 +91,7 @@ const wheel: Attachment<HTMLElement> = (node) => {
                     decoding="async"
                 />
             {:else}
-                <Smile size={18} aria-hidden="true" />
+                <Smile size={20} aria-hidden="true" />
             {/if}
         </button>
     {/each}

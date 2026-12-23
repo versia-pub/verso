@@ -18,7 +18,7 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
 </script>
 
 <span class="schedule-chip" class:schedule-chip--soon={soon}>
-    <CalendarClock class="schedule-chip__icon" size={18} aria-hidden="true" />
+    <CalendarClock class="schedule-chip__icon" size={16} aria-hidden="true" />
     <span
         class="schedule-chip__text"
         title="Scheduled for {time}{soon ? `, but it must be ${SCHEDULE_LEAD_TEXT}` : ''}"

@@ -33,7 +33,7 @@ let { groups, summary }: Props = $props();
                             {#if text !== undefined}
                                 <span class="settings-list__summary">{text}</span>
                             {/if}
-                            <NavIcon icon="chevron-right" size={18} />
+                            <NavIcon icon="chevron-right" size={16} />
                         </a>
                     </li>
                 {/each}
