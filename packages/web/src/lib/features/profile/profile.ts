@@ -51,10 +51,9 @@ export const loadProfile = async (
 /** What a profile page shows. */
 export type Phase = "missing" | "loading" | "failed" | "ready";
 
-/** What the page says in `phase`, when it isn't a problem with a way to retry. */
+/** What the page says while it waits in `phase`. */
 export const phaseMessage = (phase: Phase): string | undefined => {
     if (phase === "loading") return "Loading profile…";
-    if (phase === "missing") return "This account doesn't exist, or you can't see it.";
 
     return undefined;
 };

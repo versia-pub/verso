@@ -17,14 +17,12 @@ type Props =
             onaction: () => void;
             /** Keeps the action's focus but makes it do nothing, while what it started runs. */
             busy?: boolean;
-            href?: never;
             children?: never;
         }
-        | { action: string; href: string; onaction?: never; busy?: never; children?: never }
-        | { children?: Snippet; action?: never; onaction?: never; busy?: never; href?: never }
+        | { children?: Snippet; action?: never; onaction?: never; busy?: never }
     );
 
-let { message, action, onaction, busy = false, href, alert = false, tone, id, children }: Props =
+let { message, action, onaction, busy = false, alert = false, tone, id, children }: Props =
     $props();
 </script>
 
@@ -35,7 +33,6 @@ let { message, action, onaction, busy = false, href, alert = false, tone, id, ch
             variant="soft"
             onclick={busy ? undefined : onaction}
             aria-disabled={busy ? "true" : undefined}
-            {href}
         >{action}</Button>
     {:else if children !== undefined}
         <div class="list-notice__actions">

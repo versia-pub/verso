@@ -125,10 +125,10 @@ Deno.test("a failed first load keeps a cached post and reports the replies", () 
     assertEquals(phaseOf("2", undefined, false, { key: "2", kind: "failed" }), "post-failed");
 });
 
-Deno.test("a page says what it waits for or that the post is missing, and leaves failures to their notice", () => {
+Deno.test("a page says what it waits for, and leaves a missing post and failures to their own message", () => {
     assertEquals(phaseMessage("post-loading"), "Loading post…");
     assertEquals(phaseMessage("replies-loading"), "Loading replies…");
-    assertEquals(phaseMessage("missing"), "This post doesn't exist, or you can't see it.");
+    assertEquals(phaseMessage("missing"), undefined);
     assertEquals(phaseMessage("post-failed"), undefined);
     assertEquals(phaseMessage("replies-failed"), undefined);
     assertEquals(phaseMessage("ready"), undefined);

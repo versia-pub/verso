@@ -139,9 +139,9 @@ Deno.test("a missing problem of the acct wins over a profile loaded for it", () 
     assertEquals(phaseOf("alice", loaded, missing), "missing");
 });
 
-Deno.test("only loading and missing have a message", () => {
+Deno.test("only loading has a message", () => {
     assertEquals(phaseMessage("loading"), "Loading profile…");
-    assertEquals(phaseMessage("missing"), "This account doesn't exist, or you can't see it.");
+    assertEquals(phaseMessage("missing"), undefined);
     assertEquals(phaseMessage("failed"), undefined);
     assertEquals(phaseMessage("ready"), undefined);
 });

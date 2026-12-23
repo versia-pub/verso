@@ -1,4 +1,5 @@
 <script lang="ts">
+import MessageCircleX from "@lucide/svelte/icons/message-circle-x";
 import { tick, untrack } from "svelte";
 import { afterNavigate } from "$app/navigation";
 import type { TransitionConfig } from "svelte/transition";
@@ -11,6 +12,7 @@ import { failedEmpty } from "../../ui/empty.ts";
 import { keepRowFocus } from "../../ui/keep-focus.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import { reveal } from "../../ui/motion.ts";
+import NotFound from "../../ui/not-found.svelte";
 import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import SkeletonPost from "../../ui/skeleton/skeleton-post.svelte";
@@ -116,8 +118,9 @@ const roomAbove = $derived(
     thread?.focal !== id && phase !== "replies-failed" && ancestors.length === 0 &&
         (focal?.in_reply_to_id ?? null) !== null,
 );
+const missing = $derived(access === "ready" && phase === "missing");
 const title = $derived(
-    focal === undefined ? "Post" : `Post by ${nameOf(focal.account)}`,
+    missing ? "Post not found" : focal === undefined ? "Post" : `Post by ${nameOf(focal.account)}`,
 );
 
 const message = $derived.by(() => {
@@ -186,8 +189,8 @@ afterNavigate(({ type, from, to }) => {
 </li>
 {/snippet}
 
-<Sheet class="thread-page" title="Thread" hideTitle flush>
-    {#if access === "ready" && phase !== "missing" && shown !== undefined}
+<Sheet class="thread-page" title={missing ? title : "Thread"} hideTitle flush>
+    {#if access === "ready" && !missing && shown !== undefined}
         {#if roomAbove}
             <div class="thread__room"></div>
         {:else if ancestors.length > 0}
@@ -230,7 +233,6 @@ afterNavigate(({ type, from, to }) => {
     <PageStatus
         {message}
         quiet={postLoading || repliesLoading}
-        missing={access === "ready" && phase === "missing" ? message : undefined}
         failed={access === "ready" && phase === "post-failed"
             ? "Couldn't load the post."
             : access === "ready" && phase === "replies-failed"
@@ -245,6 +247,8 @@ afterNavigate(({ type, from, to }) => {
             />
         {:else if access === "failed"}
             <EmptyState {...failedEmpty("Couldn't load the post")} />
+        {:else if missing}
+            <NotFound icon={MessageCircleX} {title} restricted />
         {:else if phase === "ready"}
             <span class="visually-hidden">Thread loaded</span>
         {/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+import UserX from "@lucide/svelte/icons/user-x";
 import { goto } from "$app/navigation";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { messageOf } from "../../errors.ts";
@@ -12,6 +13,7 @@ import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
 import LoginPrompt from "../../ui/login-prompt.svelte";
+import NotFound from "../../ui/not-found.svelte";
 import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import "../../ui/tab.css";
@@ -145,6 +147,14 @@ const message = $derived.by(() => {
 
     return phaseMessage(phase);
 });
+const missing = $derived(access === "ready" && phase === "missing");
+const pageTitle = $derived(
+    missing
+        ? "Account not found"
+        : account === undefined
+        ? "Profile"
+        : `${plainName} (@${account.acct})`,
+);
 const loading = $derived(
     account === undefined && (access === "waiting" || (access === "ready" && phase === "loading")),
 );
@@ -176,7 +186,7 @@ $effect(() => {
 </script>
 
 <svelte:head>
-    <title>{account === undefined ? "Profile" : `${plainName} (@${account.acct})`} - Verso</title>
+    <title>{pageTitle} - Verso</title>
 </svelte:head>
 
 {#if backdrop !== undefined}
@@ -186,7 +196,7 @@ $effect(() => {
     {/key}
 {/if}
 
-<Sheet title={plainName} hideTitle flush>
+<Sheet title={missing ? pageTitle : plainName} hideTitle flush>
     {#if account !== undefined}
         <ProfileHeader
             {account}
@@ -266,6 +276,8 @@ $effect(() => {
             />
         {:else if access === "failed"}
             <EmptyState {...failedEmpty("Couldn't load the profile")} />
+        {:else if missing}
+            <NotFound icon={UserX} title={pageTitle} restricted />
         {/if}
     </PageStatus>
 </Sheet>

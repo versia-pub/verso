@@ -261,13 +261,13 @@ const errors = $derived.by((): AppError[] => {
     return shown;
 });
 
-const onNotifications = $derived(
-    page.url.pathname === "/notifications" || page.url.pathname.startsWith("/notifications/"),
-);
+// The error page takes the place of any page, so it gets the plain shell.
+const isUnder = (path: string): boolean =>
+    page.error === null &&
+    (page.url.pathname === path || page.url.pathname.startsWith(`${path}/`));
 
-const onSettings = $derived(
-    page.url.pathname === "/settings" || page.url.pathname.startsWith("/settings/"),
-);
+const onNotifications = $derived(isUnder("/notifications"));
+const onSettings = $derived(isUnder("/settings"));
 
 // Matches where the shell shows its aside, so narrower screens never load the panel.
 const asideFits = new MediaQuery("width >= 68.75em");

@@ -113,11 +113,10 @@ export const shownThread = (
 /** How many placeholder rows stand for the replies on their way to a post with `replies` of them. */
 export const replyPlaceholders = (replies: number): number => Math.max(0, Math.min(replies, 3));
 
-/** What the page says in `phase`, when it isn't a problem with a way to retry. */
+/** What the page says while it waits in `phase`. */
 export const phaseMessage = (phase: Phase): string | undefined => {
     if (phase === "post-loading") return "Loading post…";
     if (phase === "replies-loading") return "Loading replies…";
-    if (phase === "missing") return "This post doesn't exist, or you can't see it.";
 
     return undefined;
 };

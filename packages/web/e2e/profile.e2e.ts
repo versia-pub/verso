@@ -499,13 +499,17 @@ test("an account that hides its media has no media tab, and its address shows th
 test.describe("a missing profile", () => {
     test.use({ ignoredConsoleErrors: [/status of 404/] });
 
-    test("says so", async ({ page }) => {
+    test("says so, with a way home", async ({ page }) => {
         await logIn(page, newUsername("lookup"));
 
         await page.goto("/@nobody_here_at_all");
 
-        await expect(page.getByText("This account doesn't exist, or you can't see it."))
-            .toBeVisible();
+        const main = page.getByRole("main");
+        await expect(main.getByRole("heading", { name: "Account not found" })).toBeAttached();
+        await expect(main.getByText("It doesn't exist, or you can't see it.")).toBeVisible();
+        await expect(page).toHaveTitle("Account not found - Verso");
+        await main.getByRole("link", { name: "Back to Home" }).click();
+        await expect(page).toHaveURL(/\/$/);
     });
 });
 

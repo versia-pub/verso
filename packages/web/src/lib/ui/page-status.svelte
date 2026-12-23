@@ -8,8 +8,6 @@ type Props = {
     message?: string;
     /** Hides `message` from sight, while a skeleton shows. */
     quiet?: boolean;
-    /** Says the thing doesn't exist, with a way home. */
-    missing?: string;
     /** Says the load failed, with a Retry button that calls `onretry`. */
     failed?: string;
     onretry: () => void;
@@ -17,7 +15,7 @@ type Props = {
     children?: Snippet;
 };
 
-let { message, quiet = false, missing, failed, onretry, children }: Props = $props();
+let { message, quiet = false, failed, onretry, children }: Props = $props();
 
 let region = $state<HTMLElement>();
 
@@ -29,11 +27,7 @@ const retry = (): void => {
 </script>
 
 <div class="page-status" role="status" tabindex="-1" bind:this={region}>
-    {#if missing !== undefined}
-        <div class="page-status__notice">
-            <ListNotice message={missing} action="Home" href="/" />
-        </div>
-    {:else if message !== undefined}
+    {#if message !== undefined}
         <p class={quiet ? "visually-hidden" : "page-status__message"}>{message}</p>
     {:else if failed !== undefined}
         <div class="page-status__notice" in:reveal>

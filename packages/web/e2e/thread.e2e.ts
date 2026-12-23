@@ -58,8 +58,10 @@ test.describe("a missing post", () => {
 
         await page.goto(`/@${acct}/0000000000000000000000000`);
 
-        await expect(page.getByText("This post doesn't exist, or you can't see it.")).toBeVisible();
-        await page.getByRole("main").getByRole("link", { name: "Home" }).click();
+        const main = page.getByRole("main");
+        await expect(main.getByRole("heading", { name: "Post not found" })).toBeAttached();
+        await expect(main.getByText("It doesn't exist, or you can't see it.")).toBeVisible();
+        await main.getByRole("link", { name: "Back to Home" }).click();
         await expect(page).toHaveURL(/\/$/);
     });
 });
