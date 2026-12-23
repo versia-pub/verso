@@ -9,6 +9,7 @@ import type { FileStore } from "./files.ts";
 import type { IdentityProvider } from "./identity.ts";
 import type { IdGenerator } from "./ids.ts";
 import type { ImageProcessor } from "./images.ts";
+import type { PlayableProcessor } from "./playable.ts";
 import type { Transport } from "./transport.ts";
 import type { UrlBuilder } from "./urls.ts";
 
@@ -147,6 +148,8 @@ export type Context<DB = Database> = {
     readonly files: FileStore;
     /** Processes uploaded images so they are ready to store and display. */
     readonly images: ImageProcessor;
+    /** Processes uploaded video and audio so they are ready to store and play. */
+    readonly playable: PlayableProcessor;
     /** One for each configured issuer, by issuer URL. */
     readonly identityProviders: Readonly<Record<string, IdentityProvider>>;
     readonly federation: Federation;

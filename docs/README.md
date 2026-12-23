@@ -36,7 +36,7 @@ covers what Verso adds and where it differs.
 - [Events, jobs and messages](events-and-jobs.md): subscribers, the job queue, workers, pubsub
 - [Federation](federation.md): Versia receiving, sending, fetching, signatures, spec gaps
 - [Logging in and permissions](auth.md): apps, OpenID Connect, tokens, scopes, roles
-- [Media](media.md): uploads, image processing with vips, file stores, cleanup
+- [Media](media.md): uploads, processing with vips and ffmpeg, file stores, cleanup
 - [Preview cards](previews.md): finding a status's link, fetching the page, storing the image
 - [Notifications and push](notifications.md): creating and reading them, Web Push, stored push
   tokens

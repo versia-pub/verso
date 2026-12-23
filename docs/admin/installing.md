@@ -16,7 +16,7 @@ system. To work on Verso itself, see [CONTRIBUTING.md](../../CONTRIBUTING.md) in
 - Optionally, an S3 bucket for media, on AWS, Garage, MinIO or anything else that speaks S3.
   Otherwise media is stored in a directory.
 
-Verso comes with the libraries it needs, such as vips for images.
+Verso comes with the libraries it needs, such as vips for images and ffmpeg for video and audio.
 
 ## On NixOS
 

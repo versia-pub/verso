@@ -1,8 +1,8 @@
 # Testing
 
 Tests are `*.test.ts` files next to the code they test, run with `deno task test`. They use real
-databases and the real vips, and only fake what's outside Verso: the clock, the network, identity
-providers and S3.
+databases and the real vips and ffmpeg, and only fake what's outside Verso: the clock, the network,
+identity providers and S3.
 
 ## Running them
 
@@ -31,6 +31,7 @@ three. See [Database](database.md#tests) for how each gets a database.
 | `transport` | a fake network with no servers on it, unless the test adds some  |
 | `files`     | a store in memory                                                |
 | `images`    | the real vips                                                    |
+| `playable`  | the real ffmpeg                                                  |
 | `pubsub`    | in memory                                                        |
 | `settings`  | `defaultSettings`, with any sections the test gives              |
 

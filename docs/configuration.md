@@ -33,8 +33,8 @@ can be short, though nobody can log in without an issuer.
 
 Some settings are checked together in `superRefine`. For example, `origin` must be on `domain` or on
 `localhost`, and use https, or http on localhost, so browsers keep the login cookie. Things that can
-only be checked by trying are checked at startup: that the file store is writable, and that vips is
-new enough. See [Media](media.md).
+only be checked by trying are checked at startup: that the file store is writable, that vips is new
+enough, and that ffmpeg has libx264. See [Media](media.md).
 
 ## Secrets
 

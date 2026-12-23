@@ -58,7 +58,7 @@ app/                 the server
   events.ts          every event, as the `VersoEvent` union
   kernel/            ports and small shared pieces: errors, clock, ids, events, pubsub, …
   config/            the config file, its parsing, and the settings services read
-  adapters/          what the ports run on: S3 and disk files, vips, the HTTP transports
+  adapters/          what the ports run on: S3 and disk files, vips, ffmpeg, the HTTP transports
   db/                Kysely setup, migrations, paging, batches, locking
   http/              Hono app, route definitions, input, responses, OpenAPI, rate limits
   jobs/              the job queue, worker and scheduler
@@ -162,6 +162,7 @@ world, so tests can swap any of it for a fake:
 | `transport`         | HTTP requests to other servers            | `fetch`, a test network      |
 | `files`             | where uploaded files are kept             | disk, S3                     |
 | `images`            | resizing and cleaning images              | the `vips` CLI               |
+| `playable`          | cleaning and converting video and audio   | the `ffmpeg` CLI             |
 | `identityProviders` | OpenID Connect issuers to log in with     | OIDC, development login      |
 | `federation`        | keys, blocked domains and the resolver    |                              |
 | `pubsub`            | messages between processes                | Postgres `NOTIFY`, in memory |

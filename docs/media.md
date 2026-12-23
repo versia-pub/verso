@@ -71,6 +71,18 @@ The dev shell and the tests use the same vips.
 
 In shell scripts, quote arguments such as `"in.jpg[autorotate]"`, or Nix's build shell drops them.
 
+## Processing with ffmpeg
+
+Video and audio are processed by running [ffmpeg](https://ffmpeg.org) and ffprobe, built by
+[`nix/ffmpeg.nix`](../nix/ffmpeg.nix), in
+[`app/adapters/ffmpeg_playable.ts`](../app/adapters/ffmpeg_playable.ts). The build only reads local
+files, so an upload can't make it connect anywhere. Verso won't start without ffprobe and libx264.
+
+Streams that browsers play are copied into a new file without their metadata. The rest is converted,
+video to H.264 and audio to AAC. So is video over `[media] max_pixels`, H.264 from containers other
+than MP4, QuickTime, Matroska, WebM and FLV, and a file whose copy fails. A video's preview is one
+of its frames, and audio's is its cover art, if it has any. A silent video is a video, not a GIF.
+
 ## File stores
 
 `ctx.files` is a `FileStore`, from [`app/kernel/files.ts`](../app/kernel/files.ts): `put`, `get`,

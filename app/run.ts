@@ -39,6 +39,7 @@ import { timedTransport, type Transport } from "./kernel/transport.ts";
 import { urlBuilder } from "./kernel/urls.ts";
 import { ensureWebApp } from "./auth/web_app.ts";
 import { vipsImages } from "./adapters/vips_images.ts";
+import { ffmpegPlayable } from "./adapters/ffmpeg_playable.ts";
 
 /** Serves `served` over HTTP until `signal` aborts. */
 const serve = (
@@ -137,6 +138,7 @@ export const contextFor = (
         }),
         files: filesFor(config.media.storage, fetchTransport, systemClock),
         images: vipsImages({ maxPixels: config.media.max_pixels }),
+        playable: ffmpegPlayable({ maxPixels: config.media.max_pixels }),
         identityProviders,
         federation: federation(config.federation.blocked_domains, {
             fetchLimit: {
@@ -195,6 +197,15 @@ export const run = async (
         await ctx.images.check();
     } catch (error) {
         logger.fatal("Can't process pictures: {error}", {
+            error: error instanceof Error ? error.message : error,
+        });
+        return 1;
+    }
+
+    try {
+        await ctx.playable.check();
+    } catch (error) {
+        logger.fatal("Can't process video and audio: {error}", {
             error: error instanceof Error ? error.message : error,
         });
         return 1;

@@ -10,6 +10,7 @@ import { memoryPubSub } from "./pubsub.ts";
 import { defaultSettings } from "../config/settings.ts";
 import { urlBuilder } from "./urls.ts";
 import { vipsImages } from "../adapters/vips_images.ts";
+import { ffmpegPlayable } from "../adapters/ffmpeg_playable.ts";
 
 type Notes = { notes: { id: string } };
 
@@ -28,6 +29,7 @@ const open = async () => {
         webTransport: fakeTransport(),
         files: memoryFiles(),
         images: vipsImages({ maxPixels: 8_294_400 }),
+        playable: ffmpegPlayable({ maxPixels: 8_294_400 }),
         identityProviders: {},
         settings: defaultSettings,
         // These tests don't federate.

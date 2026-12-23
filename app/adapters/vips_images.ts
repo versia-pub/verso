@@ -72,7 +72,7 @@ const summariesOf = (stdout: Uint8Array) =>
     });
 
 /** The first bytes of the file at `path`, or all of them if it is shorter. */
-const headOf = async (path: string) => {
+export const headOf = async (path: string): Promise<Uint8Array> => {
     using file = await Deno.open(path);
     const head = new Uint8Array(formatHeadLength);
     let read = 0;

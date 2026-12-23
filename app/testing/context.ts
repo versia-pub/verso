@@ -15,11 +15,13 @@ import {
 import { type FileStore, memoryFiles } from "../kernel/files.ts";
 import { memoryPubSub } from "../kernel/pubsub.ts";
 import type { ImageProcessor } from "../kernel/images.ts";
+import type { PlayableProcessor } from "../kernel/playable.ts";
 import type { IdentityProvider } from "../kernel/identity.ts";
 import { type FakeTransport, fakeTransport } from "./fake_transport.ts";
 import { countingRandom, idGenerator } from "../kernel/ids.ts";
 import { urlBuilder } from "../kernel/urls.ts";
 import { vipsImages } from "../adapters/vips_images.ts";
+import { ffmpegPlayable } from "../adapters/ffmpeg_playable.ts";
 import { federation, subscribers } from "../services.ts";
 
 export type TestContextOptions = {
@@ -33,6 +35,8 @@ export type TestContextOptions = {
     readonly files?: FileStore;
     /** Defaults to vips, with Mastodon's limit on pixels. */
     readonly images?: ImageProcessor;
+    /** Defaults to ffmpeg, with the same limit on pixels. */
+    readonly playable?: PlayableProcessor;
     /** Defaults to a new test database. It is migrated, and closed on disposal. */
     readonly db?: Kysely<Database>;
     /** Defaults to none. */
@@ -82,6 +86,7 @@ export const createTestContext = async (
         webTransport: transport,
         files: options.files ?? memoryFiles(),
         images: options.images ?? vipsImages({ maxPixels: 8_294_400 }),
+        playable: options.playable ?? ffmpegPlayable({ maxPixels: 8_294_400 }),
         identityProviders: options.identityProviders ?? {},
         federation: { ...federation(), ...options.federation },
         settings: { ...defaultSettings, ...options.settings },

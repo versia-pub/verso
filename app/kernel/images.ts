@@ -14,10 +14,12 @@ export const imageFormats = {
 
 export type ImageFormat = keyof typeof imageFormats;
 
-const ascii = (bytes: Uint8Array, start: number, end: number) =>
+/** The characters of `bytes` from `start` to `end`. */
+export const ascii = (bytes: Uint8Array, start: number, end: number): string =>
     String.fromCharCode(...bytes.subarray(start, end));
 
-const startsWith = (bytes: Uint8Array, expected: readonly number[]) =>
+/** Whether `bytes` start with `expected`. */
+export const startsWith = (bytes: Uint8Array, expected: readonly number[]): boolean =>
     expected.every((byte, i) => bytes[i] === byte);
 
 /**
@@ -31,8 +33,16 @@ const avifBrands = new Set(["avif"]);
 const heicBrands = new Set(["heic", "heix", "heim", "heis"]);
 const sequenceBrands = new Set(["msf1", "avis", "hevc", "hevx", "hevm", "hevs"]);
 
+/** Every brand a HEIF or AVIF image or sequence may have. */
+export const heifBrands: ReadonlySet<string> = new Set([
+    ...avifBrands,
+    ...heicBrands,
+    ...sequenceBrands,
+    "mif1",
+]);
+
 /** The brands of an ISO media file, major first, from its `ftyp` box, if it starts with one. */
-const brandsOf = (bytes: Uint8Array) => {
+export const brandsOf = (bytes: Uint8Array): string[] => {
     if (bytes.length < 16 || ascii(bytes, 4, 8) !== "ftyp") return [];
 
     const size = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0);
