@@ -5,9 +5,9 @@ import type { Instance } from "../api/mod.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountMenu from "./account-menu.svelte";
-import { badgeText } from "./badge.ts";
 import { brandIcon } from "./brand.ts";
 import Button from "./button.svelte";
+import CountBadge from "./count-badge.svelte";
 import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
 
@@ -87,9 +87,7 @@ const longTitle = $derived(Array.from(title).length > 14);
                         <NavIcon icon={entry.icon} />
                         {entry.label}
                         {#if badge > 0}
-                            <span class="side-nav__badge" aria-hidden="true">
-                                {badgeText(badge)}
-                            </span>
+                            <CountBadge class="side-nav__badge" count={badge} />
                             <span class="visually-hidden">({badge} unread)</span>
                         {/if}
                     </a>
@@ -224,18 +222,8 @@ const longTitle = $derived(Array.from(title).length > 14);
         font-weight: 600;
     }
 
-    .side-nav__badge {
-        min-width: 1.25rem;
-        height: 1.25rem;
-        padding: 0 var(--space-1);
+    .side-nav :global(.side-nav__badge) {
         margin-inline-start: auto;
-        border-radius: var(--radius-pill);
-        background: var(--accent);
-        color: var(--on-accent);
-        font-size: var(--text-xs);
-        font-weight: 600;
-        line-height: 1.25rem;
-        text-align: center;
     }
 
     .side-nav__foot {

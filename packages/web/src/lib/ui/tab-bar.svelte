@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
-import { badgeText } from "./badge.ts";
+import CountBadge from "./count-badge.svelte";
 import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
 
@@ -32,7 +32,7 @@ const current = $derived(currentEntry(entries, pathname));
             <span class="tab-bar__pill">
                 <NavIcon icon={entry.icon} size={22} />
                 {#if badge > 0}
-                    <span class="tab-bar__badge" aria-hidden="true">{badgeText(badge)}</span>
+                    <CountBadge class="tab-bar__badge" count={badge} />
                 {/if}
             </span>
             {entry.label}
@@ -103,23 +103,11 @@ const current = $derived(currentEntry(entries, pathname));
         outline-offset: 2px;
     }
 
-    /* Starts just right of the icon's centre, so it overlaps only the icon's top-right corner. */
-    .tab-bar__badge {
+    /* Over the icon's top corner, and inside the pill's round end. */
+    .tab-bar__pill :global(.tab-bar__badge) {
         position: absolute;
-        top: -0.25rem;
-        inset-inline-start: calc(50% + 0.25rem);
-        min-width: 1.25rem;
-        height: 1.25rem;
-        padding: 0 var(--space-1);
-        border: 2px solid var(--surface);
-        border-radius: var(--radius-pill);
-        background: var(--accent);
-        box-sizing: content-box;
-        color: var(--on-accent);
-        font-size: var(--text-xs);
-        font-weight: 600;
-        line-height: 1.25rem;
-        text-align: center;
+        inset-block-start: 1px;
+        inset-inline-start: calc(50% + 0.5rem);
     }
 
     .tab-bar__tab[aria-current="page"] .tab-bar__pill {

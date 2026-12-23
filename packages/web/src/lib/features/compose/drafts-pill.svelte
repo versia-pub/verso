@@ -1,5 +1,7 @@
 <script lang="ts">
 import FileText from "@lucide/svelte/icons/file-text";
+import CountBadge from "../../ui/count-badge.svelte";
+
 type Props = {
     /** How many other drafts there are. */
     count: number;
@@ -29,15 +31,12 @@ export const focus = (): void => button?.focus();
     <span class="drafts-pill__label">Drafts</span>
     <span class="drafts-pill__separator" aria-hidden="true">·</span>
     <span class="drafts-pill__count">{count}</span>
+    <CountBadge class="drafts-pill__badge" {count} />
 </button>
 
 <style>
 @layer components {
     .drafts-pill {
-        --drafts-badge-size: 1.125rem;
-        --drafts-badge-top: var(--space-1);
-        --drafts-badge-end: var(--space-1);
-
         display: inline-flex;
         flex: none;
         align-items: center;
@@ -84,7 +83,8 @@ export const focus = (): void => button?.focus();
         }
     }
 
-    .drafts-pill__icon {
+    .drafts-pill__icon,
+    .drafts-pill :global(.drafts-pill__badge) {
         display: none;
     }
 
@@ -113,22 +113,17 @@ export const focus = (): void => button?.focus();
         }
 
         .drafts-pill__label,
-        .drafts-pill__separator {
+        .drafts-pill__separator,
+        .drafts-pill__count {
             display: none;
         }
 
-        .drafts-pill__count {
+        /* Off the top corner of the icon, which is centred in the button. */
+        .drafts-pill :global(.drafts-pill__badge) {
+            display: inline-flex;
             position: absolute;
-            inset-block-start: var(--drafts-badge-top);
-            inset-inline-end: var(--drafts-badge-end);
-            min-width: var(--drafts-badge-size);
-            padding-inline: var(--space-1);
-            border-radius: var(--radius-pill);
-            background: var(--text);
-            color: var(--bg);
-            font-size: var(--text-xs);
-            line-height: var(--drafts-badge-size);
-            text-align: center;
+            inset-block-start: 2px;
+            inset-inline-start: calc(50% + 0.4375rem);
         }
     }
 }
