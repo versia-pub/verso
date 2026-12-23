@@ -30,6 +30,13 @@ export class StatusMethods {
         return this.http.json(Status, "GET", path`/api/v1/statuses/${id}`, options);
     }
 
+    /** A status as the server sends it, with the fields `get` leaves out. */
+    async getRaw(id: string, options?: CallOptions): Promise<unknown> {
+        const response = await this.http.send("GET", path`/api/v1/statuses/${id}`, options);
+
+        return await response.json();
+    }
+
     /**
      * Several statuses, by their ids, in the same order, without those that don't exist or the
      * viewer may not see. Mastodon and Verso take at most 20 ids.

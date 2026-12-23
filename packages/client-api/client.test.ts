@@ -49,6 +49,24 @@ Deno.test("requests carry the token, and only to the instance", async () => {
     );
 });
 
+Deno.test("a raw status keeps the fields the schema doesn't know", async () => {
+    const { client, sent } = fake(() => json({ id: "1", newer_field: true }), "s3cret");
+
+    const body = await client.statuses.getRaw("1");
+
+    assertEquals(body, { id: "1", newer_field: true });
+    assertEquals(sent[0].headers.get("authorization"), "Bearer s3cret");
+    assertEquals(sent[0].url, "https://social.example/api/v1/statuses/1");
+});
+
+Deno.test("reading a raw status passes the signal on", async () => {
+    const { client, sent } = fake(() => json({ id: "1" }));
+
+    await client.statuses.getRaw("1", { signal: AbortSignal.abort() });
+
+    assertEquals(sent[0].signal.aborted, true);
+});
+
 Deno.test("a failure is an ApiError, with the instance's error", async () => {
     const { client } = fake(() => json({ error: "Too many requests" }, { status: 429 }));
 
