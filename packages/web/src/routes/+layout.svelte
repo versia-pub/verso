@@ -39,7 +39,7 @@ import {
 import { messageOf } from "../lib/errors.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { showPosted } from "../lib/features/timeline/posted.ts";
-import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
+import { navEntries, type NavEntry, visibleEntries, youEntry } from "../lib/routes/nav.ts";
 import { settingsTopBar } from "../lib/routes/settings.ts";
 import { currentAccount } from "../lib/session/accounts.ts";
 import { browserContext } from "../lib/session/browser.ts";
@@ -58,9 +58,18 @@ const launch = untrack(() => data.launch);
 
 onNavigate(transitionNavigation);
 
+// The pages whose scroll is kept. The follow lists load again each time, so theirs isn't.
+const scrollEntries = (): readonly NavEntry[] =>
+    session.current === undefined ? navEntries : [
+        ...navEntries,
+        { ...youEntry(session.current.acct), below: ["with_replies", "media"] },
+    ];
+
 beforeNavigate(({ from }) => {
     const store = runtime.current?.store;
-    if (store === undefined || from === null || !keepsScroll(navEntries, from.url.pathname)) return;
+    if (store === undefined || from === null || !keepsScroll(scrollEntries(), from.url.pathname)) {
+        return;
+    }
 
     rememberScroll(store, from.url.pathname, globalThis.scrollY);
 });
@@ -70,7 +79,7 @@ afterNavigate(({ type, from, to }) => {
     const store = runtime.current?.store;
     if (store === undefined || type === undefined || to === null) return;
     // Kit's types say otherwise, but `url` is null on the first load.
-    if (!restoresScroll(navEntries, type, from?.url?.pathname, to.url.pathname)) return;
+    if (!restoresScroll(scrollEntries(), type, from?.url?.pathname, to.url.pathname)) return;
 
     const y = recalledScroll(store, to.url.pathname);
     if (y !== undefined) globalThis.scrollTo({ top: y, behavior: "instant" });
@@ -292,7 +301,9 @@ const shell = $derived({
         ? pageTopBar.current
         : {
             title: pageTopBar.current.title,
-            back: { href: pageTopBar.current.back, label: "Back", history: true },
+            back: pageTopBar.current.back === undefined
+                ? undefined
+                : { href: pageTopBar.current.back, label: "Back", history: true },
         },
     wide: onSettings,
     fab: !onSettings,

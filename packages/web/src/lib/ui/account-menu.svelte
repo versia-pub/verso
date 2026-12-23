@@ -4,7 +4,7 @@ import type { Session } from "../session/state.svelte.ts";
 import AccountActions from "./account-actions.svelte";
 import Avatar from "./avatar.svelte";
 import Button from "./button.svelte";
-import { Menu, MenuContent } from "./menu/mod.ts";
+import { Menu, MenuContent, MenuItem, MenuSeparator } from "./menu/mod.ts";
 import NavIcon from "./nav-icon.svelte";
 import { nameOf } from "./status/name.ts";
 
@@ -34,6 +34,11 @@ const detail = $derived(
                 </button>
 
                 <MenuContent placement="above" aria-label="Account">
+                    <MenuItem href="/@{acct}">
+                        <NavIcon icon="user" />
+                        Your profile
+                    </MenuItem>
+                    <MenuSeparator />
                     <AccountActions {session} />
                 </MenuContent>
             {/snippet}

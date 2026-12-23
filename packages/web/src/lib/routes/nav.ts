@@ -6,7 +6,7 @@ import type { CredentialAccount } from "../api/mod.ts";
 import { can } from "../access/mod.ts";
 
 /** The icon an entry is drawn with. */
-export type NavIcon = "home" | "bell" | "compass" | "list" | "bookmark" | "settings";
+export type NavIcon = "home" | "bell" | "compass" | "list" | "bookmark" | "settings" | "user";
 
 /** A place in the app's navigation. */
 export type NavEntry = {
@@ -19,6 +19,8 @@ export type NavEntry = {
     readonly signedIn?: boolean;
     /** Where it goes on phones: the bottom tab bar or the avatar menu. */
     readonly phone: "tab" | "menu";
+    /** The pages below `href` that it is current on; all of them when left out. */
+    readonly below?: readonly string[];
 };
 
 /** Every entry, in the order they're shown. */
@@ -49,6 +51,15 @@ export const navEntries: readonly NavEntry[] = [
     { href: "/settings", label: "Settings", icon: "settings", signedIn: true, phone: "menu" },
 ];
 
+/** The viewer's own profile, a tab on phones. A post below it isn't part of the profile. */
+export const youEntry = (acct: string): NavEntry => ({
+    href: `/@${acct}`,
+    label: "You",
+    icon: "user",
+    phone: "tab",
+    below: ["with_replies", "media", "followers", "following"],
+});
+
 /**
  * The entries the viewer may see, in order. `anonymous` is what the instance lets anyone do, and
  * `signedIn` is whether an account is stored, even if `account` isn't checked yet.
@@ -69,6 +80,8 @@ export const currentEntry = (
     entries: readonly NavEntry[],
     pathname: string,
 ): NavEntry | undefined =>
-    entries.find(({ href }) =>
-        pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))
+    entries.find(({ href, below }) =>
+        pathname === href ||
+        (href !== "/" && pathname.startsWith(`${href}/`) &&
+            (below === undefined || below.includes(pathname.slice(href.length + 1))))
     );

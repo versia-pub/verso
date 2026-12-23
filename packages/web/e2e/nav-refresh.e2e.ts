@@ -40,6 +40,17 @@ test.beforeEach(async ({ page }) => {
     await logIn(page, newUsername("nav"));
 });
 
+test.describe("on your profile", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test("the You link refreshes at the top", async ({ page }) => {
+        await tab(page, "You").click();
+        await expect(page).toHaveURL(/\/@nav_[0-9a-f]+$/);
+
+        await expectRefresh(page, "You", "/api/v1/accounts/lookup");
+    });
+});
+
 for (
     const [where, options] of [
         ["phone's tab bar", { viewport: { width: 390, height: 844 }, hasTouch: true }],

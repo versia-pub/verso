@@ -131,7 +131,9 @@ const sides = $derived(
     SIDES.map((name) => ({ href: sideHref(param, name), label: SIDE_LABELS[name] })),
 );
 const plainName = $derived(account === undefined ? "Profile" : plainNameOf(account));
-usePageTopBar(() => ({ title: plainName }));
+// From the route, so the top bar's button doesn't change while the profile loads.
+const atOwn = $derived(wanted === app.session.current?.acct);
+usePageTopBar(() => ({ title: plainName, back: atOwn ? null : undefined }));
 
 const message = $derived.by(() => {
     if (access === "waiting") return "Loading profile…";

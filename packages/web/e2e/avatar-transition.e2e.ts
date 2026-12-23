@@ -86,6 +86,28 @@ const travelled = [
     "::view-transition-new(avatar)",
 ];
 
+test("opening your profile from the nav moves no avatar", async ({ page }) => {
+    await record(page);
+    const { username, text } = await posted(page);
+    const profile = new RegExp(`/@${username}$`);
+    await page.goto("/");
+    await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
+
+    await page.locator(".account-menu__button").click();
+    await page.getByRole("menuitem", { name: "Your profile" }).click();
+    await expect(page).toHaveURL(profile);
+
+    expect(await transitions(page)).toHaveLength(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "You" }).click();
+    await expect(page).toHaveURL(profile);
+
+    expect(await transitions(page)).toHaveLength(0);
+});
+
 test("opening a profile from a row moves the avatar to the header, and going back moves it again", async ({ page }) => {
     await record(page);
     const { username, text } = await posted(page);

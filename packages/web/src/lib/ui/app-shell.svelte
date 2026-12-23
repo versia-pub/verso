@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "svelte/elements";
 import { afterNavigate } from "$app/navigation";
 import type { Instance } from "../api/mod.ts";
 import type { PageRefresh } from "../app/page-refresh.svelte.ts";
-import type { NavEntry } from "../routes/nav.ts";
+import { type NavEntry, youEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { AppError } from "./app-context.ts";
 import Announcer from "./announcer.svelte";
@@ -15,6 +15,7 @@ import NavIcon from "./nav-icon.svelte";
 import PullRefresh from "./pull-refresh.svelte";
 import { scrolledTo, type ScrollHide, shownAt } from "./scroll-hide.ts";
 import SideNav from "./side-nav.svelte";
+import { nameOf } from "./status/name.ts";
 import TabBar from "./tab-bar.svelte";
 import ToastList from "./toasts.svelte";
 import type { ToastsState } from "./toasts.svelte.ts";
@@ -72,7 +73,18 @@ let {
 }: Props = $props();
 
 const title = $derived(instance?.title ?? "Verso");
-const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
+// The stored account is known before it is checked. No entries means it is too early for the bar.
+const you = $derived(entries.length === 0 ? undefined : session.current?.acct);
+const tabs = $derived([
+    ...entries.filter(({ phone }) => phone === "tab"),
+    ...(you === undefined ? [] : [youEntry(you)]),
+]);
+const viewer = $derived(
+    you === undefined ? undefined : {
+        name: session.account === undefined ? you : nameOf(session.account),
+        src: session.account?.avatar_static,
+    },
+);
 const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 const onrefresh = $derived(refresh.current && (() => void refresh.run()));
 
@@ -182,7 +194,7 @@ afterNavigate(() => {
     {/if}
 
     {#if tabs.length > 1}
-        <TabBar entries={tabs} {pathname} {badges} {onrefresh} />
+        <TabBar entries={tabs} {pathname} {badges} {viewer} {onrefresh} />
     {/if}
 
     <ToastList {toasts} />

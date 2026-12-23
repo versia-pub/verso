@@ -10,6 +10,9 @@ import { type Move, type Travel, travelling } from "./view-transition.ts";
 // The bars that the travelling element passes under are named too, so they paint over it.
 const BARS = { ".top-bar": "top-bar", ".tab-bar": "tab-bar", ".app-shell__fab": "new-post" };
 
+// A link to your profile in these isn't in a row, so no avatar on the page travels from it.
+const NAVS = ".tab-bar, .account-menu";
+
 /** Takes the names off the elements of the transition in progress. */
 let clearNames: (() => void) | undefined;
 // Kit renders a navigation once its `onNavigate` promise resolves, even after a newer one, so a
@@ -116,7 +119,9 @@ export const transitionNavigation = (
     releaseOlder?.();
     releaseOlder = undefined;
 
-    const travel = travelling(navigation);
+    const target = navigation.event?.target;
+    const inNav = target instanceof Element && target.closest(NAVS) !== null;
+    const travel = inNav ? undefined : travelling(navigation);
     // A history move the browser already animated, like a swipe back on iOS, isn't animated twice.
     if (
         travel === undefined || !("startViewTransition" in document) || document.hidden ||
@@ -139,7 +144,7 @@ export const transitionNavigation = (
     };
 
     clearNames = clear;
-    const [element, as] = elementOf(travel, navigation.event?.target);
+    const [element, as] = elementOf(travel, target);
     name(element, as);
     for (const [selector, as] of Object.entries(BARS)) {
         name(document.querySelector<HTMLElement>(selector), as);

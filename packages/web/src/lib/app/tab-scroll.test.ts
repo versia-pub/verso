@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { navEntries, type NavEntry } from "../routes/nav.ts";
+import { navEntries, type NavEntry, youEntry } from "../routes/nav.ts";
 import {
     keepsScroll,
     recalledScroll,
@@ -106,4 +106,13 @@ Deno.test("a modified or non-primary click navigates", () => {
     }
     assertEquals(staysOnPage(click({ button: 1 }), entry("/"), "/", true), false);
     assertEquals(staysOnPage(click({ button: 2 }), entry("/"), "/", true), false);
+});
+
+Deno.test("the link to your profile stays on its pages, but opens it from your post", () => {
+    const you = youEntry("ada");
+
+    assertEquals(staysOnPage(click(), you, "/@ada", false), true);
+    assertEquals(staysOnPage(click(), you, "/@ada/media", true), true);
+    assertEquals(staysOnPage(click(), you, "/@ada/media", false), false);
+    assertEquals(staysOnPage(click(), you, "/@ada/123", true), false);
 });

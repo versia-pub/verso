@@ -60,11 +60,15 @@ test.describe("on a wide screen", () => {
         await button.click();
 
         await expect(button).toHaveAttribute("aria-expanded", "true");
-        await expect(menu.getByRole("menuitem", { name: "Add account" })).toBeFocused();
-        const row = await menu.getByRole("menuitem", { name: "Add account" }).boundingBox();
+        await expect(menu.getByRole("menuitem", { name: "Your profile" })).toBeFocused();
+        const row = await menu.getByRole("menuitem", { name: "Your profile" }).boundingBox();
         const own = await button.boundingBox();
         expect(row?.x).toBeCloseTo(own?.x ?? 0, 0);
         expect(row?.width).toBeCloseTo(own?.width ?? 0, 0);
+
+        await page.keyboard.press("ArrowDown");
+
+        await expect(menu.getByRole("menuitem", { name: "Add account" })).toBeFocused();
 
         await page.keyboard.press("ArrowDown");
 
@@ -74,6 +78,15 @@ test.describe("on a wide screen", () => {
 
         await expect(menu).toBeHidden();
         await expect(button).toBeFocused();
+    });
+
+    test("opens your profile from the account menu", async ({ page }) => {
+        await page.locator("header.side-nav .account-menu__button").click();
+
+        await page.getByRole("menuitem", { name: "Your profile" }).click();
+
+        await expect(page).toHaveURL(/\/@shell_[0-9a-f]+$/);
+        await expect(page.getByRole("menu", { name: "Account" })).toBeHidden();
     });
 });
 
@@ -111,6 +124,98 @@ test.describe("on a phone", () => {
         expect((await tabs.boundingBox())?.y).toBeGreaterThan(600);
         await expect(page.getByRole("main").getByRole("button", { name: "New post" }))
             .toBeVisible();
+    });
+
+    test("opens your profile from the You tab, with the menu in place of Back", async ({ page }) => {
+        const bar = page.locator("header.top-bar");
+
+        await tab(page, "You").click();
+
+        await expect(page).toHaveURL(/\/@shell_[0-9a-f]+$/);
+        await expect(tab(page, "You")).toHaveAttribute("aria-current", "page");
+        await expect(tab(page, "You")).toHaveAccessibleName("You");
+        await expect(tab(page, "You").locator(".avatar img")).toBeVisible();
+        await expect(bar.getByRole("button", { name: "Menu" })).toBeVisible();
+        await expect(bar.getByRole("link", { name: "Back" })).toHaveCount(0);
+
+        await page.getByRole("main").getByRole("link", { name: "Media", exact: true }).click();
+
+        await expect(page).toHaveURL(/\/media$/);
+        await expect(tab(page, "You")).toHaveAttribute("aria-current", "page");
+        await expect(bar.getByRole("link", { name: "Back" })).toHaveCount(0);
+    });
+
+    test("puts your profile back where it was, but opens a follow list at its top", async ({ page }) => {
+        await lengthen(page);
+        await tab(page, "You").click();
+        await expect(page.locator(".profile-header__name")).toBeVisible();
+        await scrollPage(page, 600);
+        await tab(page, "Home").click();
+        await expect(page).toHaveURL(/\/$/);
+
+        await tab(page, "You").click();
+
+        await expect.poll(() => scrollY(page)).toBe(600);
+
+        const followers = page.getByRole("main").getByRole("link", { name: /Followers$/ }).first();
+        await followers.click();
+        await expect(page).toHaveURL(/\/followers$/);
+        await scrollPage(page, 600);
+        await tab(page, "Home").click();
+        await expect(page).toHaveURL(/\/$/);
+        await tab(page, "You").click();
+        await expect(page).toHaveURL(/\/@shell_[0-9a-f]+$/);
+        await followers.click();
+
+        await expect(page).toHaveURL(/\/followers$/);
+        await nextFrames(page);
+        expect(await scrollY(page)).toBe(0);
+    });
+
+    test("opens your profile from your post, where You isn't current", async ({ page }) => {
+        const { id, account } = await post(page, await tokenOf(page), "Mine");
+        await page.goto(`/@${account.acct}/${id}`);
+        await expect(page.locator("header.top-bar").getByRole("link", { name: "Back" }))
+            .toBeVisible();
+        await expect(tab(page, "You")).not.toHaveAttribute("aria-current");
+
+        await tab(page, "You").click();
+
+        await expect(page).toHaveURL(`/@${account.acct}`);
+    });
+
+    test("keeps Back on another account's profile", async ({ page, browser }) => {
+        const other = await browser.newPage();
+        await logIn(other, newUsername("other"));
+        const { account } = await post(other, await tokenOf(other), "Theirs");
+        await other.close();
+
+        await page.goto(`/@${account.acct}`);
+
+        const bar = page.locator("header.top-bar");
+        await expect(bar.getByRole("link", { name: "Back" })).toBeVisible();
+        await expect(bar.getByRole("button", { name: "Menu" })).toHaveCount(0);
+        await expect(tab(page, "You")).not.toHaveAttribute("aria-current");
+    });
+
+    test("fits the tab labels on a 320px screen at 200% text size", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 700 });
+
+        await page.addStyleTag({ content: ":root { font-size: 200%; }" });
+
+        // How far each label reaches past its own tab.
+        const overflows = await page.getByRole("navigation", { name: "Main" }).getByRole("link")
+            .evaluateAll((links) =>
+                links.map((link) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(link);
+                    const label = range.getBoundingClientRect();
+                    const own = link.getBoundingClientRect();
+
+                    return Math.max(own.left - label.left, label.right - own.right, 0);
+                })
+            );
+        expect(overflows).toEqual([0, 0, 0, 0]);
     });
 
     test("moves through the top bar's Menu and marks the current page", async ({ page }) => {

@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { HTMLAttributes } from "svelte/elements";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
+import Avatar from "./avatar.svelte";
 import CountBadge from "./count-badge.svelte";
 import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
@@ -11,11 +12,13 @@ type Props = HTMLAttributes<HTMLElement> & {
     pathname: string;
     /** How many there are to count on the entries, by their `href`. Zero or none shows no badge. */
     badges?: Readonly<Record<string, number>>;
+    /** Whose avatar the `user` entry is drawn with. */
+    viewer?: { readonly name: string; readonly src?: string };
     /** Refreshes the page, if it can. A click on its link does that at the top. */
     onrefresh?: () => void;
 };
 
-let { entries, pathname, badges = {}, onrefresh, ...rest }: Props = $props();
+let { entries, pathname, badges = {}, viewer, onrefresh, ...rest }: Props = $props();
 
 const current = $derived(currentEntry(entries, pathname));
 </script>
@@ -30,7 +33,11 @@ const current = $derived(currentEntry(entries, pathname));
             aria-current={entry === current ? "page" : undefined}
         >
             <span class="tab-bar__pill">
-                <NavIcon icon={entry.icon} size={24} />
+                {#if entry.icon === "user" && viewer !== undefined}
+                    <Avatar name={viewer.name} src={viewer.src} size={24} />
+                {:else}
+                    <NavIcon icon={entry.icon} size={24} />
+                {/if}
                 {#if badge > 0}
                     <CountBadge class="tab-bar__badge" count={badge} />
                 {/if}
@@ -69,7 +76,8 @@ const current = $derived(currentEntry(entries, pathname));
         gap: var(--space-1);
         min-width: var(--tab-bar-tab-width);
         color: var(--muted);
-        font-size: var(--text-xs);
+        /* Large text must not make "Notifications" overlap its neighbours on a narrow phone. */
+        font-size: min(var(--text-xs), 3.4vw);
         font-weight: 600;
         text-decoration: none;
         transition: color var(--duration-fast) var(--ease-out);

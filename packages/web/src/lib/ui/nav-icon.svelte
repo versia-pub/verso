@@ -18,6 +18,7 @@ import Menu from "@lucide/svelte/icons/menu";
 import Palette from "@lucide/svelte/icons/palette";
 import PenLine from "@lucide/svelte/icons/pen-line";
 import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
+import UserRound from "@lucide/svelte/icons/user-round";
 import Users from "@lucide/svelte/icons/users";
 import type { NavIcon } from "../routes/nav.ts";
 import type { SettingsIcon } from "../routes/settings.ts";
@@ -54,6 +55,7 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     "chevron-right": ChevronRight,
     "chevron-down": ChevronDown,
     users: Users,
+    user: UserRound,
     globe: Globe,
     laptop: Laptop,
     cloud: Cloud,

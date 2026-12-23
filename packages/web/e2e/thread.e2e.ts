@@ -421,10 +421,10 @@ test("on a phone, tapping a post's text opens it, with a Post title and a Back l
     await expect(page).toHaveURL(new RegExp(`/${ids[2]}$`));
     const bar = page.locator("header.top-bar");
     await expect(bar).toContainText("Post");
-    await page.locator(".status--focal .status-header a").first().click();
-    await expect(bar).not.toContainText("Post");
+    await page.getByRole("article").filter({ hasText: texts[1] }).getByText(texts[1]).click();
+    await expect(page).toHaveURL(new RegExp(`/${ids[1]}$`));
     await bar.getByRole("link", { name: "Back" }).click();
-    await expect(bar).toContainText("Post");
+    await expect(page).toHaveURL(new RegExp(`/${ids[2]}$`));
     await bar.getByRole("link", { name: "Back" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("article").filter({ hasText: texts[2] })).toBeVisible();

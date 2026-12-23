@@ -10,10 +10,13 @@ export class PageTopBar {
     current = $state.raw<PageTopBarContent>();
 }
 
-/** Shows `get()` in the phone top bar while the calling page is mounted. `back` defaults to "/". */
+/**
+ * Shows `get()` in the phone top bar while the calling page is mounted. `back` defaults to "/", and
+ * `null` shows the menu button instead.
+ */
 export const usePageTopBar = (
     get: () =>
-        | { title: string; back?: string; timeline?: never }
+        | { title: string; back?: string | null; timeline?: never }
         | { timeline: string; title?: never; back?: never },
 ): void => {
     const bar = useApp().topBar;
@@ -21,7 +24,7 @@ export const usePageTopBar = (
     $effect(() => {
         const asked = get();
         const mine: PageTopBarContent = asked.timeline === undefined
-            ? { title: asked.title, back: asked.back ?? "/" }
+            ? { title: asked.title, back: asked.back === null ? undefined : asked.back ?? "/" }
             : { timeline: asked.timeline };
         bar.current = mine;
 
