@@ -36,7 +36,7 @@ export class TrendMethods {
     }
 
     /**
-     * The links shared by more accounts than usual lately, the highest scoring first.
+     * The links shared by more accounts than usual lately, which Verso always returns empty.
      * @see https://docs.joinmastodon.org/methods/trends/#links
      */
     links(query?: TrendQuery, options?: CallOptions): Promise<TrendsLink[]> {

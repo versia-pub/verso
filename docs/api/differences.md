@@ -79,8 +79,8 @@ Every card has the type `link`. Verso doesn't make video or rich embeds or use o
 
 ## Timelines
 
-Who may see the public, hashtag and trending link timelines is set in `[timelines_access]` in the
-config, not by an admin in the web interface. The `feeds` permission is Mastodon's `view_feeds`.
+Who may see the public and hashtag timelines is set in `[timelines_access]` in the config, not by an
+admin in the web interface. The `feeds` permission is Mastodon's `view_feeds`.
 
 ## Search
 
@@ -100,10 +100,10 @@ config, not by an admin in the web interface. The `feeds` permission is Mastodon
 
 - Statuses are approved for trends by account, not one by one.
 - Remote accounts always count as discoverable, since Versia has no such setting.
-- Trending statuses and links put the language from `lang` or `Accept-Language` first, since Verso
-  has no language or locale settings for accounts.
+- Trending statuses put the language from `lang` or `Accept-Language` first, since Verso has no
+  language or locale settings for accounts.
 - Admins don't get a mail when something asks for approval.
-- Links follow `trendable_by_default` too.
+- Links never trend, so the list of trending links is always empty.
 
 ## Suggestions
 

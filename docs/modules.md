@@ -28,7 +28,7 @@ Each folder in `app/` is a module. [Architecture](architecture.md) has the rules
 | `moderation`    | blocking instances, and moderating accounts  | `domain_blocks.ts`            |
 | `reports`       | reports of accounts to moderators            | `reports.ts`                  |
 | `announcements` | announcements from admins to every user      | `announcements.ts`            |
-| `trends`        | trending hashtags, statuses and links        | `refresh.ts`, `scoring.ts`    |
+| `trends`        | trending hashtags and statuses               | `refresh.ts`, `scoring.ts`    |
 | `suggestions`   | accounts suggested to follow                 | `suggestions.ts`              |
 | `previews`      | preview cards of the pages statuses link to  | `cards.ts`, `fetching.ts`     |
 | `web`           | the pages Verso renders, such as profiles    | `views.ts`                    |
@@ -80,7 +80,7 @@ their own.
 | `domain_blocks`                                                                              | `moderation`    |
 | `reports`                                                                                    | `reports`       |
 | `announcements`, `announcement_dismissals`, `announcement_reactions`                         | `announcements` |
-| `trending_tags`, `trending_links`, `trending_statuses`, `preview_card_providers`             | `trends`        |
+| `trending_tags`, `trending_statuses`                                                         | `trends`        |
 | `suggestion_dismissals`                                                                      | `suggestions`   |
 | `rate_limits`                                                                                | `http`          |
 | `jobs`, `job_pauses`                                                                         | `jobs`          |

@@ -1,5 +1,3 @@
-import type { Generated } from "kysely";
-
 /** A preview of a web page, made from what the page says about itself. */
 export type PreviewCardsTable = {
     id: string;
@@ -18,12 +16,8 @@ export type PreviewCardsTable = {
     image_id: string | null;
     image_description: string;
     published_at: Date | null;
-    /** Whether the page says it is an article. */
-    link_type: "article" | "unknown";
     /** When the page was fetched. */
     fetched_at: Date;
-    /** Whether an admin let the card trend, or `null` if they haven't decided. */
-    trendable: Generated<boolean | null>;
 };
 
 /** The card a status shows: the first page it links to. */

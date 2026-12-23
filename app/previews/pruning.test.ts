@@ -45,28 +45,6 @@ Deno.test("an old card no status shows is deleted, and an old card one shows los
     assertEquals(await cards(test.ctx), { [shown]: false });
 });
 
-Deno.test("a trending card, and one an admin approved or rejected, aren't deleted", async () => {
-    await using test = await open();
-    const trending = await createCard(test.ctx, []);
-    await test.ctx.db.insertInto("trending_links")
-        .values({
-            card_id: trending,
-            score: 1,
-            max_score: 1,
-            max_score_at: test.clock.now(),
-        })
-        .execute();
-    const approved = await createCard(test.ctx, [], { trendable: true });
-    const rejected = await createCard(test.ctx, [], { trendable: false });
-
-    assertEquals(await prune(test.ctx), { deleted: 0, cleared: 3 });
-    assertEquals(await cards(test.ctx), {
-        [trending]: false,
-        [approved]: false,
-        [rejected]: false,
-    });
-});
-
 Deno.test("a card fetched since the cutoff is kept with its image", async () => {
     await using test = await open();
     const fetchedAt = test.clock.now();
@@ -148,7 +126,6 @@ const addCards = async (ctx: Context, count: number) => {
                         provider_name: "",
                         provider_url: "",
                         image_description: "",
-                        link_type: "unknown" as const,
                         fetched_at: fetchedAt,
                     };
                 }),
@@ -227,7 +204,7 @@ Deno.test({
         // A new reference should be added to deleteUnusedCards, or here if it doesn't keep one.
         assertEquals(
             rows.rows.map((row) => `${row.name}.${row.from}:${row.indexed}`).toSorted(),
-            ["note_preview_cards.card_id:1", "trending_links.card_id:1"],
+            ["note_preview_cards.card_id:1"],
         );
     },
 });

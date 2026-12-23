@@ -143,7 +143,6 @@ const cardFor = async (ctx: Context, link: string): Promise<string | undefined> 
         image_id: imageId ?? null,
         image_description: details.imageDescription,
         published_at: details.publishedAt,
-        link_type: details.linkType,
         fetched_at: now,
     });
 };

@@ -26,7 +26,7 @@ behave differently.
 | Search                     | accounts, statuses and hashtags                                         |
 | Instance                   | the instance, rules, policies, custom emoji                             |
 | Preview cards              | link cards on statuses                                                  |
-| Trends                     | hashtags, statuses and links                                            |
+| Trends                     | hashtags and statuses                                                   |
 | Suggestions                | v2 and dismissing                                                       |
 
 Of the admin API, only reports, accounts and domain blocks so far; admins use `verso admin` for the
@@ -153,7 +153,7 @@ rest.
 | `GET /api/v1/timelines/home`            | ✅    |                                       |
 | `GET /api/v1/timelines/public`          | ✅    |                                       |
 | `GET /api/v1/timelines/tag/:hashtag`    | ✅    |                                       |
-| `GET /api/v1/timelines/link`            | 🟡    | See differences                       |
+| `GET /api/v1/timelines/link`            | ❌    |                                       |
 | `GET /api/v1/timelines/list/:list_id`   | ✅    |                                       |
 | `GET /api/v1/markers`                   | ✅    |                                       |
 | `POST /api/v1/markers`                  | ✅    |                                       |
@@ -230,7 +230,7 @@ rest.
 | `GET /api/v1/trends/tags`                    | ✅    |                              |
 | `GET /api/v1/trends`                         | ✅    | The same as `/trends/tags`   |
 | `GET /api/v1/trends/statuses`                | 🟡    | See differences              |
-| `GET /api/v1/trends/links`                   | 🟡    | See differences              |
+| `GET /api/v1/trends/links`                   | 🟡    | Always empty                 |
 | `GET /api/v1/announcements`                  | ✅    |                              |
 | `POST /api/v1/announcements/:id/dismiss`     | ✅    |                              |
 | Announcement reactions (2 methods)           | ✅    |                              |

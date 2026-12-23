@@ -24,7 +24,6 @@ export type PageDetails = {
     readonly publishedAt: Date | null;
     /** The page's own address for itself, if it is on the same host as the page. */
     readonly canonicalUrl: string | null;
-    readonly linkType: "article" | "unknown";
 };
 
 /** How long each field is kept, so a page can't fill the database with one. */
@@ -183,7 +182,6 @@ export const readPage = (html: string, url: URL): PageDetails | undefined => {
         webAddress(/^[a-z][a-z\d+.-]*:/i.test(site) ? site : `https://${site}`, url);
     const canonical = webAddress(tags.canonical ?? meta("og:url"), url);
     const author = first(data?.author);
-    const type = [data?.["@type"]].flat();
 
     return {
         title,
@@ -206,8 +204,5 @@ export const readPage = (html: string, url: URL): PageDetails | undefined => {
         language: languageOf(textOf(data?.inLanguage) || meta("og:locale") || tags.lang),
         publishedAt: dateOf(textOf(data?.datePublished) || meta("article:published_time")),
         canonicalUrl: canonical && new URL(canonical).host === url.host ? canonical : null,
-        linkType: type.includes("NewsArticle") || meta("og:type") === "article"
-            ? "article"
-            : "unknown",
     };
 };

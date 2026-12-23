@@ -112,7 +112,7 @@ Deno.test("writing to another module's table is reported, with its owner named",
         "`trends` doesn't own `tags`; call a function from `tags` instead.",
     ]);
     assertEquals(messages('ctx.db.updateTable(" tags  AS\tt").set(row);').length, 1);
-    assertEquals(messages('ctx.db.insertInto("preview_card_providers").values(row);'), []);
+    assertEquals(messages('ctx.db.insertInto("trending_tags").values(row);'), []);
     assertEquals(messages("ctx.db.updateTable(table).set(row);"), []);
     assertEquals(messages("ctx.db.insertInto(5);"), []);
     assertEquals(messages("ctx.db.updateTable(null);"), []);

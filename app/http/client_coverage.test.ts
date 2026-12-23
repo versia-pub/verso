@@ -188,7 +188,6 @@ const calls: Record<string, (client: Client) => unknown> = {
     "GET /api/v1/timelines/home": (c) => c.timelines.home(),
     "GET /api/v1/timelines/public": (c) => c.timelines.public(),
     "GET /api/v1/timelines/tag/{hashtag}": (c) => c.timelines.tag("cats"),
-    "GET /api/v1/timelines/link": (c) => c.timelines.link("https://example.org/a"),
 
     "GET /api/v1/notifications": (c) => c.notifications.list(),
     "GET /api/v1/notifications/{id}": (c) => c.notifications.get("1"),

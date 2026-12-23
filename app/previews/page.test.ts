@@ -32,7 +32,6 @@ Deno.test("a page's Open Graph tags give its card", () => {
         language: "en",
         publishedAt: new Date("2026-01-02T03:04:05Z"),
         canonicalUrl: "https://news.example/stories/1",
-        linkType: "article",
     });
 });
 
@@ -43,7 +42,6 @@ Deno.test("without Open Graph, the title and the description tag are used", () =
     assertEquals(page?.description, "Plain");
     assertEquals(page?.imageUrl, null);
     assertEquals(page?.imageDescription, "");
-    assertEquals(page?.linkType, "unknown");
     assertEquals(page?.language, null);
 });
 
@@ -65,7 +63,6 @@ Deno.test("JSON-LD is preferred to the other tags", () => {
     assertEquals(page?.authorUrl, "https://news.example/people/bea");
     assertEquals(page?.language, "fr");
     assertEquals(page?.publishedAt, new Date("2026-05-06T07:08:09Z"));
-    assertEquals(page?.linkType, "article");
 });
 
 Deno.test("JSON-LD that can't be read is skipped", () => {

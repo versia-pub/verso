@@ -182,10 +182,9 @@ $ verso admin preview-cards prune --days 180
 ```
 
 `prune` takes the images off cards whose page was fetched more than `--days` ago, 180 by default and
-at least 14. It also deletes those of them that no status shows, unless they are trending or an
-admin approved or rejected them for trends. A status that links to the page again after two weeks
-fetches it, and its image, again. The hourly cleanup deletes the images' files.
-`[media] preview_card_days` runs the same pruning daily.
+at least 14. It also deletes those of them that no status shows. A status that links to the page
+again after two weeks fetches it, and its image, again. The hourly cleanup deletes the images'
+files. `[media] preview_card_days` runs the same pruning daily.
 
 ### `verso admin media`
 
@@ -248,8 +247,7 @@ After that, anyone with the `roles` permission can change, delete and grant role
 
 ### `verso admin trends`
 
-Hashtags, accounts and links only trend once approved, unless `trendable_by_default` is set in the
-config.
+Hashtags and accounts only trend once approved, unless `trendable_by_default` is set in the config.
 
 | Command                            | Does                                             |
 | ---------------------------------- | ------------------------------------------------ |
@@ -258,10 +256,6 @@ config.
 | `trends reject-tag <name>`         | stops a hashtag trending                         |
 | `trends approve-account <account>` | lets an account's statuses trend                 |
 | `trends reject-account <account>`  | stops an account's statuses trending             |
-| `trends approve-link <url>`        | lets a link trend                                |
-| `trends reject-link <url>`         | stops a link trending                            |
-| `trends approve-domain <domain>`   | lets the links to a website trend                |
-| `trends reject-domain <domain>`    | stops the links to a website trending            |
 
 ```sh
 $ verso admin trends list
@@ -269,9 +263,8 @@ $ verso admin trends list
 ```
 
 `state` is `approved`, `rejected` or `pending`. An account is a local username, or `username@domain`
-for a remote one. A link is the `url` that `list` prints. A website's decision covers its
-subdomains, and a link's own decision wins over it. Approving or rejecting takes effect at once,
-even for a hashtag, account or link that isn't trending yet.
+for a remote one. Approving or rejecting takes effect at once, even for a hashtag or account that
+isn't trending yet.
 
 ### `verso admin users`
 

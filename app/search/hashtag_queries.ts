@@ -79,7 +79,7 @@ export type HashtagDay = {
 };
 
 /** Which of `days` a status is from, by the newest it is after, as an index into them. */
-export const dayOf = (days: readonly Date[]): RawBuilder<number> =>
+const dayOf = (days: readonly Date[]): RawBuilder<number> =>
     sql<number>`CASE ${
         sql.join(
             days.map((start, i) => sql`WHEN notes.created_at >= ${start} THEN ${sql.lit(i)}`),

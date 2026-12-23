@@ -61,7 +61,7 @@ export type NoteCard = CardWithImage & {
 };
 
 /** `cards` with their images. */
-export const withImages = async <Card extends PreviewCardRow>(
+const withImages = async <Card extends PreviewCardRow>(
     ctx: Context,
     cards: readonly Card[],
 ): Promise<(Card & { readonly image: MediaRow | undefined })[]> => {
@@ -92,18 +92,4 @@ export const cardsOf = async (
         .execute();
 
     return new Map((await withImages(ctx, links)).map((card) => [card.note_id, card]));
-};
-
-/** Sets whether the card at `url` may trend. Returns `false` if Verso has no such card. */
-export const setCardTrendable = async (
-    ctx: Context,
-    url: string,
-    trendable: boolean,
-): Promise<boolean> => {
-    const result = await ctx.db.updateTable("preview_cards")
-        .set({ trendable })
-        .where("url", "=", url)
-        .executeTakeFirst();
-
-    return result.numUpdatedRows > 0n;
 };

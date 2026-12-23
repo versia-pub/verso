@@ -222,3 +222,38 @@ Deno.test("jobs that sanitised stored HTML again are deleted, and other jobs are
     assertEquals(result, { ok: true, applied: ["0003_remove_resanitising_jobs"] });
     assertEquals(await db.selectFrom("jobs").select("id").execute(), [{ id: "other" }]);
 });
+
+Deno.test("dropping trending links keeps the preview cards", async () => {
+    await using db = await testDatabase();
+    await migrate(db, migrationsUpTo("0004_remove_async_refreshes"));
+    await sql`insert into preview_cards (id, url, title, description, author_name, author_url,
+            provider_name, provider_url, image_description, link_type, fetched_at, trendable)
+        values ('card', 'https://news.example/story', 'A story', 'What happened', '', '', 'News',
+            'https://news.example', '', 'article', '2026-01-01T00:00:00.000Z', null)`.execute(db);
+    await sql`insert into trending_links (card_id, score, max_score, max_score_at)
+        values ('card', 1, 1, '2026-01-01T00:00:00.000Z')`.execute(db);
+    await sql`insert into preview_card_providers (domain, trendable)
+        values ('news.example', true)`.execute(db);
+
+    const result = await migrate(db, migrationsUpTo("0005_remove_trending_links"));
+
+    assertEquals(result, { ok: true, applied: ["0005_remove_trending_links"] });
+    const { rows } = await sql`select id, url, title, description, provider_name
+        from preview_cards`.execute(db);
+    assertEquals(rows, [{
+        id: "card",
+        url: "https://news.example/story",
+        title: "A story",
+        description: "What happened",
+        provider_name: "News",
+    }]);
+    const tables = await db.introspection.getTables();
+    const names = tables.map((table) => table.name);
+    assertEquals(names.includes("trending_links"), false);
+    assertEquals(names.includes("preview_card_providers"), false);
+    const columns = tables.find((table) => table.name === "preview_cards")?.columns
+        .map((column) => column.name);
+    assertEquals(columns?.includes("url"), true);
+    assertEquals(columns?.includes("trendable"), false);
+    assertEquals(columns?.includes("link_type"), false);
+});

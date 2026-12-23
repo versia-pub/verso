@@ -72,7 +72,7 @@ export const routes = (settings: Settings): readonly Route[] => {
         ...announcementRoutes,
         ...interactionRoutes,
         ...timelineRoutes(settings.timelines_access),
-        ...trendRoutes(settings.instance, settings.timelines_access),
+        ...trendRoutes(settings.instance),
         ...suggestionRoutes(settings.instance),
         ...conversationRoutes,
         // Before `/api/v1/notifications/:id`, which would take their paths.

@@ -3,13 +3,7 @@
  * @module
  */
 import { Command } from "@cliffy/command";
-import {
-    decideAccount,
-    decideDomain,
-    decideLink,
-    decideTag,
-    trendsForAdmin,
-} from "../trends/review.ts";
+import { decideAccount, decideTag, trendsForAdmin } from "../trends/review.ts";
 import { AdminError, type AdminIo, missingCommand, runAndPrint } from "./admin_io.ts";
 
 /** Lets a hashtag trend or not, and prints the decision, or fails if there is no such hashtag. */
@@ -35,34 +29,12 @@ const decideTrendingAccount = async (
     io.print(JSON.stringify({ id, trendable }));
 };
 
-/** Lets a link trend or not, and prints the decision, or fails if Verso has no such card. */
-const decideTrendingLink = async (io: AdminIo, config: string, url: string, trendable: boolean) => {
-    if (!await io.withContext(config, (ctx) => decideLink(ctx, url, trendable))) {
-        throw new AdminError(`Verso has no preview card at ${url}`);
-    }
-
-    io.print(JSON.stringify({ url, trendable }));
-};
-
-/** Lets a website's links trend or not, and prints the decision, or fails if it isn't a domain. */
-const decideTrendingDomain = async (
-    io: AdminIo,
-    config: string,
-    domain: string,
-    trendable: boolean,
-) => {
-    const name = await io.withContext(config, (ctx) => decideDomain(ctx, domain, trendable));
-    if (name === undefined) throw new AdminError(`${domain} is not a domain name`);
-
-    io.print(JSON.stringify({ domain: name, trendable }));
-};
-
 /** The `trends` group of commands. */
 export const trendsCommand = (io: AdminIo): Command<{ config: string }> =>
     new Command<{ config: string }>()
         .description(
-            "Approve or reject the hashtags, accounts and links that trend. They wait for " +
-                "approval unless `trendable_by_default` is set in the config.",
+            "Approve or reject the hashtags and accounts that trend. They wait for approval " +
+                "unless `trendable_by_default` is set in the config.",
         )
         .action(missingCommand)
         .command(
@@ -95,24 +67,5 @@ export const trendsCommand = (io: AdminIo): Command<{ config: string }> =>
         .command("reject-account <account:string>", "Stop an account's statuses trending.")
         .action(async ({ config }, account) => {
             await decideTrendingAccount(io, config, account, false);
-        })
-        .command("approve-link <url:string>", "Let a link trend. Give its url as `list` prints it.")
-        .action(async ({ config }, url) => {
-            await decideTrendingLink(io, config, url, true);
-        })
-        .command("reject-link <url:string>", "Stop a link from trending.")
-        .action(async ({ config }, url) => {
-            await decideTrendingLink(io, config, url, false);
-        })
-        .command(
-            "approve-domain <domain:string>",
-            "Let the links to a website and its subdomains trend, unless a link was decided.",
-        )
-        .action(async ({ config }, domain) => {
-            await decideTrendingDomain(io, config, domain, true);
-        })
-        .command("reject-domain <domain:string>", "Stop a website's links from trending.")
-        .action(async ({ config }, domain) => {
-            await decideTrendingDomain(io, config, domain, false);
         })
         .reset();

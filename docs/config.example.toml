@@ -173,8 +173,8 @@ rules = [
 # users) or "all".
 # show_blocks = "none"
 # show_block_reasons = "none"
-# Whether apps can list trending hashtags, statuses and links, and whether they trend before an
-# admin approves them (`verso admin trends`). Either way, an admin can reject what they don't want.
+# Whether apps can list trending hashtags and statuses, and whether they trend before an admin
+# approves them (`verso admin trends`). Either way, an admin can reject what they don't want.
 # show_trends = true
 # trendable_by_default = false
 # Accounts apps suggest to everyone who doesn't follow them, by address. Remote ones must be known.
@@ -272,8 +272,7 @@ updated = 2026-10-01
 # remote = "public"
 
 [timelines_access.topic_feeds]
-# The same for hashtag timelines, trending link timelines and hashtag streams. Statuses from this
-# instance can't be "disabled".
+# The same for hashtag timelines and streams. Statuses from this instance can't be "disabled".
 # local = "public"
 # remote = "public"
 

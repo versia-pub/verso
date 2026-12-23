@@ -27,9 +27,8 @@ export const oldCardsQuery = (
 };
 
 /**
- * Deletes the cards in `ids` (at least one) that were fetched before `before`, that no status
- * shows, that aren't trending, and that no admin approved or rejected for trends, so the decision
- * stays. Returns how many it deleted.
+ * Deletes the cards in `ids` (at least one) that were fetched before `before` and that no status
+ * shows. Returns how many it deleted.
  */
 export const deleteUnusedCards = async (
     ctx: Context,
@@ -39,18 +38,11 @@ export const deleteUnusedCards = async (
     const { numDeletedRows } = await ctx.db.deleteFrom("preview_cards")
         .where("id", "in", ids)
         .where("fetched_at", "<", before)
-        .where("trendable", "is", null)
         .where((eb) =>
-            eb.not(eb.or([
-                eb.exists(
-                    eb.selectFrom("note_preview_cards").select("note_preview_cards.card_id")
-                        .whereRef("note_preview_cards.card_id", "=", "preview_cards.id"),
-                ),
-                eb.exists(
-                    eb.selectFrom("trending_links").select("trending_links.card_id")
-                        .whereRef("trending_links.card_id", "=", "preview_cards.id"),
-                ),
-            ]))
+            eb.not(eb.exists(
+                eb.selectFrom("note_preview_cards").select("note_preview_cards.card_id")
+                    .whereRef("note_preview_cards.card_id", "=", "preview_cards.id"),
+            ))
         )
         .executeTakeFirst();
 

@@ -40,7 +40,6 @@ export const createCard = async (
         image_id: imageId,
         image_description: "",
         published_at: null,
-        link_type: "article",
         fetched_at: ctx.clock.now(),
         ...card,
     });
