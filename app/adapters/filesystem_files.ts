@@ -1,5 +1,11 @@
 import { getLogger } from "@logtape/logtape";
-import { checkFileKey, type FileStore, withFileKey } from "../kernel/files.ts";
+import {
+    checkFileKey,
+    type FileStore,
+    resolveRange,
+    sliceStream,
+    withFileKey,
+} from "../kernel/files.ts";
 
 /**
  * Where in `root` the file stored under `key` is: in a directory named for its first two digits.
@@ -11,6 +17,16 @@ const tempOf = (root: string) => `${root}/tmp`;
 
 /** Whether `path` exists. If Verso can't tell, writing it will fail and say why. */
 const exists = (path: string) => Deno.stat(path).then(() => true, () => false);
+
+/** The file at `path`, open for reading, or `undefined` if there is none. */
+const openIfThere = async (path: string) => {
+    try {
+        return await Deno.open(path);
+    } catch (error) {
+        if (error instanceof Deno.errors.NotFound) return undefined;
+        throw error;
+    }
+};
 
 /**
  * Stores files in the directory `root`. Each is written to a file of its own inside it, then moved
@@ -47,10 +63,27 @@ export const filesystemFiles = (root: string): FileStore => ({
     has: (key) => withFileKey(key, () => exists(pathOf(root, key))),
     get: async (key) => {
         checkFileKey(key);
+        return (await openIfThere(pathOf(root, key)))?.readable;
+    },
+    read: async (key, range) => {
+        checkFileKey(key);
+        const file = await openIfThere(pathOf(root, key));
+        if (file === undefined) return undefined;
+
         try {
-            return (await Deno.open(pathOf(root, key))).readable;
+            const { size } = await file.stat();
+            const span = resolveRange(size, range);
+            if (span === undefined) {
+                file.close();
+                return { unsatisfiable: size };
+            }
+
+            await file.seek(span.start, Deno.SeekMode.Start);
+            // The stream starts where it sought to, and closes the file when done or cancelled.
+            const stream = sliceStream(file.readable, { start: 0, end: span.end - span.start });
+            return { stream, size, ...span };
         } catch (error) {
-            if (error instanceof Deno.errors.NotFound) return undefined;
+            file.close();
             throw error;
         }
     },

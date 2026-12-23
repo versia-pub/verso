@@ -134,6 +134,16 @@ const bodyOf = async (c: HonoContext, route: Route) => {
 /** The parts of a request a route reads. */
 type Part = "params" | "query" | "body" | "cookies" | "headers";
 
+/**
+ * The request's headers, without `range` on a HEAD, which Hono answers as a GET.
+ * @see https://www.rfc-editor.org/rfc/rfc9110#section-14.2
+ */
+const headersOf = (c: HonoContext) => {
+    const headers = c.req.header();
+    if (c.req.method === "HEAD") delete headers.range;
+    return headers;
+};
+
 /** The route's validated input, or the reason it isn't valid. */
 export const inputOf = async (c: HonoContext, route: Route): Promise<Record<Part, unknown>> =>
     validate({
@@ -141,7 +151,7 @@ export const inputOf = async (c: HonoContext, route: Route): Promise<Record<Part
         query: { schema: route.query, value: queryOf(c) },
         body: { schema: route.body, value: await bodyOf(c, route) },
         cookies: { schema: route.cookies, value: cookiesOf(c) },
-        headers: { schema: route.headers, value: c.req.header() },
+        headers: { schema: route.headers, value: headersOf(c) },
     });
 
 /** An input error as OAuth's `invalid_request`, naming what was wrong. */

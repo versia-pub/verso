@@ -1,6 +1,7 @@
 import { MediaAttachment, MediaCreate, MediaUpdate } from "@versia/client-api";
 import { z } from "zod";
 import { NotFound, Unprocessable } from "../kernel/errors.ts";
+import { byteRangeOf } from "../http/range.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Binary, Redirect } from "../http/responses.ts";
 import type { Limits, MediaLimits } from "../config/config_sections.ts";
@@ -126,24 +127,50 @@ export const mediaRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         method: "GET",
         path: "/media/:key",
         summary: "Get uploaded file",
-        description: "Files are kept under the SHA-256 of their bytes, so they never change.",
+        description: "Files are kept under the SHA-256 of their bytes, so they never change. " +
+            "A `Range` of one part of a file gets that part.",
         tags: ["media"],
         immutable: true,
         // Pages load many at once, so these requests are counted in their own bucket, which allows
         // ten times as many.
         rateLimit: { bucket: "media", times: 10 },
         params: z.object({ key: z.string() }),
-        responses: { 200: Binary("application/octet-stream"), 302: Redirect },
-        handler: async (ctx, { params }) => {
-            const file = await serveFile(ctx, params.key);
+        headers: z.object({ range: z.string().optional(), "if-range": z.string().optional() }),
+        responses: {
+            200: Binary("application/octet-stream"),
+            206: Binary("application/octet-stream"),
+            302: Redirect,
+            416: z.object({ error: z.string() }),
+        },
+        handler: async (ctx, { params, headers }) => {
+            // Files are named by their hash, so the key is a strong validator.
+            const etag = `"${params.key}"`;
+            const current = (headers["if-range"] ?? etag) === etag;
+            const range = current ? byteRangeOf(headers.range ?? "") : undefined;
+
+            const file = await serveFile(ctx, params.key, range);
             if (file === undefined) throw new NotFound();
             if ("location" in file) return { status: 302, location: file.location };
+            if ("unsatisfiable" in file) {
+                return {
+                    status: 416,
+                    body: { error: "Range not satisfiable" },
+                    headers: { "content-range": `bytes */${file.unsatisfiable}` },
+                };
+            }
 
+            const { stream, size, start, end } = file.part;
             return {
-                status: 200,
-                file: file.stream,
+                status: range === undefined ? 200 : 206,
+                file: stream,
                 type: file.mediaType,
                 ...file.download && { download: true as const },
+                headers: {
+                    "accept-ranges": "bytes",
+                    "content-length": String(end - start + 1),
+                    etag,
+                    ...range && { "content-range": `bytes ${start}-${end}/${size}` },
+                },
             };
         },
     }),

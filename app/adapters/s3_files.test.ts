@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "@std/assert";
 import { fakeBucket, fakeS3 } from "../testing/fake_s3.ts";
 import { fakeClock } from "../kernel/clock.ts";
 import { fakeTransport } from "../testing/fake_transport.ts";
@@ -175,4 +175,110 @@ Deno.test("checking a bucket puts an object and removes it, and fails if it can'
                 : new Response(null, { status: 200 }),
     );
     await assertRejects(() => other.check(), Error, "S3 answered 403 to DELETE verso-check: No");
+});
+
+/** A store whose server answers every GET with `response`, and whether its body was let go of. */
+const answering = (status: number, headers: Record<string, string> = {}) => {
+    const answer = { cancelled: false };
+    const body = new ReadableStream<Uint8Array>({
+        start: (controller) => controller.enqueue(bytes.slice()),
+        cancel: () => void (answer.cancelled = true),
+    });
+    const transport = fakeTransport({ "s3.test": () => new Response(body, { status, headers }) });
+
+    return { answer, store: s3Files(fakeBucket, transport, fakeClock()) };
+};
+
+Deno.test("a part of a file is asked of the bucket with Range", async () => {
+    const { transport, store } = open();
+    const key = await store.put(await bytesSource(bytes), "text/plain");
+    const asked = async (range?: Parameters<typeof store.read>[1]) => {
+        const part = await store.read(key, range);
+        if (part && "stream" in part) await part.stream.cancel();
+
+        return transport.sent.at(-1)?.headers.get("range");
+    };
+
+    assertEquals(await asked({ start: 1, end: 3 }), "bytes=1-3");
+    assertEquals(await asked({ start: 2 }), "bytes=2-");
+    assertEquals(await asked({ suffix: 2 }), "bytes=-2");
+    assertEquals(await asked(), null);
+});
+
+Deno.test("a part is right from a server that ignores Range", async () => {
+    const whole = () =>
+        new Response(bytes.slice(), { headers: { "content-length": String(bytes.length) } });
+    const store = s3Files(fakeBucket, fakeTransport({ "s3.test": whole }), fakeClock());
+    const key = await fileKeyOf(bytes);
+
+    const part = await store.read(key, { start: 1, end: 3 });
+    assert(part && "stream" in part);
+    assertEquals([part.size, part.start, part.end], [5, 1, 3]);
+    assertEquals(await new Response(part.stream).text(), "ell");
+    assertEquals(await store.read(key, { start: 5 }), { unsatisfiable: 5 });
+});
+
+Deno.test("a read cancelled part way lets the bucket's answer go", async () => {
+    const cases: [number, Record<string, string>][] = [
+        [200, { "content-length": "5" }],
+        [206, { "content-range": "bytes 0-4/5" }],
+    ];
+
+    for (const [status, headers] of cases) {
+        const { answer, store } = answering(status, headers);
+        const part = await store.read(await fileKeyOf(bytes), { start: 0 });
+        assert(part && "stream" in part);
+        await part.stream.cancel();
+
+        assertEquals(answer.cancelled, true, String(status));
+    }
+});
+
+Deno.test("a 416's body is let go of", async () => {
+    const { answer, store } = answering(416, { "content-range": "bytes */5" });
+
+    assertEquals(await store.read(await fileKeyOf(bytes), { start: 9 }), { unsatisfiable: 5 });
+    assertEquals(answer.cancelled, true);
+});
+
+Deno.test("a 416 that doesn't give the file's size has it asked for", async () => {
+    const s3 = fakeS3();
+    const sizeless = async (request: Request) => {
+        const response = await s3(request);
+        response.headers.delete("content-range");
+        return response;
+    };
+    const store = s3Files(fakeBucket, fakeTransport({ "s3.test": sizeless }), fakeClock());
+    const key = await store.put(await bytesSource(bytes), "text/plain");
+
+    assertEquals(await store.read(key, { start: 99 }), { unsatisfiable: bytes.length });
+});
+
+Deno.test("a server that doesn't say which part it sent, or of how much, is an error", async () => {
+    const key = await fileKeyOf(bytes);
+    const cases: [number, Record<string, string>, string][] = [
+        [200, {}, "content-length: null"],
+        [200, { "content-length": "many" }, 'content-length: "many"'],
+        [206, {}, "content-range: null"],
+        [206, { "content-range": "bytes 0-4/*" }, "content-range"],
+        [206, { "content-range": "bytes 3-1/5" }, "content-range"],
+        [206, { "content-range": "bytes 0-5/5" }, "content-range"],
+    ];
+
+    for (const [status, headers, message] of cases) {
+        const { answer, store } = answering(status, headers);
+        await assertRejects(() => store.read(key, { start: 0 }), Error, message);
+        assertEquals(answer.cancelled, true, `${status} ${message}`);
+    }
+});
+
+Deno.test("a refused read is an error saying what the server answered", async () => {
+    const refuses = () => new Response("<Error>AccessDenied</Error>", { status: 403 });
+    const store = s3Files(fakeBucket, fakeTransport({ "s3.test": refuses }), fakeClock());
+
+    await assertRejects(
+        async () => await store.read(await fileKeyOf(bytes)),
+        Error,
+        "403 to GET",
+    );
 });

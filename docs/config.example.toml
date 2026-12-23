@@ -65,7 +65,8 @@ storage = { filesystem = "/var/lib/verso/media" }
 # Where the bucket's files are public, such as a CDN in front of it, each at <public_url>/<key>,
 # with the prefix in it if the CDN needs it. Without it, Verso serves them.
 # public_url = "https://media.social.example"
-# How long a request to the server may take, uploads included.
+# How long a request to the server may take, uploads included. When Verso serves a file from it, only
+# the time until the server answers counts.
 # timeout_seconds = 120
 
 [http]

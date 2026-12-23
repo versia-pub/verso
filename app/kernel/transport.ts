@@ -25,3 +25,24 @@ export const timeoutSignal = (timeoutMs: number, signal?: AbortSignal): AbortSig
  */
 export const timedTransport = (transport: Transport, timeoutMs: number): Transport => (request) =>
     transport(new Request(request, { signal: timeoutSignal(timeoutMs, request.signal) }));
+
+/**
+ * `transport`, with every request given up on unless it is answered within `timeoutMs`. The
+ * response's body may take longer, as one passed on to a client is read at the client's speed.
+ */
+export const answeredTransport =
+    (transport: Transport, timeoutMs: number): Transport => async (request) => {
+        const late = new AbortController();
+        const timer = setTimeout(
+            () =>
+                late.abort(new DOMException("The server took too long to answer", "TimeoutError")),
+            timeoutMs,
+        );
+
+        try {
+            const signal = AbortSignal.any([late.signal, request.signal]);
+            return await transport(new Request(request, { signal }));
+        } finally {
+            clearTimeout(timer);
+        }
+    };

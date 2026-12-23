@@ -11,6 +11,32 @@ export const fakeBucket: S3Bucket = {
     secretAccessKey: "secret",
 };
 
+/** The response to a GET of `bytes`, or of the part its `Range` header asks for. */
+const got = (bytes: Uint8Array, range: string | null) => {
+    const size = bytes.length;
+    const [, first, last] = /^bytes=(\d*)-(\d*)$/.exec(range ?? "") ?? [];
+    if (first === undefined) {
+        return new Response(bytes.slice(), { headers: { "content-length": String(size) } });
+    }
+
+    const start = first === "" ? Math.max(size - Number(last), 0) : Number(first);
+    const end = first === "" || last === "" ? size - 1 : Math.min(Number(last), size - 1);
+    if (start > end) {
+        return new Response("<Error><Code>InvalidRange</Code></Error>", {
+            status: 416,
+            headers: { "content-range": `bytes */${size}` },
+        });
+    }
+
+    return new Response(bytes.slice(start, end + 1), {
+        status: 206,
+        headers: {
+            "content-length": String(end - start + 1),
+            "content-range": `bytes ${start}-${end}/${size}`,
+        },
+    });
+};
+
 export type FakeS3 = Server & {
     /** The objects in the bucket, by name, with their content types. */
     readonly objects: Map<string, { bytes: Uint8Array; type: string | null }>;
@@ -79,9 +105,13 @@ export const fakeS3 = (): FakeS3 => {
                 return new Response(null, { status: 200 });
             }
             case "GET":
-                return object ? new Response(object.bytes.slice()) : missing();
+                return object ? got(object.bytes, request.headers.get("range")) : missing();
             case "HEAD":
-                return object ? new Response(null, { status: 200 }) : missing();
+                return object
+                    ? new Response(null, {
+                        headers: { "content-length": String(object.bytes.length) },
+                    })
+                    : missing();
             case "DELETE":
                 objects.delete(name);
                 return new Response(null, { status: 204 });

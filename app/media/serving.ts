@@ -5,41 +5,49 @@
  * @module
  */
 import type { Context } from "../kernel/context.ts";
+import type { ByteRange, StoredPart } from "../kernel/files.ts";
 import { imageFormats } from "../kernel/images.ts";
 import { findServedFile, type ServedRow } from "./upload_queries.ts";
 import { isPlayable } from "./uploads.ts";
 
-/** A stored file, with the type it is served as, or the location where the file store serves it. */
-export type ServedFile = { readonly location: string } | {
-    readonly stream: ReadableStream<Uint8Array>;
+/**
+ * A stored file or part of it, with the type it is served as, the location where the file store
+ * serves it, or the size of a file that the range asked for is outside of.
+ */
+export type ServedFile = { readonly location: string } | { readonly unsatisfiable: number } | {
+    readonly part: StoredPart;
     readonly mediaType: string;
     /** Whether browsers should download it rather than display it. */
     readonly download: boolean;
 };
 
 /**
- * The file stored under `key`, if processed or cached media is stored as it, or has it as its
- * preview. The original upload of an image is never served because it may hold metadata. It is
- * only stored until processing finishes.
+ * The file stored under `key`, or the part of it `range` asks for, if processed or cached media is
+ * stored as it, or has it as its preview. The original upload of an image is never served because
+ * it may hold metadata. It is only stored until processing finishes.
  */
-export const serveFile = async (ctx: Context, key: string): Promise<ServedFile | undefined> => {
+export const serveFile = async (
+    ctx: Context,
+    key: string,
+    range?: ByteRange,
+): Promise<ServedFile | undefined> => {
     const row = await findServedFile(ctx, key);
     if (row === undefined) return undefined;
 
     const location = ctx.files.publicUrl?.(key);
     if (location !== undefined) return { location };
 
-    const stream = await ctx.files.get(key);
-    if (stream === undefined) return undefined;
+    const part = await ctx.files.read(key, range);
+    if (part === undefined || "unsatisfiable" in part) return part;
 
     // Previews are always WebP.
     if (row.preview_sha256 === key) {
-        return { stream, mediaType: imageFormats.webp.mediaType, download: false };
+        return { part, mediaType: imageFormats.webp.mediaType, download: false };
     }
 
     const mediaType = servedTypeOf(row);
 
-    return { stream, mediaType, download: mediaType === "application/octet-stream" };
+    return { part, mediaType, download: mediaType === "application/octet-stream" };
 };
 
 /**

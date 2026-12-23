@@ -17288,7 +17288,7 @@
         "/media/{key}": {
             "get": {
                 "summary": "Get uploaded file",
-                "description": "Files are kept under the SHA-256 of their bytes, so they never change.",
+                "description": "Files are kept under the SHA-256 of their bytes, so they never change. A `Range` of one part of a file gets that part.",
                 "tags": [
                     "media"
                 ],
@@ -17297,6 +17297,22 @@
                         "name": "key",
                         "in": "path",
                         "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "range",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "if-range",
+                        "in": "header",
+                        "required": false,
                         "schema": {
                             "type": "string"
                         }
@@ -17309,6 +17325,12 @@
                             "application/octet-stream": {}
                         }
                     },
+                    "206": {
+                        "description": "A file",
+                        "content": {
+                            "application/octet-stream": {}
+                        }
+                    },
                     "302": {
                         "description": "A redirect",
                         "headers": {
@@ -17316,6 +17338,24 @@
                                 "required": true,
                                 "schema": {
                                     "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "416": {
+                        "description": "A JSON body",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "error"
+                                    ]
                                 }
                             }
                         }

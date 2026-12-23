@@ -16,6 +16,69 @@ export const bytesSource = async (bytes: Uint8Array<ArrayBuffer>): Promise<FileS
 });
 
 /**
+ * The part of a file a reader asks for: from `start` to `end`, both included, or its last `suffix`
+ * bytes.
+ */
+export type ByteRange =
+    | { readonly start: number; readonly end?: number }
+    | { readonly suffix: number };
+
+/** The first and last byte of a part of a file, both included. */
+export type Span = { readonly start: number; readonly end: number };
+
+/** Part of a stored file, or all of it, which for an empty file ends at -1. */
+export type StoredPart = Span & {
+    readonly stream: ReadableStream<Uint8Array>;
+    /** The whole file's, in bytes. */
+    readonly size: number;
+};
+
+/**
+ * The bytes `range` asks for of a file of `size` bytes, or all of them without one, or `undefined`
+ * if the file has none of those asked for.
+ */
+export const resolveRange = (size: number, range?: ByteRange): Span | undefined => {
+    if (range === undefined) return { start: 0, end: size - 1 };
+
+    const start = "suffix" in range ? Math.max(size - range.suffix, 0) : range.start;
+    const end = "suffix" in range ? size - 1 : Math.min(range.end ?? size - 1, size - 1);
+
+    return start <= end ? { start, end } : undefined;
+};
+
+/** The bytes of `stream` from `start` to `end`, both included, after which it is cancelled. */
+export const sliceStream = (
+    stream: ReadableStream<Uint8Array>,
+    { start, end }: Span,
+): ReadableStream<Uint8Array> => {
+    const reader = stream.getReader();
+    let offset = 0;
+
+    return new ReadableStream({
+        pull: async (controller) => {
+            // A pull that gives nothing isn't repeated, so this reads on until it has something.
+            while (offset <= end) {
+                const { done, value } = await reader.read();
+                if (done) throw new Error(`A stored file ended at byte ${offset}, before ${end}`);
+
+                const part = value.subarray(Math.max(start - offset, 0), end + 1 - offset);
+                offset += value.length;
+                if (part.length > 0) {
+                    controller.enqueue(part);
+                    break;
+                }
+            }
+
+            if (offset > end) {
+                controller.close();
+                await reader.cancel();
+            }
+        },
+        cancel: (reason) => reader.cancel(reason),
+    });
+};
+
+/**
  * Where uploaded files are stored, each under the SHA-256 of its bytes, so identical files are
  * stored once.
  */
@@ -26,6 +89,14 @@ export type FileStore = {
     readonly has: (key: string) => Promise<boolean>;
     /** The file stored under `key`, or `undefined` if there is none. */
     readonly get: (key: string) => Promise<ReadableStream<Uint8Array> | undefined>;
+    /**
+     * The part of the file stored under `key` that `range` asks for, or all of it, or `undefined`
+     * if there is none. A `range` outside the file is `unsatisfiable`, with the file's size.
+     */
+    readonly read: (
+        key: string,
+        range?: ByteRange,
+    ) => Promise<StoredPart | { readonly unsatisfiable: number } | undefined>;
     /**
      * Removes the file stored under `key`, if there is one. Identical uploads share it, so only
      * remove it once nothing refers to its key.
@@ -78,6 +149,18 @@ export const memoryFiles = (): FileStore => {
             withFileKey(key, () => {
                 const bytes = files.get(key);
                 return bytes && ReadableStream.from([bytes.slice()]);
+            }),
+        read: (key, range) =>
+            withFileKey(key, () => {
+                const bytes = files.get(key);
+                if (bytes === undefined) return undefined;
+
+                const size = bytes.length;
+                const span = resolveRange(size, range);
+                if (span === undefined) return { unsatisfiable: size };
+
+                const stream = ReadableStream.from([bytes.slice(span.start, span.end + 1)]);
+                return { stream, size, ...span };
             }),
         delete: (key) => withFileKey(key, () => void files.delete(key)),
         check: () => Promise.resolve(),

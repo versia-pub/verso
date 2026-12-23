@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "@std/assert";
-import { timedTransport, timeoutSignal, type Transport } from "./transport.ts";
+import { answeredTransport, timedTransport, timeoutSignal, type Transport } from "./transport.ts";
 
 Deno.test("a timed transport gives up on a server that takes too long, but not on others", async () => {
     // Responds at once, or never, but for when the request is given up on.
@@ -23,6 +23,38 @@ Deno.test("a timed transport gives up on a server that takes too long, but not o
 
     const soon = new Promise((resolve) => setTimeout(() => resolve("waiting"), 1000));
     assertEquals(await Promise.race([asked, soon]), "stopped");
+});
+
+Deno.test("an answered transport gives up on a server that doesn't answer, but not on a slow body", async () => {
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // Never responds, or responds at once with a body that ends when the request is given up on.
+    const transport: Transport = (request) =>
+        new Promise((resolve, reject) => {
+            const { signal } = request;
+            if (request.url.includes("slow")) {
+                signal.addEventListener("abort", () => reject(signal.reason));
+                return;
+            }
+
+            const body = ReadableStream.from((async function* () {
+                yield new TextEncoder().encode("Hi");
+                await pause(60);
+                signal.throwIfAborted();
+                yield new TextEncoder().encode(" there");
+            })());
+            resolve(new Response(body));
+        });
+    const answered = answeredTransport(transport, 20);
+
+    await assertRejects(
+        () => answered(new Request("https://slow.example/")),
+        DOMException,
+        "too long to answer",
+    );
+    assertEquals(
+        await (await answered(new Request("https://fast.example/"))).text(),
+        "Hi there",
+    );
 });
 
 Deno.test("a timeout signal aborts with a TimeoutError, or as the signal it was given does", async () => {

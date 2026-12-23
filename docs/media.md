@@ -86,7 +86,7 @@ of its frames, and audio's is its cover art, if it has any. A silent video is a 
 ## File stores
 
 `ctx.files` is a `FileStore`, from [`app/kernel/files.ts`](../app/kernel/files.ts): `put`, `get`,
-`has` and `delete` by key. `[media] storage` picks one:
+`read`, `has` and `delete` by key. `[media] storage` picks one:
 
 | Store    | Config                               | Code                           |
 | -------- | ------------------------------------ | ------------------------------ |
@@ -97,6 +97,10 @@ The S3 store works with any server that speaks S3, such as AWS, Garage, MinIO or
 requests with AWS Signature Version 4 through `aws4fetch`, using path-style bucket URLs. With
 `public_url`, such as a CDN in front of the bucket, `/media/<key>` redirects there. Otherwise Verso
 serves the files itself.
+
+`/media/<key>` answers [range requests](https://www.rfc-editor.org/rfc/rfc9110#section-14) for one
+range, which players need to seek, and Safari needs to play a video at all. Only that part is read
+from the store. The `ETag` is the quoted key, for `If-Range`.
 
 Each store's `check` runs at startup, so Verso fails then if it can't write to the store, rather
 than at the first upload. Files never change, since their key is their hash, so `/media/<key>` is

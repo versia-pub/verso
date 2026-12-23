@@ -101,12 +101,12 @@ const pageHeaders = (route: Route) => ({
  * Sends `reply` as the response to the request in `c`. `origin` is what Verso's public URLs start
  * with, and so do the links to other pages of a list.
  */
-export const send = (
+export const send = async (
     c: HonoContext,
     route: Route,
     reply: Reply<Responses>,
     origin: string,
-): Response | Promise<Response> => {
+): Promise<Response> => {
     setCookies(c, reply.cookies);
     for (const [name, value] of Object.entries(reply.headers ?? {})) c.header(name, value);
 
@@ -158,7 +158,12 @@ export const send = (
         const declared = route.responses[reply.status];
         const type = reply.type ??
             (declared && "type" in declared ? declared.type : "application/octet-stream");
-        const file = reply.file instanceof Uint8Array ? new Uint8Array(reply.file) : reply.file;
+        let file = reply.file instanceof Uint8Array ? new Uint8Array(reply.file) : reply.file;
+        // Hono drops a HEAD's body without cancelling it, which would leave its file open.
+        if (c.req.method === "HEAD" && file instanceof ReadableStream) {
+            await file.cancel();
+            file = new Uint8Array();
+        }
 
         return c.body(file, reply.status, {
             "content-type": type,

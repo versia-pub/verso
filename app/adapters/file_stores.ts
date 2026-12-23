@@ -3,7 +3,7 @@ import type { Config } from "../config/config.ts";
 import type { FileStore } from "../kernel/files.ts";
 import { filesystemFiles } from "./filesystem_files.ts";
 import { s3Files } from "./s3_files.ts";
-import { timedTransport, type Transport } from "../kernel/transport.ts";
+import { answeredTransport, timedTransport, type Transport } from "../kernel/transport.ts";
 
 /**
  * The store that `storage` names. An S3 server is one the admin chose, which may be on their
@@ -26,4 +26,5 @@ export const filesFor = (
         },
         timedTransport(transport, storage.s3.timeout_seconds * 1000),
         clock,
+        answeredTransport(transport, storage.s3.timeout_seconds * 1000),
     );
