@@ -9,11 +9,11 @@ import { lockKey } from "../db/locking.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import { bytesSource } from "../kernel/files.ts";
 import type { Fit } from "../kernel/images.ts";
-import { deleteFileIfUnused, keepUsed } from "./cleanup.ts";
+import { deleteFileIfUnused } from "./cleanup.ts";
 import { failProcessing, finishProcessing, MediaJob, processingUpload } from "./finishing.ts";
 import type { MediaRow } from "./media_queries.ts";
+import { keepAllUsed, storeImage } from "./storing.ts";
 import { type Processed, processedUpload } from "./upload_queries.ts";
 
 const logger = getLogger(["verso", "media"]);
@@ -94,33 +94,19 @@ const processUpload = async (ctx: Context, row: MediaRow, uploaded: string) => {
         return await failProcessing(ctx, row.id, uploaded);
     }
 
-    const { image } = result;
-    const kept = await bytesSource(image.bytes);
-    const preview = await bytesSource(image.preview.bytes);
-    await ctx.files.put(kept, image.mediaType);
-    await ctx.files.put(preview, image.preview.mediaType);
-
+    const { files, columns } = await storeImage(ctx, result.image);
     const finished = await ctx.transaction(async (tx) => {
-        await keepUsed(tx, kept, image.mediaType);
-        await keepUsed(tx, preview, image.preview.mediaType);
+        await keepAllUsed(tx, files);
 
         return await finishProcessing(tx, row.id, {
-            sha256: kept.sha256,
-            size: image.bytes.length,
-            media_type: image.mediaType,
-            width: image.width,
-            height: image.height,
-            thumbhash: image.thumbhash,
-            blurhash: image.blurhash,
-            preview_sha256: preview.sha256,
-            preview_width: image.preview.width,
-            preview_height: image.preview.height,
+            ...columns,
+            media_type: result.image.mediaType,
         });
     });
 
     // The original upload has its metadata, so it is removed. If another run got there first, what
     // this run stored may be unused.
-    const unused = finished ? [uploaded] : [kept.sha256, preview.sha256];
+    const unused = finished ? [uploaded] : files.map(({ file }) => file.sha256);
     for (const key of unused) await deleteFileIfUnused(ctx, key);
 };
 

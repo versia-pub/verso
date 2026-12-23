@@ -6,13 +6,13 @@
  */
 import { Unprocessable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
-import { bytesSource } from "../kernel/files.ts";
 import { type Fit, formatHeadLength, imageFormatOf, imageFormats } from "../kernel/images.ts";
 import { startsPlayable } from "../kernel/playable.ts";
 import { spool } from "../kernel/spool.ts";
 import type { MediaRow } from "./media_queries.ts";
 import { unattachedUploads } from "./attachment_queries.ts";
 import { deleteFileIfUnused, enqueueFileCleanup, keepUsed } from "./cleanup.ts";
+import { keepAllUsed, storePreview } from "./storing.ts";
 import { playableQueue } from "./playable_processing.ts";
 import { mediaQueue } from "./processing.ts";
 import {
@@ -98,27 +98,15 @@ const isTimed = (mediaType: string) =>
 const headOf = (file: Blob) => file.slice(0, formatHeadLength).bytes();
 
 /**
- * Stores the preview of `thumbnail`, and returns it with the columns that make it a media's
- * preview. Nothing else of the picture is kept. Refuses one that isn't an image Verso can process.
+ * Stores the preview of `thumbnail`, like {@link storePreview}. Nothing else of the picture is kept.
+ * Refuses one that isn't an image Verso can process.
  */
 const storeThumbnail = async (ctx: Context, thumbnail: Blob) => {
     // Only its first frame, as Mastodon's thumbnails are still.
     const result = await ctx.images.process(thumbnail.stream(), undefined, true);
     if (!result.ok) throw new Unprocessable(`The thumbnail is ${result.reason}`);
 
-    const { preview, thumbhash, blurhash } = result.image;
-    const file = await bytesSource(preview.bytes);
-    await ctx.files.put(file, preview.mediaType);
-
-    const columns = {
-        preview_sha256: file.sha256,
-        preview_width: preview.width,
-        preview_height: preview.height,
-        thumbhash,
-        blurhash,
-    };
-
-    return { file, mediaType: preview.mediaType, columns };
+    return await storePreview(ctx, result.image);
 };
 
 /**
@@ -191,7 +179,7 @@ const store = async (
 
     await ctx.transaction(async (tx) => {
         await keepUsed(tx, file, type);
-        if (thumbnail) await keepUsed(tx, thumbnail.file, thumbnail.mediaType);
+        if (thumbnail) await keepAllUsed(tx, thumbnail.files);
         await insertUpload(tx, row);
 
         if (row.processed_at !== null) return;
@@ -260,12 +248,14 @@ const replaceThumbnail = async (
 
     const preview = await storeThumbnail(ctx, thumbnail);
     await ctx.transaction(async (tx) => {
-        await keepUsed(tx, preview.file, preview.mediaType);
+        await keepAllUsed(tx, preview.files);
         const before = await lockPreview(tx, row.id);
         await updateUpload(tx, row.id, accountId, { ...columns, ...preview.columns });
 
         // The upload may have been deleted in the meantime.
-        await enqueueFileCleanup(tx, [before ? before.preview_sha256 : preview.file.sha256]);
+        await enqueueFileCleanup(tx, [
+            before ? before.preview_sha256 : preview.columns.preview_sha256,
+        ]);
     });
 };
 

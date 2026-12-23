@@ -9,11 +9,10 @@
 import { z } from "zod";
 import { defineQueue } from "../jobs/define_queue.ts";
 import type { Context, Subscriber } from "../kernel/context.ts";
-import { bytesSource } from "../kernel/files.ts";
 import { imageFormatOf } from "../kernel/images.ts";
 import { fetchLimited } from "../kernel/web_fetch.ts";
 import { insertUpload } from "../media/upload_queries.ts";
-import { keepUsed } from "../media/cleanup.ts";
+import { keepAllUsed, storeImage } from "../media/storing.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { findCard, linkOf, removeLink, saveCard, setLink } from "./card_queries.ts";
 import { decodePage, imageBytes, pageBytes } from "./fetching.ts";
@@ -44,7 +43,7 @@ const imageFormats = new Set(["jpeg", "png", "gif", "webp"]);
  * Stores the image at `address` as local media, scaled down to fit a card, and returns its id, or
  * `undefined` if it can't be fetched or used.
  */
-const storeImage = async (ctx: Context, address: string): Promise<string | undefined> => {
+const storeCardImage = async (ctx: Context, address: string): Promise<string | undefined> => {
     const fetched = await fetchLimited(ctx, new URL(address), {
         accept: "image/*",
         approves: (type) => type.startsWith("image/"),
@@ -63,36 +62,22 @@ const storeImage = async (ctx: Context, address: string): Promise<string | undef
     }
     if (!result.ok) return undefined;
 
-    const { image } = result;
-    const kept = await bytesSource(image.bytes);
-    const preview = await bytesSource(image.preview.bytes);
-    await ctx.files.put(kept, image.mediaType);
-    await ctx.files.put(preview, image.preview.mediaType);
-
+    const { files, columns } = await storeImage(ctx, result.image);
     const id = ctx.ids();
     await ctx.transaction(async (tx) => {
-        await keepUsed(tx, kept, image.mediaType);
-        await keepUsed(tx, preview, image.preview.mediaType);
+        await keepAllUsed(tx, files);
 
         await insertUpload(tx, {
+            ...columns,
             id,
             instance_id: null,
             url: null,
-            media_type: image.mediaType,
-            size: image.bytes.length,
-            sha256: kept.sha256,
-            width: image.width,
-            height: image.height,
-            thumbhash: image.thumbhash,
+            media_type: result.image.mediaType,
             description: null,
             created_at: tx.clock.now(),
             account_id: null,
             upload_sha256: null,
             processed_at: tx.clock.now(),
-            preview_sha256: preview.sha256,
-            preview_width: image.preview.width,
-            preview_height: image.preview.height,
-            blurhash: image.blurhash,
             focus_x: null,
             focus_y: null,
             fit_width: imageBox.width,
@@ -128,7 +113,7 @@ const cardFor = async (ctx: Context, link: string): Promise<string | undefined> 
         return prunable ? undefined : before?.id;
     }
 
-    const imageId = details.imageUrl ? await storeImage(ctx, details.imageUrl) : undefined;
+    const imageId = details.imageUrl ? await storeCardImage(ctx, details.imageUrl) : undefined;
 
     return await saveCard(ctx, {
         id: ctx.ids(),

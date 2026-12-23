@@ -60,6 +60,13 @@ Deno.test("cached video and audio have the size, length and preview their file g
     }
 });
 
+Deno.test("the thumbhash an instance gave for a video is kept over that of its still", async () => {
+    const row = await cached(await h264Mp4(), { mediaType: "video/mp4", thumbhash: "given" });
+
+    assert(row.preview_sha256);
+    assertEquals(row.thumbhash, "given");
+});
+
 Deno.test("video that can't be inspected is cached with no preview, which is logged", async () => {
     const throwing = {
         ...ffmpegPlayable({ maxPixels: 8_294_400 }),

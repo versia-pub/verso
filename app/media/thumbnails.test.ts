@@ -12,6 +12,7 @@ import { postNote } from "../notes/testing.ts";
 import { queues } from "../queues.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";
+import { forgetfulFiles } from "../testing/files.ts";
 import { sidewaysJpeg } from "../testing/image_samples.ts";
 import { flacWithCover, h264Mp4, silenceMp3, silentMp4 } from "../testing/playable_samples.ts";
 import { removeUnusedMedia } from "./cleanup.ts";
@@ -169,6 +170,20 @@ Deno.test("a thumbnail given while video is processed is kept", async () => {
     assert(given[0]);
     assertEquals(await test.previewOf(body.id), given);
     assertEquals(test.stored.size, 2);
+});
+
+Deno.test("a thumbnail removed before its media used it is stored again", async () => {
+    const files = forgetfulFiles();
+    await using test = await open({ files });
+
+    const { body } = await test.upload(await h264Mp4(), "video/mp4", { thumbnail: red });
+    const [uploaded] = await test.previewOf(body.id);
+    await test.put(body.id, { thumbnail: green });
+    const [replaced] = await test.previewOf(body.id);
+
+    assertNotEquals(uploaded, replaced);
+    assert(await files.has(String(uploaded)));
+    assert(await files.has(String(replaced)));
 });
 
 Deno.test("a new thumbnail replaces the old one, whose file goes unless other media uses it", async () => {

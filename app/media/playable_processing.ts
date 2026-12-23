@@ -8,11 +8,11 @@ import { getLogger } from "@logtape/logtape";
 import { defineQueue } from "../jobs/define_queue.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import { bytesSource } from "../kernel/files.ts";
 import type { ProcessedImage } from "../kernel/images.ts";
-import { deleteFileIfUnused, enqueueFileCleanup, keepUsed } from "./cleanup.ts";
+import { deleteFileIfUnused, enqueueFileCleanup } from "./cleanup.ts";
 import { failProcessing, finishProcessing, MediaJob, processingUpload } from "./finishing.ts";
 import type { MediaRow } from "./media_queries.ts";
+import { keepAllUsed, storePreview } from "./storing.ts";
 import { addPreview } from "./upload_queries.ts";
 
 const logger = getLogger(["verso", "media"]);
@@ -62,18 +62,12 @@ const processPlayableUpload = async (ctx: Context, row: MediaRow, uploaded: stri
 
     await using playable = result.playable;
     const image = playable.still && await imageOfStill(ctx, row.id, playable.still);
-    const preview = image && {
-        ...image.preview,
-        thumbhash: image.thumbhash,
-        blurhash: image.blurhash,
-        file: await bytesSource(image.preview.bytes),
-    };
-
-    const files = [playable, ...preview ? [preview] : []];
-    for (const { file, mediaType } of files) await ctx.files.put(file, mediaType);
+    await ctx.files.put(playable.file, playable.mediaType);
+    const preview = image && await storePreview(ctx, image);
+    const files = [playable, ...preview?.files ?? []];
 
     await ctx.transaction(async (tx) => {
-        for (const { file, mediaType } of files) await keepUsed(tx, file, mediaType);
+        await keepAllUsed(tx, files);
 
         const finished = await finishProcessing(tx, row.id, {
             sha256: playable.file.sha256,
@@ -87,16 +81,13 @@ const processPlayableUpload = async (ctx: Context, row: MediaRow, uploaded: stri
         if (!finished) return await enqueueFileCleanup(tx, files.map(({ file }) => file.sha256));
 
         // A thumbnail stays, even one given while this ran. The update above locked the row.
-        const unusedPreview = preview && !await addPreview(tx, row.id, {
-            preview_sha256: preview.file.sha256,
-            preview_width: preview.width,
-            preview_height: preview.height,
-            thumbhash: preview.thumbhash,
-            blurhash: preview.blurhash,
-        });
+        const unusedPreview = preview && !await addPreview(tx, row.id, preview.columns);
 
         // The original has the metadata.
-        await enqueueFileCleanup(tx, [uploaded, unusedPreview ? preview.file.sha256 : null]);
+        await enqueueFileCleanup(tx, [
+            uploaded,
+            unusedPreview ? preview.columns.preview_sha256 : null,
+        ]);
     });
 };
 

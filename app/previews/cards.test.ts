@@ -10,7 +10,9 @@ import type { NoteEdited, NotePosted, NoteReceived } from "../notes/events.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { createNote, createShare } from "../notes/testing.ts";
-import { createTestContext } from "../testing/context.ts";
+import { createTestContext, type TestContextOptions } from "../testing/context.ts";
+import { forgetfulFiles } from "../testing/files.ts";
+import { sidewaysJpeg } from "../testing/image_samples.ts";
 import { cardsQueue, queueCards } from "./cards.ts";
 
 const png = (width: number, height: number) =>
@@ -47,6 +49,7 @@ const queues = { [cardsQueue.name]: { ...cardsQueue, concurrency: 1 } };
 const open = async (
     servers: Parameters<typeof fakeTransport>[0] = {},
     settings: { previewCardMs?: number | null } = {},
+    options: TestContextOptions = {},
 ) => {
     const test = await createTestContext({
         transport: fakeTransport({
@@ -56,6 +59,7 @@ const open = async (
         }),
         subscribers: [queueCards],
         settings,
+        ...options,
     });
     await createLocalAccount(test.ctx, "alice");
 
@@ -104,6 +108,23 @@ Deno.test("a status shows a card for its first link, with the page's image store
         "image/png",
     ]);
     assert(media.sha256 !== null && await test.ctx.files.has(media.sha256));
+});
+
+Deno.test("a card's image has the type it is, and is stored again if removed before it was used", async () => {
+    const files = forgetfulFiles();
+    const jpeg = new Response(sidewaysJpeg, { headers: { "content-type": "image/png" } });
+    await using test = await open(
+        { "news.example": ({ url }) => url.endsWith("/cover.png") ? jpeg : story() },
+        {},
+        { files },
+    );
+
+    await test.post(`<a href="https://news.example/story">this</a>`);
+
+    const media = await test.ctx.db.selectFrom("media").selectAll().executeTakeFirstOrThrow();
+    assertEquals(media.media_type, "image/jpeg");
+    assert(await files.has(String(media.sha256)));
+    assert(await files.has(String(media.preview_sha256)));
 });
 
 Deno.test("a status without a link has no card, and the page isn't fetched", async () => {

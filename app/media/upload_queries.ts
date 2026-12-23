@@ -6,8 +6,8 @@ import type { MediaRow } from "./media_queries.ts";
 import type { MediaTable } from "./tables.ts";
 
 /** What makes a picture the preview of media, with its placeholders. */
-type PreviewColumns = Pick<
-    Updateable<MediaTable>,
+export type PreviewColumns = Pick<
+    MediaRow,
     "preview_sha256" | "preview_width" | "preview_height" | "thumbhash" | "blurhash"
 >;
 
@@ -155,7 +155,9 @@ export const updateUpload = async (
     ctx: Context,
     id: string,
     accountId: string,
-    changes: Pick<Updateable<MediaTable>, "description" | "focus_x" | "focus_y"> & PreviewColumns,
+    changes:
+        & Pick<Updateable<MediaTable>, "description" | "focus_x" | "focus_y">
+        & Partial<PreviewColumns>,
 ): Promise<void> => {
     await ctx.db.updateTable("media")
         .set(changes)

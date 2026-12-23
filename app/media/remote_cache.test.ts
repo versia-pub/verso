@@ -6,6 +6,8 @@ import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { hourMs } from "../kernel/clock.ts";
 import { fakeTransport } from "../testing/fake_transport.ts";
+import { forgetfulFiles } from "../testing/files.ts";
+import { sidewaysJpeg } from "../testing/image_samples.ts";
 import { bytesSource, fileKeyOf, memoryFiles } from "../kernel/files.ts";
 import { vipsImages } from "../adapters/vips_images.ts";
 import { createTestContext } from "../testing/context.ts";
@@ -100,6 +102,16 @@ Deno.test("the thumbhash a remote instance gave is kept over the one caching mak
     await drain(test.ctx, queues);
 
     assertEquals((await findMedia(test.ctx, id))?.thumbhash, "given");
+});
+
+Deno.test("a remote image is cached as the type it is, not the one its instance gave", async () => {
+    await using test = await withFiles({ "/bob.png": served(sidewaysJpeg) });
+
+    const id = await saveRemoteMedia(test.ctx, "b.example", null, picture("/bob.png"));
+    await drain(test.ctx, queues);
+
+    const row = await findMedia(test.ctx, id);
+    assertEquals([row?.media_type, row?.cached_type], ["image/png", "image/jpeg"]);
 });
 
 Deno.test("a remote file is cached only if it matches the hash its instance gave", async () => {
@@ -468,24 +480,8 @@ Deno.test("a job for media already cached fetches nothing", async () => {
 });
 
 Deno.test("a cached file removed before caching finishes is stored again", async () => {
-    const files = memoryFiles();
-    const removed = new Set<string>();
-    await using test = await withFiles({ "/bob.png": served(png(4, 4)) }, {
-        // Cleanup removes each file the first time it is stored. It could do that between the job
-        // storing the file and the transaction that starts using it.
-        files: {
-            ...files,
-            put: async (file, type) => {
-                const key = await files.put(file, type);
-                if (!removed.has(key)) {
-                    removed.add(key);
-                    await files.delete(key);
-                }
-
-                return key;
-            },
-        },
-    });
+    const files = forgetfulFiles();
+    await using test = await withFiles({ "/bob.png": served(png(4, 4)) }, { files });
 
     const id = await saveRemoteMedia(test.ctx, "b.example", null, picture("/bob.png"));
     await drain(test.ctx, queues);

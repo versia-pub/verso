@@ -11,11 +11,11 @@ import { z } from "zod";
 import { defineQueue } from "../jobs/define_queue.ts";
 import type { JobsTable } from "../jobs/tables.ts";
 import type { Context } from "../kernel/context.ts";
-import { bytesSource, type FileSource } from "../kernel/files.ts";
-import { formatHeadLength, imageFormatOf, type ProcessedImage } from "../kernel/images.ts";
+import { bytesSource } from "../kernel/files.ts";
+import { formatHeadLength, imageFormatOf } from "../kernel/images.ts";
 import { domainOf } from "../instances/instance_queries.ts";
 import { fetchLimited } from "../kernel/web_fetch.ts";
-import { deleteFileIfUnused, enqueueFileCleanup, keepUsed } from "./cleanup.ts";
+import { deleteFileIfUnused, enqueueFileCleanup } from "./cleanup.ts";
 import {
     deleteMediaAmong,
     findMedia,
@@ -24,7 +24,8 @@ import {
     storeRemoteMedia,
 } from "./media_queries.ts";
 import { imageOfStill } from "./playable_processing.ts";
-import { finishCaching } from "./upload_queries.ts";
+import { keepAllUsed, type Stored, storeImage, storePreview } from "./storing.ts";
+import { type CachedColumns, finishCaching } from "./upload_queries.ts";
 import { isCacheable, pictureTypes } from "./uploads.ts";
 
 const logger = getLogger(["verso", "media"]);
@@ -77,31 +78,11 @@ export const deleteRemoteMedia = async (ctx: Context, ids: readonly string[]): P
     await enqueueFileCleanup(ctx, await deleteMediaAmong(ctx, ids));
 };
 
-/** What caching stores for remote media: its files, and what they are. */
-type Cached = {
-    readonly files: readonly { readonly file: FileSource; readonly mediaType: string }[];
-    readonly columns: Parameters<typeof finishCaching>[3];
-};
+/** What caching stores for remote media. */
+type Cached = Stored<CachedColumns>;
 
 /** Why remote media wasn't cached: for good, or for now, to be tried again. */
 type NotCached = "failed" | "retry";
-
-/** Stores the preview of `image`, made of the remote media `row`. */
-const storePreview = async (ctx: Context, row: MediaRow, image: ProcessedImage) => {
-    const file = await bytesSource(image.preview.bytes);
-    await ctx.files.put(file, image.preview.mediaType);
-
-    return {
-        files: [{ file, mediaType: image.preview.mediaType }],
-        columns: {
-            thumbhash: row.thumbhash ?? image.thumbhash,
-            blurhash: image.blurhash,
-            preview_sha256: file.sha256,
-            preview_width: image.preview.width,
-            preview_height: image.preview.height,
-        },
-    };
-};
 
 /** The image `bytes` processed and stored, as an upload's is. */
 const cachedImage = async (
@@ -124,20 +105,14 @@ const cachedImage = async (
 
     if (!result.ok) return "failed";
 
-    const { image } = result;
-    const kept = await bytesSource(image.bytes);
-    await ctx.files.put(kept, image.mediaType);
-    const preview = await storePreview(ctx, row, image);
+    const { files, columns } = await storeImage(ctx, result.image);
 
     return {
-        files: [{ file: kept, mediaType: image.mediaType }, ...preview.files],
+        files,
         columns: {
-            sha256: kept.sha256,
-            cached_type: image.mediaType,
-            size: image.bytes.length,
-            width: image.width,
-            height: image.height,
-            ...preview.columns,
+            ...columns,
+            cached_type: result.image.mediaType,
+            thumbhash: row.thumbhash ?? columns.thumbhash,
         },
     };
 };
@@ -167,7 +142,7 @@ const cachedPlayable = async (
 
     const details = await inspected(ctx, row.id, bytes);
     const image = details?.still && await imageOfStill(ctx, row.id, details.still);
-    const preview = image && await storePreview(ctx, row, image);
+    const preview = image && await storePreview(ctx, image);
 
     return {
         files: [{ file, mediaType: row.media_type }, ...preview?.files ?? []],
@@ -182,7 +157,10 @@ const cachedPlayable = async (
             // Pruning keeps the size of the preview it removes.
             preview_width: null,
             preview_height: null,
-            ...preview?.columns,
+            ...preview && {
+                ...preview.columns,
+                thumbhash: row.thumbhash ?? preview.columns.thumbhash,
+            },
         },
     };
 };
@@ -242,7 +220,7 @@ export const cacheNow = async (
     const finished = await ctx.transaction(async (tx) => {
         if (cached === "failed") return await finishCaching(tx, row.id, row.url, {});
 
-        for (const { file, mediaType } of cached.files) await keepUsed(tx, file, mediaType);
+        await keepAllUsed(tx, cached.files);
 
         return await finishCaching(tx, row.id, row.url, cached.columns);
     });
