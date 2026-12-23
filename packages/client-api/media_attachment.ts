@@ -25,7 +25,12 @@ export const MediaAttachment = z.object({
     remote_url: z.url().nullable(),
     /** What is known of the file, like its size, or `null` if nothing is. */
     meta: z.object({
-        original: Dimensions.partial().optional(),
+        original: Dimensions.partial().extend({
+            /** In seconds, for video and audio. */
+            duration: z.number().min(0).optional(),
+            /** In bits per second, for video and audio. */
+            bitrate: z.int().min(0).optional(),
+        }).optional(),
         small: Dimensions.partial().optional(),
         /** The point thumbnails are cropped around, from -1 to 1 on each axis. */
         focus: z.object({ x: z.number(), y: z.number() }).optional(),

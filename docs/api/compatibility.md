@@ -18,7 +18,7 @@ behave differently.
 | Logging in and apps        | all but email confirmation, through OpenID Connect                      |
 | Accounts and relationships | most: profiles, follows, blocks, mutes, notes, endorsements, search     |
 | Statuses                   | most: posting, editing, deleting, polls, likes, shares, pins, bookmarks |
-| Media                      | images; other files kept as they are                                    |
+| Media                      | images, video and audio; other files kept as they are                   |
 | Timelines                  | home, with followed hashtags, lists, public, hashtag and conversations  |
 | Notifications and Web Push | all, grouped and ungrouped, with policies and requests                  |
 | Streaming                  | WebSocket, with every stream                                            |
@@ -138,7 +138,7 @@ rest.
 | `POST /api/v1/statuses/:id/mute`                    | ✅    |                                |
 | `POST /api/v1/statuses/:id/unmute`                  | ✅    |                                |
 | `POST /api/v1/statuses/:id/translate`               | ❌    |                                |
-| `POST /api/v2/media`                                | 🟡    | Only images are processed      |
+| `POST /api/v2/media`                                | 🟡    | No custom thumbnails           |
 | `GET /api/v1/media/:id`                             | ✅    |                                |
 | `PUT /api/v1/media/:id`                             | ✅    |                                |
 | `DELETE /api/v1/media/:id`                          | ✅    |                                |

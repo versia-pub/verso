@@ -64,9 +64,9 @@ Every card has the type `link`. Verso doesn't make video or rich embeds or use o
 
 ## Media
 
-- Images are processed after upload. `POST /api/v2/media` returns `202` until processing is done,
-  and an image that can't be processed fails with a `422`.
-- Other files, such as videos, are stored as they are, with the type `unknown`.
+- Images, video and audio are processed after upload. `POST /api/v2/media` returns `202` until
+  processing is done, and a file that can't be processed fails with a `422`.
+- Other files are stored as they are, with the type `unknown`.
 
 ## Notifications
 

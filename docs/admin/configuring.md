@@ -193,9 +193,10 @@ public_url = "https://media.social.example"
 Set `public_url` if the bucket's files are public, for example behind a CDN. Without it, Verso
 serves the files itself. `prefix` lets the bucket hold other data too.
 
-Uploads are limited to 16 MiB, images over 3840×2160 are scaled down, and custom emoji are limited
-to 256 KiB. Uploads that aren't attached to a status within 24 hours are deleted. The `[media]`
-section in the example config has the settings for each.
+Uploaded images, and the audio on a profile, are limited to 16 MiB (`max_upload_bytes`), and other
+files to 99 MiB (`max_file_bytes`). Images and video over 3840×2160 are scaled down, and custom
+emoji are limited to 256 KiB. Uploads that aren't attached to a status within 24 hours are deleted.
+The `[media]` section in the example config has the settings for each.
 
 Verso fetches and stores the files of remote attachments, avatars, headers and custom emojis, and
 serves them. `cache_remote_media = false` turns that off. The files of attachments cached more than

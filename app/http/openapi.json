@@ -16993,7 +16993,7 @@
                                         "type": "string",
                                         "format": "binary",
                                         "contentEncoding": "binary",
-                                        "maxLength": 16777216,
+                                        "maxLength": 103809024,
                                         "description": "The file to be attached, encoded using multipart form data. The file must have a MIME type."
                                     },
                                     "thumbnail": {},
@@ -17020,7 +17020,7 @@
                                         "type": "string",
                                         "format": "binary",
                                         "contentEncoding": "binary",
-                                        "maxLength": 16777216,
+                                        "maxLength": 103809024,
                                         "description": "The file to be attached, encoded using multipart form data. The file must have a MIME type."
                                     },
                                     "thumbnail": {},
@@ -17047,7 +17047,7 @@
                                         "type": "string",
                                         "format": "binary",
                                         "contentEncoding": "binary",
-                                        "maxLength": 16777216,
+                                        "maxLength": 103809024,
                                         "description": "The file to be attached, encoded using multipart form data. The file must have a MIME type."
                                     },
                                     "thumbnail": {},
@@ -25344,6 +25344,15 @@
                                             },
                                             "aspect": {
                                                 "type": "number"
+                                            },
+                                            "duration": {
+                                                "type": "number",
+                                                "minimum": 0
+                                            },
+                                            "bitrate": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
                                             }
                                         }
                                     },

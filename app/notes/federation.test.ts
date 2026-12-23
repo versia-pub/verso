@@ -23,6 +23,7 @@ import { createNetwork } from "../testing/network.ts";
 import type { Visibility } from "../kernel/visibility.ts";
 import type { Context } from "../kernel/context.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";
+import { h264Mp4 } from "../testing/playable_samples.ts";
 import { audienceOf } from "./audience.ts";
 import { noteType } from "./federation.ts";
 import { editNote, postNote } from "./notes.ts";
@@ -162,7 +163,7 @@ Deno.test("a local note's files are at the URLs they are served at, as what they
         description: "A red square",
     });
     const video = await upload(test.ctx, "alice", {
-        file: new Blob([zip, new Uint8Array([1])]),
+        file: new Blob([await h264Mp4()]),
         mediaType: "video/mp4",
     });
     const file = await upload(test.ctx, "alice", {
@@ -179,16 +180,21 @@ Deno.test("a local note's files are at the URLs they are served at, as what they
     });
     if (note === undefined) throw new Error("Not posted");
     const kept = await findMedia(test.ctx, picture.id);
+    const played = await findMedia(test.ctx, video.id);
 
     const entity = await test.find(note.id, "");
 
     // As sent, without the omitted fields.
     assertEquals(JSON.parse(JSON.stringify(entity?.attachments)), [
         {
-            url: `https://social.example/media/${video.sha256}`,
+            url: `https://social.example/media/${played?.sha256}`,
             media_type: "video/mp4",
-            size: 9,
-            hash: video.sha256 ?? undefined,
+            size: played?.size ?? undefined,
+            hash: played?.sha256 ?? undefined,
+            thumbhash: played?.thumbhash ?? undefined,
+            width: 64,
+            height: 48,
+            duration: played?.duration ?? undefined,
         },
         {
             url: `https://social.example/media/${kept?.sha256}`,
@@ -209,6 +215,7 @@ Deno.test("a local note's files are at the URLs they are served at, as what they
     ]);
     assertEquals(v0_7.Note.safeParse(entity).success, true);
     assertEquals(kept?.thumbhash !== null && kept?.size !== null, true);
+    assertEquals(played?.duration, 1);
 
     // If one were no longer stored, the others would still be included.
     await test.ctx.db.updateTable("media").set({ sha256: null }).where("id", "=", file.id)

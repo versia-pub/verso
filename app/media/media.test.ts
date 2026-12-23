@@ -32,6 +32,7 @@ Deno.test("a remote file is kept with what its instance said about it", async ()
         cached_type: null,
         width: 64,
         height: 48,
+        duration: null,
         thumbhash: picture.thumbhash,
         description: "Bob, smiling",
         created_at: test.clock.now(),

@@ -4,8 +4,8 @@
  */
 
 /**
- * A local image finished processing: it was stored, so it can be shown, or it couldn't be processed
- * and was removed.
+ * A local image, video or audio upload finished processing: it was stored, or it couldn't be
+ * processed and was removed.
  */
 export type MediaProcessed = {
     readonly type: "media.processed";

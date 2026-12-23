@@ -42,6 +42,7 @@ Deno.test("media is stored with what it says, and left out if its type isn't tak
             thumbhash: "1QcSHQRnh493V4dIh4eXh1h4kJUI",
             width: 64,
             height: 48,
+            duration: 1.5,
         }, pictures),
         {
             url: "https://b.example/bob.webp",
@@ -52,6 +53,7 @@ Deno.test("media is stored with what it says, and left out if its type isn't tak
             thumbhash: "1QcSHQRnh493V4dIh4eXh1h4kJUI",
             width: 64,
             height: 48,
+            duration: 1.5,
         },
     );
     assertEquals(
@@ -60,6 +62,12 @@ Deno.test("media is stored with what it says, and left out if its type isn't tak
     );
     assertEquals(remoteMedia(undefined, pictures), null);
     assertEquals(remoteMedia(null, pictures), null);
+});
+
+Deno.test("a media type is taken and stored in lowercase", () => {
+    const media = { url: "https://b.example/bob.webp", media_type: "IMAGE/WebP" };
+
+    assertEquals(remoteMedia(media, pictures)?.mediaType, "image/webp");
 });
 
 Deno.test("media that is too large to store is left out, or isn't taken", () => {
@@ -75,12 +83,16 @@ Deno.test("media that is too large to store is left out, or isn't taken", () => 
         size: largest + 1,
         width: largest + 1,
         height: largest + 1,
+        duration: largest + 1,
         thumbhash: "a".repeat(101),
     }, pictures);
     assertEquals(
         [tooLarge?.url, tooLarge?.size, tooLarge?.width, tooLarge?.height, tooLarge?.thumbhash],
         [url, undefined, undefined, undefined, undefined],
     );
+    assertEquals(tooLarge?.duration, undefined);
+    assertEquals(remoteMedia({ ...media, duration: 1e-50 }, pictures)?.duration, undefined);
+    assertEquals(remoteMedia({ ...media, duration: 0.001 }, pictures)?.duration, 0.001);
 
     const longUrl = `https://b.example/${"a".repeat(2048 - 18)}`;
     assertEquals(
@@ -108,6 +120,7 @@ Deno.test("local media is given to Versia as its file, once processed", async ()
                 size: 10,
                 width: 64,
                 height: 48,
+                duration: 1.5,
                 thumbhash: "1QcSHQRnh493V4dIh4eXh1h4kJUI",
                 description: "Me",
                 created_at: test.clock.now(),
@@ -130,6 +143,7 @@ Deno.test("local media is given to Versia as its file, once processed", async ()
         thumbhash: "1QcSHQRnh493V4dIh4eXh1h4kJUI",
         width: 64,
         height: 48,
+        duration: 1.5,
     });
 
     assertEquals(

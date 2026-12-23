@@ -15,6 +15,7 @@ import { inboxQueue } from "./federation/inbox_worker.ts";
 import { messageQueue } from "./federation/messaging.ts";
 import { rateLimitsCleanupQueue } from "./http/rate_limit_cleanup.ts";
 import { fileCleanupQueue, unusedMediaQueue } from "./media/cleanup.ts";
+import { playableQueue } from "./media/playable_processing.ts";
 import { mediaQueue } from "./media/processing.ts";
 import { mediaPruneQueue, mediaPruneStartQueue } from "./media/pruning.ts";
 import { remoteMediaQueue } from "./media/remote_cache.ts";
@@ -81,6 +82,7 @@ const defined: readonly NamedQueue[] = [
     accountDeletionQueue,
     deliverQueue,
     mediaQueue,
+    playableQueue,
     inboxQueue(registry),
     goneQueue(registry),
 ];

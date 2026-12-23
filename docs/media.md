@@ -12,15 +12,19 @@ in [`app/kernel/`](../app/kernel/) and their adapters in [`app/adapters/`](../ap
 ```text
 POST /api/v2/media
   │  stream to a temporary file, hashing it on the way (kernel/spool.ts)
-  │  sniff the first bytes: an image Verso accepts?
+  │  sniff the first bytes, and read the declared type
   │
-  ├── no:  store it as uploaded, ready at once ──────────────────► 200
+  ├── any other file: store it as uploaded, ready at once ───────► 200
   │
-  └── yes: store the original, queue a media job ────────────────► 202, "processing"
+  └── image, video or audio: store the original, queue a job ────► 202, "processing"
            │
-           ▼  media job (media/processing.ts)
-           vips: turn it upright, strip metadata, scale it down to [media] max_pixels,
-                 make a preview, a thumbhash and a blurhash
+           ├── image, in the media queue (media/processing.ts)
+           │   vips: turn it upright, strip metadata, scale it down to [media] max_pixels,
+           │         make a preview, a thumbhash and a blurhash
+           │
+           ├── video or audio, in the media-playable queue (media/playable_processing.ts)
+           │   ffmpeg: strip metadata, convert if browsers can't play it, take a still
+           │   vips:   make the still's preview, thumbhash and blurhash
            │
            ▼
            store the result and preview, remove the original
@@ -29,16 +33,20 @@ POST /api/v2/media
 Files are stored under their SHA-256, so identical uploads share one file, and uploading an already
 processed image again reuses the result.
 
-An image's type comes from its bytes, not from what the client says, in
-[`app/kernel/images.ts`](../app/kernel/images.ts). Verso accepts JPEG (including Ultra HDR), PNG,
-WebP, GIF, AVIF and HEIC. Other files are stored as they are. Video and audio keep the type the
-client gave, if it's one Mastodon plays, and anything else is served as a download, so an uploaded
-page or script never runs.
+Any file type is accepted:
 
-The original image is never served, because it may contain metadata such as where a photo was taken.
-It's only kept until processing finishes, and an image that can't be processed is deleted. Avatars
-and headers are processed the same way, scaled to their own sizes. Upload limits are in
-[`[media]`](admin/configuring.md#media).
+- An image is recognised by its bytes, in [`app/kernel/images.ts`](../app/kernel/images.ts): JPEG
+  (including Ultra HDR), PNG, WebP, GIF, AVIF or HEIC.
+- A file is treated as video or audio if its first bytes say so
+  ([`app/kernel/playable.ts`](../app/kernel/playable.ts)) or the client declares a `video/*` or
+  `audio/*` type.
+- Anything else is stored as it is, and served as a download, so an uploaded page or script never
+  runs.
+
+The original of an image, video or audio file is never served, because it may contain metadata such
+as where a photo was taken. It's only kept until processing finishes, and a file that can't be
+processed is deleted. Avatars and headers are processed the same way, scaled to their own sizes.
+Images and other files have separate size limits, in [`[media]`](admin/configuring.md#media).
 
 ## Attaching
 
@@ -82,6 +90,13 @@ Streams that browsers play are copied into a new file without their metadata. Th
 video to H.264 and audio to AAC. So is video over `[media] max_pixels`, H.264 from containers other
 than MP4, QuickTime, Matroska, WebM and FLV, and a file whose copy fails. A video's preview is one
 of its frames, and audio's is its cover art, if it has any. A silent video is a video, not a GIF.
+
+A file that turns out to be neither video nor audio becomes an ordinary download. One that is broken
+or too large, or that still fails on the third try, is deleted.
+
+Copying and converting may each take half an hour, so the `media-playable` queue runs one job at a
+time per worker, with a 90-minute lease. It's separate from the image queue, so images don't wait
+for video.
 
 ## File stores
 

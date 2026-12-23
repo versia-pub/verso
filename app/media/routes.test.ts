@@ -9,6 +9,7 @@ import { Limits, MediaLimits } from "../config/config_sections.ts";
 import { bytesSource, type FileStore, memoryFiles } from "../kernel/files.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
+import { h264Mp4, silenceMp3 } from "../testing/playable_samples.ts";
 import { createInstance } from "../instances/testing.ts";
 import { createNote } from "../notes/testing.ts";
 import { insertAttachments } from "./attachment_queries.ts";
@@ -33,7 +34,7 @@ const open = async (
     files?: FileStore,
     textLimits = Limits.parse({}),
 ) => {
-    const test = await createTestContext({ files });
+    const test = await createTestContext({ files, settings: { media: limits } });
     const app = createTestApp(test.ctx, mediaRoutes(limits, textLimits), { checkResponses: true });
     await createLocalAccount(test.ctx, "alice");
     await createLocalAccount(test.ctx, "bob");
@@ -260,7 +261,9 @@ Deno.test("a picture that couldn't be processed is answered with 422", async () 
 });
 
 Deno.test("what is uploaded is checked", async () => {
-    await using test = await open(MediaLimits.parse({ max_upload_bytes: 100 }));
+    await using test = await open(
+        MediaLimits.parse({ max_upload_bytes: 100, max_file_bytes: 100_000 }),
+    );
     const refused = async (fields: Record<string, string>) =>
         (await test.upload(zip, "application/zip", fields)).status;
 
@@ -275,9 +278,37 @@ Deno.test("what is uploaded is checked", async () => {
     assertEquals((await test.request("POST", "/api/v2/media", { json: {} })).status, 422);
 
     // A file over the limit is rejected, and a body far over it isn't even read.
-    assertEquals((await test.upload(new Uint8Array(100), "application/zip")).status, 200);
-    assertEquals((await test.upload(new Uint8Array(101), "application/zip")).status, 422);
-    assertEquals((await test.upload(new Uint8Array(100 + 65 * 1024), "a/b")).status, 413);
+    assertEquals((await test.upload(new Uint8Array(100_000), "application/zip")).status, 200);
+    assertEquals((await test.upload(new Uint8Array(100_001), "application/zip")).status, 422);
+    assertEquals((await test.upload(new Uint8Array(100_000 + 65 * 1024), "a/b")).status, 413);
+});
+
+Deno.test("images and other files are each held to their own limit, told apart by their bytes", async () => {
+    const picture = png(4, 4);
+    const other = new Uint8Array(picture.length);
+    // Audio by its first bytes, which are all an upload looks at.
+    const audio = new Uint8Array(picture.length);
+    audio.set(silenceMp3.subarray(0, picture.length));
+    await using images = await open(
+        MediaLimits.parse({
+            max_upload_bytes: picture.length - 1,
+            max_file_bytes: picture.length,
+        }),
+    );
+    await using files = await open(
+        MediaLimits.parse({
+            max_upload_bytes: picture.length,
+            max_file_bytes: picture.length - 1,
+        }),
+    );
+    const status = async (test: typeof images, bytes: Uint8Array<ArrayBuffer>) =>
+        (await test.upload(bytes, "application/zip")).status;
+
+    const statuses = (test: typeof images) =>
+        Promise.all([picture, audio, other].map((bytes) => status(test, bytes)));
+
+    assertEquals(await statuses(images), [422, 202, 200]);
+    assertEquals(await statuses(files), [202, 422, 422]);
 });
 
 Deno.test("a description is at most as long as config allows", async () => {
@@ -316,21 +347,22 @@ Deno.test("a file that isn't a picture is served to be saved, and cached for goo
     });
 });
 
-Deno.test("video and audio are served as what they say they are, to be played", async () => {
+Deno.test("video and audio are served as what processing made them, to be played", async () => {
     await using test = await open();
 
-    for (const type of ["video/webm", "audio/mpeg"]) {
-        const bytes = new Uint8Array([...zip, ...new TextEncoder().encode(type)]);
-        const { body } = await test.upload(bytes, type);
+    for (
+        const [bytes, type] of [
+            [await h264Mp4(), "video/mp4"],
+            [silenceMp3, "audio/mpeg"],
+        ] as const
+    ) {
+        const { status, body } = await test.upload(bytes, type);
+        await drain(test.ctx, queues);
+        const processed = (await test.request("GET", `/api/v1/media/${body.id}`)).body;
+        const served = await test.download(processed.url);
 
-        assertEquals(body.type, type.split("/")[0]);
-        assertEquals(await test.download(body.url), {
-            status: 200,
-            type,
-            disposition: null,
-            cache: "public, max-age=31536000, immutable",
-            bytes,
-        });
+        assertEquals([status, processed.type], [202, type.split("/")[0]]);
+        assertEquals([served.status, served.type, served.disposition], [200, type, null]);
     }
 });
 

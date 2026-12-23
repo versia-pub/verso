@@ -1,7 +1,8 @@
 import type { MediaAttachment } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
 import type { MediaRow } from "./media_queries.ts";
-import { isCacheable, isPlayable, pictureTypes } from "./uploads.ts";
+import { servedTypeOf } from "./serving.ts";
+import { isCacheable, pictureTypes } from "./uploads.ts";
 
 /**
  * Where the local file stored under `key` is served: by the file store if it serves files,
@@ -17,18 +18,22 @@ const dimensions = (width: number | null, height: number | null) =>
         : { width, height, size: `${width}x${height}`, aspect: width / height };
 
 /**
- * The media type that Mastodon clients are told. Local media that isn't an image Verso processed is
- * stored as uploaded, so it is only offered as a generic file unless it is playable.
+ * The kind of media that Mastodon clients are told. A processed local file is the kind it is served
+ * as, so one only offered as a download is generic.
  */
 const typeOf = (row: MediaRow): MediaAttachment["type"] => {
-    const local = row.instance_id === null;
-    if (local && (row.processed_at === null || row.preview_sha256 !== null)) return "image";
-    if (local && !isPlayable(row.media_type)) return "unknown";
-
-    const [kind] = row.media_type.split("/");
+    const processed = row.instance_id === null && row.processed_at !== null;
+    const [kind] = (processed ? servedTypeOf(row) : row.media_type).split("/");
 
     return kind === "image" || kind === "video" || kind === "audio" ? kind : "unknown";
 };
+
+/** How long `row`'s video or audio is, and its bits per second, as far as known. */
+const playbackOf = ({ size, duration }: MediaRow) =>
+    duration === null ? undefined : {
+        duration,
+        ...size !== null && duration > 0 && { bitrate: Math.round(size * 8 / duration) },
+    };
 
 /** Whether `row` is remote media not cached yet, which the media proxy caches when asked for. */
 export const proxied = (ctx: Context, row: MediaRow): boolean =>
@@ -59,7 +64,10 @@ export const mediaUrl = (ctx: Context, row: MediaRow): string | null =>
  * @see https://docs.joinmastodon.org/entities/MediaAttachment/
  */
 export const renderAttachment = (ctx: Context, row: MediaRow): MediaAttachment => {
-    const original = dimensions(row.width, row.height);
+    const type = typeOf(row);
+    const size = dimensions(row.width, row.height);
+    const playback = type === "video" || type === "audio" ? playbackOf(row) : undefined;
+    const original = (size || playback) && { ...size, ...playback };
     const small = dimensions(row.preview_width, row.preview_height);
     const focus = row.focus_x === null || row.focus_y === null
         ? undefined
@@ -67,7 +75,7 @@ export const renderAttachment = (ctx: Context, row: MediaRow): MediaAttachment =
 
     return {
         id: row.id,
-        type: typeOf(row),
+        type,
         // Local media has no URL of its own, so it has none until processed.
         url: mediaUrl(ctx, row),
         preview_url: proxied(ctx, row)
@@ -78,8 +86,7 @@ export const renderAttachment = (ctx: Context, row: MediaRow): MediaAttachment =
             : null,
         // Local media has no remote URL.
         remote_url: row.url,
-        // A preview is only made for an image whose size is known.
-        meta: original || focus
+        meta: original || small || focus
             ? {
                 ...original && { original },
                 ...small && { small },

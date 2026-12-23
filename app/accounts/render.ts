@@ -144,8 +144,12 @@ const suspendedAs = (row: AccountRow): AccountRow =>
  * `null`. Those that have no URL yet are left out.
  */
 const renderDecorations = (ctx: Context, decorations: readonly ShownDecoration[]) => {
+    // An upload meant as audio may turn out to be a video, or neither.
+    const fitting = decorations.filter(({ kind, media }) =>
+        kind !== "audio" || media.media_type.startsWith("audio/")
+    );
     const urls = (kind: DecorationKind) =>
-        decorations.filter((decoration) => decoration.kind === kind)
+        fitting.filter((decoration) => decoration.kind === kind)
             .toSorted((a, b) => a.position - b.position)
             .flatMap(({ media }) => mediaUrl(ctx, media) ?? []);
 

@@ -12,6 +12,7 @@ export type Processed = Pick<
     | "media_type"
     | "width"
     | "height"
+    | "duration"
     | "thumbhash"
     | "blurhash"
     | "preview_sha256"

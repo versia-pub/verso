@@ -1,7 +1,7 @@
 /**
- * Media stored by Verso, as served. Processed images are served as images, video and audio as the
- * type they declare, and cached remote media as the type it was cached as. Any other file is served
- * as a download, so an uploaded page or script never runs as one.
+ * Media stored by Verso, as served. Processed images, video and audio are served as what they are,
+ * and cached remote media as the type it was cached as. Any other file is served as a download, so
+ * an uploaded page or script never runs as one.
  * @module
  */
 import type { Context } from "../kernel/context.ts";
@@ -23,8 +23,8 @@ export type ServedFile = { readonly location: string } | { readonly unsatisfiabl
 
 /**
  * The file stored under `key`, or the part of it `range` asks for, if processed or cached media is
- * stored as it, or has it as its preview. The original upload of an image is never served because
- * it may hold metadata. It is only stored until processing finishes.
+ * stored as it, or has it as its preview. The original upload of an image, video or audio file is
+ * never served because it may hold metadata. It is only stored until processing finishes.
  */
 export const serveFile = async (
     ctx: Context,
@@ -51,14 +51,16 @@ export const serveFile = async (
 };
 
 /**
- * The type a file is served as. A local file is served as its own type if it is an image Verso
- * processed or is playable, and a remote one as the type it was cached as; otherwise as
- * `application/octet-stream`, so browsers download it.
+ * The type a processed or cached file is served as. A local file is served as its own type if it is
+ * an image Verso processed, which has a preview, or is playable, and a remote one as the type it was
+ * cached as; otherwise as `application/octet-stream`, so browsers download it.
  */
 export const servedTypeOf = (row: ServedRow): string => {
     if (row.instance_id !== null) return row.cached_type ?? "application/octet-stream";
 
-    return row.preview_sha256 === null && !isPlayable(row.media_type)
-        ? "application/octet-stream"
-        : row.media_type;
+    const shown = row.media_type.startsWith("image/")
+        ? row.preview_sha256 !== null
+        : isPlayable(row.media_type);
+
+    return shown ? row.media_type : "application/octet-stream";
 };

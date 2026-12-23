@@ -12,6 +12,7 @@ import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { Limits, MediaLimits, Permissions } from "../config/config_sections.ts";
 import { createTestContext } from "../testing/context.ts";
+import { oggTone } from "../testing/playable_samples.ts";
 import { accountRoutes } from "./routes.ts";
 import { createLocalAccount, createRole, giveRole } from "./testing.ts";
 import { webfingerRoutes } from "./webfinger.ts";
@@ -1047,12 +1048,7 @@ Deno.test("a user sets two avatar overlays in a form, and they show in order onc
     form.append("avatar_overlays[]", new File([png(4, 4)], "top.png"));
     form.append("avatar_overlays[]", new File([png(6, 6)], "bottom.png"));
     form.append("avatar_mask", new File([png(4, 4)], "mask.png"));
-    form.append(
-        "audio",
-        new File([new Uint8Array([79, 103, 103, 83])], "a.ogg", {
-            type: "audio/ogg",
-        }),
-    );
+    form.append("audio", new File([await oggTone()], "a.ogg", { type: "audio/ogg" }));
 
     const before = await test.update(form);
     assertEquals(before.status, 200);
@@ -1115,12 +1111,7 @@ Deno.test("a user removes each decoration of their profile, and the others stay"
     await using test = await openApi();
     const form = formOf({ avatar_mask: png(4, 4), background: png(4, 4) });
     form.append("avatar_overlays[]", new File([png(4, 4)], "o.png"));
-    form.append(
-        "audio",
-        new File([new Uint8Array([79, 103, 103, 83])], "a.ogg", {
-            type: "audio/ogg",
-        }),
-    );
+    form.append("audio", new File([await oggTone()], "a.ogg", { type: "audio/ogg" }));
     await test.update(form);
     await drain(test.ctx, queues);
 

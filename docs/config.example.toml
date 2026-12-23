@@ -27,12 +27,13 @@ database = { postgres = "postgresql://verso:${env:PGPASSWORD}@localhost/verso" }
 #     statement_timeout_seconds = 60 }
 
 [media]
-# How many pixels an uploaded image may have, in each frame, before it is scaled down. The default,
-# 3840×2160, is Mastodon's.
+# How many pixels an uploaded image or video may have, in each frame, before it is scaled down:
+# 3840×2160 by default.
 # max_pixels = 8294400
-# How many bytes an uploaded file may have: 16 MiB by default, Mastodon's limit for
-# images.
+# How many bytes an uploaded image, or a profile's audio, may have: 16 MiB by default.
 # max_upload_bytes = 16777216
+# How many bytes any other uploaded file, such as a video, may have: 99 MiB by default.
+# max_file_bytes = 103809024
 # How many bytes a custom emoji's picture may have: 256 KiB by default.
 # max_emoji_bytes = 262144
 # How many hours an upload that hasn't been attached to a status is retained before it is deleted:

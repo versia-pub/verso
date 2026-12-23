@@ -77,6 +77,23 @@ Deno.test("another instance's file is of the kind its type says", async () => {
     }
 });
 
+Deno.test("another instance's video and audio give how long they are, and their bits per second", async () => {
+    for (
+        const [claims, original] of [
+            [{ duration: 2.5, size: 1000 }, { duration: 2.5, bitrate: 3200 }],
+            [{ duration: 3, size: 1000 }, { duration: 3, bitrate: 2667 }],
+            [{ duration: 0, size: 1000 }, { duration: 0 }],
+            [{ duration: 2 }, { duration: 2 }],
+        ] as const
+    ) {
+        const url = "https://b.example/song.ogg";
+
+        const { meta } = await rendered({ url, mediaType: "audio/ogg", ...claims });
+
+        assertEquals(meta, { original });
+    }
+});
+
 Deno.test("a size of nothing isn't given", async () => {
     const url = "https://b.example/bob.png";
 

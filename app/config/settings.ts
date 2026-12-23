@@ -73,6 +73,7 @@ export const settingsOf = (config: Config): Settings => ({
     media: {
         max_pixels: config.media.max_pixels,
         max_upload_bytes: config.media.max_upload_bytes,
+        max_file_bytes: config.media.max_file_bytes,
         max_emoji_bytes: config.media.max_emoji_bytes,
     },
     federation: {

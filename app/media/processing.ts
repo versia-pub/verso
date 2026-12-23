@@ -6,46 +6,23 @@
  */
 import { getLogger } from "@logtape/logtape";
 import { lockKey } from "../db/locking.ts";
-import { z } from "zod";
 import { defineQueue } from "../jobs/define_queue.ts";
-import type { JobsTable } from "../jobs/tables.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import { emit } from "../kernel/events.ts";
 import { bytesSource } from "../kernel/files.ts";
 import type { Fit } from "../kernel/images.ts";
 import { deleteFileIfUnused, keepUsed } from "./cleanup.ts";
-import type { MediaProcessed } from "./events.ts";
-import { findMedia, type MediaRow } from "./media_queries.ts";
-import { finishUpload, type Processed, processedUpload } from "./upload_queries.ts";
+import { failProcessing, finishProcessing, MediaJob, processingUpload } from "./finishing.ts";
+import type { MediaRow } from "./media_queries.ts";
+import { type Processed, processedUpload } from "./upload_queries.ts";
 
 const logger = getLogger(["verso", "media"]);
-
-/** What a media job processes. */
-const MediaJob = z.object({ mediaId: z.string() });
 
 /** The box the upload `row` is scaled down to fit in, if it has one. */
 const fitOf = (row: MediaRow): Fit | undefined =>
     row.fit_width === null || row.fit_height === null
         ? undefined
         : { width: row.fit_width, height: row.fit_height };
-
-/**
- * Marks the upload `id` as processed with the result `processed`, unless it already is, and tells
- * the rest of Verso. Returns whether it changed.
- */
-const finishProcessing = async (tx: Context, id: string, processed: Processed) => {
-    if (!await finishUpload(tx, id, processed)) return false;
-
-    const event: MediaProcessed = {
-        type: "media.processed",
-        mediaId: id,
-        stored: processed.sha256 !== null,
-    };
-    await emit(tx, event);
-
-    return true;
-};
 
 /** What processing found, taken from another upload of the same file. */
 const processedFrom = (row: MediaRow): Processed => ({
@@ -60,9 +37,6 @@ const processedFrom = (row: MediaRow): Processed => ({
     preview_width: row.preview_width,
     preview_height: row.preview_height,
 });
-
-/** What an image that can't be processed is stored as: nothing, because it may hold metadata. */
-const failed: Processed = { sha256: null, size: null, width: null, height: null };
 
 /**
  * Marks the upload `id` as processed using another upload of the same file, `uploaded`, if one was
@@ -95,16 +69,12 @@ const reuseProcessed = async (
 };
 
 /**
- * Processes the image in the job: stores it upright, without metadata and no larger than allowed or
- * than its box, with a preview, then removes the original upload. An image that vips rejects, or
- * that still fails on the job's last attempt, is marked failed and removed, because it may hold
- * metadata. An upload that was already processed once keeps that result.
+ * Processes the image `row`: stores it upright, without metadata and no larger than allowed or than
+ * its box, with a preview, then removes the original upload, `uploaded`. An image that vips rejects
+ * is marked failed and removed, because it may hold metadata. An upload that was already processed
+ * once keeps that result.
  */
-const processUpload = async (ctx: Context, payload: z.infer<typeof MediaJob>, job: JobsTable) => {
-    const row = await findMedia(ctx, payload.mediaId);
-    if (row === undefined || row.upload_sha256 === null) return;
-
-    const uploaded = row.upload_sha256;
+const processUpload = async (ctx: Context, row: MediaRow, uploaded: string) => {
     const fit = fitOf(row);
 
     // The other upload of the same file may also have removed the original, or left it for this
@@ -117,21 +87,11 @@ const processUpload = async (ctx: Context, payload: z.infer<typeof MediaJob>, jo
     const stream = await ctx.files.get(uploaded);
     if (stream === undefined) throw new PermanentFailure(`The upload ${row.id} is gone`);
 
-    let result: Awaited<ReturnType<Context["images"]["process"]>> | undefined;
-    try {
-        result = await ctx.images.process(stream, fit, row.still);
-    } catch (error) {
-        if (job.attempts < job.max_attempts) throw error;
-        logger.warn("Couldn't process {id}, so it is removed: {error}", { id: row.id, error });
-    }
+    const result = await ctx.images.process(stream, fit, row.still);
+    if (!result.ok) {
+        logger.info("Removed {id}, as it is {reason}", { id: row.id, reason: result.reason });
 
-    if (result?.ok !== true) {
-        if (result) {
-            logger.info("Removed {id}, as it is {reason}", { id: row.id, reason: result.reason });
-        }
-
-        await ctx.transaction((tx) => finishProcessing(tx, row.id, failed));
-        return await deleteFileIfUnused(ctx, uploaded);
+        return await failProcessing(ctx, row.id, uploaded);
     }
 
     const { image } = result;
@@ -171,5 +131,5 @@ export const mediaQueue = defineQueue({
     // Each job runs vips a few times, a minute each at most, and uses memory while it does.
     concurrency: 2,
     leaseMs: 15 * 60_000,
-    handler: (ctx, payload, job) => processUpload(ctx, payload, job),
+    handler: processingUpload(processUpload),
 });

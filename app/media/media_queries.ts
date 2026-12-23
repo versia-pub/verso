@@ -16,6 +16,8 @@ export type RemoteMedia = {
     readonly sha256?: string;
     readonly width?: number;
     readonly height?: number;
+    /** In seconds. */
+    readonly duration?: number;
     readonly thumbhash?: string;
     readonly description?: string;
     /** Whether only the first frame is kept, so it isn't animated. */
@@ -30,6 +32,7 @@ const claimsOf = (media: RemoteMedia) => ({
     remote_sha256: media.sha256 ?? null,
     width: media.width ?? null,
     height: media.height ?? null,
+    duration: media.duration ?? null,
     thumbhash: media.thumbhash ?? null,
     description: media.description ?? null,
     still: media.still ?? false,

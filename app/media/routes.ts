@@ -19,7 +19,7 @@ const MediaId = z.object({ id: z.string() });
 
 /**
  * The upload response, with Mastodon's codes: 200 once processed, 206 while processing, and 422 for
- * an image that couldn't be processed.
+ * one that couldn't be processed.
  */
 const progressOf = (ctx: Context, row: MediaRow) => {
     if (processingFailed(row)) {
@@ -45,7 +45,7 @@ export const mediaRoutes = (media: MediaLimits, limits: Limits): readonly Route[
         docs: "https://docs.joinmastodon.org/methods/media/#v2",
         tags: ["media"],
         auth: { require: "user", scope: "write:media", permission: "owner:media" },
-        maxBodyBytes: media.max_upload_bytes + formBytes,
+        maxBodyBytes: Math.max(media.max_upload_bytes, media.max_file_bytes) + formBytes,
         body: MediaCreate(media, limits),
         responses: { 200: MediaAttachment, 202: MediaAttachment },
         handler: async (ctx, { body, viewer }) => {

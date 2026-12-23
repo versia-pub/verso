@@ -197,7 +197,10 @@ export const localVersiaUser = async (
     for (const { kind, media_id } of await findAccountDecorations(ctx, row.id)) {
         const media = await findMedia(ctx, media_id);
         const shown = media && versiaMedia(ctx, media);
-        if (shown) decorations.push({ kind, media: shown });
+        // An upload meant as audio may turn out to be a video, or neither.
+        if (shown && (kind !== "audio" || shown.media_type.startsWith("audio/"))) {
+            decorations.push({ kind, media: shown });
+        }
     }
 
     return renderVersiaUser(

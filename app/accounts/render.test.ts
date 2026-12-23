@@ -311,6 +311,7 @@ const decoration = (
         cached_type: null,
         width: null,
         height: null,
+        duration: null,
         thumbhash: null,
         description: null,
         created_at: new Date(0),
@@ -335,7 +336,7 @@ const decorated = [
     decoration("avatar_overlay", 0, "o0"),
     decoration("avatar_mask", 0, "mask"),
     decoration("background", 0, "back"),
-    decoration("audio", 0, "sound"),
+    decoration("audio", 0, "sound", { media_type: "audio/mpeg" }),
 ];
 
 Deno.test("an account shows its pronouns, birthday, location, time zone and decorations", async () => {

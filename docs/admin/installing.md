@@ -108,7 +108,7 @@ under its own user, for example with systemd.
 
 Verso serves plain HTTP, on port 8080 by default, so put a reverse proxy in front of it for HTTPS.
 The proxy has to pass WebSocket upgrades for streaming, and allow uploads as large as
-`[media] max_upload_bytes`, 16 MiB by default.
+`[media] max_file_bytes`, 99 MiB by default, with room for the rest of the request.
 
 [Caddy](https://caddyserver.com) gets certificates by itself:
 
@@ -126,7 +126,7 @@ server {
     server_name social.example;
     # ssl_certificate …
 
-    client_max_body_size 20m;
+    client_max_body_size 120m;
 
     location / {
         proxy_pass http://127.0.0.1:8080;

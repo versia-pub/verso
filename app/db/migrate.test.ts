@@ -3,6 +3,7 @@ import { type Kysely, sql } from "kysely";
 import { checkForeignKeys } from "./columns.ts";
 import type { Database } from "../tables.ts";
 import { firstMigratedAt, migrate } from "./migrate.ts";
+import { migrations } from "./migrations/mod.ts";
 import { testDatabase, testDatabaseKind } from "./testing.ts";
 
 const createNotes = {
@@ -176,4 +177,17 @@ Deno.test("foreign keys are not deferrable once the migrations have run", async 
 
     assert(rows[0].total > 0);
     assertEquals(rows[0].deferrable, 0);
+});
+
+Deno.test("media stored before it had a duration keeps none", async () => {
+    await using db = await testDatabase();
+    await migrate(db, { "0001_baseline": migrations["0001_baseline"] });
+    await sql`insert into media (id, media_type, created_at)
+        values ('old', 'video/mp4', '2026-01-01T00:00:00.000Z')`.execute(db);
+
+    const result = await migrate(db);
+
+    assertEquals(result, { ok: true, applied: ["0002_media_duration"] });
+    const { rows } = await sql`select duration from media`.execute(db);
+    assertEquals(rows, [{ duration: null }]);
 });

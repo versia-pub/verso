@@ -16,7 +16,7 @@ export type MediaTable = {
     /** In bytes. */
     size: number | null;
     /**
-     * The SHA-256 of the file in hex, which it is stored under. `null` for a local image that
+     * The SHA-256 of the file in hex, which it is stored under. `null` for a local upload that
      * couldn't be processed, since nothing is stored for one, and for remote media that isn't
      * cached.
      */
@@ -28,6 +28,8 @@ export type MediaTable = {
     /** In pixels, for pictures and videos. */
     width: number | null;
     height: number | null;
+    /** In seconds, for video and audio, if known. */
+    duration: number | null;
     /**
      * A tiny preview, displayed while the media loads.
      * @see https://evanw.github.io/thumbhash/
@@ -39,8 +41,9 @@ export type MediaTable = {
     /** The account that uploaded local media. */
     account_id: string | null;
     /**
-     * The SHA-256 of the original upload, which is stored until processing finishes. An image is
-     * processed into another file without its metadata; any other file is stored as uploaded.
+     * The SHA-256 of the original upload, which is stored until processing finishes. An image,
+     * video or audio file is processed into one without its metadata; any other file is stored as
+     * uploaded.
      */
     upload_sha256: string | null;
     /**

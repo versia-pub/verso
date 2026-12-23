@@ -21,5 +21,6 @@ export type Limits = {
 /** Limits on uploads. */
 export type MediaLimits = {
     readonly max_upload_bytes: number;
+    readonly max_file_bytes: number;
     readonly max_emoji_bytes: number;
 };

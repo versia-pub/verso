@@ -478,6 +478,7 @@ Deno.test("a remote picture is a version clients can show, at a web address", ()
         sha256: "ab".repeat(32),
         width: 64,
         height: 48,
+        duration: undefined,
         thumbhash: "1QcSHQRnh493V4dIh4eXh1h4kJUI",
         description: "Bob",
     });

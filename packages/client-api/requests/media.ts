@@ -26,11 +26,12 @@ export const FocusPoint = z.string()
  * @see https://docs.joinmastodon.org/methods/media/#v2
  */
 // deno-lint-ignore explicit-module-boundary-types -- the client derives its types from the schema
-export const MediaCreate = (media: MediaLimits, limits: Limits) =>
-    z.object({
-        file: z.file().max(media.max_upload_bytes, {
-            error: `Must be at most ${media.max_upload_bytes} bytes`,
-        }).meta({
+export const MediaCreate = (media: MediaLimits, limits: Limits) => {
+    // The server holds images and other files to their own limit, once it can tell them apart.
+    const maxBytes = Math.max(media.max_upload_bytes, media.max_file_bytes);
+
+    return z.object({
+        file: z.file().max(maxBytes, { error: `Must be at most ${maxBytes} bytes` }).meta({
             description: "The file to be attached, encoded using multipart form data. The " +
                 "file must have a MIME type.",
         }),
@@ -42,6 +43,7 @@ export const MediaCreate = (media: MediaLimits, limits: Limits) =>
         description: MediaDescription(limits).optional(),
         focus: FocusPoint.optional(),
     });
+};
 export type MediaCreate = Body<ReturnType<typeof MediaCreate>>;
 
 /**

@@ -24,6 +24,7 @@ Deno.test("a minimal config gets the defaults", async () => {
                 storage: { filesystem: "media" },
                 max_pixels: 8_294_400,
                 max_upload_bytes: 16_777_216,
+                max_file_bytes: 103_809_024,
                 max_emoji_bytes: 262_144,
                 unattached_hours: 24,
                 cache_remote_media: true,
@@ -169,6 +170,7 @@ preview_card_days = 30
 cache_remote_media = false
 remote_media_days = 7
 max_upload_bytes = 1000
+max_file_bytes = 2000
 max_emoji_bytes = 100
 
 [http]
@@ -278,6 +280,7 @@ level = "debug"
                 storage: { filesystem: "/var/lib/verso/media" },
                 max_pixels: 1_000_000,
                 max_upload_bytes: 1000,
+                max_file_bytes: 2000,
                 max_emoji_bytes: 100,
                 unattached_hours: 12,
                 preview_card_days: 30,

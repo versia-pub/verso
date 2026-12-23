@@ -24,6 +24,7 @@ import type { MediaLimits } from "../config/config_sections.ts";
 import { imageFormats } from "../kernel/images.ts";
 import type { Context } from "../kernel/context.ts";
 import { permissionNames } from "../kernel/permissions.ts";
+import { playableTypes } from "../media/uploads.ts";
 import { charactersPerLink } from "../kernel/markup.ts";
 import { pinLimit } from "../notes/pins.ts";
 import { vapidPublicKey } from "../push/keys.ts";
@@ -120,15 +121,20 @@ const configuration = (
         max_media_attachments: limits.attachments,
         characters_reserved_per_url: charactersPerLink,
     },
-    // Any other file is accepted too, as a generic file, but clients offer only what is listed.
     media_attachments: {
-        supported_mime_types: Object.values(imageFormats).map((format) => format.mediaType),
+        // Clients offer only what is listed, and any file is accepted.
+        supported_mime_types: [
+            ...Object.values(imageFormats).map((format) => format.mediaType),
+            ...playableTypes,
+            "video/x-matroska",
+            "*/*",
+        ],
         description_limit: limits.media_description,
         image_size_limit: media.max_upload_bytes,
         image_matrix_limit: media.max_pixels,
-        video_size_limit: 0,
-        video_frame_rate_limit: 0,
-        video_matrix_limit: 0,
+        video_size_limit: media.max_file_bytes,
+        video_frame_rate_limit: 120,
+        video_matrix_limit: media.max_pixels,
     },
     polls: {
         max_options: limits.poll_options,

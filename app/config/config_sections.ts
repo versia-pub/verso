@@ -187,6 +187,7 @@ export const FileStorage = z.strictObject({
 export const MediaLimits = z.strictObject({
     max_pixels: z.int().min(1).default(8_294_400),
     max_upload_bytes: z.int().min(1).default(16 * 1024 * 1024),
+    max_file_bytes: z.int().min(1).default(99 * 1024 * 1024),
     max_emoji_bytes: z.int().min(1).default(256 * 1024),
 });
 

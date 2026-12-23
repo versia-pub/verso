@@ -17,10 +17,10 @@ const maxMediaTypeLength = 255;
 /** The longest thumbhash Verso keeps. Real ones are at most about 40 characters. */
 const maxThumbhashLength = 100;
 
-/** The largest number Verso's integer columns hold. */
+/** The largest number Verso's integer columns hold, and the longest duration it keeps. */
 const maxInteger = 2 ** 31 - 1;
 
-/** `value`, unless it is too large to store. The spec allows sizes and dimensions that large. */
+/** `value`, unless it is too large to store. The spec allows numbers that large. */
 const stored = (value: number | null | undefined) =>
     value !== null && value !== undefined && value <= maxInteger ? value : undefined;
 
@@ -31,6 +31,7 @@ type Details = {
     readonly thumbhash?: string | null;
     readonly width?: number | null;
     readonly height?: number | null;
+    readonly duration?: number | null;
     readonly description?: string | null;
 };
 
@@ -43,6 +44,8 @@ const storableMedia = (url: string, mediaType: string, details: Details): Remote
     if (!v0_7.WebUrl.safeParse(url).success) return null;
 
     const { thumbhash } = details;
+    const duration = stored(details.duration);
+
     return {
         url,
         mediaType,
@@ -50,6 +53,8 @@ const storableMedia = (url: string, mediaType: string, details: Details): Remote
         sha256: details.hash?.toLowerCase(),
         width: stored(details.width),
         height: stored(details.height),
+        // Shorter than a millisecond is a mistake, and may be too small a number for the column.
+        duration: duration !== undefined && duration >= 0.001 ? duration : undefined,
         thumbhash: thumbhash && thumbhash.length <= maxThumbhashLength ? thumbhash : undefined,
         description: details.description ?? undefined,
     };
@@ -62,8 +67,13 @@ const storableMedia = (url: string, mediaType: string, details: Details): Remote
 export const remoteMedia = (
     media: v0_7.Media | null | undefined,
     takes: (mediaType: string) => boolean,
-): RemoteMedia | null =>
-    media && takes(media.media_type) ? storableMedia(media.url, media.media_type, media) : null;
+): RemoteMedia | null => {
+    const mediaType = media?.media_type.toLowerCase();
+
+    return media && mediaType && takes(mediaType)
+        ? storableMedia(media.url, mediaType, media)
+        : null;
+};
 
 /** What a processed `row` tells Versia about its file, besides its URL and type. */
 const detailsOf = (row: MediaRow) => ({
@@ -73,6 +83,7 @@ const detailsOf = (row: MediaRow) => ({
     thumbhash: row.thumbhash ?? undefined,
     width: row.width ?? undefined,
     height: row.height ?? undefined,
+    duration: row.duration ?? undefined,
 });
 
 /**

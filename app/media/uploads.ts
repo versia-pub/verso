@@ -1,21 +1,18 @@
 /**
- * Media uploaded by users, to attach to their statuses or as their avatars and headers, and their
- * descriptions. Images are processed by a job, which stores them without metadata and generates
- * previews. Anything else is stored as uploaded.
+ * Media uploaded by users, to attach to their statuses or as their avatars and headers, their
+ * descriptions. Images, video and audio are processed by jobs, which store them without metadata and
+ * generate previews. Anything else is stored as uploaded.
  * @module
  */
+import { Unprocessable } from "../kernel/errors.ts";
 import type { Context } from "../kernel/context.ts";
-import {
-    type Fit,
-    formatHeadLength,
-    type ImageFormat,
-    imageFormatOf,
-    imageFormats,
-} from "../kernel/images.ts";
+import { type Fit, formatHeadLength, imageFormatOf, imageFormats } from "../kernel/images.ts";
+import { startsPlayable } from "../kernel/playable.ts";
 import { spool } from "../kernel/spool.ts";
 import type { MediaRow } from "./media_queries.ts";
 import { unattachedUploads } from "./attachment_queries.ts";
 import { deleteFileIfUnused, keepUsed } from "./cleanup.ts";
+import { playableQueue } from "./playable_processing.ts";
 import { mediaQueue } from "./processing.ts";
 import { deleteMedia, findUpload, insertUpload, updateUpload } from "./upload_queries.ts";
 
@@ -30,13 +27,12 @@ export type NewUpload = {
 };
 
 /**
- * The video and audio types a file is served as when its client declares one of them. Mastodon
- * accepts these too, so clients can play the file. Verso doesn't inspect the contents, so a file
- * that isn't what it declares is still served that way, but never as a page, because responses tell
- * browsers not to sniff types.
+ * The video and audio types Verso serves and caches, which are those Mastodon accepts. Cached remote
+ * files aren't inspected, but are never served as a page, because responses tell browsers not to
+ * sniff types.
  * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/models/media_attachment.rb
  */
-const playableTypes = new Set([
+export const playableTypes: ReadonlySet<string> = new Set([
     "video/webm",
     "video/mp4",
     "video/quicktime",
@@ -59,9 +55,7 @@ const playableTypes = new Set([
     "audio/3gpp",
 ]);
 
-/**
- * Whether a file that Verso stores as uploaded, with the type `mediaType`, is served as that type.
- */
+/** Whether `mediaType` is a video or audio type Verso serves as such. */
 export const isPlayable = (mediaType: string): boolean => playableTypes.has(mediaType);
 
 /** Image types clients can be counted on to display. */
@@ -78,60 +72,73 @@ export const isCacheable = (mediaType: string): boolean =>
     pictureTypes.has(mediaType) || isPlayable(mediaType);
 
 /**
- * The type a file is stored with, which the file store may serve it as. An image's type comes from
- * its bytes. Any other file gets the client's declared type only if it is playable, so no one can
- * upload a page or script that Verso would serve as one.
+ * The type a client declares for a file, without its parameters, if it is a well-formed media type.
  */
-const keptTypeOf = (format: ImageFormat | undefined, claimed: string) =>
-    format === undefined
-        ? isPlayable(claimed) ? claimed : "application/octet-stream"
-        : imageFormats[format].mediaType;
+const claimedTypeOf = (mediaType: string) => {
+    const [type = ""] = mediaType.split(";");
+    const claimed = type.trim().toLowerCase();
 
-/** The type a client declares for a file, if it is a well-formed media type. */
-const claimedTypeOf = (mediaType: string) =>
-    /^[\w.+-]+\/[\w.+-]+$/.test(mediaType) ? mediaType.toLowerCase() : "application/octet-stream";
+    return /^[\w.+-]+\/[\w.+-]+$/.test(claimed) ? claimed : "application/octet-stream";
+};
 
-/** The image format of `file`, from its first bytes, or `undefined` if it isn't an image. */
-const formatOf = async (file: Blob) => imageFormatOf(await file.slice(0, formatHeadLength).bytes());
+/** Whether `mediaType` says it is video or audio, whether or not Verso serves it as such. */
+const isTimed = (mediaType: string) =>
+    mediaType.startsWith("video/") || mediaType.startsWith("audio/");
+
+/** The first bytes of `file`, which say whether it is an image, video or audio. */
+const headOf = (file: Blob) => file.slice(0, formatHeadLength).bytes();
 
 /**
- * Stores a file uploaded by `accountId`, in the image format `format` if it is an image, which is
- * scaled down to fit in `fit` if given, and kept as its first frame only if `still`.
+ * Stores a file uploaded by `accountId`, which starts with `head`. An image is scaled down to fit in
+ * `fit` if given, and kept as its first frame only if `still`.
  */
 const store = async (
     ctx: Context,
     accountId: string,
     given: NewUpload,
-    format: ImageFormat | undefined,
+    head: Uint8Array,
     fit?: Fit,
     still = false,
 ): Promise<MediaRow> => {
+    const format = imageFormatOf(head);
     const claimed = claimedTypeOf(given.mediaType);
-    const type = keptTypeOf(format, claimed);
+    const timed = isTimed(claimed);
+    const playable = format === undefined && (timed || startsPlayable(head));
+    // Video and audio may hold metadata, so their type keeps them a download until processed.
+    const type = format === undefined ? "application/octet-stream" : imageFormats[format].mediaType;
+    // What clients are told. A file that is kept as it is mustn't claim to be one they display.
+    const mediaType = format !== undefined
+        ? type
+        : playable
+        ? timed ? claimed : "video/mp4"
+        : claimed.startsWith("image/")
+        ? "application/octet-stream"
+        : claimed;
 
     await using file = await spool(given.file.stream());
     // Stored before the transaction, which mustn't wait on the file store; `keepUsed` ensures it is
-    // still stored.
-    await ctx.files.put(file, type);
+    // still stored. A file already stored may be served, so its type isn't replaced.
+    if (!await ctx.files.has(file.sha256)) await ctx.files.put(file, type);
     const now = ctx.clock.now();
 
     const row: MediaRow = {
         id: ctx.ids(),
         instance_id: null,
         url: null,
-        media_type: format === undefined ? claimed : type,
+        media_type: mediaType,
         size: file.size,
         sha256: file.sha256,
         remote_sha256: null,
         cached_type: null,
         width: null,
         height: null,
+        duration: null,
         thumbhash: null,
         description: given.description ?? null,
         created_at: now,
         account_id: accountId,
         upload_sha256: file.sha256,
-        processed_at: format === undefined ? now : null,
+        processed_at: format === undefined && !playable ? now : null,
         preview_sha256: null,
         preview_width: null,
         preview_height: null,
@@ -147,29 +154,39 @@ const store = async (
         await keepUsed(tx, file, type);
         await insertUpload(tx, row);
 
-        if (format === undefined) return;
+        if (row.processed_at !== null) return;
 
-        await mediaQueue.enqueue(tx, { mediaId: row.id }, { maxAttempts: 3 });
+        const queue = playable ? playableQueue : mediaQueue;
+        await queue.enqueue(tx, { mediaId: row.id }, { maxAttempts: 3 });
     });
 
     return row;
 };
 
 /**
- * Stores a file uploaded by `accountId`. An image is processed by a job, and its row says it is
- * being processed until then; anything else is ready immediately. The file is written to disk and
- * hashed as it is read, so only what the request has buffered is held in memory.
+ * Stores a file uploaded by `accountId`. An image, video or audio file is processed by a job, and
+ * its row says it is being processed until then; anything else is ready immediately. The file is
+ * written to disk and hashed as it is read, so only what the request has buffered is held in memory.
+ * Refuses a file larger than allowed.
  */
 export const upload = async (
     ctx: Context,
     accountId: string,
     given: NewUpload,
-): Promise<MediaRow> => await store(ctx, accountId, given, await formatOf(given.file));
+): Promise<MediaRow> => {
+    const head = await headOf(given.file);
+    const { max_upload_bytes, max_file_bytes } = ctx.settings.media;
+    const limit = imageFormatOf(head) ? max_upload_bytes : max_file_bytes;
+    if (given.file.size > limit) throw new Unprocessable(`Must be at most ${limit} bytes`);
+
+    return await store(ctx, accountId, given, head);
+};
 
 /**
  * Stores an image uploaded by `accountId`, like an avatar, to be scaled down to fit in `fit` when
  * it is processed, and to be kept as its first frame only if `still`. Otherwise it works like
- * {@link upload}. Returns `undefined`, storing nothing, if it isn't an image.
+ * {@link upload}, but leaves limiting its size to the caller. Returns `undefined`, storing nothing,
+ * if it isn't an image.
  */
 export const uploadPicture = async (
     ctx: Context,
@@ -178,9 +195,9 @@ export const uploadPicture = async (
     fit: Fit,
     still = false,
 ): Promise<MediaRow | undefined> => {
-    const format = await formatOf(given.file);
+    const head = await headOf(given.file);
 
-    return format && await store(ctx, accountId, given, format, fit, still);
+    return imageFormatOf(head) && await store(ctx, accountId, given, head, fit, still);
 };
 
 /** How an upload is described: its alt text, and the point its thumbnails are cropped around. */
@@ -229,7 +246,7 @@ export const deleteUploads = async (
 };
 
 /**
- * Whether an upload is an image that couldn't be processed, which is neither served nor attached.
+ * Whether an upload couldn't be processed, so it is neither served nor attached.
  * Every other upload has a SHA-256.
  */
 export const processingFailed = (upload: MediaRow): boolean => upload.sha256 === null;

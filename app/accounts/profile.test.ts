@@ -1,4 +1,5 @@
 import { assertEquals, assertRejects } from "@std/assert";
+import { v0_7 } from "@versia/protocol";
 import { encode } from "fast-png";
 import { Unprocessable } from "../kernel/errors.ts";
 import { createInstance } from "../instances/testing.ts";
@@ -8,6 +9,11 @@ import { handle } from "../kernel/events.ts";
 import type { ProfileUpdated } from "./events.ts";
 import type { MediaProcessed } from "../media/events.ts";
 import { showProcessedPictures, updateProfile } from "./profile.ts";
+import { publicAccount } from "./public.ts";
+import { localVersiaUser } from "./federation.ts";
+import { queues } from "../queues.ts";
+import { drain } from "../jobs/worker.ts";
+import { oggTone, silentMp4 } from "../testing/playable_samples.ts";
 import { findAccount, findAccountDecorations } from "./account_queries.ts";
 import { createLocalAccount, createRemoteAccount } from "./testing.ts";
 
@@ -314,4 +320,42 @@ Deno.test("a decoration that finishes processing tells the profile changed, and 
             unlocked: false,
         })),
     );
+});
+
+Deno.test("profile audio is shown and sent once processed, and only if it turns out to be audio", async () => {
+    const { events, subscriber } = recording();
+    await using test = await createTestContext({
+        subscribers: [showProcessedPictures, subscriber],
+    });
+    await createLocalAccount(test.ctx, "alice");
+    /** Whether clients are shown audio, and whether other instances are sent it. */
+    const audio = async () => {
+        const row = await findAccount(test.ctx, "alice");
+        const account = row && await publicAccount(test.ctx, row);
+        const user = await localVersiaUser(test.ctx, "alice");
+        const sent = user?.extensions?.[v0_7.decorationsKey] as v0_7.Decorations | undefined;
+
+        return [account?.audio !== null, sent?.audio !== undefined];
+    };
+
+    for (
+        const [bytes, isAudio] of [
+            [await oggTone(), true],
+            [await silentMp4(), false],
+            [new TextEncoder().encode("export const a = 1;"), false],
+            // Broken.
+            [new Uint8Array([79, 103, 103, 83, 1, 2]), false],
+        ] as const
+    ) {
+        await updateProfile(test.ctx, "alice", {
+            audio: new Blob([bytes], { type: "audio/ogg" }),
+        });
+        assertEquals(await audio(), [false, false]);
+        events.length = 0;
+
+        await drain(test.ctx, queues);
+
+        assertEquals(await audio(), [isAudio, isAudio]);
+        assertEquals(events.filter(({ type }) => type === "accounts.profile_updated").length, 1);
+    }
 });
