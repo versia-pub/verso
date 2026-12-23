@@ -89,13 +89,13 @@ $effect(() => {
 
 <style>
 @layer components {
-    /* The header is in the top bar, so the posts start right under it and its line divides them. */
+    /* The header is in the top bar, whose line divides it from the posts when no welcome is between. */
     @media (width < 43.75em) {
         :global(.timeline-page) {
             --sheet-top: 0;
         }
 
-        :global(.timeline-page :is(.feed-list__list > *, .skeleton-rows__row):first-child) {
+        :global(.timeline-page:not(:has(.welcome)) :is(.feed-list__list > *, .skeleton-rows__row):first-child) {
             border-top-color: transparent;
         }
     }

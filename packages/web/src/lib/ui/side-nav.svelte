@@ -5,7 +5,7 @@ import type { Instance } from "../api/mod.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountMenu from "./account-menu.svelte";
-import { brandIcon } from "./brand.ts";
+import BrandMark from "./brand-mark.svelte";
 import Button from "./button.svelte";
 import CountBadge from "./count-badge.svelte";
 import { onNavClick } from "./nav-click.ts";
@@ -43,7 +43,6 @@ let {
 }: Props = $props();
 
 const current = $derived(currentEntry(entries, pathname));
-const icon = $derived(instance === undefined ? undefined : brandIcon(instance.icon));
 const title = $derived(instance?.title ?? "Verso");
 // About what fits on one line of the column at the full size.
 const longTitle = $derived(Array.from(title).length > 14);
@@ -52,13 +51,7 @@ const longTitle = $derived(Array.from(title).length > 14);
 <header {...rest} class="side-nav">
     {#if menu === undefined}
         <div class="side-nav__brand">
-            {#if icon !== undefined}
-                <img class="side-nav__logo" src={icon} alt="" />
-            {:else}
-                <span class="side-nav__logo side-nav__logo--letter" aria-hidden="true">
-                    {Array.from(title)[0]?.toUpperCase()}
-                </span>
-            {/if}
+            <BrandMark {instance} />
             <div class="side-nav__names">
                 <p class="side-nav__title" class:side-nav__title--long={longTitle} {title}>
                     {title}
@@ -135,26 +128,6 @@ const longTitle = $derived(Array.from(title).length > 14);
         align-items: center;
         gap: var(--space-3);
         padding: 0 var(--side-nav-inset) var(--space-4);
-    }
-
-    .side-nav__logo {
-        flex: none;
-        width: var(--size-avatar);
-        height: var(--size-avatar);
-        border-radius: var(--radius-md);
-        object-fit: cover;
-    }
-
-    .side-nav__logo--letter {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
     }
 
     .side-nav__names {

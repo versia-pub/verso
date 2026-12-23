@@ -186,6 +186,11 @@ for (const [name, viewport, left] of [["phone", phone, 16], ["desktop", desktop,
         await page.goto("/");
 
         await expectInset(sheet(page), page.locator(".welcome__title"), { left });
+        // A phone's welcome has no button of its own.
+        if (name === "phone") return;
+
+        const button = page.getByRole("main").getByRole("button", { name: "Log in" });
+        await expectInset(sheet(page), button, { left });
     });
 }
 

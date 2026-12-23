@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import {
+    closeToVisitors,
     expect,
+    finishLogin,
     holdLookups,
     logIn,
     newUsername,
@@ -394,7 +396,7 @@ for (const width of [320, 390, 1280]) {
     });
 }
 
-test("shows the local feed and welcome box to a signed-out visitor", async ({ page, browser }) => {
+test("shows the local feed and welcome to a signed-out visitor", async ({ page, browser }) => {
     await logIn(page, newUsername("anon"));
     const text = newText("public");
     await post(page, await tokenOf(page), text);
@@ -405,14 +407,141 @@ test("shows the local feed and welcome box to a signed-out visitor", async ({ pa
 
     const article = visitor.getByRole("article").filter({ hasText: text });
     await expect(article).toBeVisible();
-    await expect(visitor.getByRole("main").getByRole("button", { name: "Log in" })).toHaveCount(0);
+    const login = visitor.getByRole("main").getByRole("button", { name: "Log in" });
+    const mark = visitor.locator(".welcome .brand-mark");
+    await expect(login).toHaveCount(1);
+    await expect(mark).toBeHidden();
     await expect(visitor.locator("header.side-nav").getByRole("button", { name: "Log in" }))
         .toBeVisible();
     for (const name of [/^Like/, /^Boost/, /^Bookmark/]) {
         await expect(article.getByRole("button", { name })).toBeDisabled();
     }
 
+    await visitor.setViewportSize({ width: 390, height: 800 });
+    await expect(login).toHaveCount(0);
+    await expect(mark).toBeVisible();
+    // A line divides the welcome from the posts.
+    await expect(visitor.locator(".feed-list__list > *").first())
+        .not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+
     await context.close();
+});
+
+test("the welcome's Log in button comes back to the welcome's page", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByRole("main").getByRole("button", { name: "Log in" }).click();
+    await finishLogin(page, newUsername("welcomed"));
+
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+});
+
+for (const width of [1280, 390]) {
+    test(`a server that hides its posts welcomes visitors in the middle at ${width} wide`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await closeToVisitors(page);
+
+        await page.goto("/");
+
+        const main = page.getByRole("main");
+        await expect(main.getByText("This server only shows posts to people who are logged in."))
+            .toBeVisible();
+        await expect(main.getByRole("button", { name: "Log in" })).toBeVisible();
+        await expect(main.locator(".welcome .brand-mark")).toBeVisible();
+        // The hidden heading says it too, in a box a pixel wide.
+        await expect.poll(() =>
+            page.getByText(/^Welcome to /).evaluateAll((found) =>
+                found.filter((element) => element.getBoundingClientRect().width > 1).length
+            )
+        ).toBe(1);
+        await expect(async () => {
+            const sheet = await main.locator(".sheet").boundingBox();
+            const welcome = await main.locator(".welcome").boundingBox();
+            const middle = (box: typeof sheet): number =>
+                (box?.y ?? NaN) + (box?.height ?? NaN) / 2;
+
+            // The sheet's bottom padding is up to 16px more than its top's.
+            expect(Math.abs(middle(welcome) - middle(sheet))).toBeLessThanOrEqual(8.5);
+        }).toPass({ timeout: 5000 });
+    });
+}
+
+/** Changes what the server says about itself. */
+const describeAs = async (
+    page: Page,
+    changes: { title?: string; description?: string; icon?: [] },
+): Promise<void> => {
+    await page.route("**/api/v2/instance", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), ...changes } });
+    });
+};
+
+test("the welcome keeps the description's line breaks", async ({ page }) => {
+    const description = "First line\nSecond line\n\nFourth line";
+    await describeAs(page, { description });
+
+    await page.goto("/");
+
+    const text = page.locator(".welcome__text");
+    await expect(text).toContainText("Fourth line");
+    expect(await text.innerText()).toBe(description);
+});
+
+test("the welcome shows a description that looks like HTML as it is", async ({ page }) => {
+    await describeAs(page, { description: "<b>hi</b>" });
+
+    await page.goto("/");
+
+    const text = page.locator(".welcome__text");
+    await expect(text).toHaveText("<b>hi</b>");
+    await expect(text.locator("b")).toHaveCount(0);
+});
+
+test("the welcome has its own line for a server without a description", async ({ page }) => {
+    await describeAs(page, { description: "" });
+
+    await page.goto("/");
+
+    await expect(page.locator(".welcome__text")).toHaveText("Posts from people on this server.");
+});
+
+test("a server that hides its posts and has no description shows only the note", async ({ page }) => {
+    await page.route("**/api/v2/instance", async (route) => {
+        const response = await route.fetch();
+        const instance = await response.json();
+        instance.description = "";
+        instance.configuration.permissions.anonymous = [];
+        await route.fulfill({ response, json: instance });
+    });
+
+    await page.goto("/");
+
+    await expect(page.locator(".welcome__note")).toBeVisible();
+    await expect(page.locator(".welcome__text")).toHaveCount(0);
+});
+
+test("the welcome's letter tile shows a whole emoji", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await describeAs(page, { title: "🦊 Den", icon: [] });
+
+    await page.goto("/");
+
+    await expect(page.locator(".welcome .brand-mark")).toHaveText("🦊");
+});
+
+test("the welcome fits long words at 320px with text twice the size", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const word = "a".repeat(80);
+    await describeAs(page, { title: word, description: word });
+    await page.goto("/");
+
+    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+
+    await expect(page.locator(".welcome__text")).toHaveText(word);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        320,
+    );
 });
 
 test("switching tabs keeps where Home was scrolled to", async ({ page }) => {
