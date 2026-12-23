@@ -29,7 +29,10 @@ const BLOCK: readonly Field[] = ["blocking", "following", "requested"];
 const MUTE: readonly Field[] = ["muting", "muting_notifications", "muting_expires_at"];
 const NOTE: readonly Field[] = ["note"];
 
-/** Changes the relationships of accounts in `store` through `api`. */
+/**
+ * Changes the relationships of accounts in `store` through `api`. Each method gives false, asking
+ * nothing, while a call that excludes it runs.
+ */
 export class RelationshipActions {
     readonly #store: Store;
     readonly #api: RelationshipApi;
@@ -42,10 +45,9 @@ export class RelationshipActions {
 
     /**
      * Follows the account `id`, or asks to if it is locked. It also counts the viewer among its
-     * followers at once. Does nothing while a follow, unfollow, block or unblock of it is being
-     * made.
+     * followers at once.
      */
-    follow(id: string): Promise<void> {
+    follow(id: string): Promise<boolean> {
         const locked = this.#store.account(id)?.locked ?? false;
         const patch = locked ? { requested: true } : { following: true };
 
@@ -53,36 +55,42 @@ export class RelationshipActions {
     }
 
     /** Stops following the account `id`, or withdraws the request to. */
-    unfollow(id: string): Promise<void> {
+    unfollow(id: string): Promise<boolean> {
         const patch = { following: false, requested: false };
 
         return this.#run("follow", id, patch, FOLLOW, () => this.#api.unfollow(id));
     }
 
-    /** Mutes the account `id`. */
-    mute(id: string, options?: AccountMute): Promise<void> {
-        return this.#run("mute", id, { muting: true }, MUTE, () => this.#api.mute(id, options));
+    /** Mutes the account `id`, and then takes its posts out of the timelines. */
+    mute(id: string, options?: AccountMute): Promise<boolean> {
+        const call = () => this.#hiding(id, this.#api.mute(id, options));
+
+        return this.#run("mute", id, { muting: true }, MUTE, call);
     }
 
     /** Unmutes the account `id`. */
-    unmute(id: string): Promise<void> {
+    unmute(id: string): Promise<boolean> {
         return this.#run("mute", id, { muting: false }, MUTE, () => this.#api.unmute(id));
     }
 
-    /** Blocks the account `id`, which also ends the viewer's follow of it. */
-    block(id: string): Promise<void> {
+    /**
+     * Blocks the account `id`, which also ends the viewer's follow of it, and then takes its posts
+     * out of the timelines.
+     */
+    block(id: string): Promise<boolean> {
         const patch = { blocking: true, following: false, requested: false };
+        const call = () => this.#hiding(id, this.#api.block(id));
 
-        return this.#run("follow", id, patch, BLOCK, () => this.#api.block(id));
+        return this.#run("follow", id, patch, BLOCK, call);
     }
 
     /** Unblocks the account `id`. */
-    unblock(id: string): Promise<void> {
+    unblock(id: string): Promise<boolean> {
         return this.#run("follow", id, { blocking: false }, BLOCK, () => this.#api.unblock(id));
     }
 
     /** Sets the viewer's private note about the account `id`. */
-    note(id: string, comment: string): Promise<void> {
+    note(id: string, comment: string): Promise<boolean> {
         return this.#run("note", id, { note: comment }, NOTE, () => this.#api.note(id, comment));
     }
 
@@ -97,14 +105,14 @@ export class RelationshipActions {
         patch: Partial<Relationship>,
         owned: readonly Field[],
         call: () => Promise<Relationship>,
-    ): Promise<void> {
+    ): Promise<boolean> {
         const current = this.#store.relationship(id);
         if (current === undefined) {
             throw new Error(`The relationship with ${id} isn't in the store`);
         }
 
         const key = `${kind}:${id}`;
-        if (this.#inFlight.has(key)) return;
+        if (this.#inFlight.has(key)) return false;
 
         const counts = owned.includes("following");
         const before = Object.fromEntries(
@@ -132,6 +140,16 @@ export class RelationshipActions {
         } finally {
             this.#inFlight.delete(key);
         }
+
+        return true;
+    }
+
+    /** Hides the posts of the account `id` once `call` succeeds. */
+    async #hiding(id: string, call: Promise<Relationship>): Promise<Relationship> {
+        const reply = await call;
+        this.#store.hideAuthor(id);
+
+        return reply;
     }
 
     /** Moves the followers count of the account `id` by `delta`, never below 0. Gives the move. */

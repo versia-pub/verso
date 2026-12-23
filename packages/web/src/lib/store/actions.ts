@@ -1,8 +1,9 @@
 /**
- * Favouriting, boosting and bookmarking a status, shown at once and undone if the server refuses.
+ * Favouriting, boosting and bookmarking a status, shown at once and undone if the server refuses,
+ * and deleting, pinning and muting the conversation of one once the server has.
  * @module
  */
-import type { Client, Status } from "../api/mod.ts";
+import { ApiError, type Client, type Status } from "../api/mod.ts";
 import type { Store } from "./store.ts";
 
 export type StatusAction = "favourite" | "boost" | "bookmark";
@@ -10,7 +11,17 @@ export type StatusAction = "favourite" | "boost" | "bookmark";
 /** The client calls the actions make. */
 export type ActionApi = Pick<
     Client["statuses"],
-    "favourite" | "unfavourite" | "reblog" | "unreblog" | "bookmark" | "unbookmark"
+    | "favourite"
+    | "unfavourite"
+    | "reblog"
+    | "unreblog"
+    | "bookmark"
+    | "unbookmark"
+    | "delete"
+    | "mute"
+    | "unmute"
+    | "pin"
+    | "unpin"
 >;
 
 type Fields = {
@@ -54,7 +65,10 @@ const shifted = (status: Status, action: StatusAction, on: boolean, delta: numbe
     return next;
 };
 
-/** Turns the actions of statuses in `store` on and off through `api`. */
+/**
+ * Turns the actions of statuses in `store` on and off, pins them, mutes their conversations and
+ * deletes them, through `api`.
+ */
 export class StatusActions {
     readonly #store: Store;
     readonly #api: ActionApi;
@@ -94,6 +108,67 @@ export class StatusActions {
         } finally {
             this.#inFlight.delete(key);
         }
+    }
+
+    /**
+     * Deletes the status `id` and its media, then removes it from the store. A 404 counts as
+     * deleted, and any other error rejects and keeps it. False, asking nothing, while one runs.
+     */
+    delete(id: string): Promise<boolean> {
+        return this.#once(`delete:${id}`, async () => {
+            try {
+                await this.#api.delete(id, { deleteMedia: true });
+            } catch (thrown) {
+                if (!(thrown instanceof ApiError) || thrown.status !== 404) throw thrown;
+            }
+
+            this.#store.removeStatus(id);
+        });
+    }
+
+    /**
+     * Mutes or unmutes the conversation of the status `id`, and stores whether the server says it
+     * is muted. False, asking nothing, while one of them runs.
+     */
+    muteConversation(id: string, mute: boolean): Promise<boolean> {
+        return this.#once(
+            `mute:${id}`,
+            async () => this.#keep(await this.#api[mute ? "mute" : "unmute"](id), "muted"),
+        );
+    }
+
+    /**
+     * Pins the status `id` to the viewer's profile or unpins it, and stores whether the server
+     * says it is pinned. False, asking nothing, while one of them runs.
+     */
+    pin(id: string, pin: boolean): Promise<boolean> {
+        return this.#once(
+            `pin:${id}`,
+            async () => this.#keep(await this.#api[pin ? "pin" : "unpin"](id), "pinned"),
+        );
+    }
+
+    /** Runs `call` unless one of `key` is running, and tells whether it ran. */
+    async #once(key: string, call: () => Promise<void>): Promise<boolean> {
+        if (this.#inFlight.has(key)) return false;
+        this.#inFlight.add(key);
+
+        try {
+            await call();
+        } finally {
+            this.#inFlight.delete(key);
+        }
+
+        return true;
+    }
+
+    /**
+     * Takes `field` from a reply into the stored status, unless it has gone meanwhile. The rest of
+     * the reply could undo what another call has shown since it was sent.
+     */
+    #keep(reply: Status, field: "muted" | "pinned"): void {
+        const latest = this.#store.status(reply.id);
+        if (latest !== undefined) this.#store.addStatus({ ...latest, [field]: reply[field] });
     }
 
     /** Asks the server to undo the action if `was` is on, and to make it otherwise. */

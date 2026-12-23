@@ -125,14 +125,13 @@ Deno.test("catching up asks from what is incoming, when nothing is loading", asy
 
 Deno.test("an empty feed that was done can load older pages after catching up", async () => {
     const queries: PageQuery[] = [];
-    const pages = [[], [], ["2"]];
+    const pages = [[], ["2"]];
     const { feed } = feedOf((query) => {
         queries.push(query);
 
         return Promise.resolve(pages.shift() ?? []);
     });
     await feed.loadNewest();
-    await feed.loadOlder();
 
     assertEquals(feed.done, true);
 

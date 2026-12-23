@@ -738,3 +738,121 @@ Deno.test("the accounts key fires when an account is added or renamed, not when 
     store.addAccount({ ...alice, acct: "alice@a.example" });
     assertEquals(seen.count, 2);
 });
+
+/** A home feed with posts and boosts by and of bob, shown and incoming, among those of others. */
+const mixedFeed = async (store: Store, name = "home", keepsHidden = false) => {
+    const bobs = status({ id: "1", account: bob });
+    const page = [
+        status({ id: "9" }),
+        status({ id: "8", account: bob }),
+        status({ id: "7", account: bob, reblog: status({ id: "2" }) }),
+        status({ id: "6", reblog: bobs }),
+        status({ id: "5", quote: { state: "accepted", quoted_status: bobs } }),
+    ];
+    const feed = store.feed(name, () => Promise.resolve(page), { keepsHidden });
+    await feed.loadNewest();
+    for (const incoming of [status({ id: "20" }), status({ id: "21", account: bob })]) {
+        feed.push(store.addStatus(incoming));
+    }
+
+    return feed;
+};
+
+Deno.test("hiding an author drops its posts, its boosts and the boosts of its posts", async () => {
+    const store = new Store();
+    const feed = await mixedFeed(store);
+
+    store.hideAuthor("2");
+
+    assertEquals(feed.ids, ["9", "5"]);
+    assertEquals(feed.incoming, ["20"]);
+    for (const id of ["8", "7", "6", "1", "21"]) assertEquals(store.status(id)?.id, id);
+    assertEquals(store.missing("8"), false);
+});
+
+Deno.test("hiding an author leaves a feed that keeps hidden posts", async () => {
+    const store = new Store();
+    const feed = await mixedFeed(store, "account:2:posts", true);
+
+    store.hideAuthor("2");
+
+    assertEquals(feed.ids, ["9", "8", "7", "6", "5"]);
+    assertEquals(feed.incoming, ["21", "20"]);
+});
+
+Deno.test("a feed keeps hidden posts if any caller asked for it to, first or later", async () => {
+    const store = new Store();
+    const page = () => Promise.resolve([status({ id: "8", account: bob })]);
+    const first = store.feed("first", page, { keepsHidden: true });
+    store.feed("first", page);
+    const later = store.feed("later", page);
+    store.feed("later", page, { keepsHidden: true });
+    await Promise.all([first.loadNewest(), later.loadNewest()]);
+
+    store.hideAuthor("2");
+
+    assertEquals([first.ids, later.ids], [["8"], ["8"]]);
+});
+
+Deno.test("hiding an author leaves group feeds alone, even one with the id of its post", async () => {
+    const store = new Store();
+    store.addStatus(status({ id: "11", account: bob }));
+    const feed = store.groupFeed(
+        "notifications",
+        () =>
+            Promise.resolve(groupResults({
+                notification_groups: [notificationGroup({ group_key: "11", status_id: "11" })],
+            })),
+    );
+    await feed.loadNewest();
+
+    store.hideAuthor("2");
+
+    assertEquals(feed.ids, ["11"]);
+});
+
+Deno.test("older posts load from the last one left after hiding the author of the last", async () => {
+    const store = new Store();
+    const queries: PageQuery[] = [];
+    const pages = [[status({ id: "9" }), status({ id: "8", account: bob })], [status({ id: "7" })]];
+    const feed = store.feed("home", (query) => {
+        queries.push(query);
+
+        return Promise.resolve(pages.shift() ?? []);
+    });
+    await feed.loadNewest();
+
+    store.hideAuthor("2");
+    await feed.loadOlder();
+
+    assertEquals(queries, [{}, { max_id: "9" }]);
+    assertEquals(feed.ids, ["9", "7"]);
+});
+
+Deno.test("a feed emptied by hiding an author isn't done, and loads its newest page", async () => {
+    const store = new Store();
+    const queries: PageQuery[] = [];
+    const pages = [[status({ id: "8", account: bob })], [status({ id: "7" })]];
+    const feed = store.feed("home", (query) => {
+        queries.push(query);
+
+        return Promise.resolve(pages.shift() ?? []);
+    });
+    await feed.loadNewest();
+
+    store.hideAuthor("2");
+    assertEquals([feed.ids, feed.done], [[], false]);
+    await feed.loadOlder();
+
+    assertEquals(queries, [{}, {}]);
+    assertEquals(feed.ids, ["7"]);
+});
+Deno.test("hiding an author with no posts changes nothing", async () => {
+    const store = new Store();
+    await mixedFeed(store);
+    const seen = counted(store, "feed:home");
+
+    store.hideAuthor("3");
+
+    assertEquals(seen.count, 0);
+});

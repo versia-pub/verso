@@ -82,15 +82,23 @@ let scrollTop = $state(0);
 let settled = $state(false);
 
 const isEmpty = $derived(feed.ids.length === 0);
+// Whether every post shown was removed while the server may have older ones.
+const emptied = $derived(
+    isEmpty && paged && feed.loaded && !feed.done && !feed.stale && !feed.cached,
+);
 const firstLoad = $derived(
     feed.error === undefined &&
-        (waiting || (isEmpty && !feed.loaded && (feed.loading || !asked))),
+        (waiting || emptied || (isEmpty && !feed.loaded && (feed.loading || !asked))),
 );
 const retry = $derived(isEmpty || feed.stale ? () => feed.loadNewest() : () => feed.loadOlder());
 // Older pages load by themselves only once the server has answered for what is shown.
 const more = $derived(
     !feed.done && !feed.loading && !feed.stale && !feed.cached && feed.error === undefined,
 );
+$effect(() => {
+    if (emptied && more) untrack(() => void feed.loadOlder());
+});
+
 // Nothing moves under the viewer when the list is empty or they're at the top, so they go straight in.
 const straightIn = $derived(isEmpty || (scroller ? scrollTop : scrollY) <= TOP);
 

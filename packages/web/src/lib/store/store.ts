@@ -43,6 +43,8 @@ type StoredStatus = Omit<Status, "account" | "reblog" | "quote"> & {
 export type FeedOptions = {
     /** Whether its pages wait for the posts that replies answer, for rows that show them. */
     readonly parents?: boolean;
+    /** Whether it keeps the posts of accounts the viewer mutes or blocks, as their profile does. */
+    readonly keepsHidden?: boolean;
 };
 
 /** Whether two stored entities have the same data. */
@@ -74,6 +76,8 @@ export class Store {
     #depth = 0;
     readonly #listeners = new Map<string, Set<() => void>>();
     readonly #feeds = new Map<string, Feed>();
+    /** The names of the feeds made or asked for with `keepsHidden`, by any caller. */
+    readonly #keepingHidden = new Set<string>();
     readonly #loadStatuses: LoadStatuses;
 
     /** `loadStatuses` fetches the parents of a feed's page. Without it none are fetched. */
@@ -345,6 +349,25 @@ export class Store {
         }
     }
 
+    /**
+     * Takes the posts of the account `accountId`, its boosts and the boosts of its posts out of the
+     * status feeds that don't keep them. The statuses stay stored.
+     */
+    hideAuthor(accountId: string): void {
+        const by = (id: string): boolean => this.#statuses.get(id)?.account === accountId;
+        const hidden = (id: string): boolean => {
+            const reblog = this.#statuses.get(id)?.reblog;
+
+            return by(id) || (typeof reblog === "string" && by(reblog));
+        };
+
+        for (const [name, feed] of this.#feeds) {
+            if (feed.kind !== "status" || this.#keepingHidden.has(name)) continue;
+
+            feed.remove([...feed.ids, ...feed.incoming].filter(hidden));
+        }
+    }
+
     /** Calls `fn` when what is at `key` changes, until the function returned is called. */
     listen(key: string, fn: () => void): () => void {
         const listeners = this.#listeners.get(key) ?? new Set();
@@ -363,9 +386,9 @@ export class Store {
     feed(
         name: string,
         load: (query: PageQuery) => Promise<readonly Status[]>,
-        { parents = true }: FeedOptions = {},
+        { parents = true, keepsHidden = false }: FeedOptions = {},
     ): Feed {
-        return this.#feed(name, "status", async (query) => {
+        const feed = this.#feed(name, "status", async (query) => {
             const statuses = await load(query);
             const ids = this.addStatuses(statuses);
             if (parents) await awaitParents(statuses, this.#loadStatuses);
@@ -373,6 +396,9 @@ export class Store {
             // A status deleted during the wait mustn't be listed.
             return ids.filter((id) => !this.#missing.has(id));
         });
+        if (keepsHidden) this.#keepingHidden.add(name);
+
+        return feed;
     }
 
     /**

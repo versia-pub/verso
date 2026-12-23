@@ -31,7 +31,9 @@ const feed = $derived.by(() => {
     const { client, store } = app;
     if (client === undefined || store === undefined) return undefined;
 
-    return store.feed(feedName(account.id, tab), loader(client, account, tab));
+    return store.feed(feedName(account.id, tab), loader(client, account, tab), {
+        keepsHidden: true,
+    });
 });
 // Only the posts tab shows the pinned posts, which are above its other posts.
 const pinned = $derived.by(() => {
@@ -40,6 +42,7 @@ const pinned = $derived.by(() => {
 
     return store.feed(pinnedFeedName(account.id), pinnedLoader(client, account.id), {
         parents: false,
+        keepsHidden: true,
     });
 });
 

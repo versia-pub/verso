@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import type { Account, Relationship } from "../api/mod.ts";
-import { relationship } from "../api/testing.ts";
+import { relationship, status } from "../api/testing.ts";
 import { account } from "../../../../client-api/testing.ts";
 import { RelationshipActions, type RelationshipApi } from "./relationship-actions.ts";
 import { Store } from "./store.ts";
@@ -171,13 +171,14 @@ for (const { name, on, off, flag } of flags) {
         assertEquals(store.relationship("2")?.[flag], true);
     });
 
-    Deno.test(`a second ${name} call while one is pending does nothing`, () => {
+    Deno.test(`a second ${name} call while one is pending does nothing and gives false`, async () => {
         const { calls, actions } = setup();
 
-        void actions[on]("2");
-        void actions[off]("2");
+        const first = actions[on]("2");
+        const second = await actions[off]("2");
+        calls[0]?.done.resolve(relationship());
 
-        assertEquals(calls.length, 1);
+        assertEquals([await first, second, calls.length], [true, false, 1]);
     });
 }
 
@@ -361,3 +362,61 @@ Deno.test("an unblock of a followed account keeps the follower count while it is
 
     assertEquals(store.account("2")?.followers_count, 5);
 });
+
+/** `setup` with a home feed that holds a post of the account "2". */
+const withPost = async () => {
+    const made = setup();
+    const author = { ...account, id: "2" };
+    const home = made.store.feed(
+        "home",
+        () => Promise.resolve([status({ id: "10", account: author })]),
+    );
+    await home.loadNewest();
+
+    return { ...made, home };
+};
+
+for (const action of ["mute", "block"] as const) {
+    Deno.test(`${action} hides the account's posts once the server answers, not before`, async () => {
+        const { calls, actions, home } = await withPost();
+
+        const done = actions[action]("2");
+        assertEquals(home.ids, ["10"]);
+        calls[0]?.done.resolve(relationship());
+        await done;
+
+        assertEquals(home.ids, []);
+    });
+
+    Deno.test(`a failed ${action} hides nothing`, async () => {
+        const { calls, actions, home } = await withPost();
+
+        const done = actions[action]("2");
+        calls[0]?.done.reject(new Error("offline"));
+        await assertRejects(() => done);
+
+        assertEquals(home.ids, ["10"]);
+    });
+
+    Deno.test(`a ${action} ignored while one is pending hides nothing by itself`, async () => {
+        const { calls, actions, home } = await withPost();
+
+        void actions[action]("2");
+        await actions[action]("2");
+
+        assertEquals(calls.length, 1);
+        assertEquals(home.ids, ["10"]);
+    });
+}
+
+for (const action of ["unmute", "unblock"] as const) {
+    Deno.test(`${action} hides nothing`, async () => {
+        const { calls, actions, home } = await withPost();
+
+        const done = actions[action]("2");
+        calls[0]?.done.resolve(relationship());
+        await done;
+
+        assertEquals(home.ids, ["10"]);
+    });
+}

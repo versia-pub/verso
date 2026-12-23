@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "@std/assert";
-import type { Status } from "../api/mod.ts";
+import { ApiError, type Status } from "../api/mod.ts";
 import { status } from "../api/testing.ts";
 import { type ActionApi, actionTarget, type StatusAction, StatusActions } from "./actions.ts";
 import { Store } from "./store.ts";
@@ -9,6 +9,7 @@ type Call = { method: string; id: string; done: PromiseWithResolvers<Status> };
 /** An api whose calls stay open until the test settles them. */
 const fakeApi = () => {
     const calls: Call[] = [];
+    const deletions: unknown[] = [];
     const call = (method: string) => (id: string): Promise<Status> => {
         const done = Promise.withResolvers<Status>();
         calls.push({ method, id, done });
@@ -22,17 +23,26 @@ const fakeApi = () => {
         unreblog: call("unreblog"),
         bookmark: call("bookmark"),
         unbookmark: call("unbookmark"),
+        mute: call("mute"),
+        unmute: call("unmute"),
+        pin: call("pin"),
+        unpin: call("unpin"),
+        delete: (id, options) => {
+            deletions.push(options);
+
+            return call("delete")(id);
+        },
     };
 
-    return { api, calls };
+    return { api, calls, deletions };
 };
 
 const setup = (stored: Status = status()) => {
     const store = new Store();
     store.addStatus(stored);
-    const { api, calls } = fakeApi();
+    const { api, calls, deletions } = fakeApi();
 
-    return { store, calls, actions: new StatusActions(store, api) };
+    return { store, calls, deletions, actions: new StatusActions(store, api) };
 };
 
 const cases: {
@@ -277,4 +287,140 @@ Deno.test("an action is made on the status a boost shows, and on a status itself
         wasOn: true,
     });
     assertEquals(actionTarget(status({ id: "12" }), "bookmark"), { id: "12", wasOn: false });
+});
+
+const refusal = (code: number) => new ApiError(code, "Refused", undefined, undefined);
+
+Deno.test("delete asks for the media too, and removes the status only once the server answers", async () => {
+    const { store, calls, deletions, actions } = setup();
+    store.addStatus(status({ id: "11", reblog: status() }));
+
+    const done = actions.delete("10");
+
+    assertEquals(calls.map(({ method, id }) => [method, id]), [["delete", "10"]]);
+    assertEquals(deletions, [{ deleteMedia: true }]);
+    assertEquals(store.status("10")?.id, "10");
+    assertEquals(store.status("11")?.id, "11");
+
+    calls[0]?.done.resolve(status());
+
+    assertEquals(await done, true);
+    assertEquals(store.status("10"), undefined);
+    assertEquals(store.status("11"), undefined);
+});
+
+Deno.test("deleting a status the server no longer has removes it", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.delete("10");
+    calls[0]?.done.reject(refusal(404));
+
+    assertEquals(await done, true);
+    assertEquals(store.status("10"), undefined);
+});
+
+Deno.test("a failed delete keeps the status, rethrows and can be tried again", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.delete("10");
+    calls[0]?.done.reject(refusal(500));
+    await assertRejects(() => done, ApiError);
+
+    assertEquals(store.status("10")?.id, "10");
+    void actions.delete("10");
+    assertEquals(calls.length, 2);
+});
+
+Deno.test("a delete that never reached the server keeps the status", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.delete("10");
+    calls[0]?.done.reject(new TypeError("offline"));
+    await assertRejects(() => done, TypeError);
+
+    assertEquals(store.status("10")?.id, "10");
+});
+
+Deno.test("a second delete of a status being deleted asks nothing", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.delete("10");
+    const again = await actions.delete("10");
+
+    assertEquals([again, calls.length], [false, 1]);
+    assertEquals(store.status("10")?.id, "10");
+
+    calls[0]?.done.resolve(status());
+    await done;
+});
+
+const changes: {
+    name: "muteConversation" | "pin";
+    flag: "muted" | "pinned";
+    on: string;
+    off: string;
+}[] = [
+    { name: "muteConversation", flag: "muted", on: "mute", off: "unmute" },
+    { name: "pin", flag: "pinned", on: "pin", off: "unpin" },
+];
+
+for (const { name, flag, on, off } of changes) {
+    Deno.test(`${name} stores the answer, and asks once while it runs`, async () => {
+        const { store, calls, actions } = setup(status({ [flag]: false }));
+
+        const done = actions[name]("10", true);
+        const again = await actions[name]("10", true);
+        const before = store.status("10")?.[flag];
+        calls[0]?.done.resolve(status({ [flag]: true }));
+
+        assertEquals([again, before, await done], [false, false, true]);
+        assertEquals([calls.map(({ method }) => method), store.status("10")?.[flag]], [[on], true]);
+    });
+
+    Deno.test(`a refused ${name} rejects, keeps the status and can be tried again`, async () => {
+        const { store, calls, actions } = setup(status({ [flag]: true }));
+
+        const done = actions[name]("10", false);
+        calls[0]?.done.reject(refusal(422));
+        await assertRejects(() => done, ApiError);
+        void actions[name]("10", false);
+
+        assertEquals(calls.map(({ method }) => method), [off, off]);
+        assertEquals(store.status("10")?.[flag], true);
+    });
+
+    Deno.test(`a ${name} reply keeps a like made while it ran`, async () => {
+        const { store, calls, actions } = setup(status({ [flag]: false, favourited: false }));
+
+        const done = actions[name]("10", true);
+        void actions.toggle("10", "favourite");
+        calls[1]?.done.resolve(status({ [flag]: false, favourited: true, favourites_count: 1 }));
+        await Promise.resolve();
+        // The reply was made before the like reached the server.
+        calls[0]?.done.resolve(status({ [flag]: true, favourited: false }));
+        await done;
+
+        const { favourited, favourites_count } = store.status("10") ?? status();
+        assertEquals([favourited, favourites_count, store.status("10")?.[flag]], [true, 1, true]);
+    });
+}
+
+Deno.test("a pin answered after the status is gone doesn't bring it back", async () => {
+    const { store, calls, actions } = setup();
+
+    const done = actions.pin("10", true);
+    store.removeStatus("10");
+    calls[0]?.done.resolve(status({ pinned: true }));
+    await done;
+
+    assertEquals(store.status("10"), undefined);
+});
+
+Deno.test("a pin can run beside a mute of the conversation", () => {
+    const { calls, actions } = setup();
+
+    void actions.muteConversation("10", true);
+    void actions.pin("10", true);
+
+    assertEquals(calls.map(({ method }) => method), ["mute", "pin"]);
 });

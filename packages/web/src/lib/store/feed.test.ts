@@ -77,6 +77,17 @@ Deno.test("loading an older page asks from the last id and skips ids already sho
     assertEquals(queries.length, 3);
 });
 
+Deno.test("an empty newest page ends the feed, until one with posts", async () => {
+    const pages = [[], ["1"]];
+    const { feed } = feedOf(() => Promise.resolve(pages.shift() ?? []));
+
+    await feed.loadNewest();
+    assertEquals(feed.done, true);
+
+    await feed.loadNewest();
+    assertEquals(feed.done, false);
+});
+
 Deno.test("a second loadOlder while one runs joins it", async () => {
     let asked = 0;
     const { feed } = feedOf(() => {

@@ -213,7 +213,7 @@ export class Feed {
             this.#incoming = unseen;
             this.#ids = page;
             this.#tail = last;
-            this.#done = false;
+            this.#done = last === undefined;
         }
 
         this.#loaded = true;
