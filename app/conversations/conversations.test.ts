@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { block } from "../graph/blocks.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { removeNote } from "../notes/removal.ts";
 import { setThreadMuted } from "../notes/thread_mutes.ts";
 import { defaultPolicy, savePolicy } from "../notifications/policy_queries.ts";

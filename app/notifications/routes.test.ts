@@ -13,7 +13,7 @@ import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { react } from "../interactions/reactions.ts";
 import { setMarker } from "../markers/marker_queries.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { groupedNotificationRoutes } from "./grouped_routes.ts";

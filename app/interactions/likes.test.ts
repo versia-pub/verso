@@ -7,7 +7,7 @@ import { createInstance } from "../instances/testing.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
-import { countLikesBy, findLike, likedAmong } from "./like_queries.ts";
+import { countLikesBy, likedAmong } from "./like_queries.ts";
 import { keepRemoteLike, like, unlike } from "./likes.ts";
 
 const open = async () => {
@@ -33,7 +33,6 @@ Deno.test("a note is liked once, and counted once, however often it is liked", a
 
     assertEquals((await unlike(test.ctx, "bob", note.id))?.likes_count, 1);
     assertEquals((await unlike(test.ctx, "bob", note.id))?.likes_count, 1);
-    assertEquals(await findLike(test.ctx, "bob", note.id), undefined);
     assertEquals(
         await likedAmong(test.ctx, ["bob", "dave"], [note.id]),
         new Map([["dave", new Set([note.id])]]),

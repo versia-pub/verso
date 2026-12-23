@@ -9,7 +9,7 @@ import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { fetchSigned } from "../federation/request.ts";
 import { follow, rejectFollow, unfollow } from "../graph/follows.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { createNetwork, type Instance } from "../testing/network.ts";
 import { removeStatus } from "./statuses.ts";
 import { suspend, unsuspend } from "./suspensions.ts";

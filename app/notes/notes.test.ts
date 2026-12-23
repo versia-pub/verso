@@ -11,10 +11,10 @@ import { createTestContext, type TestContextOptions } from "../testing/context.t
 import { recording } from "../testing/events.ts";
 import { createNetwork } from "../testing/network.ts";
 import { findNote, mentionsOf, tagsOf, versionsOf } from "./note_queries.ts";
-import { type Draft, type Edit, editNote, postNote } from "./notes.ts";
+import { type Draft, type Edit, editNote } from "./notes.ts";
 import { removeNote } from "./removal.ts";
 import { canSee, seenAmong, visibilitiesFor, visibleNote } from "./visibility.ts";
-import { createNote } from "./testing.ts";
+import { createNote, postNote } from "./testing.ts";
 
 const open = async (options: TestContextOptions = {}) => {
     const test = await createTestContext(options);

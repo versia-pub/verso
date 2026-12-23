@@ -4,7 +4,7 @@ import type { Context } from "../kernel/context.ts";
 import type { AccountIdQuery } from "./follow_queries.ts";
 import type { BlocksTable } from "./tables.ts";
 
-export type BlockRow = Selectable<BlocksTable>;
+type BlockRow = Selectable<BlocksTable>;
 
 /** Adds a block, unless the account already blocks the target. */
 export const insertBlock = async (

@@ -3,8 +3,7 @@ import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts"
 import { queuedDeliveries } from "../federation/testing.ts";
 import { createInstance } from "../instances/testing.ts";
 import { drain } from "../jobs/worker.ts";
-import { postNote } from "../notes/notes.ts";
-import { createNote } from "../notes/testing.ts";
+import { createNote, postNote } from "../notes/testing.ts";
 import { follow } from "../graph/follows.ts";
 import { createTestContext } from "../testing/context.ts";
 import { insertPoll, pollOf } from "./poll_queries.ts";

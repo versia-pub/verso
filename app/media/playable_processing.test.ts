@@ -6,7 +6,7 @@ import { drain } from "../jobs/worker.ts";
 import { Unprocessable } from "../kernel/errors.ts";
 import { fileKeyOf, type FileStore, memoryFiles } from "../kernel/files.ts";
 import type { PlayableProcessor } from "../kernel/playable.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { queues } from "../queues.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";
 import { flacWithCover, h264Mp4, silenceMp3, silentMp4 } from "../testing/playable_samples.ts";

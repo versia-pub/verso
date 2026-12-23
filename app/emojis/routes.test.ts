@@ -10,7 +10,7 @@ import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { Limits, MediaLimits } from "../config/config_sections.ts";
 import { findNote } from "../notes/note_queries.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";

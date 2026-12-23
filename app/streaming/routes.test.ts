@@ -7,7 +7,7 @@ import { suspend } from "../moderation/suspensions.ts";
 import { StreamingLimits } from "../config/config_sections.ts";
 import type { PubSub } from "../kernel/context.ts";
 import { memoryPubSub } from "../kernel/pubsub.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { markerRoutes } from "../markers/routes.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";

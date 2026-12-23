@@ -7,7 +7,7 @@ import type { Visibility } from "../kernel/visibility.ts";
 import type { NoteRow } from "./note_queries.ts";
 import type { NotePinsTable } from "./tables.ts";
 
-export type NotePinRow = Selectable<NotePinsTable>;
+type NotePinRow = Selectable<NotePinsTable>;
 
 /** Pins a status for an account, unless it is already pinned. */
 export const insertPin = async (ctx: Context, accountId: string, noteId: string): Promise<void> => {

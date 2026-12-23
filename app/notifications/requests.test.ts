@@ -3,7 +3,7 @@ import { createLocalAccount } from "../accounts/testing.ts";
 import { conversationPage } from "../conversations/conversation_queries.ts";
 import { like } from "../interactions/likes.ts";
 import { subscribe } from "../kernel/pubsub.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { defaultPolicy, savePolicy } from "./policy_queries.ts";
 import { requestPage } from "./request_queries.ts";

@@ -67,17 +67,6 @@ export const findRemoteLike = async (
 export const deleteLikeById = async (ctx: Context, id: string): Promise<LikeRow | undefined> =>
     await ctx.db.deleteFrom("likes").where("id", "=", id).returningAll().executeTakeFirst();
 
-/** The account's like or dislike of a status, if it has one. */
-export const findLike = async (
-    ctx: Context,
-    accountId: string,
-    noteId: string,
-): Promise<LikeRow | undefined> =>
-    await ctx.db.selectFrom("likes").selectAll()
-        .where("account_id", "=", accountId)
-        .where("note_id", "=", noteId)
-        .executeTakeFirst();
-
 /** The accounts that like or dislike any of `noteIds`. */
 export const likerIdsQuery = (ctx: Context, noteIds: readonly string[]): AccountIdQuery =>
     ctx.db.selectFrom("likes").select("account_id").where("note_id", "in", noteIds);

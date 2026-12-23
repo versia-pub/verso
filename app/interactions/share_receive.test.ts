@@ -3,8 +3,7 @@ import { findAccount } from "../accounts/account_queries.ts";
 import { follow } from "../graph/follows.ts";
 import { findNote, findRemoteNoteAt } from "../notes/note_queries.ts";
 import { createNote } from "../notes/testing.ts";
-import { findLike } from "./like_queries.ts";
-import { openFederation, undo } from "./testing.ts";
+import { findLike, openFederation, undo } from "./testing.ts";
 
 /** A public status by carol. */
 const note = (id: string) => ({

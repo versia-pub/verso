@@ -6,7 +6,7 @@ import { follow } from "../graph/follows.ts";
 import { like } from "../interactions/likes.ts";
 import { react } from "../interactions/reactions.ts";
 import type { PageBounds } from "../db/paging.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { groupKeyOf, groupStatsOf, notificationGroupPage } from "./group_queries.ts";
 import { insertNotifications, type NotificationFilter } from "./notification_queries.ts";

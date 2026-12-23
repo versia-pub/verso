@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { Entity, Media, optional, ReferenceText, RichText, WebUrl } from "./common.ts";
 
-/** The key of the Social extension, as InstanceMetadata lists it. */
-export const socialKey = "pub.versia:social";
-
 const categories = ["microblog", "forum", "blog", "image", "video", "audio", "messaging"] as const;
 
 /**

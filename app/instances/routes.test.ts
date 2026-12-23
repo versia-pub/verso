@@ -8,7 +8,7 @@ import { createLocalEmoji } from "../emojis/testing.ts";
 import { createTestApp } from "../testing/app.ts";
 import { parseConfig } from "../config/config.ts";
 import { createTestContext } from "../testing/context.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { vapidPublicKey } from "../push/keys.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { weekStart } from "./activity.ts";

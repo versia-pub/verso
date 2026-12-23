@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { share } from "../interactions/shares.ts";
 import { findNotes } from "../notes/note_queries.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { createTestContext } from "../testing/context.ts";
 import { addFilterStatus, createFilter } from "./filters.ts";

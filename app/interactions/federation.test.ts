@@ -2,9 +2,9 @@ import { assertEquals, assertExists, assertStringIncludes } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { findNote } from "../notes/note_queries.ts";
 import { createNote } from "../notes/testing.ts";
-import { findLike, likePage } from "./like_queries.ts";
+import { likePage } from "./like_queries.ts";
 import { like } from "./likes.ts";
-import { openFederation, undo } from "./testing.ts";
+import { findLike, openFederation, undo } from "./testing.ts";
 
 /** The type of a Like or Dislike. */
 const likeType = (kind: "Like" | "Dislike") => `pub.versia:likes/${kind}`;

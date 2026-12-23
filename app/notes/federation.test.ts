@@ -26,10 +26,10 @@ import { createTestContext, type TestContextOptions } from "../testing/context.t
 import { h264Mp4 } from "../testing/playable_samples.ts";
 import { audienceOf } from "./audience.ts";
 import { noteType } from "./federation.ts";
-import { editNote, postNote } from "./notes.ts";
+import { editNote } from "./notes.ts";
 import { removeNote } from "./removal.ts";
 import { pin } from "./pins.ts";
-import { createNote } from "./testing.ts";
+import { createNote, postNote } from "./testing.ts";
 
 /** The type of a Note. */
 const noteName = "pub.versia:social/Note";

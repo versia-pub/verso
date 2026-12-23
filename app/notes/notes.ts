@@ -246,20 +246,6 @@ export const insertDraft = async (
     return note;
 };
 
-/**
- * Posts a status by `accountId`, a local user, and counts it, as {@link prepareDraft} and
- * {@link insertDraft} do. Returns `undefined` if the status it replies to doesn't exist or
- * `accountId` may not see it.
- */
-export const postNote = async (
-    ctx: Context,
-    accountId: string,
-    draft: Draft,
-): Promise<NoteRow | undefined> => {
-    const prepared = await prepareDraft(ctx, draft);
-    return await ctx.transaction((tx) => insertDraft(tx, accountId, prepared));
-};
-
 /** What a local user changes in a status. Omitted fields stay as they were. */
 export type Edit = {
     readonly text: string;

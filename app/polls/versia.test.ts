@@ -1,7 +1,7 @@
 import { assertEquals, assertExists } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { findRemoteNoteAt } from "../notes/note_queries.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { renderVersiaNotes } from "../notes/versia.ts";
 import { registry } from "../registry.ts";
 import { addEvilInstance } from "../testing/evil.ts";

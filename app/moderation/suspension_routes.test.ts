@@ -16,7 +16,7 @@ import { addListAccounts, createList } from "../lists/lists.ts";
 import { indexUnindexedAccounts } from "../search/accounts.ts";
 import { routes } from "../routes.ts";
 import { bookmark } from "../notes/bookmarks.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { suspend, unsuspend } from "./suspensions.ts";

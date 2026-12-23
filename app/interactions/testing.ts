@@ -5,6 +5,7 @@ import type { NoteRow } from "../notes/note_queries.ts";
 import { createNote } from "../notes/testing.ts";
 import { addEvilInstance, type EvilInstance } from "../testing/evil.ts";
 import { createNetwork, type Network } from "../testing/network.ts";
+import type { LikeRow } from "./like_queries.ts";
 
 /** A user served by b.test. */
 export const user = (id: string): Record<string, unknown> => ({
@@ -24,6 +25,17 @@ export const undo = (deleted_type: string, deleted: string): Record<string, unkn
     deleted_type,
     deleted: `b.test:${deleted}`,
 });
+
+/** The account's like or dislike of a status, if it has one. */
+export const findLike = async (
+    ctx: Context,
+    accountId: string,
+    noteId: string,
+): Promise<LikeRow | undefined> =>
+    await ctx.db.selectFrom("likes").selectAll()
+        .where("account_id", "=", accountId)
+        .where("note_id", "=", noteId)
+        .executeTakeFirst();
 
 /** Why `ctx` gave up on what it was sent, oldest first. */
 export const inboxErrors = async (ctx: Context): Promise<string[]> =>

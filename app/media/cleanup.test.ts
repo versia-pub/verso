@@ -6,7 +6,7 @@ import { queues, tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
 import { drain } from "../jobs/worker.ts";
 import { bytesSource } from "../kernel/files.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { removeNote } from "../notes/removal.ts";
 import type { Settings } from "../config/settings.ts";
 import { createTestContext } from "../testing/context.ts";

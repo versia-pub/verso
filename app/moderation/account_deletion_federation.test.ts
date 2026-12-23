@@ -7,7 +7,7 @@ import { assertEquals } from "@std/assert";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { tokenFor } from "../auth/testing.ts";
 import { follow } from "../graph/follows.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { createNetwork, type Instance } from "../testing/network.ts";
 import { deleteLocalAccount } from "./account_deletions.ts";
 

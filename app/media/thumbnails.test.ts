@@ -8,7 +8,7 @@ import { Limits, MediaLimits } from "../config/config_sections.ts";
 import { drain } from "../jobs/worker.ts";
 import { Unprocessable } from "../kernel/errors.ts";
 import { type FileStore, memoryFiles } from "../kernel/files.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { queues } from "../queues.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext, type TestContextOptions } from "../testing/context.ts";

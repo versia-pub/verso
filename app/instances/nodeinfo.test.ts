@@ -3,7 +3,7 @@ import { assertEquals } from "@std/assert";
 import { tokenFor } from "../auth/testing.ts";
 import { createLocalAccount } from "../accounts/testing.ts";
 import { Instance } from "../config/config_sections.ts";
-import { postNote } from "../notes/notes.ts";
+import { postNote } from "../notes/testing.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { nodeInfoRoutes } from "./nodeinfo.ts";

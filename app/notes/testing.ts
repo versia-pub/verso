@@ -2,7 +2,7 @@ import type { Insertable } from "kysely";
 import { countNote } from "../accounts/count_queries.ts";
 import type { Context } from "../kernel/context.ts";
 import { insertNote, type NoteRow } from "./note_queries.ts";
-import { countPosted } from "./notes.ts";
+import { countPosted, type Draft, insertDraft, prepareDraft } from "./notes.ts";
 import type { NotesTable } from "./tables.ts";
 
 /**
@@ -41,6 +41,20 @@ export const createNote = async (
     await countNote(ctx, accountId, 1, row.created_at);
 
     return row;
+};
+
+/**
+ * Posts a status by `accountId`, a local user, and counts it, as {@link prepareDraft} and
+ * {@link insertDraft} do. Returns `undefined` if the status it replies to doesn't exist or
+ * `accountId` may not see it.
+ */
+export const postNote = async (
+    ctx: Context,
+    accountId: string,
+    draft: Draft,
+): Promise<NoteRow | undefined> => {
+    const prepared = await prepareDraft(ctx, draft);
+    return await ctx.transaction((tx) => insertDraft(tx, accountId, prepared));
 };
 
 /** Adds a public boost by `accountId` of `noteId`, and counts it, as boosting would. */

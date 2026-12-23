@@ -11,8 +11,8 @@ import { createNote } from "../notes/testing.ts";
 import { registry } from "../registry.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createNetwork } from "../testing/network.ts";
-import { findLike } from "./like_queries.ts";
 import { keepRemoteLike, like, unlike } from "./likes.ts";
+import { findLike } from "./testing.ts";
 
 /** alice and bob are local, and carol is on b.example and erin on c.example, who follow no one. */
 const open = async () => {
