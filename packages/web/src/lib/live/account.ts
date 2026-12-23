@@ -7,6 +7,7 @@ import { StatusActions } from "../store/actions.ts";
 import type { Feed } from "../store/feed.ts";
 import { GROUPED_TYPES } from "../store/groups.ts";
 import { type StatusLookup, storeWithLookup } from "../store/lookup.ts";
+import { PollActions } from "../store/poll-actions.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
 import { StoreState } from "../store/state.svelte.ts";
 import type { LiveContext } from "./live.ts";
@@ -22,6 +23,8 @@ export type LiveAccount = {
     readonly notifications: Feed;
     /** Favourites, boosts and bookmarks statuses as the account. */
     readonly actions: StatusActions;
+    /** Votes in polls as the account. */
+    readonly polls: PollActions;
     /** Follows, mutes and blocks accounts as the account. */
     readonly relationships: RelationshipActions;
     /** Fetches the statuses the store lacks. */
@@ -81,6 +84,7 @@ export const startAccount = (
     document.addEventListener("visibilitychange", wake);
 
     const actions = new StatusActions(store, client.statuses);
+    const polls = new PollActions(store, client.polls);
     const relationships = new RelationshipActions(store, client.accounts);
 
     return {
@@ -89,6 +93,7 @@ export const startAccount = (
         live,
         notifications,
         actions,
+        polls,
         relationships,
         lookup,
         stop: () => {

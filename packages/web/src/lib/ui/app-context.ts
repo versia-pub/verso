@@ -12,6 +12,7 @@ import type { Preferences } from "../session/preferences/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
 import type { StatusLookup } from "../store/lookup.ts";
+import type { PollActions } from "../store/poll-actions.ts";
 import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 import type { ToastsState } from "./toasts.svelte.ts";
@@ -39,6 +40,8 @@ export type App = {
     readonly notifications: NotificationsState | undefined;
     /** What the current account may do to a status, once the account is known. */
     readonly actions: StatusActions | undefined;
+    /** How the current account votes in polls, once the account is known. */
+    readonly polls: PollActions | undefined;
     /** What the current account may do to another account's relationship, once it is known. */
     readonly relationships: RelationshipActions | undefined;
     /** Fetches the statuses the store lacks, once the account is known or for a signed-out visitor. */

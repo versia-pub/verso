@@ -2,10 +2,12 @@ import { assertEquals } from "@std/assert";
 import type { Status } from "../../api/mod.ts";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import type { StatusActions } from "../../store/actions.ts";
+import type { PollActions, VoteOutcome } from "../../store/poll-actions.ts";
 import type { App } from "../../ui/app-context.ts";
 import type { ComposerTarget } from "../compose/target.ts";
+import { Toasts } from "../../ui/toasts.ts";
 import type { ToastsState } from "../../ui/toasts.svelte.ts";
-import { domainOf, instanceIconOf, pendingOf, replyOf, toggleOf } from "./app-status.ts";
+import { domainOf, instanceIconOf, pendingOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
 
 const status = (fields: Partial<Status>): Status => ({ reblog: null, ...fields }) as Status;
 
@@ -106,4 +108,61 @@ Deno.test("unsent posts are the current account's, under it once it is loaded", 
     // The account that was current is still loaded while the next one is checked.
     assertEquals(posters("me", { id: "other", acct: "bob" }), ["stub"]);
     assertEquals(posters(undefined), []);
+});
+
+const voting = (vote: PollActions["vote"]) => {
+    const shown: string[] = [];
+    const toasts = new Toasts();
+    toasts.show = (message, kind = "info") => shown.push(`${kind}: ${message}`);
+
+    return {
+        run: voteOf({ polls: { vote } as PollActions, toasts: toasts as unknown as ToastsState }),
+        shown,
+    };
+};
+
+Deno.test("a vote is made on the status a boost shows, with the choices", async () => {
+    const made: unknown[] = [];
+    const { run } = voting((id, choices) => {
+        made.push([id, choices]);
+        return Promise.resolve("voted");
+    });
+
+    await run?.(status({ id: "boost", reblog: status({ id: "boosted" }) as Status["reblog"] }), [
+        2,
+        0,
+    ]);
+
+    assertEquals(made, [["boosted", [2, 0]]]);
+});
+
+const outcomes: [VoteOutcome, string[]][] = [
+    ["voted", []],
+    ["ended", ["info: This poll has ended."]],
+    ["already", ["info: You've already voted in this poll."]],
+];
+
+for (const [outcome, messages] of outcomes) {
+    Deno.test(`a vote that comes out as ${outcome} shows ${messages.length} messages`, async () => {
+        const { run, shown } = voting(() => Promise.resolve(outcome));
+
+        await run?.(status({ id: "1" }), [0]);
+
+        assertEquals(shown, messages);
+    });
+}
+
+Deno.test("a failed vote says so as an error, and doesn't reject", async () => {
+    const { run, shown } = voting(() => Promise.reject(new Error("no")));
+
+    await run?.(status({ id: "1" }), [0]);
+
+    assertEquals(shown, ["error: Couldn't vote. Try again."]);
+});
+
+Deno.test("voting is off until the account is checked", () => {
+    assertEquals(
+        voteOf({ polls: undefined, toasts: undefined as unknown as ToastsState }),
+        undefined,
+    );
 });

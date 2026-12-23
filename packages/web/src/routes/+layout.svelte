@@ -159,6 +159,9 @@ provideApp({
     get actions() {
         return runtime.current?.actions;
     },
+    get polls() {
+        return runtime.current?.polls;
+    },
     get relationships() {
         return runtime.current?.relationships;
     },

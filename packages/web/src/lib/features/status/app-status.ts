@@ -50,3 +50,27 @@ export const toggleOf = (
         void toasts.act(actions.toggle(id, action), actionError(action, wasOn));
     });
 };
+
+const refusals = {
+    ended: "This poll has ended.",
+    already: "You've already voted in this poll.",
+} as const;
+
+/**
+ * Votes in the poll of the status a boost shows, and tells the viewer if the vote wasn't counted.
+ * The promise never rejects. Undefined until the account is checked.
+ */
+export const voteOf = (
+    app: Pick<App, "polls" | "toasts">,
+): ((status: Status, choices: readonly number[]) => Promise<void>) | undefined => {
+    const { polls, toasts } = app;
+
+    return polls && (async (status, choices) => {
+        const vote = async (): Promise<void> => {
+            const outcome = await polls.vote((status.reblog ?? status).id, choices);
+            if (outcome !== "voted") toasts.show(refusals[outcome]);
+        };
+
+        await toasts.act(vote(), "Couldn't vote. Try again.");
+    });
+};
