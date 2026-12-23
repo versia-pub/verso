@@ -93,8 +93,7 @@ export const QuoteApproval = z.object({
 export type QuoteApproval = z.infer<typeof QuoteApproval>;
 
 /**
- * A status, local or remote. Fields Mastodon added after 4.3 are optional, since older servers omit
- * them. So are the fields only given to a logged-in viewer.
+ * A status, local or remote. The fields only given to a logged-in viewer are optional.
  * @see https://docs.joinmastodon.org/entities/Status/
  */
 export const Status = z.object({
@@ -117,12 +116,11 @@ export const Status = z.object({
     /** The custom emojis used in the content and warning, and those it has reactions with. */
     emojis: z.array(CustomEmoji),
     /** Reactions to it, by emoji, the first reacted with first. Versia Server's. */
-    reactions: z.array(StatusReaction).optional(),
+    reactions: z.array(StatusReaction),
     reblogs_count: z.int().min(0),
     favourites_count: z.int().min(0),
     replies_count: z.int().min(0),
-    /** Mastodon 4.5 and later. */
-    quotes_count: z.int().min(0).optional(),
+    quotes_count: z.int().min(0),
     /** The status's web page, which is `uri` if it has none. */
     url: z.url(),
     in_reply_to_id: z.string().nullable(),
@@ -138,14 +136,11 @@ export const Status = z.object({
     /** The content as its author wrote it, only returned when the status is deleted. */
     text: z.string().nullable(),
     edited_at: z.iso.datetime().nullable(),
-    /** The status this one quotes, or `null` if it quotes none. Mastodon 4.4 and later. */
-    get quote(): z.ZodOptional<
-        z.ZodNullable<z.ZodUnion<readonly [typeof Quote, typeof ShallowQuote]>>
-    > {
-        return z.union([Quote, ShallowQuote]).nullable().optional();
+    /** The status this one quotes, or `null` if it quotes none. */
+    get quote(): z.ZodNullable<z.ZodUnion<readonly [typeof Quote, typeof ShallowQuote]>> {
+        return z.union([Quote, ShallowQuote]).nullable();
     },
-    /** Mastodon 4.5 and later. */
-    quote_approval: QuoteApproval.optional(),
+    quote_approval: QuoteApproval,
     favourited: z.boolean().optional(),
     reblogged: z.boolean().optional(),
     /** Whether the viewer muted the status's conversation. */
@@ -192,7 +187,7 @@ export const StatusSource = z.object({
     id: z.string(),
     text: z.string(),
     spoiler_text: z.string(),
-    content_type: z.string().optional(),
+    content_type: z.string(),
 });
 export type StatusSource = z.infer<typeof StatusSource>;
 

@@ -97,6 +97,7 @@ export const previewStatus = (
         mentions: replyMentions(replyTo?.account, account),
         tags: [],
         emojis: used,
+        reactions: [],
         reblogs_count: 0,
         favourites_count: 0,
         replies_count: 0,
@@ -123,5 +124,6 @@ export const previewStatus = (
         quote: draft.quotedStatusId === null
             ? null
             : { state: "accepted", quoted_status: quoteOf ?? null },
+        quote_approval: { automatic: [], manual: [], current_user: "unknown" },
     };
 };

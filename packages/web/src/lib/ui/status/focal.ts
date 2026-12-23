@@ -22,7 +22,7 @@ export const metaParts = (
     locale?: string,
 ): string[] => {
     const parts = [fullTime(status.created_at), visibilityLabel(status.visibility)];
-    const quotes = status.quotes_count ?? 0;
+    const quotes = status.quotes_count;
 
     if (quotes > 0) {
         parts.push(`${compactCount(quotes, locale)} ${quotes === 1 ? "quote" : "quotes"}`);

@@ -11,7 +11,6 @@ Deno.test("an account's background applies when it is not hidden and the profile
 Deno.test("no background, or an empty one, gives none", () => {
     assertEquals(backdropOf({ background: null }, on), undefined);
     assertEquals(backdropOf({ background: "" }, on), undefined);
-    assertEquals(backdropOf({}, on), undefined);
 });
 
 Deno.test("a hidden background, or a profile that isn't shown, gives none", () => {

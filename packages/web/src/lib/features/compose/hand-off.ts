@@ -74,6 +74,14 @@ const posterOf = (session: App["session"], accountId: string): Account => {
         show_featured: true,
         roles: null,
         feature_approval: { automatic: [], manual: [], current_user: "denied" },
+        pronouns: {},
+        birthday: null,
+        location: null,
+        timezone: null,
+        avatar_overlays: [],
+        avatar_mask: null,
+        background: null,
+        audio: null,
     };
 };
 

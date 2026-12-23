@@ -2,6 +2,15 @@ import { assertEquals, assertFalse } from "@std/assert";
 import { Account, CredentialAccount } from "./account.ts";
 import { account } from "./testing.ts";
 
+Deno.test("an account's profile details and decorations are required", () => {
+    assertEquals(Account.parse(account), account);
+    for (const key of ["pronouns", "birthday", "timezone", "avatar_overlays", "audio"]) {
+        const without: Record<string, unknown> = { ...account };
+        delete without[key];
+        assertFalse(Account.safeParse(without).success, key);
+    }
+});
+
 Deno.test("an account that moved shows the account it moved to", () => {
     const moved = { ...account, id: "2", moved: account };
 

@@ -77,14 +77,10 @@ export const Account = z.object({
     discoverable: z.boolean().nullable(),
     /** Whether its public statuses may appear in search results. */
     indexable: z.boolean(),
-    /** Whether search engines should leave its pages out. Only local accounts have it. */
-    noindex: z.boolean().nullable().optional(),
     /** The account its user moved to, if they did. */
     get moved(): z.ZodOptional<z.ZodNullable<typeof Account>> {
         return Account.nullable().optional();
     },
-    /** Present, and `true`, only for memorial accounts. */
-    memorial: z.literal(true).optional(),
     /** Present, and `true`, only for suspended accounts. */
     suspended: z.literal(true).optional(),
     /** Present, and `true`, only for accounts hidden behind a warning. */
@@ -107,48 +103,46 @@ export const Account = z.object({
     /** The roles displayed on its profile, or `null` for remote accounts. */
     roles: z.array(AccountRole).nullable(),
     feature_approval: FeatureApproval,
-    /** Present, and `true`, when its `acct` can't be validated, so may not work elsewhere. */
-    invalid_handle: z.literal(true).optional(),
     /**
      * The pronouns it uses, as plain text by BCP 47 language tag, like `{ "en": "she/her" }`.
      * Verso's own, from Versia's Profile extension.
      */
-    pronouns: z.record(z.string(), z.string()).optional(),
+    pronouns: z.record(z.string(), z.string()),
     /**
      * Its birthday, as `YYYY-MM-DD` or `--MM-DD` without the year.
      * Verso's own, from Versia's Profile extension.
      */
-    birthday: z.string().nullable().optional(),
+    birthday: z.string().nullable(),
     /**
      * Where it says it is, as plain text.
      * Verso's own, from Versia's Profile extension.
      */
-    location: z.string().nullable().optional(),
+    location: z.string().nullable(),
     /**
      * Its time zone, as an IANA name like `America/New_York`.
      * Verso's own, from Versia's Profile extension.
      */
-    timezone: z.string().nullable().optional(),
+    timezone: z.string().nullable(),
     /**
      * The images drawn over its avatar, topmost first.
      * Verso's own, from Versia's Decorations extension.
      */
-    avatar_overlays: z.array(z.url()).optional(),
+    avatar_overlays: z.array(z.url()),
     /**
      * The image that masks its avatar's shape.
      * Verso's own, from Versia's Decorations extension.
      */
-    avatar_mask: z.url().nullable().optional(),
+    avatar_mask: z.url().nullable(),
     /**
      * The image behind its profile.
      * Verso's own, from Versia's Decorations extension.
      */
-    background: z.url().nullable().optional(),
+    background: z.url().nullable(),
     /**
      * The sound played on its profile.
      * Verso's own, from Versia's Decorations extension.
      */
-    audio: z.url().nullable().optional(),
+    audio: z.url().nullable(),
 });
 // Written out, since inferring `moved` through the getter gives `{}` in some check orders.
 export type Account = Omit<z.infer<typeof Account>, "moved"> & { moved?: Account | null };

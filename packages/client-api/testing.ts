@@ -33,4 +33,12 @@ export const account = {
     show_featured: true,
     roles: [],
     feature_approval: { automatic: [], manual: [], current_user: "denied" },
+    pronouns: {},
+    birthday: null,
+    location: null,
+    timezone: null,
+    avatar_overlays: [],
+    avatar_mask: null,
+    background: null,
+    audio: null,
 } satisfies Account;

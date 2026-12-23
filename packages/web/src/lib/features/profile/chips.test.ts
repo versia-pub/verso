@@ -12,7 +12,6 @@ const noon = new Date("2026-01-15T12:00:00Z");
 const context = { language: "en-GB", now: new Date("2026-01-15T13:32:00Z"), viewerZone: "UTC" };
 
 Deno.test("no pronouns, or only blank ones, give nothing", () => {
-    assertEquals(pronounsOf(undefined, "en"), undefined);
     assertEquals(pronounsOf({}, "en"), undefined);
     assertEquals(pronounsOf({ en: "  ", fr: "" }, "en"), undefined);
 });
@@ -57,7 +56,6 @@ Deno.test("a birthday of the 29th of February is real without a year or in a lea
 Deno.test("a malformed birthday gives nothing", () => {
     for (
         const birthday of [
-            undefined,
             null,
             "",
             "tomorrow",
@@ -156,11 +154,10 @@ Deno.test("a zone that is not one shows just its name, and an unknown viewer zon
 });
 
 Deno.test("an account without any fact has no chips, and blank ones are left out", () => {
-    assertEquals(profileChips({}, context), []);
-    assertEquals(
-        profileChips({ pronouns: {}, birthday: null, location: "  ", timezone: "" }, context),
-        [],
-    );
+    const none = { pronouns: {}, birthday: null, location: null, timezone: null };
+
+    assertEquals(profileChips(none, context), []);
+    assertEquals(profileChips({ ...none, location: "  ", timezone: "" }, context), []);
 });
 
 Deno.test("the chips come in order, with text of any script kept as it is", () => {
@@ -177,7 +174,10 @@ Deno.test("the chips come in order, with text of any script kept as it is", () =
 });
 
 Deno.test("a blank time zone gives no time zone chip", () => {
-    const chips = profileChips({ timezone: "   " }, context);
+    const chips = profileChips(
+        { pronouns: {}, birthday: null, location: null, timezone: "   " },
+        context,
+    );
 
     assertEquals(chips, []);
 });

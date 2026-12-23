@@ -11,9 +11,8 @@ export const Rule = z.object({
     text: z.string(),
     /** More about the rule, or empty. */
     hint: z.string(),
-    /** The text and hint in other languages, by language code. Mastodon 4.4 and later. */
-    translations: z.record(z.string(), z.object({ text: z.string(), hint: z.string() }))
-        .optional(),
+    /** The text and hint in other languages, by language code. */
+    translations: z.record(z.string(), z.object({ text: z.string(), hint: z.string() })),
 });
 export type Rule = z.infer<typeof Rule>;
 
@@ -21,8 +20,7 @@ export type Rule = z.infer<typeof Rule>;
 const FeedAccess = z.enum(["public", "authenticated", "disabled"]);
 
 /**
- * An instance, as it describes itself to clients. Fields Mastodon added after 4.3 are optional,
- * since servers claiming an older version omit them.
+ * An instance, as it describes itself to clients.
  * @see https://docs.joinmastodon.org/entities/Instance/
  */
 export const Instance = z.object({
@@ -34,8 +32,6 @@ export const Instance = z.object({
     source_url: z.url(),
     /** A short paragraph, in plain text. */
     description: z.string(),
-    /** The year of the current Wrapstodon, or `null`. Mastodon 4.6 and later. */
-    wrapstodon: z.string().nullable().optional(),
     usage: z.object({
         users: z.object({
             /** Local users active in the past four weeks. */
@@ -44,10 +40,7 @@ export const Instance = z.object({
     }),
     thumbnail: z.object({
         url: z.url(),
-        /** Mastodon 4.6 and later. */
-        description: z.string().optional(),
-        blurhash: z.string().optional(),
-        versions: z.object({ "@1x": z.url().optional(), "@2x": z.url().optional() }).optional(),
+        description: z.string(),
     }),
     /** The instance's icon, in sizes like `36x36`. */
     icon: z.array(z.object({ src: z.url(), size: z.string() })),
@@ -57,26 +50,19 @@ export const Instance = z.object({
         urls: z.object({
             /** Where to open the streaming API's WebSocket. */
             streaming: z.url(),
-            /** A status page, or `null`. */
-            status: z.url().nullable().optional(),
-            /** Mastodon 4.4 and later, like `privacy_policy` and `terms_of_service`. */
-            about: z.url().optional(),
-            privacy_policy: z.url().nullable().optional(),
-            terms_of_service: z.url().nullable().optional(),
         }),
         /** For Web Push subscriptions. */
         vapid: z.object({ public_key: z.string() }),
         accounts: z.object({
             max_featured_tags: z.int().min(0),
             max_pinned_statuses: z.int().min(0),
-            /** The rest are Mastodon 4.6 and later. */
-            max_display_name_length: z.int().min(0).optional(),
-            max_note_length: z.int().min(0).optional(),
-            max_avatar_description_length: z.int().min(0).optional(),
-            max_header_description_length: z.int().min(0).optional(),
-            max_profile_fields: z.int().min(0).optional(),
-            profile_field_name_limit: z.int().min(0).optional(),
-            profile_field_value_limit: z.int().min(0).optional(),
+            max_display_name_length: z.int().min(0),
+            max_note_length: z.int().min(0),
+            max_avatar_description_length: z.int().min(0),
+            max_header_description_length: z.int().min(0),
+            max_profile_fields: z.int().min(0),
+            profile_field_name_limit: z.int().min(0),
+            profile_field_value_limit: z.int().min(0),
         }),
         statuses: z.object({
             max_characters: z.int().min(0),
@@ -86,8 +72,7 @@ export const Instance = z.object({
         }),
         media_attachments: z.object({
             supported_mime_types: z.array(z.string()),
-            /** Mastodon 4.4 and later. */
-            description_limit: z.int().min(0).optional(),
+            description_limit: z.int().min(0),
             /** In bytes. */
             image_size_limit: z.int().min(0),
             /** Width times height. */
@@ -104,14 +89,13 @@ export const Instance = z.object({
             max_expiration: z.int().min(0),
         }),
         translation: z.object({ enabled: z.boolean() }),
-        /** Mastodon 4.5 and later. */
         timelines_access: z.object({
             live_feeds: z.object({ local: FeedAccess, remote: FeedAccess }),
             hashtag_feeds: z.object({ local: FeedAccess, remote: FeedAccess }),
             trending_link_feeds: z.object({ local: FeedAccess, remote: FeedAccess }),
-        }).optional(),
-        /** Whether it federates only with instances it allows. Mastodon 4.4 and later. */
-        limited_federation: z.boolean().optional(),
+        }),
+        /** Whether it federates only with instances it allows. */
+        limited_federation: z.boolean(),
         /** Verso's own field. */
         permissions: z.object({
             /** Permission names, like `read:note`, for requests without a user. */
@@ -124,9 +108,8 @@ export const Instance = z.object({
         approval_required: z.boolean(),
         /** HTML displayed when sign-up is closed, or `null`. */
         message: z.string().nullable(),
-        /** Mastodon 4.4 and later, as is `reason_required`. */
-        min_age: z.int().min(0).nullable().optional(),
-        reason_required: z.boolean().nullable().optional(),
+        min_age: z.int().min(0).nullable(),
+        reason_required: z.boolean().nullable(),
         /** A page elsewhere to sign up on, or `null`. */
         url: z.url().nullable(),
     }),
@@ -172,7 +155,9 @@ export const V1Instance = z.object({
     configuration: z.object({
         accounts: z.object({ max_featured_tags: z.int().min(0) }),
         statuses: Instance.shape.configuration.shape.statuses,
-        media_attachments: Instance.shape.configuration.shape.media_attachments,
+        media_attachments: Instance.shape.configuration.shape.media_attachments.omit({
+            description_limit: true,
+        }),
         polls: Instance.shape.configuration.shape.polls,
     }),
     contact_account: Account.nullable(),

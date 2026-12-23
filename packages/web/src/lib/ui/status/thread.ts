@@ -31,8 +31,8 @@ export const parentToShow = (status: Status, joinsRowAbove: boolean): string | n
     joinsRowAbove ? null : (status.reblog ?? status).in_reply_to_id;
 
 /** What to say instead of the quote, or null when there is no quote or it can be shown. */
-export const quoteNotice = (quote: Quote | ShallowQuote | null | undefined): string | null => {
-    if (quote === null || quote === undefined) return null;
+export const quoteNotice = (quote: Quote | ShallowQuote | null): string | null => {
+    if (quote === null) return null;
 
     const shown = "quoted_status" in quote ? quote.quoted_status : quote.quoted_status_id;
     if (quote.state === "accepted" && shown !== null) return null;

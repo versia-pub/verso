@@ -166,7 +166,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     <StatusCard card={shown.card} />
                 {/if}
             </StatusContent>
-            <StatusReactions reactions={shown.reactions ?? []} {onreact} />
+            <StatusReactions reactions={shown.reactions} {onreact} />
             {#if focal}
                 <StatusFocalMeta status={shown} />
             {/if}

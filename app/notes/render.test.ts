@@ -336,7 +336,8 @@ Deno.test("every version in a note's history has the note's quote, if it has one
     const history = await renderHistory(test.ctx, quoting, null);
 
     assertEquals(history.length, 2);
-    assertEquals(history.map((version) => version.quote), [status.quote, status.quote]);
+    // An edit's quote is typed narrower than a status's.
+    assertEquals<unknown>(history.map((version) => version.quote), [status.quote, status.quote]);
     assertEquals(status.quote?.state, "accepted");
     assertEquals(StatusEdit.array().safeParse(history).success, true);
     assertEquals(

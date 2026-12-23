@@ -9,8 +9,8 @@ import { mediaHidden } from "./media.ts";
 const MAX_THUMBS = 4;
 
 /** The quoted status, or null when there is no quote or the status isn't loaded. */
-export const quotedStatus = (quote: Quote | ShallowQuote | null | undefined): Status | null =>
-    quote !== null && quote !== undefined && "quoted_status" in quote ? quote.quoted_status : null;
+export const quotedStatus = (quote: Quote | ShallowQuote | null): Status | null =>
+    quote !== null && "quoted_status" in quote ? quote.quoted_status : null;
 
 /** The media a quote card shows: none, a label in place of it, or thumbnails. */
 export type QuoteMedia =

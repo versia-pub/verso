@@ -31,13 +31,12 @@ Deno.test("the line under a post counts its quotes, in the singular for one and 
         visibility: "public" as const,
         edited_at: null,
     };
-    const line = (quotes_count: number | undefined) =>
+    const line = (quotes_count: number) =>
         metaParts({ ...post, quotes_count }, () => "then", "en-US");
 
     assertEquals(line(1), ["then", "Public", "1 quote"]);
     assertEquals(line(1200), ["then", "Public", "1.2K quotes"]);
     assertEquals(line(0), ["then", "Public"]);
-    assertEquals(line(undefined), ["then", "Public"]);
     assertEquals(
         metaParts({ ...post, edited_at: "x", quotes_count: 2 }, () => "then", "en-US"),
         ["then", "Public", "2 quotes", "Edited"],

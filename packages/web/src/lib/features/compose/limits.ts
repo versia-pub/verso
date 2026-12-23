@@ -8,7 +8,7 @@ import type { Instance } from "../../api/mod.ts";
 export type ComposeLimits = {
     readonly characters: number;
     readonly mediaAttachments: number;
-    /** `undefined` when the instance doesn't say, like before Mastodon 4.4. */
+    /** `undefined` when the instance isn't known. */
     readonly descriptionCharacters: number | undefined;
     readonly pollOptions: number;
     readonly pollOptionCharacters: number;

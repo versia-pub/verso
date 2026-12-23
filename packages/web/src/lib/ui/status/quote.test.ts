@@ -11,7 +11,6 @@ Deno.test("the quoted status is the one a full quote holds", () => {
 
 Deno.test("a missing, shallow or empty quote has no quoted status", () => {
     assertEquals(quotedStatus(null), null);
-    assertEquals(quotedStatus(undefined), null);
     assertEquals(quotedStatus({ state: "accepted", quoted_status_id: "9" }), null);
     assertEquals(quotedStatus({ state: "deleted", quoted_status: null }), null);
 });

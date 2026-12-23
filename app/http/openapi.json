@@ -23120,12 +23120,6 @@
                     "indexable": {
                         "type": "boolean"
                     },
-                    "noindex": {
-                        "type": [
-                            "boolean",
-                            "null"
-                        ]
-                    },
                     "moved": {
                         "anyOf": [
                             {
@@ -23135,10 +23129,6 @@
                                 "type": "null"
                             }
                         ]
-                    },
-                    "memorial": {
-                        "type": "boolean",
-                        "const": true
                     },
                     "suspended": {
                         "type": "boolean",
@@ -23210,10 +23200,6 @@
                     },
                     "feature_approval": {
                         "$ref": "#/components/schemas/FeatureApproval"
-                    },
-                    "invalid_handle": {
-                        "type": "boolean",
-                        "const": true
                     },
                     "pronouns": {
                         "type": "object",
@@ -23314,7 +23300,15 @@
                     "show_media_replies",
                     "show_featured",
                     "roles",
-                    "feature_approval"
+                    "feature_approval",
+                    "pronouns",
+                    "birthday",
+                    "location",
+                    "timezone",
+                    "avatar_overlays",
+                    "avatar_mask",
+                    "background",
+                    "audio"
                 ]
             },
             "AccountMigration": {
@@ -24098,12 +24092,6 @@
                     "indexable": {
                         "type": "boolean"
                     },
-                    "noindex": {
-                        "type": [
-                            "boolean",
-                            "null"
-                        ]
-                    },
                     "moved": {
                         "anyOf": [
                             {
@@ -24113,10 +24101,6 @@
                                 "type": "null"
                             }
                         ]
-                    },
-                    "memorial": {
-                        "type": "boolean",
-                        "const": true
                     },
                     "suspended": {
                         "type": "boolean",
@@ -24188,10 +24172,6 @@
                     },
                     "feature_approval": {
                         "$ref": "#/components/schemas/FeatureApproval"
-                    },
-                    "invalid_handle": {
-                        "type": "boolean",
-                        "const": true
                     },
                     "pronouns": {
                         "type": "object",
@@ -24305,6 +24285,14 @@
                     "show_featured",
                     "roles",
                     "feature_approval",
+                    "pronouns",
+                    "birthday",
+                    "location",
+                    "timezone",
+                    "avatar_overlays",
+                    "avatar_mask",
+                    "background",
+                    "audio",
                     "source",
                     "role",
                     "permissions"
@@ -24741,12 +24729,6 @@
                     "description": {
                         "type": "string"
                     },
-                    "wrapstodon": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
                     "usage": {
                         "type": "object",
                         "properties": {
@@ -24777,26 +24759,11 @@
                             },
                             "description": {
                                 "type": "string"
-                            },
-                            "blurhash": {
-                                "type": "string"
-                            },
-                            "versions": {
-                                "type": "object",
-                                "properties": {
-                                    "@1x": {
-                                        "type": "string",
-                                        "format": "uri"
-                                    },
-                                    "@2x": {
-                                        "type": "string",
-                                        "format": "uri"
-                                    }
-                                }
                             }
                         },
                         "required": [
-                            "url"
+                            "url",
+                            "description"
                         ]
                     },
                     "icon": {
@@ -24833,43 +24800,6 @@
                                     "streaming": {
                                         "type": "string",
                                         "format": "uri"
-                                    },
-                                    "status": {
-                                        "anyOf": [
-                                            {
-                                                "type": "string",
-                                                "format": "uri"
-                                            },
-                                            {
-                                                "type": "null"
-                                            }
-                                        ]
-                                    },
-                                    "about": {
-                                        "type": "string",
-                                        "format": "uri"
-                                    },
-                                    "privacy_policy": {
-                                        "anyOf": [
-                                            {
-                                                "type": "string",
-                                                "format": "uri"
-                                            },
-                                            {
-                                                "type": "null"
-                                            }
-                                        ]
-                                    },
-                                    "terms_of_service": {
-                                        "anyOf": [
-                                            {
-                                                "type": "string",
-                                                "format": "uri"
-                                            },
-                                            {
-                                                "type": "null"
-                                            }
-                                        ]
                                     }
                                 },
                                 "required": [
@@ -24938,7 +24868,14 @@
                                 },
                                 "required": [
                                     "max_featured_tags",
-                                    "max_pinned_statuses"
+                                    "max_pinned_statuses",
+                                    "max_display_name_length",
+                                    "max_note_length",
+                                    "max_avatar_description_length",
+                                    "max_header_description_length",
+                                    "max_profile_fields",
+                                    "profile_field_name_limit",
+                                    "profile_field_value_limit"
                                 ]
                             },
                             "statuses": {
@@ -25008,6 +24945,7 @@
                                 },
                                 "required": [
                                     "supported_mime_types",
+                                    "description_limit",
                                     "image_size_limit",
                                     "image_matrix_limit",
                                     "video_size_limit",
@@ -25168,6 +25106,8 @@
                             "media_attachments",
                             "polls",
                             "translation",
+                            "timelines_access",
+                            "limited_federation",
                             "permissions"
                         ]
                     },
@@ -25220,6 +25160,8 @@
                             "enabled",
                             "approval_required",
                             "message",
+                            "min_age",
+                            "reason_required",
                             "url"
                         ]
                     },
@@ -25588,12 +25530,6 @@
                     "indexable": {
                         "type": "boolean"
                     },
-                    "noindex": {
-                        "type": [
-                            "boolean",
-                            "null"
-                        ]
-                    },
                     "moved": {
                         "anyOf": [
                             {
@@ -25603,10 +25539,6 @@
                                 "type": "null"
                             }
                         ]
-                    },
-                    "memorial": {
-                        "type": "boolean",
-                        "const": true
                     },
                     "suspended": {
                         "type": "boolean",
@@ -25678,10 +25610,6 @@
                     },
                     "feature_approval": {
                         "$ref": "#/components/schemas/FeatureApproval"
-                    },
-                    "invalid_handle": {
-                        "type": "boolean",
-                        "const": true
                     },
                     "pronouns": {
                         "type": "object",
@@ -25795,6 +25723,14 @@
                     "show_featured",
                     "roles",
                     "feature_approval",
+                    "pronouns",
+                    "birthday",
+                    "location",
+                    "timezone",
+                    "avatar_overlays",
+                    "avatar_mask",
+                    "background",
+                    "audio",
                     "mute_expires_at"
                 ]
             },
@@ -26670,7 +26606,15 @@
                     "show_media_replies",
                     "show_featured",
                     "attribution_domains",
-                    "featured_tags"
+                    "featured_tags",
+                    "pronouns",
+                    "birthday",
+                    "location",
+                    "timezone",
+                    "avatar_overlays",
+                    "avatar_mask",
+                    "background",
+                    "audio"
                 ]
             },
             "ProfileField": {
@@ -27089,7 +27033,8 @@
                 "required": [
                     "id",
                     "text",
-                    "hint"
+                    "hint",
+                    "translations"
                 ]
             },
             "ScheduledStatus": {
@@ -27535,9 +27480,11 @@
                     "mentions",
                     "tags",
                     "emojis",
+                    "reactions",
                     "reblogs_count",
                     "favourites_count",
                     "replies_count",
+                    "quotes_count",
                     "url",
                     "in_reply_to_id",
                     "in_reply_to_account_id",
@@ -27546,7 +27493,9 @@
                     "card",
                     "language",
                     "text",
-                    "edited_at"
+                    "edited_at",
+                    "quote",
+                    "quote_approval"
                 ]
             },
             "StatusEdit": {
@@ -27692,7 +27641,8 @@
                 "required": [
                     "id",
                     "text",
-                    "spoiler_text"
+                    "spoiler_text",
+                    "content_type"
                 ]
             },
             "StatusTag": {
@@ -28180,11 +28130,6 @@
                                         "items": {
                                             "type": "string"
                                         }
-                                    },
-                                    "description_limit": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 9007199254740991
                                     },
                                     "image_size_limit": {
                                         "type": "integer",

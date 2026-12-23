@@ -95,5 +95,4 @@ Deno.test("an accepted quote has no notice unless its status is hidden", () => {
 
 Deno.test("no quote has no notice", () => {
     assertEquals(quoteNotice(null), null);
-    assertEquals(quoteNotice(undefined), null);
 });

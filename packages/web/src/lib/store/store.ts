@@ -36,7 +36,7 @@ type StoredQuote = { readonly state: Quote["state"]; readonly quoted_status: str
 type StoredStatus = Omit<Status, "account" | "reblog" | "quote"> & {
     readonly account: string;
     readonly reblog: string | null;
-    readonly quote?: StoredQuote | ShallowQuote | null;
+    readonly quote: StoredQuote | ShallowQuote | null;
 };
 
 /** How a feed of statuses loads. */
@@ -133,7 +133,7 @@ export class Store {
         if (reblogId !== null) this.#holds(statusKey(reblogId), key);
 
         let storedQuote: StoredStatus["quote"];
-        if (quote !== undefined && quote !== null && "quoted_status" in quote) {
+        if (quote !== null && "quoted_status" in quote) {
             const quoted = quote.quoted_status === null
                 ? null
                 : this.#addStatus(quote.quoted_status);
@@ -147,7 +147,7 @@ export class Store {
             ...rest,
             account: account.id,
             reblog: reblogId,
-            ...(storedQuote === undefined ? {} : { quote: storedQuote }),
+            quote: storedQuote,
         };
         const before = this.#statuses.get(status.id);
 
@@ -290,7 +290,7 @@ export class Store {
             ...rest,
             account: this.#accountOf(account),
             reblog: reblog === null ? null : (this.status(reblog) ?? null),
-            ...(quote === undefined ? {} : { quote: this.#quoteOf(quote) }),
+            quote: this.#quoteOf(quote),
         };
         this.#statusObjects.set(key, object);
 

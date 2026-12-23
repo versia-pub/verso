@@ -27,10 +27,10 @@ export type ChipContext = {
  * else in a variant of it, or else the first.
  */
 export const pronounsOf = (
-    pronouns: Readonly<Record<string, string>> | undefined,
+    pronouns: Readonly<Record<string, string>>,
     language: string,
 ): string | undefined => {
-    const entries = Object.entries(pronouns ?? {})
+    const entries = Object.entries(pronouns)
         .map(([tag, value]) => [tag.toLowerCase(), value.trim()] as const)
         .filter(([, value]) => value !== "");
     const wanted = language.toLowerCase();
@@ -52,7 +52,7 @@ const isLeap = (year: number): boolean => year % 4 === 0 && (year % 100 !== 0 ||
  * is never shown. Undefined if it isn't a real date.
  */
 export const birthdayText = (
-    birthday: string | null | undefined,
+    birthday: string | null,
     locale?: string,
 ): string | undefined => {
     const [, year, month, day] = /^(?:(\d{4})|-)-(\d{2})-(\d{2})$/.exec(birthday ?? "") ?? [];

@@ -324,7 +324,7 @@ Deno.test("a user sets their profile's text and decorations, and removes them", 
         [set.pronouns, set.birthday, set.location, set.timezone],
         [{ en: "she/her" }, "--02-29", "Paris", "America/New_York"],
     );
-    assertEquals(shown.avatar_overlays?.length, 2);
+    assertEquals(shown.avatar_overlays.length, 2);
     assert(typeof shown.background === "string");
     assertEquals([removed.avatar_overlays, unsounded.background], [[], null]);
 });
@@ -420,7 +420,7 @@ Deno.test("a user likes, shares and reacts to a status, and undoes each", async 
 
     assertEquals((await bob.statuses.favourite(id)).favourited, true);
     const share = await bob.statuses.reblog(id, { visibility: "public" });
-    assertEquals((await bob.statuses.react(id, "👍")).reactions?.map((r) => r.name), ["👍"]);
+    assertEquals((await bob.statuses.react(id, "👍")).reactions.map((r) => r.name), ["👍"]);
 
     assertEquals(share.reblog?.id, id);
     assertEquals((await alice.statuses.favouritedBy(id)).items.map((a) => a.id), [bobId]);
@@ -431,7 +431,7 @@ Deno.test("a user likes, shares and reacts to a status, and undoes each", async 
 
     assertEquals((await bob.statuses.unfavourite(id)).favourited, false);
     assertEquals((await bob.statuses.unreblog(id)).reblogged, false);
-    assertEquals((await bob.statuses.unreact(id, "👍")).reactions ?? [], []);
+    assertEquals((await bob.statuses.unreact(id, "👍")).reactions, []);
 });
 
 Deno.test("a user asks a question with a poll, another votes, and the poll is changed", async () => {
