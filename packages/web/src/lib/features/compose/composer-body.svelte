@@ -1,12 +1,11 @@
 <script lang="ts">
 import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
 import { tick, untrack } from "svelte";
-import { z } from "zod";
 import type { Status } from "../../api/mod.ts";
-import { deviceStore, stored } from "../../session/stored.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
 import { nameOf } from "../../ui/status/name.ts";
+import BodyResizer from "./body-resizer.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import MarkdownField from "./markdown-field.svelte";
 import MediaList from "./media-list.svelte";
@@ -47,6 +46,8 @@ let {
     onMedia,
 }: Props = $props();
 
+const id = $props.id();
+let element = $state<HTMLDivElement>();
 let spoilerField = $state<ReturnType<typeof SpoilerField>>();
 let pollEditor = $state<ReturnType<typeof PollEditor>>();
 let mediaList = $state<ReturnType<typeof MediaList>>();
@@ -100,49 +101,14 @@ const hasFiles = (event: DragEvent): boolean =>
     event.dataTransfer?.types.includes("Files") ?? false;
 
 const addFiles = (files: File[]): void => void composer.addFiles(files);
-
-const savedHeight = stored(deviceStore(), "verso.composer-height", z.number().positive(), 0);
-
-// Blocked or full storage only loses the memory.
-const readHeight = (): number => {
-    try {
-        return savedHeight.get();
-    } catch {
-        return 0;
-    }
-};
-
-const writeHeight = (height: number): void => {
-    try {
-        savedHeight.set(height);
-    } catch {
-        // See readHeight.
-    }
-};
-
-/** Restores the height the viewer dragged the body to and saves each new one. */
-const rememberHeight = (node: HTMLElement): () => void => {
-    const height = readHeight();
-    if (height > 0) node.style.height = `${height}px`;
-
-    // Only the native resizer and the restore above set an inline height, content growth doesn't.
-    const observer = new ResizeObserver(() => {
-        if (node.style.height !== "") writeHeight(Math.round(Number.parseFloat(node.style.height)));
-    });
-    observer.observe(node);
-
-    return () => {
-        observer.disconnect();
-        node.style.removeProperty("height");
-    };
-};
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: A drop target, and "Add media" is the keyboard path. -->
 <div
+    {id}
+    bind:this={element}
     class="composer-body"
     class:composer-body--dragging={dragging}
-    {@attach resizable ? rememberHeight : undefined}
     ondragover={ (event) => {
         if (!hasFiles(event)) return;
 
@@ -214,6 +180,9 @@ const rememberHeight = (node: HTMLElement): () => void => {
     <MediaList bind:this={mediaList} {composer} onEmpty={() => field?.focus()} />
     <PollEditor bind:this={pollEditor} {composer} />
 </div>
+{#if resizable && element !== undefined}
+    <BodyResizer body={element} />
+{/if}
 
 <style>
 @layer components {
@@ -294,7 +263,6 @@ const rememberHeight = (node: HTMLElement): () => void => {
         .composer-body {
             /* A zero basis would ignore the height the resizer sets. */
             flex: 1 1 auto;
-            resize: vertical;
         }
     }
 

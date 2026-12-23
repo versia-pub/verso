@@ -24,6 +24,8 @@
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-3) var(--space-5);
+        /* The body's 24px resize grip sits in this padding, at any text size. */
+        padding-inline-end: max(var(--space-5), 24px);
     }
 
     .composer-dialog__schedule {

@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { openComposer, start } from "./composer-fixtures.ts";
 import {
     accountMenu,
     expect,
@@ -12,24 +13,6 @@ import {
 } from "./fixtures.ts";
 
 const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
-
-/** Logs in as a new user on a desktop-sized window. */
-const start = async (page: Page, prefix: string): Promise<string> => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const username = newUsername(prefix);
-    await logIn(page, username);
-
-    return username;
-};
-
-/** Opens the composer from whichever "New post" button shows, and returns its dialog. */
-const openComposer = async (page: Page, name = "New post"): Promise<Locator> => {
-    await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().click();
-    const composer = page.getByRole("dialog", { name });
-    await expect(composer).toBeVisible();
-
-    return composer;
-};
 
 const idOf = async (locator: Locator): Promise<string> => {
     const id = await locator.getAttribute("id");
@@ -717,39 +700,6 @@ test("posts with a content warning", async ({ page }) => {
     await expect(status.getByText(secret)).toBeVisible();
 });
 
-test("keeps the height the body is resized to after a reload, with the editor filling it", async ({ page }) => {
-    await start(page, "resize");
-    let composer = await openComposer(page);
-    const body = composer.locator(".composer-body");
-    const editor = composer.getByRole("textbox", { name: "Write a post" });
-    const before = Math.round((await composer.boundingBox())?.height ?? 0);
-
-    await body.evaluate((element) => void (element.style.height = "420px"));
-
-    await expect.poll(async () => Math.round((await composer.boundingBox())?.height ?? 0))
-        .toBeGreaterThan(
-            before,
-        );
-    const bottomGap = async (): Promise<number> => {
-        const [bodyBox, editorBox] = [await body.boundingBox(), await editor.boundingBox()];
-
-        return Math.round(
-            (bodyBox?.y ?? 0) + (bodyBox?.height ?? 0) - (editorBox?.y ?? 0) -
-                (editorBox?.height ?? 0),
-        );
-    };
-    // The body's padding and nothing else is left under the editor.
-    expect(await bottomGap()).toBeLessThanOrEqual(16);
-
-    await page.reload();
-    composer = await openComposer(page);
-
-    await expect.poll(async () =>
-        Math.round((await composer.locator(".composer-body").boundingBox())?.height ?? 0)
-    )
-        .toBe(420);
-});
-
 test.describe("on a phone", () => {
     test.use({ viewport: { width: 390, height: 800 } });
 
@@ -762,7 +712,9 @@ test.describe("on a phone", () => {
 
             return box === null ? null : [box.x, box.y, box.width, box.height].map(Math.round);
         }).toEqual([0, 0, 390, 800]);
-        await expect(composer.locator(".composer-body")).toHaveCSS("resize", "none");
+        await expect(composer.getByRole("separator", { name: "Resize the text area" })).toHaveCount(
+            0,
+        );
     });
 
     test("posts", async ({ page }) => {
