@@ -4,6 +4,7 @@ import {
     expect,
     finishLogin,
     logIn,
+    newText,
     newUsername,
     post,
     test,
@@ -13,8 +14,6 @@ import { forgetLaunch } from "./launch-fixtures.ts";
 
 // The browser's line for each request these tests fail.
 test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
-
-const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
 
 /** Logs in as a new user on a desktop-sized window. */
 const start = async (page: Page, prefix: string): Promise<string> => {

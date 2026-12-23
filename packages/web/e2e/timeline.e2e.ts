@@ -5,6 +5,7 @@ import {
     finishLogin,
     holdLookups,
     logIn,
+    newText,
     newUsername,
     post,
     recordParent,
@@ -22,8 +23,6 @@ const subscribed = (page: Page, stream: string): Promise<void> =>
                 if (message.type === "subscribe" && message.stream === stream) resolve();
             }));
     });
-
-const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
 
 test("shows a status posted before Home was opened", async ({ page }) => {
     await logIn(page, newUsername("home"));

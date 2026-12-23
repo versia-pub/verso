@@ -32,6 +32,9 @@ export const closeToVisitors = async (page: Page): Promise<void> => {
     });
 };
 
+/** A text no other post has. */
+export const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
+
 /** A username no other test uses, for the dev login, which takes any. */
 export const newUsername = (prefix: string): string =>
     `${prefix}_${crypto.randomUUID().slice(0, 8)}`;

@@ -6,13 +6,12 @@ import {
     finishLogin,
     latestStatus,
     logIn,
+    newText,
     newUsername,
     post,
     test,
     tokenOf,
 } from "./fixtures.ts";
-
-const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
 
 const idOf = async (locator: Locator): Promise<string> => {
     const id = await locator.getAttribute("id");

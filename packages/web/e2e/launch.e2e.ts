@@ -4,6 +4,7 @@ import {
     expect,
     finishLogin,
     logIn,
+    newText,
     newUsername,
     post,
     test,
@@ -22,8 +23,6 @@ const CANT_CONNECT = "Can't connect. Posts may be out of date.";
 const VERIFY = "/api/v1/accounts/verify_credentials";
 const INSTANCE = "/api/v2/instance";
 const SERVER = [`**${VERIFY}`, `**${HOME}*`, `**${INSTANCE}`];
-
-const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
 
 const alerts = (page: Page): Locator => page.locator(".app-shell__alerts > div");
 const notice = (page: Page): Locator => page.locator("#app-shell-error-connection");
