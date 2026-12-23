@@ -43,24 +43,25 @@ const turnsOn =
 {/snippet}
 
 <div class="status-actions">
-    <button
-        type="button"
-        class="status-actions__action"
-        aria-label={actionLabel(`Reply to ${author}`, status.replies_count, "reply", "replies")}
-        disabled={onreply === undefined}
-        onclick={onreply}
-    >
-        <MessageCircle size={20} aria-hidden="true" />
-        {@render count(status.replies_count)}
-    </button>
-    <button
-        type="button"
-        class="status-actions__action status-actions__action--tint"
-        aria-label={actionLabel(`Boost post by ${author}`, status.reblogs_count, "boost", "boosts")}
-        aria-pressed={status.reblogged ?? false}
-        disabled={onboost === undefined}
-        onclick={turnsOn(status.reblogged, () => boosted++, onboost)}
-    >
+    <div class="status-actions__main">
+        <button
+            type="button"
+            class="status-actions__action"
+            aria-label={actionLabel(`Reply to ${author}`, status.replies_count, "reply", "replies")}
+            disabled={onreply === undefined}
+            onclick={onreply}
+        >
+            <MessageCircle size={20} aria-hidden="true" />
+            {@render count(status.replies_count)}
+        </button>
+        <button
+            type="button"
+            class="status-actions__action status-actions__action--tint"
+            aria-label={actionLabel(`Boost post by ${author}`, status.reblogs_count, "boost", "boosts")}
+            aria-pressed={status.reblogged ?? false}
+            disabled={onboost === undefined}
+            onclick={turnsOn(status.reblogged, () => boosted++, onboost)}
+        >
             {#key boosted}
                 <span class="status-actions__icon" class:status-actions__icon--boost={boosted > 0}>
                     <Repeat size={20} aria-hidden="true" />
@@ -68,42 +69,44 @@ const turnsOn =
             {/key}
             {@render count(status.reblogs_count)}
         </button>
-    <button
-        type="button"
-        class="status-actions__action status-actions__action--fill"
-        aria-label={actionLabel(`Like post by ${author}`, status.favourites_count, "like", "likes")}
-        aria-pressed={status.favourited ?? false}
-        disabled={onfavourite === undefined}
-        onclick={turnsOn(status.favourited, () => favourited++, onfavourite)}
-    >
-        {#key favourited}
-            <span class="status-actions__icon">
-                <span
-                    class="status-actions__icon"
-                    class:status-actions__icon--favourite={favourited > 0}
-                >
-                    <Heart size={20} aria-hidden="true" />
-                </span>
-                <!-- Outside the popping span, so the dots don't take its scale. -->
-                {#if favourited > 0}
-                    <span class="status-actions__burst" aria-hidden="true">
-                        {#each [0, 60, 120, 180, 240, 300] as angle (angle)}
-                            <i style:--status-actions-angle="{angle}deg"></i>
-                        {/each}
+        <button
+            type="button"
+            class="status-actions__action status-actions__action--fill"
+            aria-label={actionLabel(`Like post by ${author}`, status.favourites_count, "like", "likes")}
+            aria-pressed={status.favourited ?? false}
+            disabled={onfavourite === undefined}
+            onclick={turnsOn(status.favourited, () => favourited++, onfavourite)}
+        >
+            {#key favourited}
+                <span class="status-actions__icon">
+                    <span
+                        class="status-actions__icon"
+                        class:status-actions__icon--favourite={favourited > 0}
+                    >
+                        <Heart size={20} aria-hidden="true" />
                     </span>
-                {/if}
-            </span>
-        {/key}
-        {@render count(status.favourites_count)}
-    </button>
-    <button
-        type="button"
-        class="status-actions__action status-actions__action--fill status-actions__action--end"
-        aria-label="Bookmark post by {author}"
-        aria-pressed={status.bookmarked ?? false}
-        disabled={onbookmark === undefined}
-        onclick={turnsOn(status.bookmarked, () => bookmarked++, onbookmark)}
-    >
+                    <!-- Outside the popping span, so the dots don't take its scale. -->
+                    {#if favourited > 0}
+                        <span class="status-actions__burst" aria-hidden="true">
+                            {#each [0, 60, 120, 180, 240, 300] as angle (angle)}
+                                <i style:--status-actions-angle="{angle}deg"></i>
+                            {/each}
+                        </span>
+                    {/if}
+                </span>
+            {/key}
+            {@render count(status.favourites_count)}
+        </button>
+    </div>
+    <div class="status-actions__end">
+        <button
+            type="button"
+            class="status-actions__action status-actions__action--fill"
+            aria-label="Bookmark post by {author}"
+            aria-pressed={status.bookmarked ?? false}
+            disabled={onbookmark === undefined}
+            onclick={turnsOn(status.bookmarked, () => bookmarked++, onbookmark)}
+        >
             {#key bookmarked}
                 <span
                     class="status-actions__icon"
@@ -113,25 +116,42 @@ const turnsOn =
                 </span>
             {/key}
         </button>
+    </div>
 </div>
 
 <style>
 @layer components {
+    /* Wide counts wrap the end group onto a second line, whose targets keep off the first's. */
     .status-actions {
-        /* Equal tracks, so a count doesn't move the icons after it. Only a wide one grows its own. */
-        --status-actions-track: min(4.25rem, (100% - 20px) / 3);
-
         container-type: inline-size;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(max-content, var(--status-actions-track))) 1fr;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        justify-items: start;
+        row-gap: calc(var(--size-target) - var(--size-action));
     }
 
-    .status-actions__action {
+    .status-actions__main,
+    .status-actions__end {
         /* How far each hover box reaches past its button. */
         --status-actions-bleed: var(--space-2);
 
+        /* Room for three 1.2K counts in a 320px phone's row or the notifications panel. */
+        @container (width < 15rem) {
+            --status-actions-bleed: var(--space-1);
+        }
+    }
+
+    .status-actions__main {
+        display: flex;
+    }
+
+    /* Saving for later stands apart from what the post says to others. */
+    .status-actions__end {
+        display: flex;
+        margin-inline-start: auto;
+    }
+
+    .status-actions__action {
         position: relative;
         isolation: isolate;
         display: inline-flex;
@@ -176,21 +196,6 @@ const turnsOn =
             outline-offset: 2px;
         }
 
-        /* Room for three 1.2K counts in a 320px phone's row or the notifications panel. */
-        @container (width < 15rem) {
-            --status-actions-bleed: var(--space-1);
-        }
-
-        /* Two bleeds apart, so neighbouring hover boxes meet without overlapping. */
-        &:not(:last-child) {
-            margin-inline-end: calc(2 * var(--status-actions-bleed));
-        }
-
-        /* Saving for later stands apart from what the post says to others. */
-        &.status-actions__action--end {
-            justify-self: end;
-        }
-
         &:not(:disabled):active {
             scale: var(--scale-press);
         }
@@ -216,6 +221,11 @@ const turnsOn =
         &.status-actions__action--tint[aria-pressed="true"]:not(:disabled)::before {
             background: color-mix(in srgb, var(--link) 14%, transparent);
         }
+    }
+
+    /* Two bleeds apart, so neighbouring hover boxes meet without overlapping. */
+    .status-actions__main > .status-actions__action {
+        margin-inline-end: calc(2 * var(--status-actions-bleed));
     }
 
     .status-actions__icon {

@@ -6,10 +6,10 @@
 
 <style>
 @layer components {
-    /* The columns of the real actions without counts. */
+    /* Spaced like the real actions, which close up in a narrow row. */
     .skeleton-actions {
-        display: grid;
-        grid-template-columns: repeat(3, min(4.25rem, (100% - 20px) / 3)) 1fr;
+        container-type: inline-size;
+        display: flex;
         align-items: center;
         block-size: var(--size-action);
     }
@@ -20,8 +20,16 @@
         border-radius: 50%;
         background: var(--skeleton);
 
+        &:not(:last-child) {
+            margin-inline-end: var(--space-4);
+
+            @container (width < 15rem) {
+                margin-inline-end: var(--space-2);
+            }
+        }
+
         &.skeleton-actions__action--end {
-            justify-self: end;
+            margin-inline-start: auto;
         }
     }
 }

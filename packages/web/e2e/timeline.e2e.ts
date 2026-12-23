@@ -357,44 +357,6 @@ test.describe("a tag nobody has used", () => {
     });
 });
 
-for (const width of [320, 390, 1280]) {
-    test(`a count doesn't move the action icons after it at ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 800 });
-        await logIn(page, newUsername("counts"));
-        const token = await tokenOf(page);
-        const plain = await post(page, token, "Without counts");
-        const counted = await post(page, token, "With counts");
-        await page.route(
-            (url) => url.pathname === "/api/v1/timelines/home",
-            async (route) => {
-                const statuses = await (await route.fetch()).json();
-                const counts = { replies_count: 3, reblogs_count: 12, favourites_count: 128 };
-
-                await route.fulfill({
-                    json: statuses.map((status: { id: string }) =>
-                        status.id === counted.id ? { ...status, ...counts } : status
-                    ),
-                });
-            },
-        );
-
-        await page.goto("/");
-        const icons = (id: string) =>
-            page.getByRole("article").filter({ has: page.locator(`a[href*="${id}"]`) })
-                .locator(".status-actions").evaluate((bar) =>
-                    [...bar.querySelectorAll(
-                        "button > svg, button > span > svg, button > span > span > svg",
-                    )]
-                        .map((icon) => Math.round(icon.getBoundingClientRect().left))
-                );
-        await expect(page.getByRole("button", { name: /128 likes/ })).toBeVisible();
-
-        const withCounts = await icons(counted.id);
-        expect(withCounts).toHaveLength(4);
-        expect(withCounts).toEqual(await icons(plain.id));
-    });
-}
-
 test("shows the local feed and welcome to a signed-out visitor", async ({ page, browser }) => {
     await logIn(page, newUsername("anon"));
     const text = newText("public");

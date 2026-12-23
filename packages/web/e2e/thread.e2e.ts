@@ -391,7 +391,7 @@ test("the actions line up with the text, fit a 1.2K count on a narrow phone and 
     await expect(row.getByRole("button", { name: /^Reply to .*1\.2K replies$/ })).toBeVisible();
     // Each button's content, from its icon to the end of its count, and the row's edges.
     const { spans, edge } = await row.locator(".status-actions").evaluate((bar) => ({
-        spans: [...bar.children].map((button) => {
+        spans: [...bar.querySelectorAll(".status-actions__action")].map((button) => {
             const parts = [...button.querySelectorAll("svg, .status-actions__count")]
                 .map((part) => part.getBoundingClientRect());
 
@@ -405,7 +405,7 @@ test("the actions line up with the text, fit a 1.2K count on a narrow phone and 
     for (const [i, span] of spans.slice(1).entries()) {
         expect(span.left - spans[i].right).toBeGreaterThanOrEqual(7.5);
     }
-    // The bookmark ends at the row's edge.
+    // The last button ends at the row's edge.
     expect(Math.abs((spans.at(-1)?.right ?? 0) - edge)).toBeLessThanOrEqual(1);
     expect(Math.abs(spans[0].left - (text?.x ?? Infinity))).toBeLessThanOrEqual(1);
 });
