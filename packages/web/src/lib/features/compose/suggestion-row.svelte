@@ -17,7 +17,7 @@ let { suggestion }: Props = $props();
             src={suggestion.account.avatar_static}
             size={28}
         />
-        <span class="suggestion-row__name">
+        <span class="suggestion-row__name suggestion-row__name--account">
             {nameOf(suggestion.account)}
         </span>
         <span class="suggestion-row__detail">@{suggestion.account.acct}</span>
@@ -48,6 +48,11 @@ let { suggestion }: Props = $props();
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .suggestion-row__name--account {
+        color: var(--text);
+        font-family: var(--font-display);
     }
 
     .suggestion-row__detail {

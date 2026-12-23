@@ -78,7 +78,8 @@ const answer = async (accept: boolean): Promise<void> => {
                 {/if}
             </span>
             <div class="notification-request__text">
-                <p class="notification-request__sentence">
+                <p class="notification-request__sentence"
+                    class:notification-request__sentence--name={compact}>
                     {#if unread}<span class="visually-hidden">Unread: </span>{/if}
                     {#if who.url === undefined}
                         <b><EmojiText text={who.name} emojis={who.emojis} /></b>
@@ -190,6 +191,17 @@ const answer = async (accept: boolean): Promise<void> => {
         &:focus-visible {
             text-decoration: underline;
         }
+    }
+
+    .notification-request__sentence b {
+        font-weight: 600;
+    }
+
+    /* Only a name that stands alone takes the display font, not one in a sentence. */
+    .notification-request__sentence--name :is(a, b) {
+        color: var(--text);
+        font-family: var(--font-display);
+        font-weight: 600;
     }
 
     .notification-request__handle {

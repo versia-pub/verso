@@ -72,6 +72,7 @@ const bio = $derived(plainText(account.note));
 
     .profile-person__name {
         color: var(--text);
+        font-family: var(--font-display);
         font-weight: 600;
         overflow-wrap: anywhere;
         text-decoration: none;

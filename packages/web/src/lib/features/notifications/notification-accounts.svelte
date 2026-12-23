@@ -99,6 +99,8 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
 
     .notification-accounts__name {
         overflow: hidden;
+        color: var(--text);
+        font-family: var(--font-display);
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;

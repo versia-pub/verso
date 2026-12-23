@@ -98,6 +98,7 @@ const remote = $derived(account.acct.includes("@"));
             overflow: visible;
             font-size: var(--text-xl);
             overflow-wrap: anywhere;
+            text-wrap: balance;
             white-space: normal;
         }
     }

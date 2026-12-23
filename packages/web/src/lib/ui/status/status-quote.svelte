@@ -99,6 +99,7 @@ const media = $derived(quoteMedia(status));
         flex: 0 1 max-content;
         width: 8ch;
         overflow: clip;
+        font-family: var(--font-display);
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;

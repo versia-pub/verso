@@ -78,7 +78,7 @@ const detail = $derived(
         font-family: var(--font-display);
         white-space: nowrap;
         text-overflow: ellipsis;
-        font-weight: 700;
+        font-weight: 600;
     }
 
     .account-menu__acct {

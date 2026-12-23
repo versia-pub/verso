@@ -61,6 +61,10 @@ let { said, person, unread, above = false, children }: Props = $props();
             }
         }
 
+        b {
+            font-weight: 600;
+        }
+
         /* Above the time's hit area, which reaches into the line over it. */
         &:not(.notification-sentence--above) a {
             position: relative;
