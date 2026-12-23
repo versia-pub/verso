@@ -29,7 +29,6 @@ test.describe("on a wide screen", () => {
         await expect(menu.getByRole("heading", { name: "You" })).toHaveCount(0);
         await expect(menu.getByRole("link", { name: "Appearance" }))
             .toHaveAttribute("aria-current", "location");
-        await expect(menu.getByRole("link", { name: "Reports" })).toHaveCount(0);
         await expect(page.getByRole("complementary")).toHaveCount(0);
         await expect(page.getByRole("heading", { name: "Appearance", level: 2 })).toBeVisible();
     });

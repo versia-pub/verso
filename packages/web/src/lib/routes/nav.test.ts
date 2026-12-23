@@ -10,27 +10,21 @@ Deno.test("a signed-out visitor sees the entries the instance lets anyone use", 
 });
 
 Deno.test("a signed-out visitor doesn't see entries for signed-in viewers", () => {
-    const anonymous = ["owner:notification", "owner:list", "owner:bookmark", "reports"];
+    const anonymous = ["owner:notification", "owner:list", "owner:bookmark"];
     const shown = hrefs(visibleEntries(navEntries, undefined, anonymous));
 
     assertEquals(shown.includes("/"), false);
     assertEquals(shown.includes("/settings"), false);
-    assertEquals(shown, ["/notifications", "/lists", "/bookmarks", "/moderation"]);
+    assertEquals(shown, ["/notifications", "/lists", "/bookmarks"]);
 });
 
 Deno.test("a signed-in viewer sees entries by their own permissions, not the anonymous ones", () => {
-    const account = { permissions: ["owner:notification", "reports"] };
+    const account = { permissions: ["owner:notification"] };
 
     assertEquals(
         hrefs(visibleEntries(navEntries, account, ["read:note"])),
-        ["/", "/notifications", "/moderation", "/settings"],
+        ["/", "/notifications", "/settings"],
     );
-});
-
-Deno.test("a signed-in viewer without reports doesn't see moderation", () => {
-    const account = { permissions: ["read:note"] };
-
-    assertEquals(hrefs(visibleEntries(navEntries, account, [])), ["/", "/explore", "/settings"]);
 });
 
 Deno.test("an entry is current on its own path and below it", () => {

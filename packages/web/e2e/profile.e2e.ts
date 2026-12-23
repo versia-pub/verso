@@ -369,17 +369,22 @@ test("blocking from a profile's menu asks first", async ({ page, browser }) => {
     await expect(main.getByRole("button", { name: `Follow @${username}` })).toBeVisible();
 });
 
-test("your own profile has an edit button instead of a follow button", async ({ page }) => {
-    const { username } = await author(page);
+test("your own profile has no follow button or menu", async ({ page }) => {
+    const { username, name } = await author(page);
+    // The buttons of other profiles show once this is in.
+    const relationship = page.waitForResponse((response) =>
+        new URL(response.url()).pathname === "/api/v1/accounts/relationships"
+    );
 
     await page.goto(`/@${username}`);
 
     const main = page.getByRole("main");
-    await expect(main.getByRole("link", { name: "Edit profile" })).toHaveAttribute(
-        "href",
-        "/settings",
+    await expect(main.locator(".profile-header__name")).toHaveText(name);
+    await (await relationship).finished();
+    await page.evaluate(
+        "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))",
     );
-    await expect(main.getByRole("button", { name: /^Follow/ })).toHaveCount(0);
+    await expect(main.locator(".profile-header__actions")).toHaveCount(0);
 });
 
 test("a signed-out visitor sees the profile with no follow button", async ({ page, browser }) => {
@@ -393,8 +398,6 @@ test("a signed-out visitor sees the profile with no follow button", async ({ pag
     await expect(main.getByText(bio)).toBeVisible();
     await expect(main.locator(".profile-header__name")).toHaveText(name);
     await expect(main.getByRole("button", { name: /^Follow/ })).toHaveCount(0);
-    await expect(main.getByRole("link", { name: "Edit profile" })).toHaveCount(0);
-
     await context.close();
 });
 

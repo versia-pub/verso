@@ -4,43 +4,52 @@ import {
     groupSections,
     sectionById,
     sectionIdOf,
+    type SettingsSection,
     settingsSections,
     settingsTopBar,
     visibleSections,
 } from "./settings.ts";
 
+/** A card anyone sees, and a link elsewhere that needs a permission. */
+const sections: readonly SettingsSection[] = [
+    { id: "appearance", label: "Appearance", icon: "palette", group: "you" },
+    {
+        id: "blocks",
+        label: "Blocks",
+        icon: "palette",
+        group: "instance",
+        permission: "blocks",
+        href: "/blocks",
+    },
+];
+
 const ids = (sections: readonly { readonly id: string }[]): string[] =>
     sections.map(({ id }) => id);
 
 Deno.test("a section needing a permission shows only to a viewer who has it", () => {
-    assertEquals(ids(visibleSections(settingsSections, { permissions: ["reports"] }, [])), [
+    assertEquals(ids(visibleSections(sections, { permissions: ["blocks"] }, [])), [
         "appearance",
-        "reports",
+        "blocks",
     ]);
-    assertEquals(ids(visibleSections(settingsSections, { permissions: [] }, ["reports"])), [
-        "appearance",
-    ]);
+    assertEquals(ids(visibleSections(sections, { permissions: [] }, ["blocks"])), ["appearance"]);
 });
 
 Deno.test("a signed-out visitor has the instance's anonymous permissions", () => {
-    assertEquals(ids(visibleSections(settingsSections, undefined, ["reports"])), [
-        "appearance",
-        "reports",
-    ]);
-    assertEquals(ids(visibleSections(settingsSections, undefined, [])), ["appearance"]);
+    assertEquals(ids(visibleSections(sections, undefined, ["blocks"])), ["appearance", "blocks"]);
+    assertEquals(ids(visibleSections(sections, undefined, [])), ["appearance"]);
 });
 
 Deno.test("groups with no visible section are left out, and the rest keep their order", () => {
-    const visible = visibleSections(settingsSections, { permissions: [] }, []);
+    const visible = visibleSections(sections, { permissions: [] }, []);
 
     assertEquals(groupSections(visible).map(({ id }) => id), ["you"]);
-    assertEquals(groupSections(settingsSections).map(({ id }) => id), ["you", "instance"]);
+    assertEquals(groupSections(sections).map(({ id }) => id), ["you", "instance"]);
     assertEquals(groupSections([]), []);
 });
 
 Deno.test("a section is found by its id unless it only links elsewhere", () => {
     assertEquals(sectionById(settingsSections, "appearance")?.label, "Appearance");
-    assertEquals(sectionById(settingsSections, "reports"), undefined);
+    assertEquals(sectionById(sections, "blocks"), undefined);
     assertEquals(sectionById(settingsSections, "nope"), undefined);
 });
 
@@ -54,9 +63,7 @@ Deno.test("a section's id is the segment after /settings", () => {
 
 Deno.test("the cards are the sections that don't link elsewhere, in order", () => {
     assertEquals(ids(cardSections(settingsSections)), ["appearance"]);
-    assertEquals(ids(cardSections(visibleSections(settingsSections, undefined, []))), [
-        "appearance",
-    ]);
+    assertEquals(ids(cardSections(sections)), ["appearance"]);
     assertEquals(cardSections([]), []);
 });
 

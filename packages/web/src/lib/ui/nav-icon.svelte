@@ -17,7 +17,6 @@ import List from "@lucide/svelte/icons/list";
 import Menu from "@lucide/svelte/icons/menu";
 import Palette from "@lucide/svelte/icons/palette";
 import PenLine from "@lucide/svelte/icons/pen-line";
-import Shield from "@lucide/svelte/icons/shield";
 import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 import Users from "@lucide/svelte/icons/users";
 import type { NavIcon } from "../routes/nav.ts";
@@ -45,7 +44,6 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     compass: Compass,
     list: List,
     bookmark: Bookmark,
-    shield: Shield,
     settings: SlidersHorizontal,
     pen: PenLine,
     menu: Menu,

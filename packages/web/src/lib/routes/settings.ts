@@ -6,7 +6,7 @@ import type { CredentialAccount } from "../api/mod.ts";
 import { can } from "../access/mod.ts";
 
 /** The icon a section is drawn with. */
-export type SettingsIcon = "palette" | "shield";
+export type SettingsIcon = "palette";
 
 /** The part of the settings menu a section is listed under. */
 export type SettingsGroup = "you" | "account" | "instance";
@@ -38,14 +38,6 @@ export const settingsSections = [
         label: "Appearance",
         icon: "palette",
         group: "you",
-    },
-    {
-        id: "reports",
-        label: "Reports",
-        icon: "shield",
-        group: "instance",
-        permission: "reports",
-        href: "/moderation",
     },
 ] as const satisfies readonly SettingsSection[];
 

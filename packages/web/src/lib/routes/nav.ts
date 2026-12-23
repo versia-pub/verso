@@ -6,7 +6,7 @@ import type { CredentialAccount } from "../api/mod.ts";
 import { can } from "../access/mod.ts";
 
 /** The icon an entry is drawn with. */
-export type NavIcon = "home" | "bell" | "compass" | "list" | "bookmark" | "shield" | "settings";
+export type NavIcon = "home" | "bell" | "compass" | "list" | "bookmark" | "settings";
 
 /** A place in the app's navigation. */
 export type NavEntry = {
@@ -44,13 +44,6 @@ export const navEntries: readonly NavEntry[] = [
         label: "Bookmarks",
         icon: "bookmark",
         permission: "owner:bookmark",
-        phone: "menu",
-    },
-    {
-        href: "/moderation",
-        label: "Moderation",
-        icon: "shield",
-        permission: "reports",
         phone: "menu",
     },
     { href: "/settings", label: "Settings", icon: "settings", signedIn: true, phone: "menu" },
