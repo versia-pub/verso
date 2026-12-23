@@ -739,39 +739,6 @@ export const clearRemoteAccountMove = async (
         .execute();
 };
 
-/** A remote account's HTML, as stored. */
-export type StaleAccountHtml = Pick<AccountRow, "id" | "note_html" | "fields" | "html_version">;
-
-/** Up to `limit` remote accounts after the id `after`, in id order, not at `version`. */
-export const selectStaleAccountHtml = (
-    ctx: Context,
-    version: number,
-    after: string,
-    limit: number,
-): Promise<StaleAccountHtml[]> =>
-    ctx.db.selectFrom("accounts")
-        .select(["id", "note_html", "fields", "html_version"])
-        .where("instance_id", "is not", null)
-        .where("html_version", "!=", version)
-        .where("id", ">", after)
-        .orderBy("id")
-        .limit(limit)
-        .execute();
-
-/** Stores the account `id`'s sanitised HTML, if its `html_version` is still `from`. */
-export const updateAccountHtml = async (
-    ctx: Context,
-    id: string,
-    from: number,
-    html: Pick<AccountRow, "note_html" | "fields" | "html_version">,
-): Promise<void> => {
-    await ctx.db.updateTable("accounts")
-        .set(html)
-        .where("id", "=", id)
-        .where("html_version", "=", from)
-        .execute();
-};
-
 /** Sets whether the statuses of the account `accountId` may trend. */
 export const setAccountTrendable = async (
     ctx: Context,

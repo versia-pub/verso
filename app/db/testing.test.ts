@@ -89,5 +89,6 @@ Deno.test("changes to a copy of the migrated database stay in that copy", async 
     assertEquals(await rows(second, sql`select name from kysely_migration`), [
         { name: "0001_baseline" },
         { name: "0002_media_duration" },
+        { name: "0003_remove_resanitising_jobs" },
     ]);
 });

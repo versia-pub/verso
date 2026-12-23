@@ -9,7 +9,6 @@ import { deliveryBodiesCleanupQueue, fanOutQueue } from "./federation/deliver.ts
 import { deliverQueue } from "./federation/deliver_worker.ts";
 import { goneQueue } from "./federation/delete.ts";
 import { tombstonesCleanupQueue } from "./federation/tombstones.ts";
-import { resanitiseQueue, resanitiseStartQueue } from "./federation/resanitising.ts";
 import { undoneReactionsQueue } from "./interactions/reactions.ts";
 import { inboxQueue } from "./federation/inbox_worker.ts";
 import { messageQueue } from "./federation/messaging.ts";
@@ -52,8 +51,6 @@ const defined: readonly NamedQueue[] = [
     endedPollsQueue,
     scheduledNotesQueue,
     trendsQueue,
-    resanitiseStartQueue,
-    resanitiseQueue,
     metadataRefreshStartQueue,
     metadataRefreshQueue,
     pruneStartQueue,

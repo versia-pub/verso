@@ -179,15 +179,46 @@ Deno.test("foreign keys are not deferrable once the migrations have run", async 
     assertEquals(rows[0].deferrable, 0);
 });
 
+/** Verso's migrations up to the one named `last`. */
+const migrationsUpTo = (last: string) =>
+    Object.fromEntries(Object.entries(migrations).filter(([name]) => name <= last));
+
 Deno.test("media stored before it had a duration keeps none", async () => {
     await using db = await testDatabase();
-    await migrate(db, { "0001_baseline": migrations["0001_baseline"] });
+    await migrate(db, migrationsUpTo("0001_baseline"));
     await sql`insert into media (id, media_type, created_at)
         values ('old', 'video/mp4', '2026-01-01T00:00:00.000Z')`.execute(db);
 
-    const result = await migrate(db);
+    const result = await migrate(db, migrationsUpTo("0002_media_duration"));
 
     assertEquals(result, { ok: true, applied: ["0002_media_duration"] });
     const { rows } = await sql`select duration from media`.execute(db);
     assertEquals(rows, [{ duration: null }]);
+});
+
+Deno.test("jobs that sanitised stored HTML again are deleted, and other jobs are kept", async () => {
+    await using db = await testDatabase<Database>();
+    await migrate(db, migrationsUpTo("0002_media_duration"));
+    const at = new Date("2026-01-01T00:00:00Z");
+    const job = {
+        payload: {},
+        run_at: at,
+        attempts: 0,
+        max_attempts: 1,
+        created_at: at,
+        keep_until: new Date("9999-12-31T00:00:00Z"),
+        finished_at: at,
+    };
+    await db.insertInto("jobs")
+        .values([
+            { ...job, id: "start", queue: "html-resanitise-start" },
+            { ...job, id: "batch", queue: "html-resanitise" },
+            { ...job, id: "other", queue: "deliver" },
+        ])
+        .execute();
+
+    const result = await migrate(db, migrationsUpTo("0003_remove_resanitising_jobs"));
+
+    assertEquals(result, { ok: true, applied: ["0003_remove_resanitising_jobs"] });
+    assertEquals(await db.selectFrom("jobs").select("id").execute(), [{ id: "other" }]);
 });

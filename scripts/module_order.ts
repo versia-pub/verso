@@ -49,7 +49,6 @@ export const allowedBackEdges = new Set([
     "federation -> accounts",
     "federation -> instances",
     "federation -> graph",
-    "federation -> notes",
     "instances -> notes",
     "graph -> lists",
     "tags -> search",

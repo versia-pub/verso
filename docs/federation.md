@@ -253,10 +253,9 @@ keeps the elements and link schemes of Versia's RichText, and a mention's `data-
 valid reference. Images and anything else that loads from elsewhere are removed, as loading them
 would reveal readers' IP addresses.
 
-Each row records which version of the sanitiser its HTML went through. When the version goes up, a
-job sanitises the stored HTML again, and until then it is sanitised when shown. Sanitising again can
-only remove more, so what a new version allows that an old one removed comes back only when the
-status or profile is fetched again.
+Each row records which version of the sanitiser its HTML went through. HTML from an older version is
+sanitised again each time it's shown. Sanitising again can only remove more, so what a new version
+allows that an old one removed comes back only when the status or profile is fetched again.
 
 Signed routes are rate limited per instance, as described in [HTTP](http.md#rate-limits).
 

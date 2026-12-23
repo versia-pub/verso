@@ -5,7 +5,6 @@ import { mediaPruneQueue, mediaPruneStartQueue } from "./media/pruning.ts";
 import { pruneQueue, pruneStartQueue } from "./notes/pruning.ts";
 import { cardPruneQueue, cardPruneStartQueue } from "./previews/pruning.ts";
 import { fanOutQueue } from "./federation/deliver.ts";
-import { resanitiseQueue, resanitiseStartQueue } from "./federation/resanitising.ts";
 import { deliveryOf } from "./federation/testing.ts";
 import { createTestContext } from "./testing/context.ts";
 import { enqueue } from "./jobs/job_queries.ts";
@@ -25,7 +24,6 @@ Deno.test("each recurring task runs in a queue the worker runs, at its period", 
         "idempotency-keys-cleanup": "hour",
         "rate-limits-cleanup": "hour",
         "media-cleanup": "hour",
-        [resanitiseStartQueue.name]: "hour",
         "instance-metadata-refresh-start": "hour",
         [pruneStartQueue.name]: "day",
         [accountPruneStartQueue.name]: "day",
@@ -39,15 +37,9 @@ Deno.test("each recurring task runs in a queue the worker runs, at its period", 
 });
 
 Deno.test("each pass over stored data runs one batch at a time", () => {
-    const batches = [
-        pruneQueue,
-        accountPruneQueue,
-        cardPruneQueue,
-        mediaPruneQueue,
-        resanitiseQueue,
-    ];
+    const batches = [pruneQueue, accountPruneQueue, cardPruneQueue, mediaPruneQueue];
 
-    assertEquals(batches.map((queue) => queues[queue.name]?.concurrency), [1, 1, 1, 1, 1]);
+    assertEquals(batches.map((queue) => queues[queue.name]?.concurrency), [1, 1, 1, 1]);
 });
 
 Deno.test("delivered entities are cleaned up every hour", async () => {
@@ -106,13 +98,6 @@ Deno.test("instance metadata is refreshed from an hourly start, one fetch per in
 
 Deno.test("each worker fans out one entity at a time, so they are sent in order", () => {
     assertEquals(queues[fanOutQueue.name].concurrency, 1);
-});
-
-Deno.test("stored remote HTML is sanitised again from an hourly start, one job at a time", () => {
-    assertEquals(tasks.filter((task) => task.queue === resanitiseStartQueue.name), [
-        { queue: resanitiseStartQueue.name, every: "hour" },
-    ]);
-    assertEquals(queues[resanitiseQueue.name].concurrency, 1);
 });
 
 Deno.test("idempotency keys are cleaned up every hour", async () => {

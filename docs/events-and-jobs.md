@@ -153,11 +153,10 @@ long each time, up to ten seconds, though never past when its next job is due. W
 worker stops claiming jobs and waits for running ones to finish.
 
 The scheduler, in [`app/jobs/scheduler.ts`](../app/jobs/scheduler.ts), queues a job for each queue
-defined with `every`. Cleanups and the start of passes over stored data, like sanitising remote HTML
-again or refreshing instance metadata, run hourly. Pruning old remote data runs daily. Publishing
-due announcements and scheduled statuses, ending polls and scoring trends run every minute. Every
-worker runs the scheduler, and a dedupe key per period makes sure each task is queued once per
-period.
+defined with `every`. Cleanups and refreshing instance metadata run hourly. Pruning old remote data
+runs daily. Publishing due announcements and scheduled statuses, ending polls and scoring trends run
+every minute. Every worker runs the scheduler, and a dedupe key per period makes sure each task is
+queued once per period.
 
 ## Messages between processes
 
