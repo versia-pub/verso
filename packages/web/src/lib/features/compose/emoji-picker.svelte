@@ -108,7 +108,7 @@ const jump = (sectionId: string): void => {
 <div
     bind:this={panel}
     {id}
-    class="emoji-picker"
+    class="popover-surface emoji-picker"
     popover="auto"
     role="dialog"
     aria-label="Emoji"
@@ -179,56 +179,25 @@ const jump = (sectionId: string): void => {
 @layer components {
     .emoji-picker {
         --emoji-picker-width: min(22rem, calc(100vw - 2 * var(--space-4)));
-        --emoji-picker-duration: var(--duration-base);
         /* Where text and emoji start, and where filled boxes do. */
         --emoji-inset: var(--space-3);
         --emoji-box-inset: var(--space-2);
 
-        position: fixed;
-        inset: auto;
         /* Above the button, up to 22.5rem tall; below it only where less than 14rem fits above. */
         position-area: top span-right;
+        /* Outside `:popover-open`, as it stays a flex box while it leaves. */
+        flex-direction: column;
         width: var(--emoji-picker-width);
         height: min(22.5rem, 60dvh, calc(100% - 2 * var(--space-2)));
         min-height: 14rem;
         margin: var(--space-2) 0;
         padding: 0;
         overflow: hidden;
-        border: 1px solid var(--border);
         border-radius: var(--radius-xl);
-        background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow-pop);
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-        transition:
-            opacity var(--emoji-picker-duration) var(--ease-out),
-            translate var(--emoji-picker-duration) var(--ease-out),
-            display var(--emoji-picker-duration) allow-discrete,
-            overlay var(--emoji-picker-duration) allow-discrete;
 
         &:popover-open {
             display: flex;
-            flex-direction: column;
-        }
-
-        &:not(:popover-open) {
-            --emoji-picker-duration: var(--duration-exit);
-
-            opacity: 0;
-
-            @media (prefers-reduced-motion: no-preference) {
-                translate: 0 var(--space-2);
-            }
-        }
-
-        @starting-style {
-            &:popover-open {
-                opacity: 0;
-
-                @media (prefers-reduced-motion: no-preference) {
-                    translate: 0 var(--space-2);
-                }
-            }
         }
 
         /* The panel is focused as a whole where the field isn't, and isn't a control. */
@@ -263,17 +232,29 @@ const jump = (sectionId: string): void => {
             border-radius: var(--radius-xl) var(--radius-xl) 0 0;
             position-try-fallbacks: none;
 
+            /* It slides by its whole height at full opacity, with no overshoot that would show a gap. */
+            &:popover-open {
+                transition: translate var(--duration-spring) var(--ease-out);
+            }
+
             &:not(:popover-open) {
-                @media (prefers-reduced-motion: no-preference) {
-                    translate: 0 var(--space-6);
+                opacity: 1;
+                translate: 0 100%;
+            }
+
+            @supports (overlay: auto) {
+                &:not(:popover-open) {
+                    transition:
+                        translate var(--duration-base) var(--ease-out),
+                        display var(--duration-base) allow-discrete,
+                        overlay var(--duration-base) allow-discrete;
                 }
             }
 
             @starting-style {
                 &:popover-open {
-                    @media (prefers-reduced-motion: no-preference) {
-                        translate: 0 var(--space-6);
-                    }
+                    opacity: 1;
+                    translate: 0 100%;
                 }
             }
         }

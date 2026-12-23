@@ -84,7 +84,7 @@ $effect(() => {
         width: min(var(--modal-width), calc(100% - 2 * var(--space-4)));
         max-width: none;
         padding: 0;
-        border: 1px solid var(--border);
+        border: 1px solid var(--pop-border);
         border-radius: var(--radius-xl);
         background: var(--surface);
         color: var(--text);

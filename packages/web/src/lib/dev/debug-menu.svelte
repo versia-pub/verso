@@ -150,7 +150,7 @@ const start = (groups: readonly SeedGroup[]): void => {
         inset-inline-end: var(--space-4);
         bottom: var(--debug-bottom);
         z-index: 4;
-        border-color: var(--border);
+        border-color: var(--pop-border);
         border-radius: var(--radius-pill);
         background: var(--surface);
         color: var(--text);

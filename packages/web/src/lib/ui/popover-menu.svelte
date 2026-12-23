@@ -120,7 +120,7 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
         top: anchor(bottom);
         left: anchor(left);
         width: var(--popover-below-width);
-        margin: var(--space-1) 0 0;
+        margin: var(--space-2) 0 0;
         position-try-fallbacks:
             flip-block,
             flip-inline,
@@ -148,7 +148,7 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
         }
 
         .popover-menu--below {
-            top: calc(var(--size-top-bar) + var(--space-1));
+            top: calc(var(--size-top-bar) + var(--space-2));
             left: max(var(--space-3), env(safe-area-inset-left));
             margin: 0;
 
@@ -180,6 +180,8 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
                 transparent
             );
             box-shadow: none;
+            /* Only the sheet inside moves. */
+            translate: none;
             position-try-fallbacks: none;
             /* A browser without `overlay` can't keep it on top while it leaves, so it goes at once. */
             transition: none;
@@ -201,7 +203,7 @@ const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
             flex-direction: column;
             max-height: calc(100dvh - var(--space-6) - env(safe-area-inset-top));
             padding-block-end: env(safe-area-inset-bottom);
-            border-block-start: 1px solid var(--border);
+            border-block-start: 1px solid var(--pop-border);
             border-radius: var(--radius-xl) var(--radius-xl) 0 0;
             background: var(--surface);
             box-shadow: var(--shadow-pop);

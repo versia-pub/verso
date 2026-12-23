@@ -145,7 +145,7 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         --bubble-text: var(--on-inverse);
 
         padding: var(--space-1);
-        border: 1px solid transparent;
+        border: 1px solid color-mix(in srgb, var(--bubble-text) 14%, transparent);
         border-radius: var(--radius-lg);
         background: var(--bubble-bg);
         color: var(--bubble-text);

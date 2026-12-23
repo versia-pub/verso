@@ -26,6 +26,8 @@
         /* Muted, but 3:1 from --text, so a reply's opening mentions still read as links. */
         --mention-lead: #766a80;
         --border: #e8dfee;
+        /* The edge of what floats over the page: menus, pickers and dialogs. */
+        --pop-border: var(--border);
         --link: color-mix(in srgb, var(--accent) 45%, var(--text));
         --current-text: var(--text);
         --danger: #b02a43;
@@ -140,13 +142,14 @@
             --muted: #b4a6bf;
             --mention-lead: #8d809a;
             --border: #34263f;
+            --pop-border: rgb(255 255 255 / 0.14);
             --link: var(--text);
             --current-text: var(--accent);
             --danger: #ff8fa3;
             --like: #ff8fa3;
             --boost: #8cc8f5;
             --image-outline: oklch(1 0 0 / 0.1);
-            --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
+            --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
             --scrim: rgb(0 0 0 / 0.6);
         }
     }
@@ -161,13 +164,14 @@
         --muted: #b4a6bf;
         --mention-lead: #8d809a;
         --border: #34263f;
+        --pop-border: rgb(255 255 255 / 0.14);
         --link: var(--text);
         --current-text: var(--accent);
         --danger: #ff8fa3;
         --like: #ff8fa3;
         --boost: #8cc8f5;
         --image-outline: oklch(1 0 0 / 0.1);
-        --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 24px rgb(0 0 0 / 0.5);
+        --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
         --scrim: rgb(0 0 0 / 0.6);
     }
 

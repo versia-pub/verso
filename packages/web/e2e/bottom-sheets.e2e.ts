@@ -131,6 +131,31 @@ test("the menu slides in again after a drag closed it", async ({ page }) => {
     expect(await transitions()).toContain("translate");
 });
 
+test("the menu's scrim stays in place while its sheet slides out", async ({ page }) => {
+    const { menu } = await openMenu(page);
+
+    const leaving = await menu.evaluate((element: HTMLElement) => {
+        element.hidePopover();
+
+        return getComputedStyle(element).translate;
+    });
+
+    expect(leaving).toBe("none");
+});
+
+test("the emoji picker keeps its layout while it slides out", async ({ page }) => {
+    const { picker } = await openPicker(page);
+
+    const leaving = await picker.evaluate((element: HTMLElement) => {
+        element.hidePopover();
+        const { display, flexDirection } = getComputedStyle(element);
+
+        return { display, flexDirection };
+    });
+
+    expect(leaving).toEqual({ display: "flex", flexDirection: "column" });
+});
+
 test("a quick flick down closes the menu", async ({ page }) => {
     const { menu, sheet } = await openMenu(page);
     // Short of a quarter of it, so only the speed can close it.
@@ -326,6 +351,9 @@ test("a menu taller than a short window scrolls, and dragging down while scrolle
 
 test("a drag on the emoji picker's handle closes it and keeps the composer", async ({ page }) => {
     const { composer, picker } = await openPicker(page);
+    const open = await boxOf(picker);
+    expect(open.y + open.height).toBeCloseTo(viewport.height, 0);
+    const transitions = await transitionsOf(picker);
 
     await swipe(page, picker.locator(".sheet-handle"), { by: 200 });
 
@@ -335,6 +363,22 @@ test("a drag on the emoji picker's handle closes it and keeps the composer", asy
     await composer.getByRole("button", { name: "Emoji" }).tap();
     const box = await boxOf(picker);
     expect(box.y + box.height).toBeCloseTo(viewport.height, 0);
+    expect(await picker.getAttribute("style")).not.toMatch(/translate|transition/);
+    // It slides in at full opacity, as a sheet does.
+    expect(await transitions()).toContain("translate");
+    expect(await transitions()).not.toContain("opacity");
+});
+
+test("a short drag on the emoji picker's handle springs it back", async ({ page }) => {
+    const { picker } = await openPicker(page);
+    const before = await boxOf(picker);
+    const transitions = await transitionsOf(picker);
+
+    await swipe(page, picker.locator(".sheet-handle"), { by: 40, wait: 50 });
+
+    await expect(picker).toBeVisible();
+    expect((await boxOf(picker)).y).toBe(before.y);
+    expect(await transitions()).toEqual(["translate"]);
     expect(await picker.getAttribute("style")).not.toMatch(/translate|transition/);
 });
 
