@@ -39,6 +39,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     onbookmark?: () => void;
     /** Called when the viewer adds or removes a reaction. The buttons are off without it. */
     onreact?: (reaction: StatusReaction) => void;
+    /** Called when the viewer votes in its poll. Without it the poll only shows its results. */
+    onvote?: (choices: readonly number[]) => Promise<void>;
     /** The signed-in account's id, so the viewer's own boost reads "You boosted". */
     viewerId?: string;
     /** Whether the boost line is shown, for a boost. Off when the caller shows it above. */
@@ -67,6 +69,7 @@ let {
     onboost,
     onbookmark,
     onreact,
+    onvote,
     viewerId,
     boostLine = true,
     pinned = false,
@@ -155,7 +158,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     href={page}
                 />
                 {#if shown.poll !== null}
-                    <StatusPoll poll={shown.poll} />
+                    <StatusPoll poll={shown.poll} {onvote} />
                 {/if}
                 {#if notice !== null}
                     <p class="status__quote-notice">{notice}</p>
@@ -193,7 +196,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
 
     @media (hover: none) {
         /* `:active` reaches the card from a pressed control inside it too. Matches `tap.ts`. */
-        .status--tappable:active:not(:has(:is(a, button, input, label, summary, video, audio, [role="button"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="option"], .status-media, .status-quote):active)) {
+        .status--tappable:active:not(:has(:is(a, button, input, label, form, summary, video, audio, [role="button"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="option"], .status-media, .status-quote):active)) {
             background: var(--soft);
         }
     }

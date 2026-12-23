@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import type { Poll } from "../../api/mod.ts";
-import { pollClosing, pollShares, pollVotes } from "./poll.ts";
+import { canVote, pollClosing, pollEnded, pollShares, pollVotes, resultsHidden } from "./poll.ts";
 
 const poll = (fields: Partial<Poll>): Poll => ({
     id: "1",
@@ -76,4 +76,41 @@ Deno.test("a poll closes in some time, is closed, or never closes", () => {
         "Closed",
     );
     assertEquals(pollClosing(poll({ expires_at: null }), now), undefined);
+});
+
+const now = new Date("2026-02-01T00:00:00.000Z");
+
+Deno.test("a poll has ended once its time comes, or when the server says so", () => {
+    const at = (expires_at: string | null, expired = false) =>
+        pollEnded(poll({ expires_at, expired }), now);
+
+    assertEquals(at("2026-02-01T00:00:00.001Z"), false);
+    assertEquals(at("2026-02-01T00:00:00.000Z"), true);
+    assertEquals(at("2026-01-31T23:59:59.999Z"), true);
+    assertEquals(at(null), false);
+    assertEquals(at(null, true), true);
+});
+
+Deno.test("a poll whose time has passed is closed before the server says so", () => {
+    const passed = poll({ expires_at: "2026-01-31T00:00:00.000Z", expired: false });
+
+    assertEquals(pollClosing(passed, now), "Closed");
+});
+
+Deno.test("a viewer can vote until they have or the poll ends", () => {
+    assertEquals(canVote(poll({}), now), true);
+    assertEquals(canVote(poll({ voted: false }), now), true);
+    assertEquals(canVote(poll({ voted: true }), now), false);
+    assertEquals(canVote(poll({ voted: false, expired: true }), now), false);
+    assertEquals(canVote(poll({ expires_at: "2026-01-31T00:00:00.000Z" }), now), false);
+});
+
+Deno.test("results are hidden when any option's count is", () => {
+    const counts = (...votes: (number | null)[]) =>
+        resultsHidden(poll({ options: votes.map((votes_count) => ({ title: "", votes_count })) }));
+
+    assertEquals(counts(null, null), true);
+    assertEquals(counts(1, null), true);
+    assertEquals(counts(1, 0), false);
+    assertEquals(counts(), false);
 });

@@ -1,5 +1,5 @@
 /**
- * What a poll's results show.
+ * What a poll shows and whether it takes votes.
  * @module
  */
 import type { Poll } from "../../api/mod.ts";
@@ -34,9 +34,21 @@ export const pollShares = (poll: Poll): PollShare[] => {
 export const pollVotes = (poll: Poll): string =>
     `${poll.votes_count} ${poll.votes_count === 1 ? "vote" : "votes"}`;
 
+/** Whether a poll takes no more votes, even if the server hasn't said so yet. */
+export const pollEnded = (poll: Poll, now: Date): boolean =>
+    poll.expired || (poll.expires_at !== null && Date.parse(poll.expires_at) <= now.getTime());
+
+/** Whether the viewer can still vote in a poll. */
+export const canVote = (poll: Poll, now: Date): boolean =>
+    !pollEnded(poll, now) && poll.voted !== true;
+
+/** Whether the server hides how the votes are spread. */
+export const resultsHidden = (poll: Poll): boolean =>
+    poll.options.some((option) => option.votes_count === null);
+
 /** When a poll closes, like `3h left` or `Closed`, or `undefined` if it never does. */
 export const pollClosing = (poll: Poll, now: Date): string | undefined => {
-    if (poll.expired) return "Closed";
+    if (pollEnded(poll, now)) return "Closed";
 
     return poll.expires_at === null ? undefined : `${remaining(poll.expires_at, now)} left`;
 };

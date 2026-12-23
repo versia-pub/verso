@@ -7,7 +7,7 @@ import { collapse } from "../../ui/motion.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
-import { domainOf, replyOf, toggleOf } from "./app-status.ts";
+import { domainOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
 import PendingFooter from "./pending-footer.svelte";
 
 type Props = {
@@ -49,6 +49,7 @@ const domain = $derived(domainOf(app));
 const viewerId = $derived(app.session.currentId);
 const reply = $derived(replyOf(app));
 const toggle = $derived(toggleOf(app));
+const vote = $derived(voteOf(app));
 
 $effect(() => {
     if (parentId !== null) app.lookup?.want(parentId);
@@ -87,6 +88,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
             onfavourite={toggle && (() => toggle(parent, "favourite"))}
             onboost={toggle && (() => toggle(parent, "boost"))}
             onbookmark={toggle && (() => toggle(parent, "bookmark"))}
+            onvote={vote && ((choices) => vote(parent, choices))}
         />
     </div>
 {/if}
@@ -106,5 +108,6 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     onfavourite={pending === undefined && toggle ? () => toggle(status, "favourite") : undefined}
     onboost={pending === undefined && toggle ? () => toggle(status, "boost") : undefined}
     onbookmark={pending === undefined && toggle ? () => toggle(status, "bookmark") : undefined}
+    onvote={pending === undefined && vote ? (choices) => vote(status, choices) : undefined}
     footer={pending === undefined ? undefined : pendingFooter}
 />

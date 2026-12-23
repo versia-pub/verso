@@ -5,7 +5,7 @@
 
 /** What the card's content is made of that has its own use for a click. */
 export const interactiveSelector =
-    "a, button, input, textarea, select, label, summary, details, video, audio, " +
+    "a, button, input, textarea, select, label, form, summary, details, video, audio, " +
     "[role=button], [role=menuitem], [role=switch], [role=checkbox], [role=option], " +
     "[contenteditable], [popover], .status-media, .status-quote";
 

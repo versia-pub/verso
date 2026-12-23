@@ -19,7 +19,7 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
     this={href === undefined ? "button" : "a"}
     {...rest}
     {href}
-    type={href === undefined ? "button" : undefined}
+    type={href === undefined ? rest.type ?? "button" : undefined}
     class={["button", `button--${variant}`, className]}
 >
     {@render children()}
