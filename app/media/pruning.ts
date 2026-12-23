@@ -4,54 +4,24 @@
  * custom emojis stay cached until nothing uses them.
  * @module
  */
-import { z } from "zod";
 import { defineQueue } from "../jobs/define_queue.ts";
+import { dailyPassLeaseMs } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { enqueueFileCleanup } from "./cleanup.ts";
 import { oldCachedQuery, uncacheMedia } from "./pruning_queries.ts";
 
-/** How many media one job prunes. */
-const mediaPerJob = 500;
+/** How many media one batch prunes. */
+const mediaPerBatch = 500;
 
-const PruneJob = z.object({
-    before: z.iso.datetime().transform((value) => new Date(value)),
-    batch: z.int(),
-});
-
-/** Queues a batch of the pass over what was cached before `before`, the `batch`th. */
-const enqueueBatch = (ctx: Context, before: Date, batch: number) =>
-    mediaPruneQueue.enqueue(ctx, { before: before.toISOString(), batch }, {
-        dedupeKey: `${mediaPruneQueue.name}:${before.toISOString()}:${batch}`,
-    });
-
-/** Queues a pass over the attachments cached more than `remote_media_days` ago. */
-export const startMediaPruning = async (ctx: Context): Promise<void> => {
-    await enqueueBatch(ctx, new Date(ctx.clock.now().getTime() - ctx.settings.remoteMediaMs), 0);
-};
-
-/** Starts {@link mediaPruneQueue}'s work each day. */
-export const mediaPruneStartQueue = defineQueue({
-    name: "remote-media-prune-start",
-    every: "day",
-    concurrency: 1,
-    handler: (ctx) => startMediaPruning(ctx),
-});
-
-/**
- * Prunes the files of old cached remote attachments, a batch at a time: the next batch of a pass,
- * and queues the job for the batch after, if there may be one.
- */
+/** Each day, prunes the files of remote attachments cached more than `remote_media_days` ago. */
 export const mediaPruneQueue = defineQueue({
     name: "remote-media-prune",
-    payload: PruneJob,
+    every: "day",
     concurrency: 1,
-    handler: async (ctx, { before, batch }) => {
-        await ctx.transaction(async (tx) => {
-            const { found } = await pruneBatch(tx, before);
-            if (found === mediaPerJob) {
-                await enqueueBatch(tx, before, batch + 1);
-            }
-        });
+    leaseMs: dailyPassLeaseMs,
+    handler: async (ctx) => {
+        const before = new Date(ctx.clock.now().getTime() - ctx.settings.remoteMediaMs);
+        await pruneRemoteMedia(ctx, before);
     },
 });
 
@@ -67,7 +37,7 @@ export const pruneRemoteMedia = async (ctx: Context, before: Date): Promise<numb
         total += cleared;
 
         // Not `cleared`, which is also lower when another pass got to some of the batch first.
-        if (found < mediaPerJob) return total;
+        if (found < mediaPerBatch) return total;
     }
 };
 
@@ -80,7 +50,7 @@ const pruneBatch = async (
     ctx: Context,
     before: Date,
 ): Promise<{ found: number; cleared: number }> => {
-    const batch = await oldCachedQuery(ctx, before, mediaPerJob).execute();
+    const batch = await oldCachedQuery(ctx, before, mediaPerBatch).execute();
     if (batch.length === 0) return { found: 0, cleared: 0 };
 
     const cleared = await uncacheMedia(ctx, batch.map((row) => row.id), before);

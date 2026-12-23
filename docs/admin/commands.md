@@ -27,7 +27,8 @@ prints the version.
 `verso serve` and `verso work` separately.
 
 All three run until stopped. On `SIGTERM` or `SIGINT`, they stop taking new requests and jobs,
-finish the ones in progress, and exit.
+finish the ones in progress, and exit. Daily pruning can take a while on a large instance. Killing a
+worker during it is safe: what it pruned stays pruned, and the pass starts over within a day.
 
 ## Migrating
 

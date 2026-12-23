@@ -7,8 +7,9 @@ import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
+import { enqueue } from "../jobs/job_queries.ts";
 import { createTestContext } from "../testing/context.ts";
-import { pruneRemoteNotes, startPruning } from "./pruning.ts";
+import { pruneQueue, pruneRemoteNotes } from "./pruning.ts";
 import { oldRemoteNotesQuery, prunableNotesQuery } from "./pruning_queries.ts";
 import { createNote, createShare } from "./testing.ts";
 import type { NotesTable } from "./tables.ts";
@@ -441,7 +442,7 @@ Deno.test("the daily job prunes in batches, carrying on past what it keeps", asy
     const daves = await remoteNote(test.ctx, "dave");
     test.clock.advance(dayMs + 1);
 
-    await startPruning(test.ctx);
+    await pruneQueue.enqueue(test.ctx, {});
     await drain(test.ctx, queues);
 
     const left = await remoteNoteIds(test.ctx);
@@ -455,7 +456,7 @@ Deno.test("the daily job prunes only what is older than the configured days", as
     const newer = await remoteNote(test.ctx, "dave");
     test.clock.advance(dayMs);
 
-    await startPruning(test.ctx);
+    await pruneQueue.enqueue(test.ctx, {});
     await drain(test.ctx, queues);
 
     assertEquals(await remoteNoteIds(test.ctx), [newer]);
@@ -466,10 +467,29 @@ Deno.test("without remote_status_days, the daily job prunes nothing", async () =
     const old = await remoteNote(test.ctx, "dave");
     test.clock.advance(1000 * dayMs);
 
-    await startPruning(test.ctx);
+    await pruneQueue.enqueue(test.ctx, {});
     await drain(test.ctx, queues);
 
     assertEquals(await remoteNoteIds(test.ctx), [old]);
+});
+
+Deno.test("a job queued with a batch's cursor still runs a whole pass", async () => {
+    await using test = await open({ remoteStatusMs: dayMs });
+    await remoteNote(test.ctx, "dave");
+    test.clock.advance(dayMs + 1);
+    const before = new Date(test.clock.now().getTime() - dayMs);
+
+    await enqueue(test.ctx, {
+        queue: pruneQueue.name,
+        payload: {
+            before: before.toISOString(),
+            keepFollowed: true,
+            after: { createdAt: before.toISOString(), id: "x" },
+        },
+    });
+    await drain(test.ctx, queues);
+
+    assertEquals(await remoteNoteIds(test.ctx), []);
 });
 
 Deno.test("two passes at once lower each count once", async () => {

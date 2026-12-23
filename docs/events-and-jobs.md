@@ -154,9 +154,9 @@ claiming jobs and waits for running ones to finish.
 
 The scheduler, in [`app/jobs/scheduler.ts`](../app/jobs/scheduler.ts), queues a job for each queue
 defined with `every`. Cleanups and refreshing instance metadata run hourly. Pruning old remote data
-runs daily. Publishing due announcements and scheduled statuses, ending polls and scoring trends run
-every minute. Every worker runs the scheduler, and a dedupe key per period makes sure each task is
-queued once per period.
+runs daily, each pass as one job with a six-hour lease. Publishing due announcements and scheduled
+statuses, ending polls and scoring trends run every minute. Every worker runs the scheduler, and a
+dedupe key per period makes sure each task is queued once per period.
 
 ## Messages between processes
 

@@ -1,6 +1,6 @@
-import { z } from "zod";
 import type { Context } from "../kernel/context.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
+import { dailyPassLeaseMs } from "../jobs/worker.ts";
 import {
     type AccountPruneCursor,
     oldRemoteAccountsQuery,
@@ -8,60 +8,23 @@ import {
 } from "./pruning_queries.ts";
 import { removeRemoteAccounts } from "./remote.ts";
 
-/** How many accounts one job looks at. */
-const accountsPerJob = 500;
-
-const PruneJob = z.object({
-    before: z.iso.datetime().transform((value) => new Date(value)),
-    after: z.object({ fetchedAt: z.iso.datetime(), id: z.string() }).nullable(),
-});
-
-const enqueueBatch = (ctx: Context, before: Date, after: AccountPruneCursor | null) =>
-    accountPruneQueue.enqueue(
-        ctx,
-        {
-            before: before.toISOString(),
-            after: after && { fetchedAt: after.fetchedAt.toISOString(), id: after.id },
-        },
-        { dedupeKey: `${accountPruneQueue.name}:${before.toISOString()}:${after?.id ?? ""}` },
-    );
+/** How many accounts one batch looks at. */
+const accountsPerBatch = 500;
 
 /**
- * Queues a pass over the remote accounts last fetched more than `remote_status_days` ago, if that
- * is set, so that those whose statuses were pruned go too.
- */
-export const startAccountPruning = async (ctx: Context): Promise<void> => {
-    if (ctx.settings.remoteStatusMs === null) return;
-
-    await enqueueBatch(
-        ctx,
-        new Date(ctx.clock.now().getTime() - ctx.settings.remoteStatusMs),
-        null,
-    );
-};
-
-/** Starts {@link accountPruneQueue}'s work each day, if `remote_status_days` is set. */
-export const accountPruneStartQueue = defineQueue({
-    name: "remote-accounts-prune-start",
-    every: "day",
-    concurrency: 1,
-    handler: (ctx) => startAccountPruning(ctx),
-});
-
-/**
- * Prunes remote accounts that nothing here refers to, a batch at a time: the next batch of a pass,
- * and queues the job for the batch after, if there is one.
+ * Each day, if `remote_status_days` is set, prunes the remote accounts last fetched longer ago than
+ * that which nothing here refers to, so those whose statuses were pruned go too.
  */
 export const accountPruneQueue = defineQueue({
     name: "remote-accounts-prune",
-    payload: PruneJob,
+    every: "day",
     concurrency: 1,
-    handler: async (ctx, { before, after }) => {
-        await ctx.transaction(async (tx) => {
-            const cursor = after && { fetchedAt: new Date(after.fetchedAt), id: after.id };
-            const { last } = await pruneBatch(tx, before, cursor ?? undefined);
-            if (last !== undefined) await enqueueBatch(tx, before, last);
-        });
+    leaseMs: dailyPassLeaseMs,
+    handler: async (ctx) => {
+        if (ctx.settings.remoteStatusMs === null) return;
+
+        const before = new Date(ctx.clock.now().getTime() - ctx.settings.remoteStatusMs);
+        await pruneRemoteAccounts(ctx, before);
     },
 });
 
@@ -91,7 +54,7 @@ const pruneBatch = async (
     before: Date,
     after: AccountPruneCursor | undefined,
 ): Promise<{ last: AccountPruneCursor | undefined; removed: number }> => {
-    const batch = await oldRemoteAccountsQuery(ctx, before, after, accountsPerJob).execute();
+    const batch = await oldRemoteAccountsQuery(ctx, before, after, accountsPerBatch).execute();
     const lastRow = batch.at(-1);
     if (lastRow === undefined) return { last: undefined, removed: 0 };
 

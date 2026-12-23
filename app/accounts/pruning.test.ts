@@ -8,7 +8,7 @@ import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
-import { pruneRemoteAccounts, startAccountPruning } from "./pruning.ts";
+import { accountPruneQueue, pruneRemoteAccounts } from "./pruning.ts";
 import {
     keepingColumns,
     oldRemoteAccountsQuery,
@@ -355,7 +355,7 @@ Deno.test("each day, remote accounts fetched more than remote_status_days ago ar
     await using test = await open({ remoteStatusMs: dayMs });
     await addRemoteAccounts(test.ctx, 1200);
 
-    await startAccountPruning(test.ctx);
+    await accountPruneQueue.enqueue(test.ctx, {});
     await drain(test.ctx, queues);
 
     // dave was fetched just now.
@@ -366,7 +366,7 @@ Deno.test("remote accounts aren't pruned unless remote_status_days is set", asyn
     await using test = await open();
     await addRemoteAccounts(test.ctx, 3);
 
-    await startAccountPruning(test.ctx);
+    await accountPruneQueue.enqueue(test.ctx, {});
     await drain(test.ctx, queues);
 
     assertEquals((await remoteAccountIds(test.ctx)).length, 4);

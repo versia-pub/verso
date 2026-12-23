@@ -1,7 +1,7 @@
-import { z } from "zod";
 import { lockKey } from "../db/locking.ts";
 import type { Context } from "../kernel/context.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
+import { dailyPassLeaseMs } from "../jobs/worker.ts";
 import {
     oldRemoteNotesQuery,
     prunableNoteIds,
@@ -11,8 +11,8 @@ import {
 import { deleteNotes, notesAmongQuery, uncountRepliesAmong } from "./removal_queries.ts";
 import { uncountSharesAmong } from "./share_queries.ts";
 
-/** How many statuses one job looks at. */
-const notesPerJob = 500;
+/** How many statuses one batch looks at. */
+const notesPerBatch = 500;
 
 /** How old the statuses a pass prunes are, and whether it keeps followed accounts'. */
 export type Pruning = {
@@ -20,57 +20,20 @@ export type Pruning = {
     readonly keepFollowed: boolean;
 };
 
-const PruneJob = z.object({
-    before: z.iso.datetime().transform((value) => new Date(value)),
-    keepFollowed: z.boolean(),
-    after: z.object({ createdAt: z.iso.datetime(), id: z.string() }).nullable(),
-});
-
-const enqueueBatch = (ctx: Context, pruning: Pruning, after: PruneCursor | null) =>
-    pruneQueue.enqueue(
-        ctx,
-        {
-            before: pruning.before.toISOString(),
-            keepFollowed: pruning.keepFollowed,
-            after: after && { createdAt: after.createdAt.toISOString(), id: after.id },
-        },
-        { dedupeKey: `${pruneQueue.name}:${pruning.before.toISOString()}:${after?.id ?? ""}` },
-    );
-
 /**
- * Queues a pass over the remote statuses older than `remote_status_days`, keeping those by
- * accounts local users follow, if that is set.
- */
-export const startPruning = async (ctx: Context): Promise<void> => {
-    if (ctx.settings.remoteStatusMs === null) return;
-
-    const before = new Date(ctx.clock.now().getTime() - ctx.settings.remoteStatusMs);
-    await enqueueBatch(ctx, { before, keepFollowed: true }, null);
-};
-
-/** Starts {@link pruneQueue}'s work each day, if `remote_status_days` is set. */
-export const pruneStartQueue = defineQueue({
-    name: "remote-statuses-prune-start",
-    every: "day",
-    concurrency: 1,
-    handler: (ctx) => startPruning(ctx),
-});
-
-/**
- * Prunes old statuses from other instances, a batch at a time: the next batch of a pass, and queues
- * the job for the batch after, if there is one.
+ * Each day, if `remote_status_days` is set, prunes the remote statuses older than that, keeping
+ * those by accounts local users follow.
  */
 export const pruneQueue = defineQueue({
     name: "remote-statuses-prune",
-    payload: PruneJob,
-    // One at a time, so each pass goes through its rows in order, once.
+    every: "day",
     concurrency: 1,
-    handler: async (ctx, { after, ...pruning }) => {
-        await ctx.transaction(async (tx) => {
-            const cursor = after && { createdAt: new Date(after.createdAt), id: after.id };
-            const { last } = await pruneBatch(tx, pruning, cursor ?? undefined);
-            if (last !== undefined) await enqueueBatch(tx, pruning, last);
-        });
+    leaseMs: dailyPassLeaseMs,
+    handler: async (ctx) => {
+        if (ctx.settings.remoteStatusMs === null) return;
+
+        const before = new Date(ctx.clock.now().getTime() - ctx.settings.remoteStatusMs);
+        await pruneRemoteNotes(ctx, { before, keepFollowed: true });
     },
 });
 
@@ -105,7 +68,7 @@ const pruneBatch = async (
     // Two passes at once would select the same statuses and both lower the counts.
     await lockKey(ctx.db, pruneQueue.name);
 
-    const batch = await oldRemoteNotesQuery(ctx, pruning.before, after, notesPerJob).execute();
+    const batch = await oldRemoteNotesQuery(ctx, pruning.before, after, notesPerBatch).execute();
     const lastRow = batch.at(-1);
     if (lastRow === undefined) return { last: undefined, removed: 0 };
 

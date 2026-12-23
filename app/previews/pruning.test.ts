@@ -11,7 +11,7 @@ import { bytesSource } from "../kernel/files.ts";
 import { removeUnusedMedia } from "../media/cleanup.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
-import { pruneCards, startCardPruning } from "./pruning.ts";
+import { cardPruneQueue, pruneCards } from "./pruning.ts";
 import { clearCardImages, deleteUnusedCards, oldCardsQuery } from "./pruning_queries.ts";
 import { createCard } from "./testing.ts";
 
@@ -152,7 +152,7 @@ Deno.test("cards aren't pruned unless preview_card_days is set", async () => {
     await using test = await open();
     await addCards(test.ctx, 3);
 
-    await startCardPruning(test.ctx);
+    await cardPruneQueue.enqueue(test.ctx, {});
     await drain(test.ctx, queues);
 
     assertEquals(Object.keys(await cards(test.ctx)).length, 3);

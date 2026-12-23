@@ -1,14 +1,12 @@
-import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { CompiledQuery, sql } from "kysely";
 import { encode } from "fast-png";
 import { createLocalAccount, createRemoteAccount } from "../accounts/testing.ts";
 import { testDatabaseKind } from "../db/testing.ts";
 import { createInstance } from "../instances/testing.ts";
-import { enqueue } from "../jobs/job_queries.ts";
 import { queues, tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
-import type { JobsTable } from "../jobs/tables.ts";
-import { drain, PermanentFailure } from "../jobs/worker.ts";
+import { drain } from "../jobs/worker.ts";
 import { dayMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import { fakeTransport } from "../testing/fake_transport.ts";
@@ -19,7 +17,7 @@ import { createTestContext } from "../testing/context.ts";
 import { insertAttachments } from "./attachment_queries.ts";
 import { findMedia } from "./media_queries.ts";
 import { mediaProxyRoutes } from "./proxy.ts";
-import { mediaPruneQueue, pruneRemoteMedia, startMediaPruning } from "./pruning.ts";
+import { pruneRemoteMedia } from "./pruning.ts";
 import { oldCachedQuery, uncacheMedia } from "./pruning_queries.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { renderAttachment } from "./render.ts";
@@ -285,22 +283,8 @@ Deno.test("each day, attachments cached more than remote_media_days ago are prun
     const old = await cachedAttachment(test, "/old.png", 8);
     await oldAttachments(test, 1200);
 
-    let jobs = 0;
-    const counted = {
-        ...queues,
-        [mediaPruneQueue.name]: {
-            ...mediaPruneQueue,
-            handler: (ctx: Context, job: JobsTable) => {
-                jobs++;
-                return mediaPruneQueue.handler(ctx, job);
-            },
-        },
-    };
     await schedule(test.ctx, tasks);
-    await drain(test.ctx, counted);
-
-    // 1,201 old attachments: two full batches of 500, then the rest.
-    assertEquals(jobs, 3);
+    await drain(test.ctx, queues);
 
     assertEquals([await isCached(test.ctx, recent), await isCached(test.ctx, old)], [true, false]);
     const left = await test.ctx.db.selectFrom("media").select("id")
@@ -309,27 +293,6 @@ Deno.test("each day, attachments cached more than remote_media_days ago are prun
         .execute();
 
     assertEquals(left.map((row) => row.id), [recent]);
-});
-
-Deno.test("each day's pass is queued apart from the day before's", async () => {
-    await using test = await open();
-    await startMediaPruning(test.ctx);
-    test.clock.advance(dayMs);
-    await startMediaPruning(test.ctx);
-
-    const jobs = await test.ctx.db.selectFrom("jobs").select("payload")
-        .where("queue", "=", mediaPruneQueue.name).execute();
-
-    assertEquals(jobs.map((job) => (job.payload as { batch: number }).batch), [0, 0]);
-});
-
-Deno.test("a media prune job that can't be read fails for good", async () => {
-    await using test = await open();
-    await enqueue(test.ctx, { queue: mediaPruneQueue.name, payload: { before: "yesterday" } });
-    const job = await test.ctx.db.selectFrom("jobs").selectAll()
-        .where("queue", "=", mediaPruneQueue.name).executeTakeFirstOrThrow();
-
-    await assertRejects(() => mediaPruneQueue.handler(test.ctx, job), PermanentFailure);
 });
 
 Deno.test("old cached media is read by index", async () => {

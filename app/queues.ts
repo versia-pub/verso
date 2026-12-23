@@ -1,4 +1,4 @@
-import { accountPruneQueue, accountPruneStartQueue } from "./accounts/pruning.ts";
+import { accountPruneQueue } from "./accounts/pruning.ts";
 import { announcementsQueue } from "./announcements/announcements.ts";
 import { metadataRefreshQueue, metadataRefreshStartQueue } from "./instances/metadata_refresh.ts";
 import { oauthCleanupQueue } from "./auth/flows.ts";
@@ -16,11 +16,11 @@ import { rateLimitsCleanupQueue } from "./http/rate_limit_cleanup.ts";
 import { fileCleanupQueue, unusedMediaQueue } from "./media/cleanup.ts";
 import { playableQueue } from "./media/playable_processing.ts";
 import { mediaQueue } from "./media/processing.ts";
-import { mediaPruneQueue, mediaPruneStartQueue } from "./media/pruning.ts";
+import { mediaPruneQueue } from "./media/pruning.ts";
 import { remoteMediaQueue } from "./media/remote_cache.ts";
 import { accountDeletionQueue } from "./moderation/account_deletions.ts";
-import { pruneQueue, pruneStartQueue } from "./notes/pruning.ts";
-import { cardPruneQueue, cardPruneStartQueue } from "./previews/pruning.ts";
+import { pruneQueue } from "./notes/pruning.ts";
+import { cardPruneQueue } from "./previews/pruning.ts";
 import { idempotencyKeysCleanupQueue } from "./notes/idempotency.ts";
 import { backfillQueue } from "./notes/backfill.ts";
 import { totalsQueue } from "./notes/totals.ts";
@@ -53,13 +53,9 @@ const defined: readonly NamedQueue[] = [
     trendsQueue,
     metadataRefreshStartQueue,
     metadataRefreshQueue,
-    pruneStartQueue,
     pruneQueue,
-    accountPruneStartQueue,
     accountPruneQueue,
-    cardPruneStartQueue,
     cardPruneQueue,
-    mediaPruneStartQueue,
     mediaPruneQueue,
     notifyQueue,
     fanOutQueue,

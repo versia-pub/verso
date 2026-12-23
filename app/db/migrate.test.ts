@@ -257,3 +257,30 @@ Deno.test("dropping trending links keeps the preview cards", async () => {
     assertEquals(columns?.includes("trendable"), false);
     assertEquals(columns?.includes("link_type"), false);
 });
+
+Deno.test("jobs that started pruning passes are deleted, and those that prune are kept", async () => {
+    await using db = await testDatabase<Database>();
+    await migrate(db, migrationsUpTo("0005_remove_trending_links"));
+    const at = new Date("2026-01-01T00:00:00Z");
+    const queues = [
+        "remote-statuses-prune",
+        "remote-accounts-prune",
+        "preview-cards-prune",
+        "remote-media-prune",
+    ];
+    const job = { payload: {}, run_at: at, attempts: 0, max_attempts: 10, created_at: at };
+    await db.insertInto("jobs")
+        .values(
+            queues.flatMap((queue) => [
+                { ...job, id: queue, queue },
+                { ...job, id: `${queue}-start`, queue: `${queue}-start` },
+            ]),
+        )
+        .execute();
+
+    const result = await migrate(db, migrationsUpTo("0006_remove_prune_start_jobs"));
+
+    assertEquals(result, { ok: true, applied: ["0006_remove_prune_start_jobs"] });
+    const left = await db.selectFrom("jobs").select("queue").orderBy("queue").execute();
+    assertEquals(left.map((row) => row.queue), queues.toSorted());
+});

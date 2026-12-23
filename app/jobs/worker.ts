@@ -1,4 +1,5 @@
 import { getLogger, withContext } from "@logtape/logtape";
+import { hourMs } from "../kernel/clock.ts";
 import type { Context } from "../kernel/context.ts";
 import {
     claim,
@@ -71,6 +72,12 @@ export class RetryAt extends Error {
 const logger = getLogger(["verso", "jobs"]);
 
 const defaultLeaseMs = 5 * 60_000;
+
+/**
+ * The lease of a daily job that goes through many rows a batch at a time. If its worker dies, the
+ * job starts over once the lease runs out.
+ */
+export const dailyPassLeaseMs = 6 * hourMs;
 
 const errorText = (error: unknown) =>
     error instanceof Error ? (error.stack ?? error.message) : String(error);

@@ -1,9 +1,9 @@
 import { assertEquals } from "@std/assert";
-import { accountPruneQueue, accountPruneStartQueue } from "./accounts/pruning.ts";
+import { accountPruneQueue } from "./accounts/pruning.ts";
 import { createLocalAccount } from "./accounts/testing.ts";
-import { mediaPruneQueue, mediaPruneStartQueue } from "./media/pruning.ts";
-import { pruneQueue, pruneStartQueue } from "./notes/pruning.ts";
-import { cardPruneQueue, cardPruneStartQueue } from "./previews/pruning.ts";
+import { mediaPruneQueue } from "./media/pruning.ts";
+import { pruneQueue } from "./notes/pruning.ts";
+import { cardPruneQueue } from "./previews/pruning.ts";
 import { fanOutQueue } from "./federation/deliver.ts";
 import { deliveryOf } from "./federation/testing.ts";
 import { createTestContext } from "./testing/context.ts";
@@ -25,10 +25,10 @@ Deno.test("each recurring task runs in a queue the worker runs, at its period", 
         "rate-limits-cleanup": "hour",
         "media-cleanup": "hour",
         "instance-metadata-refresh-start": "hour",
-        [pruneStartQueue.name]: "day",
-        [accountPruneStartQueue.name]: "day",
-        [cardPruneStartQueue.name]: "day",
-        [mediaPruneStartQueue.name]: "day",
+        [pruneQueue.name]: "day",
+        [accountPruneQueue.name]: "day",
+        [cardPruneQueue.name]: "day",
+        [mediaPruneQueue.name]: "day",
         announcements: "minute",
         "polls-ended": "minute",
         "scheduled-statuses": "minute",
@@ -36,10 +36,13 @@ Deno.test("each recurring task runs in a queue the worker runs, at its period", 
     });
 });
 
-Deno.test("each pass over stored data runs one batch at a time", () => {
-    const batches = [pruneQueue, accountPruneQueue, cardPruneQueue, mediaPruneQueue];
+Deno.test("each pass over stored data is one job at a time, leased for 6 hours", () => {
+    const passes = [pruneQueue, accountPruneQueue, cardPruneQueue, mediaPruneQueue];
 
-    assertEquals(batches.map((queue) => queues[queue.name]?.concurrency), [1, 1, 1, 1]);
+    assertEquals(
+        passes.map((queue) => [queues[queue.name]?.concurrency, queues[queue.name]?.leaseMs]),
+        Array(4).fill([1, 6 * 3_600_000]),
+    );
 });
 
 Deno.test("delivered entities are cleaned up every hour", async () => {
