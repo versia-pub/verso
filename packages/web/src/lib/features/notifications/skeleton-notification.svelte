@@ -62,7 +62,7 @@ const shape = $derived(shapes[index % shapes.length]);
     .skeleton-notification {
         display: flex;
         gap: var(--post-gap);
-        padding: 0.875rem var(--post-inset);
+        padding: var(--row-pad) var(--post-inset);
     }
 
     .skeleton-notification__body {

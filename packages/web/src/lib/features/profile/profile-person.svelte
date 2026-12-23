@@ -58,7 +58,7 @@ const bio = $derived(plainText(account.note));
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-2) var(--post-gap);
-        padding: 0.875rem var(--post-inset);
+        padding: var(--row-pad) var(--post-inset);
 
         &:hover .profile-person__name {
             text-decoration: underline;

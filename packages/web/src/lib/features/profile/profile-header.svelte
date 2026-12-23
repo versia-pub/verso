@@ -177,6 +177,8 @@ const local = $derived(!account.acct.includes("@"));
         flex: none;
         margin-block-start: calc(-1 * (var(--avatar-size) / 2 + var(--avatar-ring) +
             var(--space-2)));
+        /* The picture is on the name's edge, and the ring outside it. */
+        margin-inline-start: calc(-1 * var(--avatar-ring));
         padding: var(--avatar-ring);
         border-radius: calc(var(--avatar-size) * var(--avatar-round) + var(--avatar-ring));
         background: var(--surface);

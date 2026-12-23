@@ -43,7 +43,7 @@ const shape = $derived(SHAPES[index % SHAPES.length]);
     /* Laid out like a compact follow request, so the rows are as tall. */
     .skeleton-request {
         container-type: inline-size;
-        padding: 0.875rem var(--post-inset);
+        padding: var(--row-pad) var(--post-inset);
     }
 
     .skeleton-request__body {

@@ -131,7 +131,7 @@ const answer = async (accept: boolean): Promise<void> => {
         container-type: inline-size;
         display: flex;
         gap: var(--post-gap);
-        padding: 0.875rem var(--post-inset);
+        padding: var(--row-pad) var(--post-inset);
     }
 
     .notification-request__avatar {

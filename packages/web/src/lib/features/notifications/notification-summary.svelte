@@ -104,7 +104,7 @@ const lead = $derived(people.at(0));
     .notification-summary {
         display: flex;
         gap: var(--post-gap);
-        padding: 0.875rem var(--post-inset);
+        padding: var(--row-pad) var(--post-inset);
     }
 
     /* Only as tall as the avatar, so the badge sits on its corner and not the row's. */

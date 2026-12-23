@@ -270,6 +270,12 @@ $effect(() => {
         outline: none;
     }
 
+    /* The tabs' text is on the body's edge, so their fill hangs outside it. */
+    .profile-page__body > :global(.link-tabs),
+    .profile-page__lists {
+        margin-inline-start: calc(-1 * var(--tab-pad));
+    }
+
     .profile-page__bio {
         max-inline-size: 65ch;
         font-size: var(--text-base);
@@ -281,7 +287,7 @@ $effect(() => {
         display: flex;
         flex-wrap: wrap;
         align-items: flex-start;
-        column-gap: var(--space-3);
+        column-gap: var(--space-1);
     }
 
     .profile-page__notice {

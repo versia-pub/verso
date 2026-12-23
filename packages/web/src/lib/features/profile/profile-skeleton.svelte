@@ -101,6 +101,8 @@ const app = useApp();
         flex: none;
         margin-block-start: calc(-1 * (var(--avatar-size) / 2 + var(--avatar-ring) +
             var(--space-2)));
+        /* The picture is on the name's edge, and the ring outside it. */
+        margin-inline-start: calc(-1 * var(--avatar-ring));
         padding: var(--avatar-ring);
         border-radius: calc(var(--avatar-size) * var(--avatar-round) + var(--avatar-ring));
         background: var(--surface);
@@ -160,13 +162,14 @@ const app = useApp();
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
+        margin-inline-start: calc(-1 * var(--tab-pad));
     }
 
     .profile-skeleton__tab {
         display: flex;
         align-items: center;
         min-height: 2.75rem;
-        padding-inline: 0.875rem;
+        padding-inline: var(--tab-pad);
     }
 
     .profile-skeleton__row {

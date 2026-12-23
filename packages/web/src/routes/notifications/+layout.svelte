@@ -57,7 +57,7 @@ const tabs = $derived([
 <style>
 @layer components {
     .notifications__tabs {
-        padding: 0 var(--space-2) var(--space-2);
+        padding: 0 calc(var(--post-inset) - var(--tab-pad)) var(--space-2);
     }
 
     .notifications__tabs :global(.link-tabs) {

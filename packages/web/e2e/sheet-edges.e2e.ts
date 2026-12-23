@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { likeAll } from "./notification-fixtures.ts";
+import { followAs, member } from "./profile-fixtures.ts";
 
 const phone = { width: 390, height: 800 };
 const desktop = { width: 1280, height: 800 };
@@ -25,6 +27,31 @@ const expectInset = (
 
 const sheet = (page: Page) => page.locator(".sheet");
 
+const boxLeft = async (element: Locator): Promise<number> =>
+    (await element.boundingBox())?.x ?? NaN;
+
+/** Where the first text in `element` starts, which padding can set apart from its box. */
+const textLeft = (element: Locator): Promise<number> =>
+    element.evaluate((root) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let node = walker.nextNode();
+        while (node !== null && node.textContent?.trim() === "") node = walker.nextNode();
+        if (node === null) return NaN;
+
+        const range = document.createRange();
+        range.selectNodeContents(node);
+
+        return range.getBoundingClientRect().left;
+    });
+
+/** Waits until all of these start at the same x, within half a pixel. */
+const expectSameLeft = (...lefts: (() => Promise<number>)[]): Promise<void> =>
+    expect(async () => {
+        const [first = NaN, ...others] = await Promise.all(lefts.map((left) => left()));
+
+        for (const other of others) expect(Math.abs(other - first)).toBeLessThanOrEqual(0.5);
+    }).toPass({ timeout: 5000 });
+
 test("a desktop sheet's first control is as far from its top as from its side", async ({ page }) => {
     await page.setViewportSize(desktop);
     await logIn(page, newUsername("edges"));
@@ -43,6 +70,63 @@ test("a desktop sheet's first control is as far from its top as from its side", 
         await expectInset(sheet(page), control, { top: 8, left: 8 });
     }
 });
+
+for (const [name, viewport] of [["phone", phone], ["desktop", desktop]] as const) {
+    test(`tabs' text, avatars and names share an edge on a ${name}`, async ({ page, browser }) => {
+        await page.setViewportSize(viewport);
+        const username = newUsername("edges");
+        await logIn(page, username);
+        const token = await tokenOf(page);
+        const mine = await post(page, token, "On one edge");
+        await likeAll(browser, [mine.id]);
+        const fan = await member(browser, "fan");
+        await followAs(fan.page, fan.token, username);
+        const main = page.getByRole("main");
+
+        await page.goto("/notifications");
+
+        const all = main.getByRole("link", { name: "All", exact: true });
+        const row = main.locator(".notification-list__item .avatar").first();
+        await expectSameLeft(() => textLeft(all), () => boxLeft(row));
+
+        await page.goto(`/@${username}`);
+
+        const sections = main.getByRole("navigation", { name: "Profile sections" });
+        await expectSameLeft(
+            () => textLeft(sections.getByRole("link").first()),
+            () => boxLeft(main.getByRole("article").locator(".avatar").first()),
+            () => textLeft(main.locator(".profile-header__name")),
+            () => boxLeft(main.locator(".profile-header__avatar .avatar")),
+        );
+
+        await page.goto(`/@${username}/followers`);
+
+        // The first tab here opens with its arrow.
+        await expectSameLeft(
+            () => boxLeft(main.getByRole("link", { name: "Posts", exact: true }).locator("svg")),
+            () => boxLeft(main.locator(".profile-person .avatar").first()),
+            () => textLeft(main.locator(".profile-header__name")),
+        );
+    });
+
+    test(`a group's first picture starts on its sentence's edge on a ${name}`, async ({ page, browser }) => {
+        await page.setViewportSize(viewport);
+        await logIn(page, newUsername("edges"));
+        const mine = await post(page, await tokenOf(page), "Liked twice");
+        await likeAll(browser, [mine.id]);
+        await likeAll(browser, [mine.id]);
+
+        await page.goto("/notifications");
+
+        const main = page.getByRole("main");
+        await expectSameLeft(
+            () => boxLeft(main.locator(".notification-stack .avatar").first()),
+            // Its first link is a name, after the hidden "Unread:".
+            () =>
+                textLeft(main.locator(".notification-summary__said").first().locator("a").first()),
+        );
+    });
+}
 
 test("a phone's timeline starts right under the top bar's line", async ({ page }) => {
     await page.setViewportSize(phone);

@@ -87,10 +87,14 @@
         --size-avatar: 40px;
         /* The corner radius of an avatar as a share of its size. */
         --avatar-round: 0.27;
-        /* The padding, gap and avatar of a post, which notification rows share so they line up. */
+        /* The padding, gap and avatar of a post, and the block padding of a row of people or
+           notifications, shared so they line up. */
         --post-inset: 1.25rem;
+        --row-pad: 0.875rem;
         --post-gap: 0.875rem;
         --post-avatar: 44px;
+        /* A row of tabs takes this back from its inset, so a tab's text is on the post inset. */
+        --tab-pad: 0.75rem;
         /* The text of the post its page is about. */
         --post-focal-text: var(--text-xl);
         /* For scripts, which can't read `env()`. */
