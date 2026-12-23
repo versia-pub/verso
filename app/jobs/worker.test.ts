@@ -357,6 +357,35 @@ Deno.test("an idle queue still runs a job when it becomes due", async () => {
     assertEquals(ran, true);
 });
 
+Deno.test("a job that becomes due while an idle queue looks for jobs isn't missed", async () => {
+    // The clock ticks each time it is read, so that the job is due at each point of a look.
+    for (let ticks = 1; ticks <= 6; ticks++) {
+        await using test = await open();
+        const start = test.clock.now().getTime();
+        await enqueue(test.ctx, { queue: "deliver", payload: {}, runAt: new Date(start + ticks) });
+
+        let reads = 0;
+        const clock = { now: () => new Date(start + reads++) };
+        const controller = new AbortController();
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+        let ran = false;
+        const handler = () => {
+            ran = true;
+            controller.abort();
+            return Promise.resolve();
+        };
+
+        await work({ ...test.ctx, clock }, { deliver: { handler, concurrency: 1 } }, {
+            worker: "w1",
+            pollMs: 60_000,
+            idlePollMs: 120_000,
+            signal,
+        });
+
+        assertEquals(ran, true, `due after ${ticks} ticks`);
+    }
+});
+
 Deno.test("an idle queue looks less and less often, until a job is due", async () => {
     await using test = await open();
 

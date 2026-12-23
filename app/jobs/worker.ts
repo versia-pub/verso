@@ -177,13 +177,14 @@ const workQueue = async (ctx: Context, name: string, queue: Queue, options: Work
 
     // How many claims in a row found nothing, and how long to wait after the last.
     let idle = 0;
-    const waitMs = async () => {
+    const waitMs = async (lookedAt: Date) => {
         if (idle === 0 || (options.idlePollMs ?? 0) <= options.pollMs) return options.pollMs;
 
         let untilDueMs: number | undefined;
         try {
-            const next = await nextRunAt(ctx, name);
-            if (next) untilDueMs = next.getTime() - ctx.clock.now().getTime();
+            const next = await nextRunAt(ctx, name, lookedAt);
+            // It may have become due since.
+            if (next) untilDueMs = Math.max(0, next.getTime() - ctx.clock.now().getTime());
         } catch (error) {
             logger.error("Couldn't find when {queue} has a job due: {error}", {
                 queue: name,
@@ -198,6 +199,7 @@ const workQueue = async (ctx: Context, name: string, queue: Queue, options: Work
     while (!options.signal.aborted) {
         const free = queue.concurrency - running.size;
         const finishedBefore = finishedCount;
+        const lookedAt = ctx.clock.now();
 
         // Claim no more than one group may run, so that if the jobs all share a group, few go over
         // its limit and have to be released.
@@ -248,7 +250,7 @@ const workQueue = async (ctx: Context, name: string, queue: Queue, options: Work
         const waiting = limit <= 0 || jobs.length < limit;
         if (limit > 0) idle = jobs.length === 0 ? idle + 1 : 0;
         if (waiting && finishedCount === finishedBefore) {
-            await pause(await waitMs(), options.signal, wakeups);
+            await pause(await waitMs(lookedAt), options.signal, wakeups);
         }
     }
 

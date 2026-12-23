@@ -186,14 +186,18 @@ export const claim = async (ctx: Context, options: ClaimOptions): Promise<JobsTa
 };
 
 /**
- * When the next of `queue`'s jobs that aren't due yet becomes due, if it has any, so an idle worker
- * can look again then. Jobs already due aren't counted: those it couldn't claim, such as a paused
- * group's, wait for something else.
+ * When the next of `queue`'s jobs that weren't due yet at `lookedAt` becomes due, if it has any, so
+ * a worker that found nothing then can look again. Jobs already due aren't counted: those it
+ * couldn't claim, such as a paused group's, wait for something else.
  */
-export const nextRunAt = async (ctx: Context, queue: string): Promise<Date | undefined> => {
+export const nextRunAt = async (
+    ctx: Context,
+    queue: string,
+    lookedAt: Date,
+): Promise<Date | undefined> => {
     const next = await ctx.db.selectFrom("jobs").select("run_at")
         .where("queue", "=", queue)
-        .where("run_at", ">", ctx.clock.now())
+        .where("run_at", ">", lookedAt)
         .where("finished_at", "is", null)
         .where((eb) => eb("attempts", "<", eb.ref("max_attempts")))
         .orderBy("run_at")

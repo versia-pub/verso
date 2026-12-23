@@ -328,7 +328,7 @@ Deno.test("an idle worker learns when the next job of its queue is due", async (
     await using test = await open();
     const { at, add } = timeAndJobs(test);
 
-    assertEquals(await nextRunAt(test.ctx, "deliver"), undefined);
+    assertEquals(await nextRunAt(test.ctx, "deliver", test.clock.now()), undefined);
 
     // Neither one due already, nor one that finished or died, nor another queue's, is next.
     await add(1, {});
@@ -343,7 +343,7 @@ Deno.test("an idle worker learns when the next job of its queue is due", async (
     await add(5, { runAt: at(3) });
     await add(6, { runAt: at(2) });
 
-    assertEquals(await nextRunAt(test.ctx, "deliver"), at(2));
+    assertEquals(await nextRunAt(test.ctx, "deliver", test.clock.now()), at(2));
 });
 
 Deno.test("a paused group's jobs aren't claimed until the pause ends", async () => {
