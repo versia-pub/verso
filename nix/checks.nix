@@ -2,6 +2,7 @@
   pkgs,
   src,
   deps,
+  ffmpeg,
   linked-deps,
   image,
   module,
@@ -83,20 +84,27 @@ in
   fmt = denoTask "fmt" "fmt --check";
   lint = denoTask "lint" "lint";
   typecheck = denoTask "typecheck" "check";
-  # Tests process pictures with vips, as Verso does.
+  # Tests process media with vips and ffmpeg, as Verso does.
   # PGlite is PostgreSQL in WebAssembly, so the rest of the suite would repeat test-postgres.
   test-pglite = testTask "test-pglite" 3 {
-    packages = [ vips ];
+    packages = [
+      ffmpeg.bin
+      vips
+    ];
     dir = "./app/db";
     shards = 1;
   };
   test-sqlite = testTask "test-sqlite" 4 {
-    packages = [ vips ];
+    packages = [
+      ffmpeg.bin
+      vips
+    ];
     setup = "export VERSO_TEST_DATABASE=sqlite";
   };
   # A throwaway PostgreSQL in $TMPDIR, reached over loopback, the only network in the sandbox.
   test-postgres = testTask "test-postgres" 4 {
     packages = [
+      ffmpeg.bin
       pkgs.postgresql_18
       vips
     ];
@@ -120,7 +128,10 @@ in
   };
   # Chromium drives the built web app, served by a Verso that keeps its files in $TMPDIR.
   web-e2e = denoTaskWith "web-e2e" "e2e" {
-    packages = [ vips ];
+    packages = [
+      ffmpeg.bin
+      vips
+    ];
     setup = ''
       export HOME="$TMPDIR/home" PLAYWRIGHT_BROWSERS_PATH=${playwright-browsers}
       export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1

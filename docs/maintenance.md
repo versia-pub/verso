@@ -21,7 +21,8 @@ so change them like the rest of the code.
 
 ## Deno, PostgreSQL and the other tools
 
-Deno, vips, PostgreSQL and nixfmt all come from nixpkgs, pinned in `flake.lock`. To upgrade them:
+Deno, vips, ffmpeg, PostgreSQL and nixfmt all come from nixpkgs, pinned in `flake.lock`. To upgrade
+them:
 
 ```sh
 nix flake update

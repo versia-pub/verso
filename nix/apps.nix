@@ -67,6 +67,7 @@ let
     name = "dev";
     runtimeInputs = [
       pkgs.deno
+      pkgs.ffmpeg-headless
       pkgs.vips
     ];
     runtimeEnv.DENO_NO_UPDATE_CHECK = "1";

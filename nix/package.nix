@@ -4,6 +4,7 @@
   makeBinaryWrapper,
   deno,
   jq,
+  ffmpeg,
   vips,
   linked-deps,
   esbuild,
@@ -69,13 +70,13 @@ stdenvNoCC.mkDerivation {
     # from wherever ''${file:…} points, and the SQLite file is wherever the config says. What runs
     # Verso narrows them instead. The NixOS module's DynamicUser makes the system read-only but for
     # Verso's state and /tmp, and the image runs as nobody, who can write only /tmp and mounted
-    # volumes. The only programs Verso runs are vips's, for pictures, which come with it. Native
-    # libraries and system information stay denied.
+    # volumes. The only programs Verso runs are vips's and ffmpeg's, for media, which come with it.
+    # Native libraries and system information stay denied.
     # The program stores each file's modification time, so make them the same on every build.
     touch --date=@1 dist/verso.js dist/verso.js.map
     find packages/web/build -exec touch --no-dereference --date=@1 {} +
     DENORT_BIN=${deno.denort}/bin/denort deno compile --no-check --no-config --no-remote --no-npm \
-      --allow-net --allow-read --allow-write --allow-env --allow-run=vips,vipsheader \
+      --allow-net --allow-read --allow-write --allow-env --allow-run=vips,vipsheader,ffmpeg,ffprobe \
       --include dist/verso.js.map --include packages/web/build --output dist/verso dist/verso.js
 
     runHook postBuild
@@ -85,7 +86,12 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
 
     install -D dist/verso $out/libexec/verso
-    makeWrapper $out/libexec/verso $out/bin/verso --prefix PATH : ${lib.makeBinPath [ vips ]}
+    makeWrapper $out/libexec/verso $out/bin/verso --prefix PATH : ${
+      lib.makeBinPath [
+        ffmpeg
+        vips
+      ]
+    }
 
     runHook postInstall
   '';

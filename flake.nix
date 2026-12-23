@@ -20,8 +20,9 @@
         deps = pkgs.callPackage ./nix/deps.nix { };
         linked-deps = pkgs.callPackage ./nix/linked-deps.nix { inherit deps; };
         vips = pkgs.callPackage ./nix/vips.nix { };
+        ffmpeg = pkgs.callPackage ./nix/ffmpeg.nix { };
         default = pkgs.callPackage ./nix/package.nix {
-          inherit linked-deps vips;
+          inherit ffmpeg linked-deps vips;
           esbuild = pkgs.callPackage ./nix/esbuild.nix { };
         };
         image = pkgs.callPackage ./nix/image.nix { verso = default; };
@@ -34,7 +35,7 @@
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.callPackage ./nix/devshell.nix {
-          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) playwright-browsers vips;
+          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) ffmpeg playwright-browsers vips;
         };
       });
 
@@ -46,6 +47,7 @@
           module = self.nixosModules.default;
           inherit (self.packages.${pkgs.stdenv.hostPlatform.system})
             deps
+            ffmpeg
             linked-deps
             image
             playwright-browsers

@@ -4,18 +4,19 @@ Everything is built with Nix, from [`flake.nix`](../flake.nix) and the files in 
 The dev shell, the package, the container image, the NixOS module and every CI check come from
 there, so your machine, CI and production use the same versions of everything.
 
-| Output                 | File               | What it is                        |
-| ---------------------- | ------------------ | --------------------------------- |
-| `devShells.default`    | `nix/devshell.nix` | Deno, nixfmt, PostgreSQL and vips |
-| `packages.deps`        | `nix/deps.nix`     | every dependency, vendored        |
-| `packages.vips`        | `nix/vips.nix`     | vips, with only Verso's formats   |
-| `packages.default`     | `nix/package.nix`  | the `verso` command               |
-| `packages.image`       | `nix/image.nix`    | the container image               |
-| `nixosModules.default` | `nix/module.nix`   | `services.verso`, for NixOS       |
-| `apps.update-hashes`   | `nix/apps.nix`     | recomputes the dependency hash    |
-| `apps.dev-services`    | `nix/apps.nix`     | a throwaway PostgreSQL in `.dev/` |
-| `apps.banner`          | `nix/apps.nix`     | a Versia-branded README banner    |
-| `checks`               | `nix/checks.nix`   | everything CI runs                |
+| Output                 | File               | What it is                                |
+| ---------------------- | ------------------ | ----------------------------------------- |
+| `devShells.default`    | `nix/devshell.nix` | Deno, nixfmt, PostgreSQL, vips and ffmpeg |
+| `packages.deps`        | `nix/deps.nix`     | every dependency, vendored                |
+| `packages.vips`        | `nix/vips.nix`     | vips, with only Verso's formats           |
+| `packages.ffmpeg`      | `nix/ffmpeg.nix`   | ffmpeg, with only Verso's codecs          |
+| `packages.default`     | `nix/package.nix`  | the `verso` command                       |
+| `packages.image`       | `nix/image.nix`    | the container image                       |
+| `nixosModules.default` | `nix/module.nix`   | `services.verso`, for NixOS               |
+| `apps.update-hashes`   | `nix/apps.nix`     | recomputes the dependency hash            |
+| `apps.dev-services`    | `nix/apps.nix`     | a throwaway PostgreSQL in `.dev/`         |
+| `apps.banner`          | `nix/apps.nix`     | a Versia-branded README banner            |
+| `checks`               | `nix/checks.nix`   | everything CI runs                        |
 
 ## Dependencies
 
@@ -49,7 +50,7 @@ After changing `deno.lock`, run `nix run .#update-hashes`, and commit `deno.json
 
 `nix/package.nix` bundles `app/main.ts` and the vendored dependencies into one file with
 `deno bundle`. `deno compile` then turns that into a single program with Deno's runtime, but without
-its compiler or other tools. The package wraps it as `verso`, with vips on its `PATH`.
+its compiler or other tools. The package wraps it as `verso`, with vips and ffmpeg on its `PATH`.
 
 Only what `app/main.ts` imports is bundled, so tests and their dependencies, such as PGlite, are
 left out. The bundle is about 3 MB, against 59 MiB for the source and its dependencies. It isn't
@@ -61,9 +62,9 @@ Compiling without Deno's tools saves 27 MiB and halves Verso's startup time. The
 code cache in the temporary directory, and doesn't use `DENO_DIR`.
 
 The program runs with `--no-config --no-remote --no-npm`, since the bundle imports nothing, and
-`--allow-run=vips,vipsheader`, the only programs Verso runs. File access isn't restricted, since the
-config, secrets and SQLite file can be anywhere. Whatever runs Verso restricts it instead: the NixOS
-module's `DynamicUser`, or the image's `nobody` user.
+`--allow-run=vips,vipsheader,ffmpeg,ffprobe`, the only programs Verso runs. File access isn't
+restricted, since the config, secrets and SQLite file can be anywhere. Whatever runs Verso restricts
+it instead: the NixOS module's `DynamicUser`, or the image's `nobody` user.
 
 The version is `deno.json`'s `version`.
 
