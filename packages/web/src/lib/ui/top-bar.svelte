@@ -133,6 +133,14 @@ const goBack = (event: MouseEvent): void => {
         min-height: var(--size-top-bar);
         padding: env(safe-area-inset-top) var(--space-3) 0;
         background: var(--bg);
+        /* Not a border, so it covers the sheet's top border instead of moving the sheet down. */
+        box-shadow: 0 1px var(--border);
+
+        /* Forced colours drop shadows. */
+        @media (forced-colors: active) {
+            margin-block-end: -1px;
+            border-block-end: 1px solid;
+        }
     }
 
     .top-bar :global(.top-bar__button) {
