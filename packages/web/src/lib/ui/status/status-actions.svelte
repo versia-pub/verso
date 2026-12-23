@@ -1,9 +1,12 @@
 <script lang="ts">
 import Bookmark from "@lucide/svelte/icons/bookmark";
+import Ellipsis from "@lucide/svelte/icons/ellipsis";
 import MessageCircle from "@lucide/svelte/icons/message-circle";
 import Repeat from "@lucide/svelte/icons/repeat";
 import Heart from "@lucide/svelte/icons/heart";
+import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
+import { Menu } from "../menu/mod.ts";
 import { actionLabel, compactCount } from "./labels.ts";
 import { nameOf } from "./name.ts";
 
@@ -17,9 +20,16 @@ type Props = {
     onboost?: () => void;
     /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
     onbookmark?: () => void;
+    /** The content of the ⋯ menu. Without it there is no button. */
+    menu?: Snippet;
 };
 
-let { status, onreply, onfavourite, onboost, onbookmark }: Props = $props();
+let { status, onreply, onfavourite, onboost, onbookmark, menu }: Props = $props();
+
+let popup = $state<Menu>();
+
+/** Opens the ⋯ menu at a point of the viewport. */
+export const openAt = (x: number, y: number): void => popup?.openAt(x, y);
 
 const author = $derived(nameOf(status.account));
 
@@ -116,6 +126,21 @@ const turnsOn =
                 </span>
             {/key}
         </button>
+        {#if menu !== undefined}
+            <Menu role="dialog" bind:this={popup}>
+                {#snippet children(trigger)}
+                    <button
+                        type="button"
+                        class="status-actions__action"
+                        aria-label="More for post by {author}"
+                        {...trigger}
+                    >
+                        <Ellipsis size={20} aria-hidden="true" />
+                    </button>
+                    {@render menu()}
+                {/snippet}
+            </Menu>
+        {/if}
     </div>
 </div>
 
@@ -145,9 +170,10 @@ const turnsOn =
         display: flex;
     }
 
-    /* Saving for later stands apart from what the post says to others. */
+    /* Saving for later and the menu stand apart from what the post says to others. */
     .status-actions__end {
         display: flex;
+        gap: calc(2 * var(--status-actions-bleed));
         margin-inline-start: auto;
     }
 

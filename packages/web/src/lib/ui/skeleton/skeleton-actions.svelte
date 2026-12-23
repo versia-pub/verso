@@ -1,5 +1,5 @@
 <div class="skeleton-actions">
-    {#each { length: 4 }, i}
+    {#each { length: 5 }, i}
         <div class="skeleton-actions__action" class:skeleton-actions__action--end={i === 3}></div>
     {/each}
 </div>

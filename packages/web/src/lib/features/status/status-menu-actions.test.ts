@@ -1,0 +1,347 @@
+import { assertEquals } from "@std/assert";
+import { ApiError, type Status } from "../../api/mod.ts";
+import { status } from "../../api/testing.ts";
+import { type ActionApi, StatusActions } from "../../store/actions.ts";
+import { Store } from "../../store/store.ts";
+import { Toasts } from "../../ui/toasts.ts";
+import { pinnedFeedName } from "../profile/sources.ts";
+import {
+    copy,
+    copyResponse,
+    finishDelete,
+    setConversationMuted,
+    setPinned,
+} from "./status-menu-actions.ts";
+
+/** The messages shown, which it dismisses so no timer is left running. */
+const messagesOf = (toasts: Toasts): string[] =>
+    toasts.items.map(({ id, kind, message }) => {
+        toasts.dismiss(id);
+
+        return `${kind}: ${message}`;
+    });
+
+/** A clipboard that keeps what is written to it, or refuses. */
+const clipboard = (refuse = false) => {
+    const written: string[] = [];
+    const writeText = (text: string): Promise<void> => {
+        if (refuse) return Promise.reject(new Error("denied"));
+        written.push(text);
+
+        return Promise.resolve();
+    };
+    // Takes the items of the fake `ClipboardItem`.
+    const write = async (items: ClipboardItems): Promise<void> => {
+        const [item] = items as unknown as { data: Record<string, Promise<Blob>> }[];
+        await writeText(await (await item.data["text/plain"]).text());
+    };
+
+    return { written, writeText, write };
+};
+
+/** Runs `test` with a `ClipboardItem` as browsers have it, or with none. */
+const withClipboardItem = async (present: boolean, test: () => Promise<void>): Promise<void> => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, "ClipboardItem");
+    class Item {
+        constructor(readonly data: Record<string, Promise<Blob>>) {}
+    }
+    Object.defineProperty(globalThis, "ClipboardItem", {
+        value: present ? Item : undefined,
+        configurable: true,
+    });
+    try {
+        await test();
+    } finally {
+        if (original === undefined) Reflect.deleteProperty(globalThis, "ClipboardItem");
+        else Object.defineProperty(globalThis, "ClipboardItem", original);
+    }
+};
+
+const COPIES = [
+    { what: "link", done: "Link copied.", failed: "Couldn't copy the link. Try again." },
+    {
+        what: "originalLink",
+        done: "Original link copied.",
+        failed: "Couldn't copy the original link. Try again.",
+    },
+    { what: "text", done: "Text copied.", failed: "Couldn't copy the text. Try again." },
+] as const;
+
+for (const { what, done, failed } of COPIES) {
+    Deno.test(`copying the ${what} writes it and says how it went`, async () => {
+        const toasts = new Toasts();
+        const target = clipboard();
+
+        await copy(what, "a", target, toasts);
+        const worked = messagesOf(toasts);
+        await copy(what, "a", clipboard(true), toasts);
+        const refused = messagesOf(toasts);
+        await copy(what, "a", undefined, toasts);
+
+        assertEquals([target.written, worked], [["a"], [`info: ${done}`]]);
+        assertEquals([refused, messagesOf(toasts)], [[`error: ${failed}`], [`error: ${failed}`]]);
+    });
+}
+
+const body = { id: "10", newer_field: true };
+
+for (const present of [true, false]) {
+    const how = present ? "as an item" : "as text";
+
+    Deno.test(`the response is copied ${how}, formatted`, async () => {
+        const toasts = new Toasts();
+        const target = clipboard();
+
+        await withClipboardItem(
+            present,
+            () => copyResponse("10", () => Promise.resolve(body), target, toasts),
+        );
+
+        assertEquals(target.written, [JSON.stringify(body, null, 2)]);
+        assertEquals(messagesOf(toasts), ["info: API response copied."]);
+    });
+
+    Deno.test(`a response that can't be fetched and copied ${how} says so`, async () => {
+        const toasts = new Toasts();
+        const target = clipboard();
+
+        await withClipboardItem(
+            present,
+            () => copyResponse("10", () => Promise.reject(new Error("offline")), target, toasts),
+        );
+
+        assertEquals(target.written, []);
+        assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response. Try again."]);
+    });
+}
+
+Deno.test("copying the response again while it is fetched does nothing", async () => {
+    const toasts = new Toasts();
+    const target = clipboard();
+    const fetch = Promise.withResolvers<unknown>();
+    let fetches = 0;
+    const get = () => {
+        fetches++;
+
+        return fetch.promise;
+    };
+
+    await withClipboardItem(true, async () => {
+        const first = copyResponse("10", get, target, toasts);
+        await copyResponse("10", get, target, toasts);
+        const during = messagesOf(toasts);
+        fetch.resolve(body);
+        await first;
+
+        assertEquals([fetches, during, target.written.length], [1, [], 1]);
+        assertEquals(messagesOf(toasts), ["info: API response copied."]);
+        await copyResponse("10", get, target, toasts);
+        assertEquals([fetches, messagesOf(toasts).length], [2, 1]);
+    });
+});
+
+Deno.test("with no clipboard the response isn't fetched", async () => {
+    const toasts = new Toasts();
+    let fetched = false;
+
+    await copyResponse("10", () => Promise.resolve(fetched = true), undefined, toasts);
+
+    assertEquals(fetched, false);
+    assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response. Try again."]);
+});
+
+/** Actions over a store with one status, whose calls answer `reply` or fail with `failure`. */
+const acting = ({ reply, failure }: { reply?: Partial<Status>; failure?: Error } = {}) => {
+    const store = new Store();
+    store.addStatus(status({ muted: false, pinned: false }));
+    const toasts = new Toasts();
+    const calls: string[] = [];
+    const call = (method: string) => (): Promise<Status> => {
+        calls.push(method);
+
+        return failure === undefined ? Promise.resolve(status(reply)) : Promise.reject(failure);
+    };
+    const actions = new StatusActions(
+        store,
+        {
+            mute: call("mute"),
+            unmute: call("unmute"),
+            pin: call("pin"),
+            unpin: call("unpin"),
+        } as unknown as ActionApi,
+    );
+
+    return { store, toasts, calls, actions };
+};
+
+const refusal = (code: number): ApiError => new ApiError(code, "no", undefined, undefined);
+
+Deno.test("muting and unmuting a conversation store the answer and say so", async () => {
+    const { store, toasts, calls, actions } = acting({ reply: { muted: true } });
+
+    await setConversationMuted("10", true, actions, toasts);
+    const muted = store.status("10")?.muted;
+    await setConversationMuted("10", false, actions, toasts);
+
+    assertEquals([calls, muted], [["mute", "unmute"], true]);
+    assertEquals(messagesOf(toasts), ["info: Conversation muted.", "info: Conversation unmuted."]);
+});
+
+Deno.test("a refused conversation mute says so, and a second press says nothing", async () => {
+    const { toasts, calls, actions } = acting({ failure: refusal(500) });
+
+    await Promise.all([
+        setConversationMuted("10", true, actions, toasts),
+        setConversationMuted("10", true, actions, toasts),
+    ]);
+
+    assertEquals(calls, ["mute"]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't mute the conversation. Try again."]);
+});
+
+/** The viewer's post, and its pinned feed, loaded with `ids` unless there are none to load. */
+const pinning = (options: Parameters<typeof acting>[0], ids?: string[]) => {
+    const context = acting(options);
+    const feed = context.store.feed(
+        pinnedFeedName(status().account.id),
+        () => Promise.resolve([]),
+    );
+    if (ids !== undefined) feed.seed(ids);
+    const set = (pin: boolean) =>
+        setPinned(status(), pin, context.actions, context.store, context.toasts);
+
+    return { ...context, feed, set };
+};
+
+Deno.test("pinning and unpinning show in the loaded pinned posts", async () => {
+    const { toasts, feed, set } = pinning({ reply: { pinned: true } }, ["7"]);
+
+    await set(true);
+    const pinned = [...feed.ids];
+    await set(false);
+
+    assertEquals([pinned, [...feed.ids]], [["10", "7"], ["7"]]);
+    assertEquals(messagesOf(toasts), [
+        "info: Pinned to your profile.",
+        "info: Unpinned from your profile.",
+    ]);
+});
+
+Deno.test("pinned posts that haven't loaded are left to load", async () => {
+    const { feed, set, toasts } = pinning({ reply: { pinned: true } });
+
+    await set(true);
+
+    assertEquals([[...feed.ids], messagesOf(toasts).length], [[], 1]);
+});
+
+Deno.test("a pin over the limit says to unpin one, and pins nothing", async () => {
+    const { feed, set, toasts } = pinning({ failure: refusal(422) }, ["7"]);
+
+    await set(true);
+    await set(false);
+
+    assertEquals([...feed.ids], ["7"]);
+    assertEquals(messagesOf(toasts), [
+        "error: You can't pin any more posts. Unpin one first.",
+        "error: Couldn't unpin the post. Try again.",
+    ]);
+});
+
+Deno.test("a second pin while one runs says nothing", async () => {
+    const { calls, set, toasts } = pinning({ reply: { pinned: true } }, []);
+
+    await Promise.all([set(true), set(true)]);
+
+    assertEquals([calls, messagesOf(toasts)], [["pin"], ["info: Pinned to your profile."]]);
+});
+
+Deno.test("a second pin while one runs doesn't show a pin the server then refuses", async () => {
+    const { feed, set, toasts } = pinning({ failure: refusal(500) }, ["7"]);
+
+    await Promise.all([set(true), set(true)]);
+
+    assertEquals([...feed.ids], ["7"]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't pin the post. Try again."]);
+});
+
+/** A load that is held open across a pin or unpin of the post in the pinned posts. */
+const overtaken = async (pin: boolean, before: string[] | undefined) => {
+    const context = acting({ reply: { pinned: pin } });
+    const loads: PromiseWithResolvers<Status[]>[] = [];
+    const feed = context.store.feed(pinnedFeedName(status().account.id), () => {
+        const load = Promise.withResolvers<Status[]>();
+        loads.push(load);
+
+        return load.promise;
+    });
+    if (before !== undefined) feed.seed(before);
+    const older = feed.loadNewest();
+
+    await setPinned(status(), pin, context.actions, context.store, context.toasts);
+    messagesOf(context.toasts);
+
+    return { feed, loads, older };
+};
+
+const pins = (...ids: string[]): Status[] => ids.map((id) => status({ id }));
+
+for (
+    const { name, pin, before, stale, fresh } of [
+        { name: "a pin", pin: true, before: ["7"], stale: ["7"], fresh: ["10", "7"] },
+        { name: "a first load and a pin", pin: true, before: undefined, stale: [], fresh: ["10"] },
+        { name: "an unpin", pin: false, before: ["10", "7"], stale: ["10", "7"], fresh: ["7"] },
+    ]
+) {
+    Deno.test(`pinned posts loading across ${name} end up as they are after it`, async () => {
+        const { feed, loads, older } = await overtaken(pin, before);
+
+        loads[0].resolve(pins(...stale));
+        await older;
+        loads[1]?.resolve(pins(...fresh));
+        await new Promise((resolve) => setTimeout(resolve));
+
+        assertEquals([loads.length, [...feed.ids], [...feed.incoming]], [2, fresh, []]);
+    });
+}
+
+/** Deletes on the page `/a`, ending on `after`, and gives the messages and whether it left. */
+const deletion = async (deleted: Promise<boolean>, focal: boolean, after = "/a") => {
+    const toasts = new Toasts();
+    let path = "/a";
+    let left = false;
+
+    const done = finishDelete(deleted, {
+        toasts,
+        focal,
+        path: () => path,
+        leave: () => left = true,
+    });
+    path = after;
+    await done;
+
+    return { messages: messagesOf(toasts), left };
+};
+
+Deno.test("deleting the post the page is about says so and leaves the page", async () => {
+    assertEquals(await deletion(Promise.resolve(true), true), {
+        messages: ["info: Post deleted."],
+        left: true,
+    });
+});
+
+Deno.test("deleting stays on the page for another post, or once the viewer has left", async () => {
+    assertEquals((await deletion(Promise.resolve(true), false)).left, false);
+    assertEquals((await deletion(Promise.resolve(true), true, "/b")).left, false);
+});
+
+Deno.test("a delete the server refuses says so and stays", async () => {
+    assertEquals(await deletion(Promise.reject(new Error("no")), true), {
+        messages: ["error: Couldn't delete the post. Try again."],
+        left: false,
+    });
+});
+
+Deno.test("a repeated delete says nothing and stays, as the first one is still running", async () => {
+    assertEquals(await deletion(Promise.resolve(false), true), { messages: [], left: false });
+});

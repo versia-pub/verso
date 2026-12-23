@@ -1,0 +1,164 @@
+/**
+ * What choosing an item of a post's ⋯ menu does, and what it tells the viewer.
+ * @module
+ */
+import { ApiError, type Status } from "../../api/mod.ts";
+import type { StatusActions } from "../../store/actions.ts";
+import type { Store } from "../../store/store.ts";
+import type { Toasts } from "../../ui/toasts.ts";
+import { pinnedFeedName } from "../profile/sources.ts";
+
+const COPIES = {
+    link: { done: "Link copied.", failed: "Couldn't copy the link. Try again." },
+    originalLink: {
+        done: "Original link copied.",
+        failed: "Couldn't copy the original link. Try again.",
+    },
+    text: { done: "Text copied.", failed: "Couldn't copy the text. Try again." },
+    response: {
+        done: "API response copied.",
+        failed: "Couldn't copy the API response. Try again.",
+    },
+};
+
+/** The posts whose response is being fetched to copy. */
+const fetching = new Set<string>();
+
+type CopyToasts = Pick<Toasts, "act" | "show">;
+
+/** Tells the viewer whether `copied` worked. */
+const tell = async (
+    what: keyof typeof COPIES,
+    copied: Promise<void>,
+    toasts: CopyToasts,
+): Promise<void> => {
+    const { done, failed } = COPIES[what];
+    if (await toasts.act(copied, failed)) toasts.show(done);
+};
+
+// Browsers leave the clipboard out of a page served over plain http.
+const noClipboard = (): Promise<never> => Promise.reject(new Error("No clipboard"));
+
+/** Copies `text`, and tells the viewer whether it did. */
+export const copy = (
+    what: "link" | "originalLink" | "text",
+    text: string,
+    clipboard: Pick<Clipboard, "writeText"> | undefined,
+    toasts: CopyToasts,
+): Promise<void> => tell(what, clipboard?.writeText(text) ?? noClipboard(), toasts);
+
+const writeLater = (
+    text: Promise<string>,
+    clipboard: Pick<Clipboard, "write" | "writeText">,
+): Promise<void> => {
+    if (globalThis.ClipboardItem === undefined) {
+        return text.then((value) => clipboard.writeText(value));
+    }
+
+    const blob = text.then((value) => new Blob([value], { type: "text/plain" }));
+    // A write that fails at once leaves it unread.
+    blob.catch(() => {});
+
+    // Safari only takes a write made while the click is handled, so the item waits for the text.
+    return clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+};
+
+/**
+ * Fetches the status `id` with `get` and copies it as formatted JSON. Call it straight from the
+ * click. It does nothing while it already runs for that status.
+ */
+export const copyResponse = async (
+    id: string,
+    get: (id: string) => Promise<unknown>,
+    clipboard: Pick<Clipboard, "write" | "writeText"> | undefined,
+    toasts: CopyToasts,
+): Promise<void> => {
+    if (fetching.has(id)) return;
+    fetching.add(id);
+
+    const copied = clipboard === undefined
+        ? noClipboard()
+        : writeLater(get(id).then((body) => JSON.stringify(body, null, 2)), clipboard);
+    await tell("response", copied, toasts);
+    fetching.delete(id);
+};
+
+/** Mutes or unmutes the conversation of the status `id`, and tells the viewer how it went. */
+export const setConversationMuted = async (
+    id: string,
+    mute: boolean,
+    actions: Pick<StatusActions, "muteConversation">,
+    toasts: Pick<Toasts, "show">,
+): Promise<void> => {
+    try {
+        if (!await actions.muteConversation(id, mute)) return;
+    } catch {
+        const verb = mute ? "mute" : "unmute";
+        toasts.show(`Couldn't ${verb} the conversation. Try again.`, "error");
+        return;
+    }
+
+    toasts.show(mute ? "Conversation muted." : "Conversation unmuted.");
+};
+
+/**
+ * Pins the viewer's post to their profile or unpins it, shows that in the pinned posts if they
+ * are loaded, and tells the viewer how it went.
+ */
+export const setPinned = async (
+    post: Pick<Status, "id" | "account">,
+    pin: boolean,
+    actions: Pick<StatusActions, "pin">,
+    store: Pick<Store, "existingFeed">,
+    toasts: Pick<Toasts, "show">,
+): Promise<void> => {
+    try {
+        if (!await actions.pin(post.id, pin)) return;
+    } catch (thrown) {
+        // The item is only on posts that can be pinned, so a 422 is the limit on pins.
+        const full = pin && thrown instanceof ApiError && thrown.status === 422;
+        toasts.show(
+            full
+                ? "You can't pin any more posts. Unpin one first."
+                : `Couldn't ${pin ? "pin" : "unpin"} the post. Try again.`,
+            "error",
+        );
+        return;
+    }
+
+    const pinned = store.existingFeed(pinnedFeedName(post.account.id));
+    if (pinned?.loaded) {
+        if (pin) pinned.prepend(post.id);
+        else pinned.remove([post.id]);
+    }
+    // A load under way may answer from before the change, so a newer one takes its place.
+    if (pinned?.loading) void pinned.loadNewest();
+    toasts.show(pin ? "Pinned to your profile." : "Unpinned from your profile.");
+};
+
+/**
+ * Tells the viewer how deleting a post went, once `deleted` settles. If it worked, calls `leave`
+ * for the post the page is about, unless the viewer has left the page meanwhile. `false` is a
+ * repeated call, which says and does nothing, as the first one will.
+ */
+export const finishDelete = async (
+    deleted: Promise<boolean>,
+    { toasts, focal, path, leave }: {
+        readonly toasts: Pick<Toasts, "show">;
+        readonly focal: boolean;
+        /** The path of the page the viewer is on. */
+        readonly path: () => string;
+        readonly leave: () => void;
+    },
+): Promise<void> => {
+    const from = path();
+    try {
+        if (!await deleted) return;
+    } catch {
+        toasts.show("Couldn't delete the post. Try again.", "error");
+        return;
+    }
+
+    toasts.show("Post deleted.");
+    if (focal && path() === from) leave();
+};

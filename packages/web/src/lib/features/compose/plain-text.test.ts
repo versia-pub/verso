@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { plainText } from "./plain-text.ts";
+import { plainText, textWithLines } from "./plain-text.ts";
 
 Deno.test("tags go, and paragraphs and breaks become spaces", () => {
     assertEquals(
@@ -32,4 +32,13 @@ Deno.test("NUL and lone surrogates stay as written", () => {
 Deno.test("empty input is empty, and an unclosed < is kept", () => {
     assertEquals(plainText(""), "");
     assertEquals(plainText("a <b and c"), "a <b and c");
+});
+
+Deno.test("text kept in lines has a blank one between paragraphs, and none extra", () => {
+    assertEquals(
+        textWithLines("<p>a &amp; b<br />\nc</p>\n<ul>\n<li>d</li>\n<li>e</li>\n</ul>\n<p>f</p>\n"),
+        "a & b\nc\n\nd\ne\n\nf",
+    );
+    assertEquals(textWithLines("<ul><li>d</li><li>e</li></ul>"), "d\ne");
+    assertEquals(textWithLines("<p>a</p><p>b<br>c</p><pre>d\n  e</pre>"), "a\n\nb\nc\n\nd\n  e");
 });

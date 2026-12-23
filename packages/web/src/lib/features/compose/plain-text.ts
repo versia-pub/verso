@@ -1,5 +1,5 @@
 /**
- * A status's sanitised HTML as plain text, for a short excerpt.
+ * A status's sanitised HTML as plain text, for an excerpt or a copy.
  * @module
  */
 
@@ -16,10 +16,9 @@ const ENTITIES: Record<string, string> = {
 const isCharacter = (code: number): boolean =>
     code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
 
-/** `html` with its tags removed, paragraphs and line breaks as spaces, and entities decoded. */
-export const plainText = (html: string): string =>
+/** `html` with its tags removed and its entities decoded. */
+const strip = (html: string): string =>
     html
-        .replaceAll(/<\/p>|<br\s*\/?>/gi, " ")
         .replaceAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, "")
         .replaceAll(
             /&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi,
@@ -35,6 +34,16 @@ export const plainText = (html: string): string =>
 
                 return ENTITIES[name?.toLowerCase() ?? ""] ?? match;
             },
-        )
-        .replaceAll(/\s+/g, " ")
-        .trim();
+        );
+
+/** `html` with its tags removed, paragraphs and line breaks as spaces, and entities decoded. */
+export const plainText = (html: string): string =>
+    strip(html.replaceAll(/<\/p>|<br\s*\/?>/gi, " ")).replaceAll(/\s+/g, " ").trim();
+
+/** `html` as plain text that keeps its lines, with a blank one between paragraphs. */
+export const textWithLines = (html: string): string =>
+    strip(
+        html
+            .replaceAll(/(?:<br\s*\/?>|<\/li>)\n?/gi, "\n")
+            .replaceAll(/<\/(?:p|blockquote|pre|ul|ol|h[1-6])>\n?/gi, "\n\n"),
+    ).replaceAll(/\n{3,}/g, "\n\n").trim();

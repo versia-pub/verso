@@ -9,7 +9,6 @@ import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import { failedEmpty } from "../../ui/empty.ts";
-import { keepRowFocus } from "../../ui/keep-focus.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import { reveal } from "../../ui/motion.ts";
 import NotFound from "../../ui/not-found.svelte";
@@ -175,7 +174,6 @@ afterNavigate(({ type, from, to }) => {
     class="thread__item"
     class:thread__item--bare={joins[i] || i === 0}
     in:arrive={i > ancestors.length && !extra.some(({ id }) => id === status.id)}
-    {@attach pendingById.has(status.id) && keepRowFocus}
 >
     <ThreadStatus
         {status}
@@ -194,7 +192,7 @@ afterNavigate(({ type, from, to }) => {
         {#if roomAbove}
             <div class="thread__room"></div>
         {:else if ancestors.length > 0}
-            <ol class="thread__list" aria-label="Earlier posts">
+            <ol class="thread__list" tabindex="-1" aria-label="Earlier posts">
                 {#each ancestors as status, i (status.id)}
                     {@render row(status, i)}
                 {/each}

@@ -74,7 +74,7 @@ test.describe("the panel beside the page", () => {
 
         await expect(row.getByText("second line")).toBeVisible();
         await expect(row.getByRole("article")).toHaveCount(0);
-        await expect(row.getByRole("button")).toHaveCount(4);
+        await expect(row.getByRole("button")).toHaveCount(5);
         await expect(row.getByRole("link", { name: /posted/ })).toHaveAttribute(
             "href",
             new RegExp(mention.id),

@@ -9,6 +9,7 @@ import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
 import { domainOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
 import PendingFooter from "./pending-footer.svelte";
+import StatusMenu from "./status-menu.svelte";
 
 type Props = {
     status: ApiStatus;
@@ -74,8 +75,16 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     {/if}
 {/snippet}
 
+{#snippet menu()}
+    <StatusMenu {status} {focal} />
+{/snippet}
+
 {#if parent !== undefined}
     <div class="thread-status__parent" in:arrive>
+        {#snippet parentMenu()}
+            <StatusMenu status={parent} />
+        {/snippet}
+
         {#if booster !== undefined}
             <StatusBoost id={boostId} {booster} {viewerId} />
         {/if}
@@ -89,6 +98,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
             onboost={toggle && (() => toggle(parent, "boost"))}
             onbookmark={toggle && (() => toggle(parent, "bookmark"))}
             onvote={vote && ((choices) => vote(parent, choices))}
+            menu={parentMenu}
         />
     </div>
 {/if}
@@ -110,4 +120,5 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     onbookmark={pending === undefined && toggle ? () => toggle(status, "bookmark") : undefined}
     onvote={pending === undefined && vote ? (choices) => vote(status, choices) : undefined}
     footer={pending === undefined ? undefined : pendingFooter}
+    menu={pending === undefined ? menu : undefined}
 />

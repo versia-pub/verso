@@ -3,6 +3,10 @@
  * @module
  */
 
+/** Whether this app has an entry before the current one, whose place is `index`. */
+export const hasEarlierEntry = (index: number | undefined): boolean =>
+    index !== undefined && index > 0;
+
 /**
  * Whether clicking a back link should go back in the history rather than follow its href.
  * `index` is the current entry's place among this origin's entries, if the browser says.
@@ -12,5 +16,5 @@ export const backTakesHistory = (
     event: Pick<MouseEvent, "button" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">,
     index: number | undefined,
 ): boolean =>
-    index !== undefined && index > 0 && event.button === 0 &&
+    hasEarlierEntry(index) && event.button === 0 &&
     !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);

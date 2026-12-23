@@ -8,7 +8,7 @@ import type { Empty } from "../../ui/empty.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import FeedRow from "../../ui/feed-row.svelte";
-import { keepFocus, keepRowFocus } from "../../ui/keep-focus.ts";
+import { keepFocus } from "../../ui/keep-focus.ts";
 import ListNotice from "../../ui/list-notice.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
@@ -136,7 +136,6 @@ const retryPinned = async (): Promise<void> => {
                     revealed.delete(status.id);
                 }
             }}
-            {@attach pendingById.has(status.id) && keepRowFocus}
         >
             <FeedRow id={status.id}>
                 <ThreadStatus

@@ -1,9 +1,12 @@
 <script lang="ts">
 import type { Status as ApiStatus } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
+import { keepRowFocus } from "../../ui/keep-focus.ts";
 import StatusActionsBar from "../../ui/status/status-actions.svelte";
 import StatusClip from "../../ui/status/status-clip.svelte";
+import { menuOnRightClick } from "../../ui/status/tap.ts";
 import { replyOf, toggleOf } from "../status/app-status.ts";
+import StatusMenu from "../status/status-menu.svelte";
 import { statusExtra } from "./row.ts";
 
 type Props = {
@@ -18,15 +21,25 @@ const shown = $derived(status.reblog ?? status);
 const extra = $derived(statusExtra(shown));
 const reply = $derived(replyOf(app));
 const toggle = $derived(toggleOf(app));
+
+let actions = $state<StatusActionsBar>();
+
+const openMenu = (x: number, y: number): void => actions?.openAt(x, y);
 </script>
 
-<div class="notification-status">
+{#snippet menu()}
+    <StatusMenu {status} />
+{/snippet}
+
+<div class="notification-status" {@attach keepRowFocus} {@attach menuOnRightClick(openMenu)}>
     <StatusClip status={shown} lines={4} />
     {#if extra !== undefined}
         <p class="notification-status__extra">{extra}</p>
     {/if}
     <div class="notification-status__actions">
         <StatusActionsBar
+            bind:this={actions}
+            {menu}
             status={shown}
             onreply={reply && (() => reply(shown))}
             onboost={toggle && (() => toggle(status, "boost"))}

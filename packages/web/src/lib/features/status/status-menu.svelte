@@ -1,0 +1,226 @@
+<script lang="ts">
+import { goto } from "$app/navigation";
+import type { AccountMute, Status } from "../../api/mod.ts";
+import { hasEarlierEntry } from "../../app/back.ts";
+import { useApp } from "../../ui/app-context.ts";
+import Button from "../../ui/button.svelte";
+import { useMenu } from "../../ui/menu/menu-context.ts";
+import { MenuContent, MenuPanel } from "../../ui/menu/mod.ts";
+import { nameOf } from "../../ui/status/name.ts";
+import BlockPanel from "../account/block-panel.svelte";
+import ListsPanel, { listsOf } from "../account/lists-panel.svelte";
+import MutePanel from "../account/mute-panel.svelte";
+import {
+    copy,
+    copyResponse,
+    finishDelete,
+    setConversationMuted,
+    setPinned,
+} from "./status-menu-actions.ts";
+import StatusMenuItems from "./status-menu-items.svelte";
+import {
+    changeRelationship,
+    confirmChoice,
+    loadForMenu,
+    type RelationshipChoice,
+    relationshipLoad,
+} from "./status-menu-relationship.ts";
+import { type ItemId, statusMenu, strangerMenu } from "./status-menu.ts";
+
+type Props = {
+    status: Status;
+    /** Whether it is the post the page is about, which deleting leaves. */
+    focal?: boolean;
+};
+
+let { status, focal = false }: Props = $props();
+
+const app = useApp();
+const dropdown = useMenu();
+
+const rows: Partial<Record<ItemId, HTMLElement>> = {};
+// A feed has many posts, so nothing is rendered until the first opening.
+let view = $state<"unopened" | "menu" | "lists" | "mute" | "block" | "delete">("unopened");
+// Whether fetching the relationship failed on the last opening.
+let failed = $state(false);
+let notifications = $state(true);
+let seconds = $state(0);
+
+const post = $derived(status.reblog ?? status);
+const authorId = $derived(post.account.id);
+const handle = $derived(`@${post.account.acct}`);
+const menu = $derived(
+    statusMenu(
+        status,
+        { id: app.actions === undefined ? undefined : app.session.currentId },
+        app.store?.relationship(authorId),
+        location.origin,
+        failed,
+    ),
+);
+const load = $derived(
+    app.store && app.client &&
+        relationshipLoad(authorId, app.store.store, app.client.accounts),
+);
+
+const membership = $derived(app.client && listsOf(app.client, authorId));
+
+// It runs before the popover shows, so it never changes what is on screen as it fades out.
+const onBeforeToggle = (event: ToggleEvent): void => {
+    if (event.newState !== "open") return;
+
+    view = "menu";
+    notifications = true;
+    seconds = 0;
+    failed = false;
+    if (menu.others === undefined || load === undefined) return;
+
+    void loadForMenu(load, handle, app.toasts).then((loaded) => failed = !loaded);
+};
+
+const back = (): void => {
+    view = "menu";
+};
+
+const change = (choice: RelationshipChoice, mute?: AccountMute): Promise<void> | undefined => {
+    const { relationships, store, toasts } = app;
+    if (relationships === undefined || store === undefined) return undefined;
+
+    const context = { relationships, store: store.store, toasts };
+
+    return changeRelationship(choice, { id: authorId, handle }, context, mute);
+};
+
+// For a mute or block chosen after the fetch failed, which fetches again first.
+const changeOnceLoaded = (
+    choice: "mute" | "block",
+    error: string,
+    mute?: AccountMute,
+): void => {
+    if (load === undefined) return;
+
+    void confirmChoice(load, async () => await change(choice, mute), error, app.toasts);
+};
+
+const leave = (): void => {
+    if (hasEarlierEntry(globalThis.navigation?.currentEntry?.index)) history.back();
+    else void goto("/");
+};
+
+const remove = (): void => {
+    if (app.actions === undefined) return;
+
+    void finishDelete(app.actions.delete(post.id), {
+        toasts: app.toasts,
+        focal,
+        path: () => location.pathname,
+        leave,
+    });
+};
+
+const chooseOther = (id: "follow" | "mute" | "block"): void => {
+    const { others } = menu;
+    if (others === undefined) return;
+
+    if (id === "mute" && others.mute.action === "mute") view = "mute";
+    else if (id === "block" && others.block.action === "block") view = "block";
+    else {
+        const { action, error } = others[id];
+        void app.toasts.act(change(action), error);
+    }
+};
+
+// Synchronous, as a browser only lets a click write to the clipboard.
+const choose = (id: ItemId): void => {
+    const { actions, client, store, toasts } = app;
+
+    switch (id) {
+        case "follow":
+        case "mute":
+        case "block":
+            chooseOther(id);
+            break;
+        case "lists":
+            void membership?.load();
+            view = "lists";
+            break;
+        case "link":
+        case "text":
+            void copy(id, menu[id], navigator.clipboard, toasts);
+            break;
+        case "originalLink":
+            void copy(id, menu.originalLink ?? "", navigator.clipboard, toasts);
+            break;
+        case "response":
+            if (client === undefined) break;
+            void copyResponse(
+                post.id,
+                (statusId) => client.statuses.getRaw(statusId),
+                navigator.clipboard,
+                toasts,
+            );
+            break;
+        case "conversation":
+            if (actions === undefined) break;
+            void setConversationMuted(post.id, !post.muted, actions, toasts);
+            break;
+        case "pin":
+            if (actions === undefined || store === undefined) break;
+            void setPinned(post, !post.pinned, actions, store.store, toasts);
+            break;
+        case "delete":
+            view = "delete";
+            break;
+        case "original":
+            // The item is a link.
+            break;
+    }
+};
+</script>
+
+<MenuContent
+    placement="below"
+    align="end"
+    pinned
+    aria-label="More for post by {nameOf(post.account)}"
+    onbeforetoggle={onBeforeToggle}
+>
+    {#if view === "menu"}
+        <StatusMenuItems groups={menu.groups} lists={menu.others?.lists} {rows} onchoose={choose} />
+    {:else if view === "lists"}
+        {#if membership !== undefined}
+            <ListsPanel {membership} {handle} opener={() => rows.lists} onback={back} />
+        {/if}
+    {:else if view === "mute"}
+        <MutePanel
+            {handle}
+            bind:notifications
+            bind:seconds
+            opener={() => rows.mute}
+            oncancel={back}
+            onmute={() =>
+            changeOnceLoaded("mute", strangerMenu(handle).mute.error, {
+                notifications,
+                duration: seconds,
+            })}
+        />
+    {:else if view === "block"}
+        <BlockPanel
+            {handle}
+            opener={() => rows.block}
+            oncancel={back}
+            onblock={() => changeOnceLoaded("block", strangerMenu(handle).block.error)}
+        />
+    {:else if view === "delete"}
+        <MenuPanel
+            title="Delete this post?"
+            description="You can't undo this, and other servers may keep a copy."
+            opener={() => rows.delete}
+        >
+            {#snippet actions()}
+                <Button variant="ghost" data-keep-open onclick={back}>Cancel</Button>
+                <Button variant="danger" onclick={remove}>Delete</Button>
+            {/snippet}
+        </MenuPanel>
+    {/if}
+</MenuContent>

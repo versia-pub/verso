@@ -10,7 +10,8 @@ import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
 import { nameOf } from "./name.ts";
 import { postPath } from "./post-path.ts";
-import { popoverOpen, readTap, tapOpens, tapTarget } from "./tap.ts";
+import { keepRowFocus } from "../keep-focus.ts";
+import { menuOnRightClick, popoverOpen, readTap, tapOpens, tapTarget } from "./tap.ts";
 import { quotedStatus } from "./quote.ts";
 import StatusActions from "./status-actions.svelte";
 import StatusBoost from "./status-boost.svelte";
@@ -59,6 +60,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     replyShown?: boolean;
     /** Shown in place of the actions. With it the status has no page yet, so nothing opens one. */
     footer?: Snippet;
+    /** The content of its ⋯ menu, which right-click opens too. Without it there is neither. */
+    menu?: Snippet;
 };
 
 let {
@@ -79,6 +82,7 @@ let {
     focal = false,
     replyShown = true,
     footer,
+    menu,
     ...rest
 }: Props = $props();
 
@@ -90,6 +94,11 @@ const notice = $derived(quoteNotice(shown.quote));
 const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : status.account);
 const page = $derived(footer === undefined ? postPath(shown) : undefined);
 const tappable = $derived(!focal && page !== undefined);
+const hasMenu = $derived(menu !== undefined && footer === undefined);
+
+let actions = $state<StatusActions>();
+
+const openMenu = (x: number, y: number): void => actions?.openAt(x, y);
 
 let dismissing = false;
 
@@ -116,6 +125,8 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
     aria-labelledby={nameId}
     onpointerdown={tappable ? press : undefined}
     onclick={tappable ? open : undefined}
+    {@attach keepRowFocus}
+    {@attach menuOnRightClick(hasMenu ? openMenu : undefined)}
 >
     {#if boostedBy !== undefined}
         <StatusBoost booster={boostedBy} {viewerId} />
@@ -184,7 +195,9 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                 {@render footer()}
             {:else}
                 <StatusActions
+                    bind:this={actions}
                     status={shown}
+                    {menu}
                     {onreply}
                     {onfavourite}
                     {onboost}
