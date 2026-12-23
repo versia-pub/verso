@@ -80,8 +80,15 @@ let { emoji, tone, onTone }: Props = $props();
         align-items: center;
         gap: var(--space-3);
         min-block-size: 3.5rem;
-        padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+        padding: var(--space-1) var(--space-2) var(--space-1) var(--emoji-inset);
         border-block-start: 1px solid var(--border);
+    }
+
+    /* The tone glyph sits 0.625rem inside its button, and ends on the inset. */
+    @media (width < 43.75em) {
+        .emoji-preview {
+            padding-inline-end: calc(var(--emoji-inset) - 0.625rem);
+        }
     }
 
     .emoji-preview__emoji {

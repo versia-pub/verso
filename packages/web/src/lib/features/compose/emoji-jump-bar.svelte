@@ -105,7 +105,9 @@ const wheel: Attachment<HTMLElement> = (node) => {
         gap: var(--space-1);
         /* Holds its height while the sections load. */
         min-block-size: 2.5rem;
-        padding: 0 var(--space-2) var(--space-2);
+        padding: 0 var(--emoji-box-inset) var(--space-2);
+        /* Keeps the padding at either end when it scrolls to a button. */
+        scroll-padding-inline: var(--emoji-box-inset);
         overflow-x: auto;
         overscroll-behavior: contain;
         scrollbar-width: none;

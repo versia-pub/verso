@@ -180,6 +180,9 @@ const jump = (sectionId: string): void => {
     .emoji-picker {
         --emoji-picker-width: min(22rem, calc(100vw - 2 * var(--space-4)));
         --emoji-picker-duration: var(--duration-base);
+        /* Where text and emoji start, and where filled boxes do. */
+        --emoji-inset: var(--space-3);
+        --emoji-box-inset: var(--space-2);
 
         position: fixed;
         inset: auto;
@@ -245,6 +248,9 @@ const jump = (sectionId: string): void => {
     /* On a phone it is a sheet over the bottom half, with the editor still in view. */
     @media (width < 43.75em) {
         .emoji-picker {
+            --emoji-inset: var(--space-4);
+            --emoji-box-inset: var(--space-4);
+
             inset: auto 0 0;
             position-area: none;
             width: auto;

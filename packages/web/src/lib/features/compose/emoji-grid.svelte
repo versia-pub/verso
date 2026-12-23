@@ -157,7 +157,8 @@ const keyOf = (item: PickerItem): string =>
     :global(.emoji-grid) {
         --emoji-cell: 2.5rem;
 
-        padding-inline: var(--space-1);
+        /* A glyph sits about 0.375rem inside its cell. */
+        padding-inline: calc(var(--emoji-inset) - 0.375rem);
         overscroll-behavior: contain;
         scrollbar-gutter: stable;
         scrollbar-width: thin;
@@ -167,7 +168,7 @@ const keyOf = (item: PickerItem): string =>
         display: flex;
         align-items: end;
         block-size: 2rem;
-        padding: 0 var(--space-2) var(--space-1);
+        padding: 0 0.375rem var(--space-1);
         color: var(--muted);
         font-size: var(--text-sm);
         font-weight: 600;

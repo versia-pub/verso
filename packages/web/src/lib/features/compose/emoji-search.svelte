@@ -38,13 +38,13 @@ let { value, controls, activeId, field = $bindable(), onInput, onKeyDown }: Prop
     .emoji-search {
         position: relative;
         flex: none;
-        padding: var(--space-2);
+        padding: var(--space-2) var(--emoji-box-inset);
     }
 
     .emoji-search > :global(.emoji-search__icon) {
         position: absolute;
         inset-block: 0;
-        inset-inline-start: var(--space-4);
+        inset-inline-start: calc(var(--emoji-box-inset) + var(--space-2));
         margin-block: auto;
         color: var(--muted);
         pointer-events: none;
