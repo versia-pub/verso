@@ -60,6 +60,7 @@ const media = $derived(quoteMedia(status));
 @layer components {
     .status-quote {
         --status-quote-thumb: 4rem;
+        container-type: inline-size;
         position: relative;
         display: grid;
         gap: var(--space-2);
@@ -89,6 +90,13 @@ const media = $derived(quoteMedia(status));
         gap: var(--space-2);
         min-width: 0;
         font-size: var(--text-meta);
+
+        /* Less than an avatar (1.25rem), an 8ch name (4.8125), the gaps (1.5) and a time like
+           "30 Sept" (4.4375): the handle and time take a second line. */
+        @container (width < 12rem) {
+            flex-wrap: wrap;
+            row-gap: 0;
+        }
     }
 
     /* Shrinks last, like a row's header, and not below 8ch or its own width if that is less. */
@@ -100,6 +108,12 @@ const media = $derived(quoteMedia(status));
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        /* The rest of the avatar's line. */
+        @container (width < 12rem) {
+            flex-basis: calc(100% - 20px - var(--space-2));
+            min-width: 0;
+        }
     }
 
     .status-quote__handle {
@@ -109,6 +123,12 @@ const media = $derived(quoteMedia(status));
         color: var(--muted);
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        /* Basis 0, so a long one doesn't ask for a line before it shrinks. */
+        @container (width < 12rem) {
+            flex: 1 1 0;
+            max-width: max-content;
+        }
     }
 
     /* The link covers the whole card; links in the text stay above it. */
@@ -116,6 +136,16 @@ const media = $derived(quoteMedia(status));
         flex: none;
         margin-inline-start: auto;
         text-decoration: none;
+
+        /* A date too long to share the line takes the next one, and wraps if wider than the row. */
+        @container (width < 12rem) {
+            max-width: 100%;
+            text-align: end;
+
+            & :global(.relative-time) {
+                white-space: normal;
+            }
+        }
 
         &::after {
             content: "";

@@ -70,6 +70,13 @@ const remote = $derived(account.acct.includes("@"));
             flex-wrap: wrap;
             row-gap: 0;
         }
+
+        /* Less than an 8ch name (5.5rem), a 3ch domain (1.75), the gaps (1.125) and a date (5.25):
+           the name takes a line of its own. A focal post has no container, so it never matches. */
+        @container (width < 13.625rem) {
+            flex-wrap: wrap;
+            row-gap: 0;
+        }
     }
 
     /* Shrinks last, after the handle and the domain, but not below 8ch or its own width if that is
@@ -89,6 +96,11 @@ const remote = $derived(account.acct.includes("@"));
         &:hover,
         &:focus-visible {
             text-decoration: underline;
+        }
+
+        @container (width < 13.625rem) {
+            flex-basis: 100%;
+            min-width: 0;
         }
 
         /* The author in full: the name wraps, even where it has no spaces. */
@@ -116,6 +128,12 @@ const remote = $derived(account.acct.includes("@"));
         flex: 0 10000 auto;
         min-width: 0;
 
+        /* Basis 0, so a long one doesn't ask for a line before it shrinks. */
+        @container (width < 13.625rem) {
+            flex: 1 1 0;
+            max-width: max-content;
+        }
+
         &.status-header__handle--stacked {
             min-width: 0;
             overflow-wrap: anywhere;
@@ -129,6 +147,12 @@ const remote = $derived(account.acct.includes("@"));
         /* 3ch plus part of the padding, so a clipped domain still shows some text. */
         min-width: calc(3ch + 0.25rem);
         max-width: calc(14ch + 0.25rem);
+
+        /* As the handle, so the two share what the time leaves. */
+        @container (width < 13.625rem) {
+            flex: 1 1 0;
+            max-width: max-content;
+        }
     }
 
     .status-header :global(.status-header__domain.status-header__domain--stacked) {
@@ -153,6 +177,16 @@ const remote = $derived(account.acct.includes("@"));
         font-size: var(--text-sm);
         text-decoration: none;
 
+        /* A date too long to share the line takes the next one, and wraps if wider than the row. */
+        @container (width < 13.625rem) {
+            max-width: 100%;
+            text-align: end;
+
+            & :global(.relative-time) {
+                white-space: normal;
+            }
+        }
+
         &:any-link:hover,
         &:focus-visible {
             text-decoration: underline;
@@ -163,6 +197,11 @@ const remote = $derived(account.acct.includes("@"));
             content: "";
             position: absolute;
             inset: calc((var(--size-target) - 100%) / -2);
+
+            /* Not over the end of the name, which is on the line above. */
+            @container (width < 13.625rem) {
+                inset-block-start: 0;
+            }
         }
     }
 }

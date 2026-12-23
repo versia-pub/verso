@@ -82,6 +82,7 @@ export const post = async (
         spoiler_text?: string;
         content_type?: string;
         in_reply_to_id?: string;
+        quoted_status_id?: string;
     } = {},
 ): Promise<{ id: string; account: { id: string; acct: string } }> => {
     const response = await page.request.post("/api/v1/statuses", {

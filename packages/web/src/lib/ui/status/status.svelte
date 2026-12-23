@@ -262,7 +262,9 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         align-self: center;
     }
 
+    /* The header wraps by this width. A focal post's has no box, so no container. */
     .status__main {
+        container-type: inline-size;
         display: grid;
         flex: 1;
         grid-template-columns: minmax(0, 1fr);
