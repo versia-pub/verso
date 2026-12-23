@@ -57,7 +57,8 @@ export const rove = (
 
         const items = [...container.querySelectorAll<HTMLElement>(selector)];
         const current = items.findIndex((item) => item === event.target);
-        if (current === -1) return;
+        // A click on a menu's padding focuses the menu itself.
+        if (current === -1 && event.target !== container) return;
 
         const mirrored = getComputedStyle(container).direction === "rtl";
         const key = mirrored ? SWAPPED[event.key] ?? event.key : event.key;

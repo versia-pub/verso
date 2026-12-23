@@ -188,6 +188,18 @@ Deno.test(
 );
 
 Deno.test(
+    "rove enters the items at either end from the container itself",
+    withDirection("ltr", () => {
+        const { log, container } = setupRove("vertical");
+
+        press(container, container, "ArrowDown");
+        press(container, container, "ArrowUp");
+
+        assertEquals(log, ["focus a", "focus c"]);
+    }),
+);
+
+Deno.test(
     "rove ignores an event that is already handled",
     withDirection("ltr", () => {
         const { log, container } = setupRove();

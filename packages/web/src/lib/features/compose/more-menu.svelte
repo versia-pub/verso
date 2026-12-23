@@ -51,7 +51,6 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
     if (event.newState !== "open") return;
 
     earliest = toLocalInput(new Date(Date.now() + SCHEDULE_LEAD_MS).toISOString());
-    event.currentTarget.querySelector<HTMLElement>("input, select")?.focus();
     void languages.load();
 };
 </script>

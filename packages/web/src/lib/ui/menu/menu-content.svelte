@@ -22,7 +22,9 @@ const onToggle: typeof ontoggle = (event) => {
     menu.setOpen(open);
     if (open) {
         const all = items(event.currentTarget);
-        (all.find((item) => item.getAttribute("aria-checked") === "true") ?? all[0])?.focus();
+        const first = all.find((item) => item.getAttribute("aria-checked") === "true") ?? all[0];
+        // With no items the panel takes it, so Tab starts at its first control.
+        (first ?? event.currentTarget).focus();
     }
     ontoggle?.(event);
 };
@@ -50,6 +52,7 @@ const onKeyDown: typeof onkeydown = (event) => {
     id={menu.id}
     anchor={menu.anchor}
     role={menu.role}
+    tabindex={-1}
     aria-orientation={orientation === "horizontal" && menu.role === "menu" ? "horizontal" : undefined}
     ontoggle={onToggle}
     onkeydown={onKeyDown}
@@ -57,3 +60,12 @@ const onKeyDown: typeof onkeydown = (event) => {
 >
     {@render children()}
 </PopoverMenu>
+
+<style>
+@layer components {
+    /* The panel is focused only to start the Tab order: it isn't a control. */
+    :global(.popover-menu:focus) {
+        outline: none;
+    }
+}
+</style>
