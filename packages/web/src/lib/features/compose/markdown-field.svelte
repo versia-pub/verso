@@ -78,6 +78,7 @@ const onPaste = (event: ClipboardEvent): void => {
     bind:this={textarea}
     class="markdown-field"
     aria-label="Write a post"
+    placeholder={composer.placeholder}
     spellcheck="true"
     value={composer.draft.text}
     oninput={(event) => composer.change({ text: event.currentTarget.value })}
@@ -102,6 +103,10 @@ const onPaste = (event: ClipboardEvent): void => {
         field-sizing: content;
         overflow-wrap: anywhere;
         resize: none;
+
+        &::placeholder {
+            color: var(--muted);
+        }
     }
 }
 </style>

@@ -18,6 +18,7 @@ import { DraftAccount } from "./draft-account.svelte.ts";
 import { type PendingUpload, PendingUploads } from "./composer-uploads.svelte.ts";
 import { composeLimits } from "./limits.ts";
 import { SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
+import { pickSplash } from "./splash.ts";
 import { canSubmit } from "./submit.ts";
 import { EmojiState } from "./emoji-state.svelte.ts";
 import type { Emoji } from "./emoji-catalog.ts";
@@ -80,6 +81,8 @@ export class ComposerState {
     );
     /** Whether the draft is set to post later. */
     readonly scheduled = $derived(this.draft.scheduledAt !== null);
+    /** What the post's field shows while empty, the same in the editor and in Markdown mode. */
+    readonly placeholder = pickSplash();
     /** The skin tone, recent emoji and catalog of the emoji picker. */
     readonly emoji: EmojiState;
     readonly suggestions = $derived(

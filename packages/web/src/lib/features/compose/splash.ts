@@ -1,5 +1,5 @@
 /**
- * The composer's placeholder texts, one picked at random for each editor.
+ * The composer's placeholder texts, one picked at random for each composer.
  * @module
  */
 

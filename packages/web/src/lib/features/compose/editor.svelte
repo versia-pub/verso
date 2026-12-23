@@ -8,13 +8,14 @@ import { composerPlugins } from "./editor/plugins.ts";
 import { schema } from "./editor/schema.ts";
 import type { SuggestionKeyEvent, SuggestionMatch } from "./editor/suggest.ts";
 import "../../ui/status/status-html.css";
-import { pickSplash } from "./splash.ts";
 
 type Props = {
     /** The Markdown the editor starts with. Later changes to it are ignored; use `setMarkdown`. */
     initial?: string;
     /** The editor's accessible name. */
     label?: string;
+    /** Shown while the editor is empty. */
+    placeholder?: string;
     /** Called with the Markdown after each change the viewer makes. */
     onChange?: (markdown: string) => void;
     /** Called on Mod-Enter. Returns whether it took the key. */
@@ -34,6 +35,7 @@ type Props = {
 let {
     initial = "",
     label = "Write a post",
+    placeholder,
     onChange,
     onSubmit,
     onFiles,
@@ -42,8 +44,6 @@ let {
     editorState = $bindable(),
     focused = $bindable(false),
 }: Props = $props();
-
-const splash = pickSplash();
 
 const plugins = composerPlugins({
     onSubmit: () => onSubmit?.() ?? false,
@@ -139,7 +139,7 @@ const mount: Attachment<HTMLElement> = (node) => {
 
 <div class="editor">
     {#if empty}
-        <p class="editor__placeholder" aria-hidden="true">{splash}</p>
+        <p class="editor__placeholder" aria-hidden="true">{placeholder}</p>
     {/if}
     <div class="editor__surface" {@attach mount}></div>
 </div>

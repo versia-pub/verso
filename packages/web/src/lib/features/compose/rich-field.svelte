@@ -92,6 +92,7 @@ const closeOnEscape = (event: KeyboardEvent): void => {
 
 <div class="rich-field" onkeydowncapture={closeOnEscape}>
     <Editor
+        placeholder={composer.placeholder}
         bind:this={editor}
         bind:view
         bind:editorState

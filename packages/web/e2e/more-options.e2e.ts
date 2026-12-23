@@ -82,3 +82,16 @@ test("Language shows the saved draft's language after a reload", async ({ page }
 
     await expect(language).toHaveValue("de");
 });
+
+test("Write in Markdown keeps the placeholder", async ({ page }) => {
+    await logIn(page, newUsername("placeholder"));
+    await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().click();
+    const composer = page.getByRole("dialog", { name: "New post" });
+    const placeholder = await composer.locator(".editor__placeholder").innerText();
+
+    await composer.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("checkbox", { name: "Write in Markdown" }).check();
+
+    await expect(composer.getByRole("textbox", { name: "Write a post" }))
+        .toHaveAttribute("placeholder", placeholder);
+});
