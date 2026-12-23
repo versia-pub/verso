@@ -101,22 +101,36 @@ Deno.test("only remote public and unlisted statuses 5 minutes old have their rep
     await using test = await open();
     const visible = (visibility: NoteRow["visibility"]) => ({ ...test.copy, visibility });
 
-    test.network.clock.advance(5 * 60_000 - 1);
-    assertEquals(await backfillLater(test.a, test.copy), undefined);
-    test.network.clock.advance(1);
-    assertEquals(await backfillLater(test.a, visible("private")), undefined);
-    assertEquals(await backfillLater(test.a, visible("direct")), undefined);
-    assertEquals(await backfillLater(test.a, await createNote(test.a, test.alice)), undefined);
-    assertExists(await backfillLater(test.a, visible("unlisted")));
-    assertExists(await backfillLater(test.a, test.copy));
+    /** How many jobs opening `note` twice queues, which it then deletes. */
+    const queued = async (note: NoteRow) => {
+        await backfillLater(test.a, note);
+        await backfillLater(test.a, note);
+        const jobs = await test.a.db.deleteFrom("jobs")
+            .where("queue", "=", backfillQueue.name)
+            .where("finished_at", "is", null)
+            .returning("id")
+            .execute();
 
+        return jobs.length;
+    };
+
+    test.network.clock.advance(5 * 60_000 - 1);
+    assertEquals(await queued(test.copy), 0);
+    test.network.clock.advance(1);
+    assertEquals(await queued(visible("private")), 0);
+    assertEquals(await queued(visible("direct")), 0);
+    assertEquals(await queued(await createNote(test.a, test.alice)), 0);
+    assertEquals(await queued(visible("unlisted")), 1);
+    assertEquals(await queued(test.copy), 1);
+
+    await backfillLater(test.a, test.copy);
     await test.network.drain();
     assertEquals(await test.under(), [test.carols.id, test.daves.id]);
 
     test.network.clock.advance(15 * 60_000 - 1);
-    assertEquals(await backfillLater(test.a, test.copy), undefined);
+    assertEquals(await queued(test.copy), 0);
     test.network.clock.advance(1);
-    assertExists(await backfillLater(test.a, test.copy));
+    assertEquals(await queued(test.copy), 1);
 });
 
 Deno.test("the start of a thread has its replies fetched each time, and others every 15 minutes", async () => {

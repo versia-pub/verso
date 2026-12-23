@@ -120,7 +120,7 @@ rest.
 | `PUT /api/v1/statuses/:id`                          | ✅    |                                |
 | `DELETE /api/v1/statuses/:id`                       | ✅    |                                |
 | `GET /api/v1/statuses/:id/context`                  | ✅    |                                |
-| `GET /api/v1_alpha/async_refreshes/:id`             | ✅    | Only for a thread's replies    |
+| `GET /api/v1_alpha/async_refreshes/:id`             | ❌    |                                |
 | `GET /api/v1/statuses/:id/history`                  | ✅    |                                |
 | `GET /api/v1/statuses/:id/quotes`                   | ✅    |                                |
 | `POST /api/v1/statuses/:id/quotes/:quote_id/revoke` | 🟡    | Always `403`                   |

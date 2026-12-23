@@ -10,7 +10,6 @@ import { cors } from "@hono/hono/cors";
 const exposed = [
     "ETag",
     "Link",
-    "Mastodon-Async-Refresh",
     "RateLimit-Limit",
     "RateLimit-Remaining",
     "RateLimit-Reset",

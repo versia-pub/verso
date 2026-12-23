@@ -14,7 +14,6 @@ export const tableOwners = {
     announcement_reactions: "announcements",
     announcements: "announcements",
     apps: "auth",
-    async_refreshes: "notes",
     blocks: "graph",
     bookmarks: "notes",
     conversation_notes: "conversations",

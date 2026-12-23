@@ -13,10 +13,8 @@ import { domainsOf } from "../instances/instance_queries.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
 import { PermanentFailure } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
-import { contextRefresh, countResults, finishRefresh, startRefresh } from "./async_refreshes.ts";
-import type { AsyncRefreshRow } from "./async_refresh_queries.ts";
 import { findFetchedAt, upsertFetchedAt } from "./backfill_queries.ts";
-import { findNote, findRemoteNoteAt, type NoteRow } from "./note_queries.ts";
+import { findNote, type NoteRow } from "./note_queries.ts";
 
 const logger = getLogger(["verso", "notes"]);
 
@@ -67,34 +65,25 @@ const markFetched = (ctx: Context, noteId: string) => upsertFetchedAt(ctx, noteI
 /**
  * Queues a job to fetch the replies of `note`, when a local user opens it, if it is a public or
  * unlisted remote status at least 5 minutes old, and they weren't fetched in the last 15 minutes.
- * Returns the refresh clients can follow it by, started before the job, which finishes it.
  */
-export const backfillLater = async (
-    ctx: Context,
-    note: NoteRow,
-): Promise<AsyncRefreshRow | undefined> => {
-    if (note.instance_id === null) return undefined;
-    if (note.visibility !== "public" && note.visibility !== "unlisted") return undefined;
-    if (ctx.clock.now().getTime() - note.created_at.getTime() < initialWaitMs) return undefined;
-    if (await fetchedRecently(ctx, note.id)) return undefined;
-
-    const refresh = await startRefresh(ctx, contextRefresh(note.id));
+export const backfillLater = async (ctx: Context, note: NoteRow): Promise<void> => {
+    if (note.instance_id === null) return;
+    if (note.visibility !== "public" && note.visibility !== "unlisted") return;
+    if (ctx.clock.now().getTime() - note.created_at.getTime() < initialWaitMs) return;
+    if (await fetchedRecently(ctx, note.id)) return;
 
     await backfillQueue.enqueue(ctx, { noteId: note.id }, {
         group: note.instance_id,
         maxAttempts: 3,
         dedupeKey: `replies:${note.id}`,
     });
-
-    return refresh;
 };
 
 /**
  * Fetches the replies of the remote status `root`, and of the replies under it, depth first, up to
  * `max` of each, for at most 4 minutes. A reply whose replies were fetched in the last 15 minutes
  * is skipped, as is one on a blocked instance. Failing to fetch `root`'s replies is thrown, so the
- * job is retried; failing for a reply under it only skips that reply. Each reply Verso hadn't
- * stored counts as a result of `root`'s refresh, if it has one.
+ * job is retried; failing for a reply under it only skips that reply.
  */
 export const fetchReplies = async (
     ctx: Context,
@@ -129,7 +118,6 @@ export const fetchReplies = async (
 
                 const reference = v0_7.parseReference(item);
                 if (reference === undefined) continue;
-                const known = await findRemoteNoteAt(ctx, reference.host, reference.id);
                 const id = await ctx.federation.resolve(
                     timed,
                     reference,
@@ -143,7 +131,6 @@ export const fetchReplies = async (
                 if (id === undefined) continue;
 
                 replies++;
-                if (known === undefined) await countResults(ctx, contextRefresh(root.id), 1);
                 const reply = await findNote(ctx, id);
                 if (reply !== undefined) stack.push(reply);
             }
@@ -176,15 +163,8 @@ export const fetchReplies = async (
     }
 };
 
-/**
- * Fetches the replies of the status in the job, unless it has been deleted since, and then marks
- * its refresh finished, whether or not it failed.
- */
+/** Fetches the replies of the status in the job, unless it has been deleted since. */
 const backfill = async (ctx: Context, payload: z.infer<typeof BackfillJob>): Promise<void> => {
-    try {
-        const note = await findNote(ctx, payload.noteId);
-        if (note !== undefined) await fetchReplies(ctx, note);
-    } finally {
-        await finishRefresh(ctx, contextRefresh(payload.noteId));
-    }
+    const note = await findNote(ctx, payload.noteId);
+    if (note !== undefined) await fetchReplies(ctx, note);
 };
