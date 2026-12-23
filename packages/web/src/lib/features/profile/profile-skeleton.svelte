@@ -102,7 +102,7 @@ const app = useApp();
         margin-block-start: calc(-1 * (var(--avatar-size) / 2 + var(--avatar-ring) +
             var(--space-2)));
         padding: var(--avatar-ring);
-        border-radius: calc(var(--radius-md) + var(--avatar-ring));
+        border-radius: calc(var(--avatar-size) * var(--avatar-round) + var(--avatar-ring));
         background: var(--surface);
 
         /* Inline, as the header's avatar is, so its line takes the same room below it. */

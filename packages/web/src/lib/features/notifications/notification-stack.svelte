@@ -82,7 +82,7 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
     .notification-stack__item {
         display: inline-flex;
         border: var(--stack-border) solid var(--stack-ring);
-        border-radius: calc(var(--radius-md) + var(--stack-border));
+        border-radius: calc(var(--stack-avatar) * var(--avatar-round) + var(--stack-border));
         background: var(--stack-ring);
         transition: border-color var(--duration-fast) var(--ease-out),
             background-color var(--duration-fast) var(--ease-out);
@@ -99,7 +99,7 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
         min-width: var(--stack-avatar);
         height: var(--stack-avatar);
         padding-inline: var(--space-2);
-        border-radius: var(--radius-md);
+        border-radius: calc(var(--stack-avatar) * var(--avatar-round));
         background: var(--stack-more-bg);
         font-size: var(--text-sm);
         font-weight: 600;

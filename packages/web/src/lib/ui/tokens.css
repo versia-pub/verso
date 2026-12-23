@@ -85,6 +85,8 @@
         /* The height of a post's row of actions, which a post still being sent keeps. */
         --size-action: 2rem;
         --size-avatar: 40px;
+        /* The corner radius of an avatar as a share of its size. */
+        --avatar-round: 0.27;
         /* The padding, gap and avatar of a post, which notification rows share so they line up. */
         --post-inset: 1.25rem;
         --post-gap: 0.875rem;

@@ -57,9 +57,9 @@
         animation-timing-function: var(--ease-out);
     }
 
-    /* The corners keep the avatar's radius as the box grows, and both pictures fill the box. */
+    /* The corners stay the avatar's share of the box as it grows, and both pictures fill it. */
     ::view-transition-image-pair(avatar) {
-        border-radius: var(--radius-md);
+        border-radius: calc(var(--avatar-round) * 100%);
         overflow: clip;
     }
 

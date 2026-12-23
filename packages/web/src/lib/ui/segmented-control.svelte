@@ -49,7 +49,7 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         min-width: 4.5rem;
         min-height: calc(var(--size-target) - var(--space-2));
         padding: 0 var(--space-3);
-        border-radius: var(--radius-sm);
+        border-radius: calc(var(--radius-md) - var(--space-1));
         color: var(--muted);
         font-weight: 600;
         cursor: pointer;

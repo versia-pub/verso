@@ -13,7 +13,7 @@ let { size = "var(--post-avatar)" }: Props = $props();
 @layer components {
     .skeleton-avatar {
         flex: none;
-        border-radius: var(--radius-md);
+        border-radius: calc(var(--avatar-round) * 100%);
         background: var(--skeleton);
     }
 }
