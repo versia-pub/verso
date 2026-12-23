@@ -183,7 +183,7 @@ afterNavigate(({ type, from, to }) => {
 </li>
 {/snippet}
 
-<Sheet title="Thread" hideTitle flush>
+<Sheet class="thread-page" title="Thread" hideTitle flush>
     {#if access === "ready" && phase !== "missing" && shown !== undefined}
         {#if roomAbove}
             <div class="thread__room"></div>
@@ -243,6 +243,14 @@ afterNavigate(({ type, from, to }) => {
 
 <style>
 @layer components {
+    /* The first post sits by its own padding, as a row does, and its pressed fill is cut to the
+       sheet's corners. */
+    :global(.thread-page) {
+        --sheet-top: 0;
+
+        overflow: clip;
+    }
+
     .thread__item {
         border-top: 1px solid var(--border);
 
@@ -254,6 +262,7 @@ afterNavigate(({ type, from, to }) => {
 
     /* Inset, so the sheet doesn't clip the ring after focus lands here. */
     .thread__list:focus-visible {
+        border-radius: var(--radius-lg);
         outline-offset: calc(-1 * var(--focus-width));
     }
 

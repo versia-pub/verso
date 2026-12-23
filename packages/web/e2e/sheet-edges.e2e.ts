@@ -166,6 +166,20 @@ test("a phone's timeline starts right under the top bar's line", async ({ page }
     }
 });
 
+for (const [name, viewport] of [["phone", phone], ["desktop", desktop]] as const) {
+    test(`a thread's first post starts at the sheet's top on a ${name}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        const username = newUsername("edges");
+        await logIn(page, username);
+        const { id } = await post(page, await tokenOf(page), "Top of the thread");
+
+        await page.goto(`/@${username}/${id}`);
+
+        const first = sheet(page).locator(".thread__item").first();
+        await expectInset(sheet(page), first, { top: 0, left: 0 });
+    });
+}
+
 for (const [name, viewport, left] of [["phone", phone, 16], ["desktop", desktop, 20]] as const) {
     test(`the welcome text lines up with the posts on a ${name}`, async ({ page }) => {
         await page.setViewportSize(viewport);
