@@ -71,16 +71,18 @@ export const focusDrafts = (): void => draftsPill?.focus();
         <!-- The negative margin lines the label up with the edge of the content below. -->
         <Button
             variant="ghost"
-            style="margin-inline-start: calc(-1 * var(--space-3))"
+            style="justify-self: start; margin-inline-start: calc(-1 * var(--space-3))"
             onclick={onClose}
         >
             Cancel
         </Button>
         <div class="composer-header__picker">{@render picker()}</div>
-        {@render drafts()}
-        {#if !draftsOpen}
-            {@render post()}
-        {/if}
+        <div class="composer-header__end">
+            {@render drafts()}
+            {#if !draftsOpen}
+                {@render post()}
+            {/if}
+        </div>
     {/if}
 </header>
 
@@ -94,21 +96,43 @@ export const focusDrafts = (): void => draftsPill?.focus();
         padding: var(--space-3) var(--space-5);
     }
 
+    /* The 20px X ends where the Post button does, and its button's box hangs outside. */
     :global(.composer-header__close) {
-        margin-inline-start: auto;
+        margin-inline: auto calc((20px - var(--size-target)) / 2);
     }
 
     .composer-header__picker {
         display: flex;
-        flex: 1;
         justify-content: center;
         min-width: 0;
     }
 
+    .composer-header__end {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--space-2);
+    }
+
     @media (width < 43.75em) {
         .composer-header {
+            display: grid;
+            /* The account is centred unless one side's buttons need more than an equal share. */
+            grid-template-columns: 1fr minmax(0, auto) 1fr;
             gap: var(--space-2);
             padding-inline: var(--space-4);
+            container-type: inline-size;
+        }
+
+        /* Large text leaves no room for the account beside Post, which then takes a second line. */
+        @container (width < 15rem) {
+            .composer-header__picker {
+                grid-column: 2 / -1;
+                justify-content: flex-end;
+            }
+
+            .composer-header__end {
+                grid-column: 1 / -1;
+            }
         }
     }
 }

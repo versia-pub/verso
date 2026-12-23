@@ -62,6 +62,23 @@ const selectionBox = (page: Page) =>
 
 const homePosts = (page: Page): Locator => page.getByRole("article");
 
+const textLeft = (editor: Locator): Promise<number> =>
+    editor.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+
+        return range.getBoundingClientRect().left;
+    });
+
+/** How far the first toolbar icon starts from where the post's text does. */
+const iconOffText = async (composer: Locator): Promise<number> => {
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+    await editor.fill("edge");
+    const icon = await box(composer.getByRole("button", { name: "Add media" }).locator("svg"));
+
+    return icon.x - await textLeft(editor);
+};
+
 /** Presses Post and waits for the server's answer, which the composer closes without. */
 const submit = async (page: Page, composer: Locator): Promise<void> => {
     const answered = page.waitForResponse((response) =>
@@ -217,6 +234,17 @@ test("the account picker focuses the current account and switches by keyboard", 
     const current = menu.getByRole("menuitemradio", { name: `@${first}` });
     await expect(current).toBeFocused();
     await expect(current).toBeChecked();
+});
+
+test("the first toolbar icon starts on the text's edge and the X ends on Post's", async ({ page }) => {
+    await start(page, "edges");
+    const composer = await openComposer(page);
+
+    expect(Math.abs(await iconOffText(composer))).toBeLessThanOrEqual(0.5);
+
+    const x = await box(composer.getByRole("button", { name: "Close" }).locator("svg"));
+    const send = await box(composer.getByRole("button", { name: "Post", exact: true }));
+    expect(Math.abs(x.x + x.width - (send.x + send.width))).toBeLessThanOrEqual(0.5);
 });
 
 test("keeps the draft when the composer is closed", async ({ page }) => {
@@ -738,6 +766,44 @@ test.describe("on a phone", () => {
         await expect(composer).toBeHidden();
         await expect(homePosts(page).filter({ hasText: text })).toBeVisible();
     });
+
+    test("the first toolbar icon starts on the text's edge", async ({ page }) => {
+        await logIn(page, newUsername("phone"));
+        const composer = await openComposer(page);
+
+        expect(Math.abs(await iconOffText(composer))).toBeLessThanOrEqual(0.5);
+    });
+
+    // With two accounts the picker is only an avatar, which fits centred beside a drafts button.
+    test("centres the account in the header with and without a drafts button", async ({ page }) => {
+        await logIn(page, newUsername("centre"));
+        await page.getByRole("button", { name: "Menu", exact: true }).click();
+        await page.getByRole("menuitem", { name: "Add account" }).click();
+        await finishLogin(page, newUsername("centre-other"));
+        const original = newText("original");
+        await post(page, await tokenOf(page), original);
+        await page.reload();
+        const offCentre = async (composer: Locator): Promise<number> => {
+            const account = await box(composer.getByRole("button", { name: /change account$/ }));
+            const dialog = await box(composer);
+
+            return account.x + account.width / 2 - (dialog.x + dialog.width / 2);
+        };
+
+        let composer = await openComposer(page);
+
+        expect(Math.abs(await offCentre(composer))).toBeLessThanOrEqual(0.5);
+
+        await composer.getByRole("textbox", { name: "Write a post" }).fill(newText("unfinished"));
+        await composer.getByRole("button", { name: "Cancel" }).click();
+        await expect(composer).toBeHidden();
+        await homePosts(page).filter({ hasText: original })
+            .getByRole("button", { name: /^Reply to/ }).click();
+        composer = page.getByRole("dialog", { name: "Reply" });
+
+        await expect(composer.getByRole("button", { name: "Drafts, 1" })).toBeVisible();
+        expect(Math.abs(await offCentre(composer))).toBeLessThanOrEqual(0.5);
+    });
 });
 
 test.describe("just above the narrow breakpoint", () => {
@@ -788,6 +854,24 @@ test.describe("on the narrowest phone", () => {
         await expect(page.getByRole("dialog", { name: "More options" })).toBeHidden();
         await expect(editor.getByRole("heading", { name: "Title" })).toBeVisible();
         await expect(editor).toBeFocused();
+    });
+
+    test("keeps the account, Post and the footer apart and inside at 200% text", async ({ page }) => {
+        await logIn(page, newUsername("large"));
+        const composer = await openComposer(page);
+        await page.addStyleTag({ content: ":root { font-size: 200%; }" });
+
+        const dialog = await box(composer);
+        const account = await box(composer.locator(".composer-header__picker > *"));
+        const cancel = await box(composer.getByRole("button", { name: "Cancel" }));
+        const send = await box(composer.getByRole("button", { name: "Post", exact: true }));
+        const visibility = await box(composer.locator(".visibility-menu__button"));
+
+        expect(account.x).toBeGreaterThanOrEqual(cancel.x + cancel.width);
+        expect(send.y).toBeGreaterThanOrEqual(account.y + account.height);
+        for (const { x, width } of [account, send, visibility]) {
+            expect(x + width).toBeLessThanOrEqual(dialog.x + dialog.width);
+        }
     });
 
     test("inserts an emoji picked from the More menu", async ({ page }) => {

@@ -167,6 +167,15 @@ export const pickMedia = (): void => {
         flex: none;
         /* Keeps two pressed buttons side by side from merging into one shape. */
         gap: var(--space-1);
+        /* The first 20px icon starts on the post's edge, and its button's box hangs outside it. */
+        margin-inline-start: calc((20px - var(--size-target)) / 2);
+    }
+
+    /* The first button ends 4px inside the phone's dialog, which would clip a wider focus ring. */
+    @media (width < 43.75em) {
+        .composer-tools :global(.button--icon:focus-visible) {
+            outline-offset: 1px;
+        }
     }
 
     /* Below this width the More menu has the text blocks and the footer keeps its room. */
