@@ -47,7 +47,8 @@ export const mediaPruneQueue = defineQueue({
     concurrency: 1,
     handler: async (ctx, { before, batch }) => {
         await ctx.transaction(async (tx) => {
-            if (await pruneBatch(tx, before) === mediaPerJob) {
+            const { found } = await pruneBatch(tx, before);
+            if (found === mediaPerJob) {
                 await enqueueBatch(tx, before, batch + 1);
             }
         });
@@ -62,24 +63,28 @@ export const pruneRemoteMedia = async (ctx: Context, before: Date): Promise<numb
     let total = 0;
 
     while (true) {
-        const cleared = await ctx.transaction((tx) => pruneBatch(tx, before));
+        const { found, cleared } = await ctx.transaction((tx) => pruneBatch(tx, before));
         total += cleared;
 
-        if (cleared < mediaPerJob) return total;
+        // Not `cleared`, which is also lower when another pass got to some of the batch first.
+        if (found < mediaPerJob) return total;
     }
 };
 
 /**
  * Prunes a batch of what was cached before `before`, and queues the removal of the files it
  * stopped using. Pruned media is no longer cached, so the next batch doesn't find it again. Returns
- * how many it marked as not cached.
+ * how many it found, and how many of those it marked as not cached.
  */
-const pruneBatch = async (ctx: Context, before: Date): Promise<number> => {
+const pruneBatch = async (
+    ctx: Context,
+    before: Date,
+): Promise<{ found: number; cleared: number }> => {
     const batch = await oldCachedQuery(ctx, before, mediaPerJob).execute();
-    if (batch.length === 0) return 0;
+    if (batch.length === 0) return { found: 0, cleared: 0 };
 
     const cleared = await uncacheMedia(ctx, batch.map((row) => row.id), before);
     await enqueueFileCleanup(ctx, batch.flatMap((row) => [row.sha256, row.preview_sha256]));
 
-    return cleared;
+    return { found: batch.length, cleared };
 };

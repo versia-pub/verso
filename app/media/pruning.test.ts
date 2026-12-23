@@ -260,6 +260,25 @@ Deno.test("the command's pass prunes every batch, up to the last", async () => {
     assertEquals(await prune(test.ctx, 7), 1000);
 });
 
+Deno.test("a pass prunes everything old even if another pass prunes some of its batch first", async () => {
+    await using test = await open();
+    await oldAttachments(test, 1100);
+    const before = new Date(test.clock.now().getTime() - 7 * dayMs);
+
+    // The other pass holds 700 of the 1,100, so any batch of 500 has some of them.
+    let pass: Promise<number> | undefined;
+    await test.ctx.transaction(async (tx) => {
+        const others = await oldCachedQuery(tx, before, 700).execute();
+        await uncacheMedia(tx, others.map((row) => row.id), before);
+        pass = prune(test.ctx, 7);
+        // Long enough for the pass to choose its batch, and wait for those rows.
+        await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+
+    assertEquals(await pass, 400);
+    assertEquals(await oldCachedQuery(test.ctx, before, 1).execute(), []);
+});
+
 Deno.test("each day, attachments cached more than remote_media_days ago are pruned, in batches", async () => {
     await using test = await open({ settings: { remoteMediaMs: 7 * dayMs } });
     const recent = await cachedAttachment(test, "/recent.png", 6);
