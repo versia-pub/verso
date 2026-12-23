@@ -12,7 +12,7 @@ export class PageTopBar {
 
 /**
  * Shows `get()` in the phone top bar while the calling page is mounted. `back` defaults to "/", and
- * `null` shows the menu button instead.
+ * `null` shows the menu button instead. Visitors have no menu, so theirs goes back to "/".
  */
 export const usePageTopBar = (
     get: () =>

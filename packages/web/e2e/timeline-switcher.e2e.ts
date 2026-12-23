@@ -381,9 +381,10 @@ test.describe("a visitor's bar on a phone", () => {
         const label = await textBox(switcher(page).locator("span"));
         expect(label.x).toBeCloseTo(16, 0);
 
+        // Only the welcome of a server that hides its posts has a title without Back.
         await closeToVisitors(page);
-        await page.reload();
-        await expect(bar(page).locator(".top-bar__title")).toHaveText("Federated");
+        await page.goto("/");
+        await expect(bar(page).locator(".top-bar__title")).toBeVisible();
         const title = await textBox(bar(page).locator(".top-bar__title"));
         expect(title.x).toBeCloseTo(16, 0);
     });

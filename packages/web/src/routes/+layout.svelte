@@ -50,6 +50,7 @@ import { announce } from "../lib/ui/announce.svelte.ts";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import { ToastsState } from "../lib/ui/toasts.svelte.ts";
+import type { TopBarContent } from "../lib/ui/top-bar.svelte";
 import type { LayoutProps } from "./$types";
 
 let { children, data }: LayoutProps = $props();
@@ -269,6 +270,27 @@ const isUnder = (path: string): boolean =>
 const onNotifications = $derived(isUnder("/notifications"));
 const onSettings = $derived(isUnder("/settings"));
 
+const askedTopBar = $derived.by((): TopBarContent | undefined => {
+    if (onSettings) return settingsTopBar(page.url.pathname);
+
+    const asked = pageTopBar.current;
+    if (asked === undefined || asked.timeline !== undefined) return asked;
+
+    const { title, back } = asked;
+
+    return {
+        title,
+        back: back === undefined ? undefined : { href: back, label: "Back", history: true },
+    };
+});
+// A visitor's phone has no menu and often no tabs, so a page without Back would be a dead end.
+const topBar = $derived(
+    askedTopBar === undefined || askedTopBar.timeline !== undefined ||
+        askedTopBar.back !== undefined || session.expectsSignedIn
+        ? askedTopBar
+        : { ...askedTopBar, back: { href: "/", label: "Back to Home" } },
+);
+
 // Matches where the shell shows its aside, so narrower screens never load the panel.
 const asideFits = new MediaQuery("width >= 68.75em");
 const notificationsPanel = $derived(
@@ -293,18 +315,7 @@ const shell = $derived({
         : undefined,
     sideMenu: onSettings ? settingsMenu : undefined,
     sideMenuLabel: "Settings",
-    topBar: onSettings
-        ? settingsTopBar(page.url.pathname)
-        : pageTopBar.current === undefined
-        ? undefined
-        : pageTopBar.current.timeline !== undefined
-        ? pageTopBar.current
-        : {
-            title: pageTopBar.current.title,
-            back: pageTopBar.current.back === undefined
-                ? undefined
-                : { href: pageTopBar.current.back, label: "Back", history: true },
-        },
+    topBar,
     wide: onSettings,
     fab: !onSettings,
     badges: { "/notifications": runtime.current?.notifications?.unread.count ?? 0 },

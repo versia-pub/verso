@@ -1,5 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, finishLogin, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import {
+    closeToVisitors,
+    expect,
+    finishLogin,
+    logIn,
+    newUsername,
+    post,
+    test,
+    tokenOf,
+} from "./fixtures.ts";
 
 const phone = { width: 390, height: 844 };
 
@@ -74,6 +83,17 @@ test.describe("a post only its author can see", () => {
 test.describe("on a visitor's phone", () => {
     test.use({ viewport: phone });
 
+    for (const path of ["/notifications", "/lists", "/bookmarks", "/settings"]) {
+        test(`${path} has a way back to the posts`, async ({ page }) => {
+            await page.goto(path);
+
+            await topBar(page).getByRole("link", { name: "Back to Home" }).click();
+
+            await expect(page).toHaveURL(/\/$/);
+            await expect(topBar(page).getByRole("link", { name: /^Back/ })).toHaveCount(0);
+        });
+    }
+
     test("an unknown address is named in the top bar, with Back", async ({ page }) => {
         await page.goto("/nothing-here");
 
@@ -82,4 +102,34 @@ test.describe("on a visitor's phone", () => {
 
         await expect(page).toHaveURL(/\/$/);
     });
+
+    test("a server that hides its posts has Back on its timelines, but not on its welcome", async ({ page }) => {
+        await closeToVisitors(page);
+        await page.goto("/explore/local");
+
+        await topBar(page).getByRole("link", { name: "Back to Home" }).click();
+
+        await expect(page).toHaveURL(/\/$/);
+        await expect(page.getByRole("heading", { name: /^Welcome to / })).toBeAttached();
+        await expect(topBar(page).getByRole("link", { name: /^Back/ })).toHaveCount(0);
+    });
+
+    test("Back leaves the settings after a section was open", async ({ page }) => {
+        await page.goto("/settings/appearance");
+
+        await topBar(page).getByRole("link", { name: "Back to Settings" }).click();
+        await topBar(page).getByRole("link", { name: "Back to Home" }).click();
+
+        await expect(page).toHaveURL(/\/$/);
+    });
+});
+
+test("a phone's menu stays in place of Back once logged in", async ({ page }) => {
+    await logIn(page, newUsername("missing"));
+    await page.setViewportSize(phone);
+
+    await page.goto("/bookmarks");
+
+    await expect(topBar(page).getByRole("button", { name: "Menu" })).toBeVisible();
+    await expect(topBar(page).getByRole("link", { name: /^Back/ })).toHaveCount(0);
 });
