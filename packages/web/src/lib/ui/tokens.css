@@ -42,7 +42,9 @@
         --shadow-pop: 0 8px 24px rgb(18 10 23 / 0.18);
         --shadow-fab: 0 8px 22px rgb(34 22 43 / 0.28);
         /* Dims what is behind a modal dialog. */
-        --scrim: rgb(34 22 43 / 0.55);
+        --scrim-color: rgb(34 22 43);
+        --scrim-alpha: 55%;
+        --scrim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), transparent);
         --opacity-disabled: 0.5;
         /* The media viewer: its blurred ground, dark enough for white text over a light page. */
         --viewer-ground: rgb(18 10 23 / 0.8);
@@ -150,7 +152,8 @@
             --boost: #8cc8f5;
             --image-outline: oklch(1 0 0 / 0.1);
             --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
-            --scrim: rgb(0 0 0 / 0.6);
+            --scrim-color: rgb(0 0 0);
+            --scrim-alpha: 60%;
         }
     }
 
@@ -172,7 +175,8 @@
         --boost: #8cc8f5;
         --image-outline: oklch(1 0 0 / 0.1);
         --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
-        --scrim: rgb(0 0 0 / 0.6);
+        --scrim-color: rgb(0 0 0);
+        --scrim-alpha: 60%;
     }
 
     :root[data-theme="light"] {

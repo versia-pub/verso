@@ -168,6 +168,27 @@ $effect(() => {
         }
     }
 
+    /* No backdrop covers the scrollbar's gutter, which only the root's colour paints. */
+    :global(html):has(.modal--page) {
+        transition: background-color var(--duration-exit) var(--ease-out);
+    }
+
+    :global(html):has(.modal--page[open]) {
+        --gutter-dim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), var(--bg));
+
+        background-color: var(--gutter-dim);
+        transition-duration: var(--duration-base);
+    }
+
+    /* A sheet's backdrop, 60% of the scrim, over the page's. */
+    :global(html):has(.modal--page[open]):has(.modal--sheet[open]) {
+        background-color: color-mix(
+            in srgb,
+            var(--scrim-color) calc(0.6 * var(--scrim-alpha)),
+            var(--gutter-dim)
+        );
+    }
+
     @media (width < 43.75em) {
         .modal {
             --modal-fall: 25%;

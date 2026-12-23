@@ -22,7 +22,7 @@ const leave = (image: HTMLElement) => {
 
 <style>
 @layer components {
-    /* Behind the app shell and above the page's background, which the canvas takes from the body.
+    /* Behind the app shell and above the body's background, as the body is a stacking context.
        It shows once it has loaded, so no half of it is painted. */
     .page-backdrop {
         position: fixed;

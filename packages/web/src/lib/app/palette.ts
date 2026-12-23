@@ -45,7 +45,7 @@ const neutralTones = {
     "--border": { light: [0.915, 0.022], dark: [0.296, 0.048] },
     "--on-accent": { light: text, dark: text },
     "--on-inverse": { light: pale, dark: pale },
-    "--scrim": { light: [text[0], text[1], 0.55], dark: [0, 0, 0.6] },
+    "--scrim-color": { light: text, dark: [0, 0] },
     "--image-label": { light: [darkBg[0], darkBg[1], 0.78], dark: [darkBg[0], darkBg[1], 0.78] },
 } as const satisfies Record<string, Tones>;
 

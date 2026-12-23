@@ -12,6 +12,8 @@
         -webkit-tap-highlight-color: transparent;
         /* Keeps the layout still when a modal hides the scrollbar. */
         scrollbar-gutter: stable;
+        /* Chromium paints the gutter with this colour alone. */
+        background-color: var(--bg);
         /* Keeps a focused element clear of the home indicator. */
         scroll-padding-block-end: env(safe-area-inset-bottom);
     }
@@ -32,6 +34,8 @@
     body {
         margin: 0;
         background: var(--bg);
+        /* Keeps a profile's picture, at z-index -1, above this background. */
+        isolation: isolate;
         color: var(--text);
         font-family: var(--font-body);
         font-size: var(--text-md);

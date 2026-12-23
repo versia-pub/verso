@@ -174,7 +174,7 @@ test("a background shows behind the app until the viewer hides it, and the choic
                 : element.tagName
         )
     );
-    expect(stack).toEqual(["shell", "BODY", "backdrop", "HTML"]);
+    expect(stack).toEqual(["shell", "backdrop", "BODY", "HTML"]);
     await expect(main.getByText(`Background by ${name}`)).toBeVisible();
 
     await main.getByRole("button", { name: "Hide backgrounds" }).click();

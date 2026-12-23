@@ -60,11 +60,12 @@ Deno.test("the default lilac gives the colours of the default theme", () => {
     assert(closeTo(palette["--accent"], lilac), palette["--accent"]);
 });
 
-Deno.test("the scrim and the image label keep their opacity, and the dark scrim is black", () => {
+Deno.test("the scrim colour is opaque and black in dark, and the image label keeps its opacity", () => {
     const palette = paletteFor(lilac);
 
-    assertEquals(palette["--scrim"].match(/#[0-9a-f]{8}/g)?.map((v) => v.slice(7)), ["8c", "99"]);
-    assertEquals(part(palette["--scrim"], "dark"), "#000000");
+    assertEquals(palette["--scrim-color"].match(/#[0-9a-f]+/g)?.map((v) => v.length), [7, 7]);
+    assert(closeTo(part(palette["--scrim-color"], "light"), "#22162b"));
+    assertEquals(part(palette["--scrim-color"], "dark"), "#000000");
     assert(closeTo(part(palette["--image-label"], "dark"), "#120a17"));
     assertEquals(palette["--image-label"].length, 9);
     assertEquals(palette["--image-label"].slice(7), "c7");
