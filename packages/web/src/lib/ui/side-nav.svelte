@@ -123,6 +123,8 @@ const longTitle = $derived(Array.from(title).length > 14);
         display: flex;
         flex-direction: column;
         gap: var(--space-1);
+        /* Keeps the ends off the edges of the surface that the shell draws behind a backdrop. */
+        padding-block: var(--space-3);
         min-width: 12.5rem;
         max-width: var(--side-nav-width);
         height: calc(100dvh - var(--space-5) - var(--app-shell-end, var(--space-5)));
@@ -132,7 +134,7 @@ const longTitle = $derived(Array.from(title).length > 14);
         display: flex;
         align-items: center;
         gap: var(--space-3);
-        padding: var(--space-1) var(--side-nav-inset) var(--space-4);
+        padding: 0 var(--side-nav-inset) var(--space-4);
     }
 
     .side-nav__logo {

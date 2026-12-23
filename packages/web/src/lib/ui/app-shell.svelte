@@ -209,15 +209,16 @@ let main: HTMLElement | undefined = $state();
         }
     }
 
-    /* Over a picture the nav needs a surface, drawn around it so its content stays put. It fades
-       with the picture. */
+    /* Over a picture the nav needs a surface, drawn past its sides so its content stays put.
+       It fades with the picture. */
     .app-shell:has(:global(.page-backdrop)) :global(.side-nav) {
         isolation: isolate;
 
         &::before {
             content: "";
             position: absolute;
-            inset: calc(-1 * var(--space-3));
+            inset-block: 0;
+            inset-inline: calc(-1 * var(--space-3));
             z-index: -1;
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);

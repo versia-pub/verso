@@ -71,6 +71,30 @@ test("a desktop sheet's first control is as far from its top as from its side", 
     }
 });
 
+test("the panel's tabs meet the timeline header's line and its avatars' edge", async ({ page, browser }) => {
+    await page.setViewportSize(desktop);
+    await logIn(page, newUsername("edges"));
+    const mine = await post(page, await tokenOf(page), "Under the line");
+    await likeAll(browser, [mine.id]);
+    await page.goto("/");
+
+    const tabs = page.locator(".notifications-panel__tabs");
+    // The line under "Home" is the first row's top border.
+    const row = sheet(page).locator(".feed-list__list > li").first();
+
+    await expect(async () => {
+        const [above, below] = [await tabs.boundingBox(), await row.boundingBox()];
+        const line = (above?.y ?? NaN) + (above?.height ?? NaN) - 1;
+
+        expect(Math.abs(line - (below?.y ?? NaN))).toBeLessThanOrEqual(0.5);
+    }).toPass({ timeout: 5000 });
+
+    await expectSameLeft(
+        () => textLeft(tabs.getByRole("tab", { name: "All", exact: true })),
+        () => boxLeft(page.locator(".notifications-panel__scroll .avatar").first()),
+    );
+});
+
 for (const [name, viewport] of [["phone", phone], ["desktop", desktop]] as const) {
     test(`tabs' text, avatars and names share an edge on a ${name}`, async ({ page, browser }) => {
         await page.setViewportSize(viewport);

@@ -35,7 +35,7 @@ const select = (tab: string): void => {
 </script>
 
 <section {...rest} class="notifications-panel" aria-labelledby="{id}-title">
-    <h2 class="notifications-panel__title" id="{id}-title">Notifications</h2>
+    <h2 class="visually-hidden" id="{id}-title">Notifications</h2>
     <div class="notifications-panel__tabs">
         <ButtonTabs
             label="Notifications"
@@ -80,8 +80,6 @@ const select = (tab: string): void => {
 <style>
 @layer components {
     .notifications-panel {
-        --notifications-panel-inset: 1.125rem;
-
         display: flex;
         flex-direction: column;
         max-height: calc(100dvh - 2 * var(--space-5));
@@ -96,17 +94,9 @@ const select = (tab: string): void => {
         }
     }
 
-    .notifications-panel__title {
-        flex: none;
-        margin: 0;
-        padding: var(--space-4) var(--notifications-panel-inset) var(--space-2);
-        font-size: var(--text-lg);
-        font-weight: 600;
-    }
-
     .notifications-panel__tabs {
         flex: none;
-        padding: 0 var(--notifications-panel-inset) var(--space-2);
+        padding: var(--space-2) calc(var(--post-inset) - var(--tab-pad));
         border-bottom: 1px solid var(--border);
     }
 
