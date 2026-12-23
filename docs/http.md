@@ -165,10 +165,6 @@ admins see.
 `/openapi.json` is built from the routes by [`app/http/openapi.ts`](../app/http/openapi.ts), and
 `/docs` shows it with Scalar. Schemas exported by `@versia/client-api` become named components.
 
-A snapshot of the document is kept in [`app/http/openapi.json`](../app/http/openapi.json), and a
-test fails when the API changes. If the change is intended, run `deno task update-openapi` and
-commit the new snapshot, so the change shows up in review.
-
 ## Health
 
 `GET /health` and `GET /health/ready` return `OK`, in plain text, for load balancers.

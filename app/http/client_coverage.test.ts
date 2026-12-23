@@ -1,6 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { Client } from "@versia/client-api";
-import openapi from "./openapi.json" with { type: "json" };
+import { defaultSettings } from "../config/settings.ts";
+import { routes } from "../routes.ts";
+import { openApiDocument } from "./openapi.ts";
 
 /**
  * The client method for each operation of the client API, called as a client would. Each must make
@@ -260,13 +262,17 @@ const uncalled: Record<string, string> = {
 
 const app = { client_id: "1", client_secret: "2" };
 
+const { paths } = openApiDocument(
+    routes(defaultSettings),
+    { title: "social.example", version: "0.0.0" },
+    "https://social.example",
+);
+
 /** Each operation of the client API, as `METHOD /path`, with its parameters in braces. */
-const operations = Object.entries(openapi.paths)
+const operations = Object.entries(paths)
     .filter(([path]) => /^\/(api|oauth)\/|^\/\.well-known\/oauth-/.test(path))
     .flatMap(([path, methods]) =>
-        Object.keys(methods)
-            .filter((method) => ["get", "post", "put", "patch", "delete"].includes(method))
-            .map((method) => `${method.toUpperCase()} ${path}`)
+        Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`)
     );
 
 /** Whether `request` is for `operation`, whatever its parameters. */

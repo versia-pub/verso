@@ -111,16 +111,7 @@ Write `routes.test.ts` next to it, calling the route through `createTestApp` wit
 `checkResponses: true`. Test what Mastodon's docs promise, the errors, and who isn't allowed to call
 it. See [Testing](../testing.md#testing-a-route).
 
-## 7. Update the OpenAPI snapshot
-
-```sh
-deno task update-openapi
-```
-
-Commit the updated `app/http/openapi.json` with the route, so reviewers can see the API change in
-its diff.
-
-## 8. Add a client method
+## 7. Add a client method
 
 Add a method for the route to the client in
 [`packages/client-api/client/`](../../packages/client-api/client/), in the file for its area, with a
@@ -138,5 +129,4 @@ If the method builds its request in an unusual way, test what it sends in
 - [ ] Every input has a schema, and every response a declared status.
 - [ ] Writes are in a transaction, and side effects are events.
 - [ ] Tests cover the errors and who may not call it.
-- [ ] `openapi.json` is updated.
 - [ ] The client has a method for it, in `client_coverage.test.ts`.
