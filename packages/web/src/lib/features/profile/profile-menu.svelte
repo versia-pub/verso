@@ -13,6 +13,7 @@ import { keepFocus } from "../../ui/keep-focus.ts";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu/mod.ts";
 import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
+import Select from "../../ui/select.svelte";
 import { ListMembership, type ListMembershipApi } from "./list-membership.svelte.ts";
 import { listError, MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
 
@@ -221,11 +222,15 @@ const focusFirst = (panel: HTMLElement): void => {
                 </Checkbox>
                 <div class="field">
                     <label class="field__label" for="{id}-duration">Duration</label>
-                    <select id="{id}-duration" class="input" bind:value={seconds}>
+                    <Select
+                        id="{id}-duration"
+                        value={seconds}
+                        onchange={(event) => seconds = Number(event.currentTarget.value)}
+                    >
                         {#each MUTE_DURATIONS as duration (duration.seconds)}
                             <option value={duration.seconds}>{duration.label}</option>
                         {/each}
-                    </select>
+                    </Select>
                 </div>
                 <div class="profile-menu__actions">
                     <Button variant="ghost" data-keep-open onclick={back}>

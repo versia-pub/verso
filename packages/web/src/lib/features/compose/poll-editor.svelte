@@ -1,10 +1,10 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick } from "svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
+import Select from "../../ui/select.svelte";
 import { pollDurations } from "./attachments.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { optionHint } from "./poll-hint.ts";
@@ -106,19 +106,15 @@ const removeOption = (index: number): void => {
         <div class="poll-editor__settings">
             <div class="poll-editor__duration">
                 <label class="poll-editor__ends" for="{id}-ends">Ends in</label>
-                <span class="poll-editor__select-wrap">
-                    <select
-                        id="{id}-ends"
-                        class="input poll-editor__select"
-                        value={String(poll.expiresIn)}
-                        onchange={(event) => composer.editPoll({ expiresIn: Number(event.currentTarget.value) })}
-                    >
-                        {#each durations as { seconds, label } (seconds)}
-                            <option value={String(seconds)}>{label}</option>
-                        {/each}
-                    </select>
-                    <span class="poll-editor__chevron"><ChevronDown size={16} aria-hidden="true" /></span>
-                </span>
+                <Select
+                    id="{id}-ends"
+                    value={String(poll.expiresIn)}
+                    onchange={(event) => composer.editPoll({ expiresIn: Number(event.currentTarget.value) })}
+                >
+                    {#each durations as { seconds, label } (seconds)}
+                        <option value={String(seconds)}>{label}</option>
+                    {/each}
+                </Select>
             </div>
             <Checkbox checked={poll.multiple} onChange={(multiple) => composer.editPoll({ multiple })}>
                 Multiple choices
@@ -241,28 +237,6 @@ const removeOption = (index: number): void => {
 
     .poll-editor__ends {
         font-size: var(--text-meta);
-    }
-
-    .poll-editor__select-wrap {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-    }
-
-    .poll-editor__select {
-        inline-size: auto;
-        padding-inline: var(--space-4) calc(var(--space-3) + 16px + var(--space-2));
-        border-radius: var(--radius-pill);
-        appearance: none;
-        cursor: pointer;
-    }
-
-    .poll-editor__chevron {
-        position: absolute;
-        display: flex;
-        inset-inline-end: var(--space-3);
-        color: var(--muted);
-        pointer-events: none;
     }
 
     @media (hover: hover) {

@@ -1,10 +1,12 @@
 <script lang="ts">
+import Calendar from "@lucide/svelte/icons/calendar";
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
 import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { Menu, MenuContent } from "../../ui/menu/mod.ts";
+import Select from "../../ui/select.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { normaliseMarkdown } from "./editor/markdown.ts";
 import { Languages } from "./languages.svelte.ts";
@@ -77,21 +79,25 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
             <div class="more-menu">
                 <div class="field">
                     <label class="field__label" for="{id}-schedule">Schedule for</label>
-                    <input
-                        id="{id}-schedule"
-                        class="input"
-                        type="datetime-local"
-                        min={earliest}
-                        value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
-                        onchange={(event) =>
-                        composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
-                    />
+                    <span class="more-menu__date">
+                        <input
+                            id="{id}-schedule"
+                            class="input more-menu__date-input"
+                            type="datetime-local"
+                            min={earliest}
+                            value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
+                            onchange={(event) =>
+                            composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
+                        />
+                        <span class="more-menu__calendar">
+                            <Calendar size={16} aria-hidden="true" />
+                        </span>
+                    </span>
                 </div>
                 <div class="field">
                     <label class="field__label" for="{id}-language">Language</label>
-                    <select
+                    <Select
                         id="{id}-language"
-                        class="input"
                         onchange={(event) =>
                         composer.change({ language: event.currentTarget.value || null })}
                     >
@@ -110,7 +116,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                                 {/each}
                             </optgroup>
                         {/if}
-                    </select>
+                    </Select>
                 </div>
                 {#if blocks.length > 0}
                     <div class="field more-menu__blocks">
@@ -168,6 +174,40 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         display: grid;
         gap: var(--space-3);
         padding: var(--space-2) var(--space-3);
+    }
+
+    .more-menu__date {
+        position: relative;
+        display: grid;
+    }
+
+    .more-menu__calendar {
+        display: none;
+    }
+
+    /* Ours stands in for the browser's glyph, on the same axis as a select's chevron. */
+    @supports selector(::-webkit-calendar-picker-indicator) {
+        .more-menu__calendar {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: var(--space-3);
+            display: flex;
+            align-items: center;
+            color: var(--muted);
+            pointer-events: none;
+        }
+
+        .more-menu__date-input::-webkit-calendar-picker-indicator {
+            box-sizing: border-box;
+            inline-size: 24px;
+            block-size: 24px;
+            /* Centres it on the 16px icon, from inside the field's border and padding. */
+            margin-inline: 0 calc(var(--space-2) - var(--space-3) - 1px);
+            padding: 0;
+            /* Hides the glyph only: opacity would take the keyboard focus ring with it. */
+            background: none;
+            cursor: pointer;
+        }
     }
 
     .more-menu__blocks {

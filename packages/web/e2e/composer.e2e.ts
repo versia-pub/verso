@@ -515,8 +515,13 @@ test("posts a poll", async ({ page }) => {
     await composer.getByRole("button", { name: "Poll" }).click();
     await composer.getByRole("textbox", { name: "Option 1" }).fill("Red");
     await composer.getByRole("textbox", { name: "Option 2" }).fill("Blue");
+    await composer.getByLabel("Ends in").selectOption({ label: "3 days" });
+    const request = page.waitForRequest((sent) =>
+        sent.method() === "POST" && new URL(sent.url()).pathname === "/api/v1/statuses"
+    );
     await composer.getByRole("button", { name: "Post", exact: true }).click();
 
+    expect((await request).postDataJSON().poll.expires_in).toBe(259200);
     await expect(composer).toBeHidden();
     const status = homePosts(page).filter({ hasText: question });
     await expect(status).toContainText(question);
