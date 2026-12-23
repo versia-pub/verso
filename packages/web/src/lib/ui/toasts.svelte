@@ -1,4 +1,5 @@
 <script lang="ts">
+import CircleAlert from "@lucide/svelte/icons/circle-alert";
 import X from "@lucide/svelte/icons/x";
 import { flip } from "svelte/animate";
 import { fade } from "svelte/transition";
@@ -58,7 +59,6 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     {#each toasts.items.filter((toast) => toast.kind === kind) as toast (toast.id)}
         <div
     class="toasts__item"
-    class:toasts__item--error={kind === "error"}
     role="presentation"
     out:fade={{ duration: motionMs(EXIT) }}
     animate:flip={{ duration: motionMs(BASE) }}
@@ -69,6 +69,9 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     onfocusin={() => toasts.hold(toast.id)}
     onfocusout={() => toasts.release(toast.id)}
 >
+    {#if kind === "error"}
+        <CircleAlert size={20} aria-hidden="true" class="toasts__icon" />
+    {/if}
     <p class="toasts__message">{toast.message}</p>
     <button
         type="button"
@@ -121,6 +124,11 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         box-shadow: var(--shadow-pop);
         color: var(--bg);
         pointer-events: auto;
+    }
+
+    .toasts__item :global(.toasts__icon) {
+        flex: none;
+        color: var(--danger-inverse);
     }
 
     .toasts__message {

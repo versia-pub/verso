@@ -1,7 +1,7 @@
 @layer components {
     .composer-dialog {
-        /* Toasts sit above the bottom bar. */
-        --app-shell-bottom: calc(env(safe-area-inset-bottom) + 3rem);
+        /* Toasts clear the footer: its controls and block padding, and a gap. */
+        --app-shell-bottom: calc(var(--size-target) + 2 * var(--space-3) + var(--space-2));
         /* The gap above and below the panel, which a taller editor can't take. */
         --composer-gap: 3.5rem;
         --modal-gap: var(--composer-gap);

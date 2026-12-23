@@ -31,6 +31,8 @@
         --link: color-mix(in srgb, var(--accent) 45%, var(--text));
         --current-text: var(--text);
         --danger: #b02a43;
+        /* `--danger` on the inverse surface, which is light in dark mode. */
+        --danger-inverse: #ff8fa3;
         /* The colours of a like and a boost, as in the notification icons. */
         --like: #c2334d;
         --boost: #2f7fc0;
@@ -148,6 +150,7 @@
             --link: var(--text);
             --current-text: var(--accent);
             --danger: #ff8fa3;
+            --danger-inverse: #b02a43;
             --like: #ff8fa3;
             --boost: #8cc8f5;
             --image-outline: oklch(1 0 0 / 0.1);
@@ -171,6 +174,7 @@
         --link: var(--text);
         --current-text: var(--accent);
         --danger: #ff8fa3;
+        --danger-inverse: #b02a43;
         --like: #ff8fa3;
         --boost: #8cc8f5;
         --image-outline: oklch(1 0 0 / 0.1);

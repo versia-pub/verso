@@ -280,6 +280,11 @@ let main: HTMLElement | undefined = $state();
         }
     }
 
+    /* An open dialog's own list stands in, as this one would show blurred behind its scrim. */
+    :global(body:has(dialog[open] .toasts)) .app-shell > :global(.toasts) {
+        display: none;
+    }
+
     .app-shell__fab {
         position: fixed;
         inset-inline-end: var(--space-4);
