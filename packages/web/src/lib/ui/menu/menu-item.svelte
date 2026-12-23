@@ -83,12 +83,18 @@ const menu = findMenu();
         font-weight: 600;
         text-align: start;
         text-decoration: none;
+        overflow-wrap: anywhere;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out);
 
         & :global(svg) {
             flex: none;
+        }
+
+        /* Centred on the 20px icons' column, so labels line up. */
+        & :global(.avatar) {
+            margin-inline: calc((20px - var(--avatar-size)) / 2);
         }
 
         &.menu-item--danger {

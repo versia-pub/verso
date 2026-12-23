@@ -52,6 +52,16 @@ const detail = $derived(
         display: grid;
     }
 
+    /* Wider than the button by its padding and border, so its rows line up with the button's edges. */
+    @supports (anchor-name: --x) {
+        .account-menu :global(.popover-menu) {
+            --popover-outset: calc(var(--space-2) + 1px);
+            --popover-width: calc(anchor-size(width) + 2 * var(--popover-outset));
+            /* Physical, like the `left` that places it. */
+            margin-left: calc(-1 * var(--popover-outset));
+        }
+    }
+
     .account-menu__button {
         display: flex;
         align-items: center;

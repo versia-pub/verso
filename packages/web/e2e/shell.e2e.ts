@@ -28,6 +28,10 @@ test.describe("on a wide screen", () => {
 
         await expect(button).toHaveAttribute("aria-expanded", "true");
         await expect(menu.getByRole("menuitem", { name: "Add account" })).toBeFocused();
+        const row = await menu.getByRole("menuitem", { name: "Add account" }).boundingBox();
+        const own = await button.boundingBox();
+        expect(row?.x).toBeCloseTo(own?.x ?? 0, 0);
+        expect(row?.width).toBeCloseTo(own?.width ?? 0, 0);
 
         await page.keyboard.press("ArrowDown");
 

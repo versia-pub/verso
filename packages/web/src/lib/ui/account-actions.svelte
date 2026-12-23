@@ -1,4 +1,7 @@
 <script lang="ts">
+import LogIn from "@lucide/svelte/icons/log-in";
+import LogOut from "@lucide/svelte/icons/log-out";
+import UserPlus from "@lucide/svelte/icons/user-plus";
 import type { Session } from "../session/state.svelte.ts";
 import Avatar from "./avatar.svelte";
 import { MenuItem } from "./menu/mod.ts";
@@ -28,6 +31,7 @@ const returnTo = (): string => location.pathname + location.search;
             <MenuItem
     onclick={() => session.login(returnTo())}
 >
+                <UserPlus size={20} aria-hidden="true" />
                 Add account
             </MenuItem>
             <MenuItem
@@ -37,12 +41,14 @@ const returnTo = (): string => location.pathname + location.search;
                     if (!session.pending) session.logout(id);
                 }}
 >
+                <LogOut size={20} aria-hidden="true" />
                 Log out
             </MenuItem>
     {:else}
             <MenuItem
     onclick={() => session.login(returnTo())}
 >
+                <LogIn size={20} aria-hidden="true" />
                 Log in
             </MenuItem>
     {/if}
