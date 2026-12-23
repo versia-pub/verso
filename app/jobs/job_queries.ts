@@ -4,12 +4,11 @@ import { countAll, readCount } from "../db/count.ts";
 import { usesSqlite } from "../db/columns.ts";
 import type { Database } from "../tables.ts";
 import { skippingLocked } from "../db/locking.ts";
-import { notify } from "../db/notify.ts";
 import type { Context } from "../kernel/context.ts";
 import { publish } from "../kernel/pubsub.ts";
 import { type PauseEnds, pausesOf, waiting } from "./job_pause_queries.ts";
 import type { JobPayload, JobsTable } from "./tables.ts";
-import { jobsChannel, jobWakeups } from "./wakeups.ts";
+import { jobWakeups } from "./wakeups.ts";
 
 export type NewJob = {
     readonly queue: string;
@@ -59,13 +58,11 @@ const rowOf = (ctx: Context, job: NewJob, pauses: PauseEnds) => {
 };
 
 /**
- * Wakes `queue`'s idle workers once the current transaction commits. On Postgres it sends a
- * notification, which workers in every process hear, if `notifies`. On SQLite, whose workers run
- * in this process, it always sends a message, which costs next to nothing.
+ * Wakes `queue`'s idle workers once the current transaction commits, if `asked`. On SQLite, whose
+ * messages stay in this process and cost next to nothing, it always does.
  */
-const wake = async (ctx: Context, queue: string, notifies: boolean) => {
-    if (usesSqlite(ctx.db)) await publish(ctx, jobWakeups, queue);
-    else if (notifies) await notify(ctx.db, jobsChannel, queue);
+const wake = async (ctx: Context, queue: string, asked: boolean) => {
+    if (asked || usesSqlite(ctx.db)) await publish(ctx, jobWakeups, queue);
 };
 
 /**

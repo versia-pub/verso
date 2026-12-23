@@ -57,7 +57,6 @@ as in `= any(${ids})`: the `jsonValues` plugin sends arrays as JSON. Use `in` in
 | `batches.ts`     | `batchesOf` and `batchSize`                                                |
 | `count.ts`       | `countAll` and `readCount`, since drivers return counts as different types |
 | `locking.ts`     | `skippingLocked` for job claims, `lockKey` for advisory locks              |
-| `notify.ts`      | `notify`: a Postgres `NOTIFY`, sent on commit; nothing on SQLite           |
 | `columns.ts`     | column types for migrations, `usesSqlite`, `checkForeignKeys`              |
 | `json_values.ts` | sends objects and arrays as JSON                                           |
 | `sqlite.ts`      | the SQLite dialect                                                         |

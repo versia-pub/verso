@@ -1,10 +1,9 @@
 import { getLogger } from "@logtape/logtape";
-import type { Kysely } from "kysely";
+import { type Kysely, sql } from "kysely";
 import pg from "pg";
 import { z } from "zod";
 import type { PubSub } from "../kernel/context.ts";
 import { routes } from "../kernel/pubsub.ts";
-import { notify } from "./notify.ts";
 
 /** The Postgres channel every message is sent on, with Verso's channel inside it. */
 export const messagesChannel = "verso_messages";
@@ -110,7 +109,10 @@ export const postgresPubSub = <DB>(
         });
 
     return {
-        send: (channel, payload) => notify(db, messagesChannel, JSON.stringify([channel, payload])),
+        send: async (channel, payload) => {
+            const envelope = JSON.stringify([channel, payload]);
+            await sql`select pg_notify(${messagesChannel}, ${envelope})`.execute(db);
+        },
         subscribe: (channel, handler) => {
             void listen();
             return subscribed.subscribe(channel, handler);

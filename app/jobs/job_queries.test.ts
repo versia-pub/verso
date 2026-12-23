@@ -781,8 +781,8 @@ Deno.test("retried dead letters run again from their first attempt, after their 
     subscribe(test.ctx, jobWakeups, (queue) => Promise.resolve(void heard.push(queue)));
 
     assertEquals(await retryDeadLetters(test.ctx, { queue: "deliver" }, 2), 3);
-    // Idle workers are woken on SQLite, whose workers run in this process.
-    if (testDatabaseKind === "sqlite") assertEquals(heard, ["deliver", "deliver"]);
+    // Once for each batch.
+    assertEquals(heard, ["deliver", "deliver"]);
 
     const rows = await test.ctx.db.selectFrom("jobs").select(["payload", "attempts", "run_at"])
         .orderBy("created_at").execute();

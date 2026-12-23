@@ -106,23 +106,19 @@ Deno.test("an entity is queued once for each instance its recipients are on", as
     ]);
 });
 
-Deno.test({
-    name: "on SQLite, deliveries and their fan-out wake idle workers at once",
-    ignore: testDatabaseKind !== "sqlite",
-    fn: async () => {
-        await using test = await open();
-        await using wakeups = hearJobWakeups(test.ctx);
-        let woken = false;
-        let fannedOut = false;
-        wakeups.addEventListener(deliverQueue.name, () => woken = true);
-        wakeups.addEventListener(fanOutQueue.name, () => fannedOut = true);
+Deno.test("queueing deliveries wakes idle workers, and so do the deliveries on SQLite only", async () => {
+    await using test = await open();
+    await using wakeups = hearJobWakeups(test.ctx);
+    let woken = false;
+    let fannedOut = false;
+    wakeups.addEventListener(deliverQueue.name, () => woken = true);
+    wakeups.addEventListener(fanOutQueue.name, () => fannedOut = true);
 
-        await test.send(["b1", "c1"]);
+    await test.send(["b1", "c1"]);
 
-        assertEquals(fannedOut, true);
-        assertEquals((await test.queued()).length, 2);
-        assertEquals(woken, true);
-    },
+    assertEquals(fannedOut, true);
+    assertEquals((await test.queued()).length, 2);
+    assertEquals(woken, testDatabaseKind === "sqlite");
 });
 
 Deno.test("an instance unreached for as long as settings say is sent nothing, until it answers", async () => {

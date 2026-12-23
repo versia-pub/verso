@@ -25,7 +25,7 @@ import { indexUnindexedAccounts } from "./search/accounts.ts";
 import { indexUnindexed } from "./search/notes.ts";
 import { queues, tasks } from "./queues.ts";
 import { runScheduler } from "./jobs/scheduler.ts";
-import { hearJobWakeups, listenForJobs } from "./jobs/wakeups.ts";
+import { hearJobWakeups } from "./jobs/wakeups.ts";
 import { work } from "./jobs/worker.ts";
 import { systemClock } from "./kernel/clock.ts";
 import type { Config } from "./config/config.ts";
@@ -221,11 +221,7 @@ export const run = async (
 
     const worker = ctx.ids();
 
-    await using wakeups = role === "serve"
-        ? undefined
-        : "sqlite" in config.database
-        ? hearJobWakeups(ctx)
-        : await listenForJobs(config.database);
+    await using wakeups = role === "serve" ? undefined : hearJobWakeups(ctx);
     if (role !== "serve") {
         logger.info("Working on {count} queues as {worker}", {
             count: Object.keys(queues).length,
