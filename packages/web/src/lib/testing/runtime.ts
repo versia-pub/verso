@@ -4,6 +4,7 @@
  */
 import { createClient, type Instance, type Notification, type Status } from "../api/mod.ts";
 import { credentialAccount, groupResults, notification } from "../api/testing.ts";
+import type { SavedHome } from "../app/launch.ts";
 import type { LiveAccount } from "../live/account.ts";
 import type { LiveContext } from "../live/live.ts";
 import { FakeStream } from "../live/testing.ts";
@@ -11,8 +12,7 @@ import { addAccount, type StoredAccount, switchTo } from "../session/accounts.ts
 import { testContext } from "../session/testing.ts";
 import { StatusActions } from "../store/actions.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
-import { StatusLookup } from "../store/lookup.ts";
-import { Store } from "../store/store.ts";
+import { storeWithLookup } from "../store/lookup.ts";
 import { importRunes } from "./runes.ts";
 
 const { Runtime } = await importRunes<typeof import("../app/runtime.svelte.ts")>(
@@ -85,7 +85,7 @@ type Options = {
     readonly url?: string;
     readonly delay?: LiveContext["delay"];
     /** `RuntimeOptions.savedHome`. */
-    readonly savedHome?: (accountId: string) => readonly Status[] | undefined;
+    readonly savedHome?: (accountId: string) => SavedHome | undefined;
     /** What the home timeline answers. */
     readonly home?: readonly Status[];
     /** Makes the home timeline wait to answer. */
@@ -133,6 +133,8 @@ export const world = (options: Options = {}): World => {
 
             return Response.json(home);
         }
+        // The server has none of the statuses asked for by id.
+        if (pathname === "/api/v1/statuses") return Response.json([]);
         if (pathname === "/api/v1/markers") return Response.json({});
         if (pathname === "/api/v1/notifications/unread_count") return Response.json({ count: 2 });
 
@@ -153,7 +155,8 @@ export const world = (options: Options = {}): World => {
         delay?: LiveContext["delay"],
     ): LiveAccount => {
         const client = createClient(origin, { token, fetch });
-        const store = new StoreState(new Store());
+        const { store: plain, lookup } = storeWithLookup(client.statuses, onLookupError);
+        const store = new StoreState(plain);
         const stream = new FakeStream();
         const live = new LiveState({
             store: store.store,
@@ -185,29 +188,17 @@ export const world = (options: Options = {}): World => {
             ),
             actions: new StatusActions(store.store, client.statuses),
             relationships: new RelationshipActions(store.store, client.accounts),
-            lookup: new StatusLookup(
-                store.store,
-                (ids) => client.statuses.getMany(ids),
-                onLookupError,
-            ),
+            lookup,
             stop: () => log.push(`stop ${token}`),
         };
     };
 
     const startGuest = (_origin: string, onLookupError: (error: unknown) => void) => {
         const client = createClient(origin, { fetch });
-        const store = new StoreState(new Store());
+        const { store, lookup } = storeWithLookup(client.statuses, onLookupError);
         log.push("start guest");
 
-        return {
-            client,
-            store,
-            lookup: new StatusLookup(
-                store.store,
-                (ids) => client.statuses.getMany(ids),
-                onLookupError,
-            ),
-        };
+        return { client, store: new StoreState(store), lookup };
     };
 
     const session = new Session(context, () => {});

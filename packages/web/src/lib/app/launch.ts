@@ -13,7 +13,12 @@ export type LaunchRecord = {
     readonly instance: Instance;
     /** The newest home statuses, newest first. */
     readonly home: readonly Status[];
+    /** The statuses that those reply to, as far as they were known. */
+    readonly parents: readonly Status[];
 };
+
+/** The statuses a launch shows on home, and those they reply to. */
+export type SavedHome = Pick<LaunchRecord, "home" | "parents">;
 
 // Some browsers can hang on opening the database.
 const PATIENCE = 500;
@@ -67,13 +72,13 @@ export const readLaunch = async (
 /** Gives the saved home statuses once: to the first account that runs, if they are its own. */
 export const savedHomeOnce = (
     record: LaunchRecord | undefined,
-): (accountId: string) => readonly Status[] | undefined => {
+): (accountId: string) => SavedHome | undefined => {
     let unshown = record;
 
     return (accountId) => {
         const saved = unshown;
         unshown = undefined;
 
-        return saved?.account.id === accountId ? saved.home : undefined;
+        return saved?.account.id === accountId ? saved : undefined;
     };
 };

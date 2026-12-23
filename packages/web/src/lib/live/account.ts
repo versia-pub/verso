@@ -6,10 +6,9 @@ import { type Client, createClient, type Notification } from "../api/mod.ts";
 import { StatusActions } from "../store/actions.ts";
 import type { Feed } from "../store/feed.ts";
 import { GROUPED_TYPES } from "../store/groups.ts";
-import { StatusLookup } from "../store/lookup.ts";
+import { type StatusLookup, storeWithLookup } from "../store/lookup.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
 import { StoreState } from "../store/state.svelte.ts";
-import { Store } from "../store/store.ts";
 import type { LiveContext } from "./live.ts";
 import { LiveState } from "./state.svelte.ts";
 
@@ -47,9 +46,9 @@ export const startAccount = (
     delay?: LiveContext["delay"],
 ): LiveAccount => {
     const client = createClient(origin, { token });
-    const store = new StoreState(new Store());
+    const { store, lookup } = storeWithLookup(client.statuses, onLookupError);
     const live = new LiveState({
-        store: store.store,
+        store,
         fetchGroup: (key) => client.groupedNotifications.get(key),
         connect: (subscribe) => client.streaming.connect({ subscribe, url }),
         onNotification,
@@ -57,7 +56,7 @@ export const startAccount = (
         delay,
     });
 
-    const notifications = store.store.groupFeed(
+    const notifications = store.groupFeed(
         "notifications",
         async (query) =>
             (await client.groupedNotifications.list({
@@ -67,7 +66,7 @@ export const startAccount = (
             })).body,
     );
     live.live.subscribe({ stream: "user" }, {
-        statuses: store.store.feed(
+        statuses: store.feed(
             "home",
             async (query) => (await client.timelines.home(query)).items,
         ),
@@ -81,18 +80,12 @@ export const startAccount = (
     addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
 
-    const actions = new StatusActions(store.store, client.statuses);
-    const relationships = new RelationshipActions(store.store, client.accounts);
-
-    const lookup = new StatusLookup(
-        store.store,
-        (ids) => client.statuses.getMany(ids),
-        onLookupError,
-    );
+    const actions = new StatusActions(store, client.statuses);
+    const relationships = new RelationshipActions(store, client.accounts);
 
     return {
         client,
-        store,
+        store: new StoreState(store),
         live,
         notifications,
         actions,

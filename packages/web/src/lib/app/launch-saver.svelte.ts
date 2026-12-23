@@ -5,6 +5,7 @@
 import { untrack } from "svelte";
 import { feedName } from "../features/timeline/sources.ts";
 import type { Session } from "../session/state.svelte.ts";
+import { parentIdsOf } from "../store/parents.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 import type { InstanceState } from "./instance.svelte.ts";
 import type { LaunchStore } from "./launch-store.ts";
@@ -74,12 +75,14 @@ export class LaunchSaver {
         if (!home.loaded || home.cached || home.stale) return undefined;
 
         const ids = [...home.incoming, ...home.ids].slice(0, SAVED_STATUSES);
+        const statuses = ids.flatMap((id) => store.status(id) ?? []);
 
         return {
             version,
             account,
             instance: instance.current,
-            home: ids.flatMap((id) => store.status(id) ?? []),
+            home: statuses,
+            parents: parentIdsOf(statuses).flatMap((id) => store.status(id) ?? []),
         };
     }
 

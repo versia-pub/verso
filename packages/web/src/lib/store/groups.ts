@@ -3,7 +3,13 @@
  * and how a live notification changes one.
  * @module
  */
-import type { Notification, NotificationGroup, NotificationType } from "../api/mod.ts";
+import type {
+    GroupedNotificationsResults,
+    Notification,
+    NotificationGroup,
+    NotificationType,
+    Status,
+} from "../api/mod.ts";
 import type { Cursors } from "./feed.ts";
 
 /** The types that are grouped, which the account asks the server for and groups live ones by. */
@@ -13,6 +19,20 @@ export const GROUPED_TYPES: readonly NotificationType[] = [
     "reblog",
     "reaction",
 ];
+
+// The types whose row shows the whole status, and with it the post it replies to.
+const WHOLE_STATUS_TYPES: readonly NotificationType[] = ["mention", "quote", "status"];
+
+/** The statuses of `results` that a row shows as a whole post. */
+export const wholeStatusesOf = (results: GroupedNotificationsResults): Status[] => {
+    const whole = new Set(
+        results.notification_groups
+            .filter((group) => WHOLE_STATUS_TYPES.includes(group.type))
+            .map((group) => group.status_id),
+    );
+
+    return results.statuses.filter((status) => whole.has(status.id));
+};
 
 /** The most accounts the server samples for a group. */
 const SAMPLE_SIZE = 8;

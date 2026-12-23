@@ -189,6 +189,8 @@ test("a parent that arrives late above a boosted reply grows in and the reply on
         headers: booster.headers,
     })).ok()).toBe(true);
     for (const { other } of [author, replier, booster]) await other.close();
+    // The open Home may have saved the parent already.
+    await forgetLaunch(page);
     const release = await holdLookups(page);
 
     await page.goto("/");

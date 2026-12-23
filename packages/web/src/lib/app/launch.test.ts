@@ -9,7 +9,8 @@ const record: LaunchRecord = {
     version: "1.0.0",
     account: credentialAccount({ id: "1" }),
     instance: { title: "Social" } as unknown as Instance,
-    home: [status({ id: "1" })],
+    home: [status({ id: "1", in_reply_to_id: "0" })],
+    parents: [status({ id: "0" })],
 };
 
 /** A store that holds `value`, and says how often it was asked for and deleted. */
@@ -132,10 +133,10 @@ Deno.test("a store that takes longer than 500 ms is not waited for", async () =>
     assertEquals(reads, [undefined]);
 });
 
-Deno.test("the saved home statuses are given once, to their own account", () => {
+Deno.test("the saved home statuses and their parents are given once, to their own account", () => {
     const savedHome = savedHomeOnce(record);
 
-    assertStrictEquals(savedHome("1"), record.home);
+    assertStrictEquals(savedHome("1"), record);
     assertEquals(savedHome("1"), undefined);
 });
 

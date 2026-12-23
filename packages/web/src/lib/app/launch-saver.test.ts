@@ -153,8 +153,31 @@ Deno.test("what the server confirmed is saved 2 s later", async () => {
 
     assertEquals(early, 0);
     assertEquals(app.writes, [
-        { version: "1.0.0", account, instance, home: [status({ id: "1" })] },
+        { version: "1.0.0", account, instance, home: [status({ id: "1" })], parents: [] },
     ]);
+});
+
+const savedParents = (writes: readonly (LaunchRecord | "deleted")[]) =>
+    writes.map((write) => write === "deleted" ? write : write.parents.map(({ id }) => id));
+
+Deno.test("the parents the store has are saved, once each, and unknown ones aren't", async () => {
+    const reply = (id: string, parent: string) => status({ id, in_reply_to_id: parent });
+    using app = await saving({ home: [reply("4", "1"), reply("3", "1"), reply("2", "9")] });
+    app.store.store.addStatus(status({ id: "1" }));
+
+    await app.pass(2000);
+
+    assertEquals(savedParents(app.writes), [["1"]]);
+});
+
+Deno.test("a parent that arrives later is saved", async () => {
+    using app = await saving({ home: [status({ id: "2", in_reply_to_id: "1" })] });
+    await app.pass(2000);
+
+    app.store.store.addStatus(status({ id: "1" }));
+    await app.pass(2000);
+
+    assertEquals(savedParents(app.writes), [[], ["1"]]);
 });
 
 Deno.test("the newest 20 statuses are saved, with what is incoming first", async () => {

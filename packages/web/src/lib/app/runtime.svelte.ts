@@ -4,10 +4,10 @@
  * @module
  */
 import { untrack } from "svelte";
-import type { Client, Instance, Status } from "../api/mod.ts";
+import type { Client, Instance } from "../api/mod.ts";
 import { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import { feedName } from "../features/timeline/sources.ts";
-import { startAccount } from "../live/account.ts";
+import { type LiveAccount, startAccount } from "../live/account.ts";
 import { startGuest } from "../live/guest.ts";
 import type { LiveContext } from "../live/live.ts";
 import type { LiveState } from "../live/state.svelte.ts";
@@ -16,6 +16,7 @@ import type { StatusActions } from "../store/actions.ts";
 import type { StatusLookup } from "../store/lookup.ts";
 import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
+import type { SavedHome } from "./launch.ts";
 
 /** What runs for an account. A signed-out visitor has no live, actions or notifications. */
 export type Services = {
@@ -40,7 +41,7 @@ export type RuntimeOptions = {
     /** `LiveContext.delay` for an account's connection. */
     readonly delay?: LiveContext["delay"];
     /** The home statuses saved for the account, shown until the server answers. */
-    readonly savedHome?: (accountId: string) => readonly Status[] | undefined;
+    readonly savedHome?: (accountId: string) => SavedHome | undefined;
     /** Start an account's store and connection. Tests replace it. */
     readonly startAccount?: typeof startAccount;
     /** Start a signed-out visitor's client and store. Tests replace it. */
@@ -53,8 +54,10 @@ type Running = { readonly services: Services; readonly stop: () => void };
 const HOME = feedName({ kind: "home" });
 
 /** Shows the saved home statuses, then asks for the newest ones. */
-const launchHome = (store: StoreState, saved: readonly Status[]): void => {
-    store.store.seedFeed(HOME, saved);
+const launchHome = ({ store, lookup }: LiveAccount, { home, parents }: SavedHome): void => {
+    store.store.seedFeed(HOME, home, parents);
+    // The newest page brings the home statuses again, but not those they reply to.
+    lookup.recheck(parents.map(({ id }) => id));
     void store.store.existingFeed(HOME)?.refresh();
 };
 
@@ -68,7 +71,7 @@ const runAccount = (
     token: string,
     url: string | undefined,
     requestCount: number,
-    saved: readonly Status[] | undefined,
+    saved: SavedHome | undefined,
 ): Running => {
     let state: NotificationsState | undefined;
     const account = start(
@@ -80,7 +83,7 @@ const runAccount = (
         options.onLookupError,
         options.delay,
     );
-    if (saved !== undefined) launchHome(account.store, saved);
+    if (saved !== undefined) launchHome(account, saved);
     const notifications = new NotificationsState(
         account.client,
         account.store,

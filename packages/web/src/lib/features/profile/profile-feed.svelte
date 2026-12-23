@@ -38,7 +38,9 @@ const pinned = $derived.by(() => {
     const { client, store } = app;
     if (tab !== "posts" || client === undefined || store === undefined) return undefined;
 
-    return store.feed(pinnedFeedName(account.id), pinnedLoader(client, account.id));
+    return store.feed(pinnedFeedName(account.id), pinnedLoader(client, account.id), {
+        parents: false,
+    });
 });
 
 // Reads the feeds and not `account`, which changes during a refresh and would end it early.

@@ -47,7 +47,7 @@ Deno.test("saved home statuses are shown at once, then the newest are asked for"
         savedHome: (accountId) => {
             asked.push(accountId);
 
-            return [status({ id: "1" })];
+            return { home: [status({ id: "1" })], parents: [status({ id: "0" })] };
         },
         home: [status({ id: "2" }), status({ id: "1" })],
         homeHeld,
@@ -58,6 +58,7 @@ Deno.test("saved home statuses are shown at once, then the newest are asked for"
     await settle();
     const home = () => app.started[0]?.store.store.existingFeed("home");
     const shown = [home()?.ids, home()?.cached, app.requested.includes("/api/v1/timelines/home")];
+    const parent = app.started[0]?.store.store.status("0")?.id;
     release?.();
     await started;
     answerHome();
@@ -65,11 +66,35 @@ Deno.test("saved home statuses are shown at once, then the newest are asked for"
 
     assertEquals(asked, [alice.id]);
     assertEquals(shown, [["1"], true, true]);
+    assertEquals(parent, "0");
     assertEquals([home()?.ids, home()?.incoming, home()?.cached], [["1"], ["2"], false]);
 });
 
+Deno.test("a saved parent that was deleted since goes once the newest home arrives", async () => {
+    const { promise: homeHeld, resolve: answerHome } = Promise.withResolvers<void>();
+    const reply = status({ id: "1", in_reply_to_id: "0" });
+    using app = world({
+        savedHome: () => ({ home: [reply], parents: [status({ id: "0" })] }),
+        home: [reply],
+        homeHeld,
+    });
+    await app.session.start(known);
+    await settle();
+    const parent = () => app.started[0]?.store.store.status("0")?.id;
+    const before = parent();
+
+    answerHome();
+    await settle();
+
+    assertEquals([before, parent()], ["0", undefined]);
+    assertEquals(app.started[0]?.store.store.existingFeed("home")?.ids, ["1"]);
+});
+
 Deno.test("a saved home that the server fails is out of date only once the account is confirmed", async () => {
-    using app = world({ failChecks: true, savedHome: () => [status({ id: "1" })] });
+    using app = world({
+        failChecks: true,
+        savedHome: () => ({ home: [status({ id: "1" })], parents: [] }),
+    });
     app.checks.failHome = true;
 
     await app.session.start(known);
@@ -87,7 +112,7 @@ Deno.test("a saved home that the server fails is out of date only once the accou
 Deno.test("a saved home is asked for again once the account is confirmed, without a live connection", async () => {
     using app = world({
         failChecks: true,
-        savedHome: () => [status({ id: "1" })],
+        savedHome: () => ({ home: [status({ id: "1" })], parents: [] }),
         home: [status({ id: "2" }), status({ id: "1" })],
     });
     app.checks.failHome = true;

@@ -17,7 +17,7 @@ import type {
     Status,
 } from "../api/mod.ts";
 import { type Cursors, Feed } from "./feed.ts";
-import { groupCursors, groupKeyOf, joinGroup } from "./groups.ts";
+import { groupCursors, groupKeyOf, joinGroup, wholeStatusesOf } from "./groups.ts";
 import {
     accountKey,
     ACCOUNTS_KEY,
@@ -27,6 +27,7 @@ import {
     statusIdOf,
     statusKey,
 } from "./keys.ts";
+import { awaitParents, type LoadStatuses } from "./parents.ts";
 
 /** A full quote with its status given by id. */
 type StoredQuote = { readonly state: Quote["state"]; readonly quoted_status: string | null };
@@ -36,6 +37,12 @@ type StoredStatus = Omit<Status, "account" | "reblog" | "quote"> & {
     readonly account: string;
     readonly reblog: string | null;
     readonly quote?: StoredQuote | ShallowQuote | null;
+};
+
+/** How a feed of statuses loads. */
+export type FeedOptions = {
+    /** Whether its pages wait for the posts that replies answer, for rows that show them. */
+    readonly parents?: boolean;
 };
 
 /** Whether two stored entities have the same data. */
@@ -67,6 +74,12 @@ export class Store {
     #depth = 0;
     readonly #listeners = new Map<string, Set<() => void>>();
     readonly #feeds = new Map<string, Feed>();
+    readonly #loadStatuses: LoadStatuses;
+
+    /** `loadStatuses` fetches the parents of a feed's page. Without it none are fetched. */
+    constructor(loadStatuses: LoadStatuses = () => Promise.resolve()) {
+        this.#loadStatuses = loadStatuses;
+    }
 
     /** Stores `account`, and tells its listeners if it differs from the stored one. */
     addAccount(account: Account): string {
@@ -347,16 +360,32 @@ export class Store {
     }
 
     /** The feed of statuses called `name`, made with `load` if there is none. */
-    feed(name: string, load: (query: PageQuery) => Promise<readonly Status[]>): Feed {
-        return this.#feed(name, "status", async (query) => this.addStatuses(await load(query)));
+    feed(
+        name: string,
+        load: (query: PageQuery) => Promise<readonly Status[]>,
+        { parents = true }: FeedOptions = {},
+    ): Feed {
+        return this.#feed(name, "status", async (query) => {
+            const statuses = await load(query);
+            const ids = this.addStatuses(statuses);
+            if (parents) await awaitParents(statuses, this.#loadStatuses);
+
+            // A status deleted during the wait mustn't be listed.
+            return ids.filter((id) => !this.#missing.has(id));
+        });
     }
 
-    /** Stores saved `statuses` and shows them in the feed `name`, if it can still be seeded. */
-    seedFeed(name: string, statuses: readonly Status[]): void {
+    /**
+     * Stores saved `statuses` and the `parents` they reply to, and shows `statuses` in the feed
+     * `name`, if it can still be seeded.
+     */
+    seedFeed(name: string, statuses: readonly Status[], parents: readonly Status[] = []): void {
         const feed = this.#feeds.get(name);
         // Saved copies are older than any the store got since, which they mustn't overwrite.
         if (feed?.kind !== "status" || !feed.seedable) return;
 
+        // Before the feed shows, so that its replies find them.
+        this.addStatuses(parents);
         feed.seed(this.addStatuses(statuses));
     }
 
@@ -373,7 +402,13 @@ export class Store {
         return this.#feed(
             name,
             "group",
-            async (query) => this.addGroups(await load(query)),
+            async (query) => {
+                const results = await load(query);
+                const keys = this.addGroups(results);
+                await awaitParents(wholeStatusesOf(results), this.#loadStatuses);
+
+                return keys;
+            },
             groupCursors((key) => this.#groups.get(key)),
         );
     }

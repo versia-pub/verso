@@ -60,8 +60,9 @@ registers it.
 
 ### Saved launch
 
-The app keeps one record in the browser's IndexedDB: the current account, the instance's details and
-the newest 20 posts on Home, including followers-only and direct ones. Media files aren't saved.
+The app keeps one record in the browser's IndexedDB: the current account, the instance's details,
+the newest 20 posts on Home and the posts they reply to, including followers-only and direct ones.
+Media files aren't saved.
 [`launch-saver.svelte.ts`](../packages/web/src/lib/app/launch-saver.svelte.ts) writes the record and
 [`launch.ts`](../packages/web/src/lib/app/launch.ts) reads it.
 

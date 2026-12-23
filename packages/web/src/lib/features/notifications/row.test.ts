@@ -1,7 +1,8 @@
 import { assertEquals } from "@std/assert";
 import type { NotificationType } from "../../api/mod.ts";
-import { notificationGroup } from "../../api/testing.ts";
+import { groupResults, notificationGroup, status } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
+import { wholeStatusesOf } from "../../store/groups.ts";
 import {
     accountCount,
     clip,
@@ -47,6 +48,17 @@ Deno.test("a status, mention or quote is a status row and a follow request a req
         (["mention", "quote", "status", "follow_request"] as const).map(rowKind),
         ["status", "status", "status", "request"],
     );
+});
+
+Deno.test("the types with a status row are those whose status the store takes as a whole post", () => {
+    const whole = types.filter((type) =>
+        wholeStatusesOf(groupResults({
+            statuses: [status({ id: "1" })],
+            notification_groups: [notificationGroup({ type, status_id: "1" })],
+        })).length > 0
+    );
+
+    assertEquals(whole, types.filter((type) => rowKind(type) === "status"));
 });
 
 Deno.test("every other type is a summary row", () => {

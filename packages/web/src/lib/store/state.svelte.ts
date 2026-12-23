@@ -14,7 +14,7 @@ import type {
 } from "../api/mod.ts";
 import type { Feed } from "./feed.ts";
 import { accountKey, ACCOUNTS_KEY, feedKey, groupKey, relationshipKey, statusKey } from "./keys.ts";
-import type { Store } from "./store.ts";
+import type { FeedOptions, Store } from "./store.ts";
 
 /** A feed that updates what reads it. */
 export class FeedState {
@@ -168,8 +168,12 @@ export class StoreState {
     }
 
     /** The feed of statuses called `name`, made with `load` if there is none. */
-    feed(name: string, load: (query: PageQuery) => Promise<readonly Status[]>): FeedState {
-        return this.view(name, this.store.feed(name, load));
+    feed(
+        name: string,
+        load: (query: PageQuery) => Promise<readonly Status[]>,
+        options?: FeedOptions,
+    ): FeedState {
+        return this.view(name, this.store.feed(name, load, options));
     }
 
     /** The feed of notification groups called `name`, made with `load` if there is none. */
