@@ -1,6 +1,7 @@
 <script lang="ts" module>
 import type { SVGAttributes } from "svelte/elements";
 import type { LucideIcon } from "@lucide/svelte";
+import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Bell from "@lucide/svelte/icons/bell";
 import Bookmark from "@lucide/svelte/icons/bookmark";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -31,6 +32,7 @@ export type IconName =
     | "pen"
     | "menu"
     | "chevrons"
+    | "arrow-left"
     | "chevron-left"
     | "chevron-right"
     | "chevron-down"
@@ -49,6 +51,7 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     menu: Menu,
     chevrons: ChevronsUpDown,
     palette: Palette,
+    "arrow-left": ArrowLeft,
     "chevron-left": ChevronLeft,
     "chevron-right": ChevronRight,
     "chevron-down": ChevronDown,

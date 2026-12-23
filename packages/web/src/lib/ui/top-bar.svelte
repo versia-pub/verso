@@ -79,12 +79,12 @@ const goBack = (event: MouseEvent): void => {
     {#if back !== undefined}
         <Button
             variant="icon"
-            class="top-bar__button"
+            class="top-bar__button top-bar__back"
             href={back.href}
             aria-label={back.label}
             onclick={goBack}
         >
-            <NavIcon icon="chevron-left" size={24} />
+            <NavIcon icon="arrow-left" size={24} />
         </Button>
         {@render heading()}
     {:else}
@@ -138,6 +138,19 @@ const goBack = (event: MouseEvent): void => {
     .top-bar :global(.top-bar__button) {
         color: var(--text);
         --avatar-size: calc(var(--size-target) - var(--space-2));
+    }
+
+    /* Puts the arrow's stroke, 4px inside its 24px box, on the posts' edge. */
+    .top-bar :global(.top-bar__back) {
+        position: relative;
+        inset-inline-start: calc(
+            var(--space-4) - var(--space-3) - (var(--size-target) - 24px) / 2 - 4px
+        );
+
+        /* Inset, since the button ends too near the screen's edge for the ring. */
+        &:focus-visible {
+            outline-offset: calc(-1 * var(--focus-width));
+        }
     }
 
     .top-bar__title {

@@ -446,6 +446,35 @@ test("on a phone, Back on a post opened directly goes to Home", async ({ page })
     await expect(page).toHaveURL(/\/$/);
 });
 
+test("on a phone, Back's arrow sits on the posts' edge and the title stays centred", async ({ page }) => {
+    const { acct, ids } = await chain(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(`/@${acct}/${ids[2]}`);
+    const bar = page.locator("header.top-bar");
+    const back = bar.getByRole("link", { name: "Back" });
+    await expect(back).toBeVisible();
+
+    // A path's box leaves out its stroke, which is 2 of the icon's 24 units.
+    const stroke = await back.locator("svg").evaluate((svg) => {
+        const lefts = [...svg.querySelectorAll("path")].map((p) => p.getBoundingClientRect().left);
+
+        return Math.min(...lefts) - svg.getBoundingClientRect().width / 24;
+    });
+    const middle = (element: Locator): Promise<number> =>
+        element.evaluate((node) => {
+            const { left, width } = node.getBoundingClientRect();
+
+            return left + width / 2;
+        });
+    const title = await middle(bar.locator(".top-bar__title"));
+    const button = await back.boundingBox();
+
+    expect(stroke).toBeCloseTo(16, 0);
+    expect(Math.abs(title - await middle(bar))).toBeLessThanOrEqual(0.5);
+    expect(button?.width).toBe(44);
+    expect(button?.x).toBeGreaterThanOrEqual(0);
+});
+
 test("tapping a link inside a post doesn't open the post", async ({ page }) => {
     const { acct, texts } = await chain(page);
 
