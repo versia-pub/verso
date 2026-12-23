@@ -295,6 +295,7 @@ const shell = $derived({
             back: { href: pageTopBar.current.back, label: "Back", history: true },
         },
     wide: onSettings,
+    fab: !onSettings,
     badges: { "/notifications": runtime.current?.notifications?.unread.count ?? 0 },
 });
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
+import { afterNavigate } from "$app/navigation";
 import type { Instance } from "../api/mod.ts";
 import type { PageRefresh } from "../app/page-refresh.svelte.ts";
 import type { NavEntry } from "../routes/nav.ts";
@@ -12,6 +13,7 @@ import { keepFocus } from "./keep-focus.ts";
 import ListNotice from "./list-notice.svelte";
 import NavIcon from "./nav-icon.svelte";
 import PullRefresh from "./pull-refresh.svelte";
+import { scrolledTo, type ScrollHide, shownAt } from "./scroll-hide.ts";
 import SideNav from "./side-nav.svelte";
 import TabBar from "./tab-bar.svelte";
 import ToastList from "./toasts.svelte";
@@ -41,6 +43,8 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     topBar?: TopBarContent;
     /** Lets the main column run on under the side column's track, for a page with no side column. */
     wide?: boolean;
+    /** Whether a signed-in viewer's phone has the floating New post button. */
+    fab?: boolean;
     /** Called when the viewer asks for a new post. */
     onCompose: () => void;
     /** The open page's refresh, which a pull or a click on the current nav link runs. */
@@ -60,6 +64,7 @@ let {
     sideMenuLabel,
     topBar,
     wide = false,
+    fab = true,
     badges,
     onCompose,
     refresh,
@@ -71,8 +76,30 @@ const tabs = $derived(entries.filter(({ phone }) => phone === "tab"));
 const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 const onrefresh = $derived(refresh.current && (() => void refresh.run()));
 
+const hasFab = $derived(session.signedIn && fab);
+
 let main: HTMLElement | undefined = $state();
+
+// Not state, so a scroll updates nothing until `fabHidden` changes.
+let scrolling = shownAt(0, 0);
+let fabHidden = $state(false);
+
+const furthest = (): number => document.documentElement.scrollHeight - globalThis.innerHeight;
+
+const follow = (next: ScrollHide): void => {
+    scrolling = next;
+    fabHidden = next.hidden;
+};
+
+// In the next frame, after the scroll that the layout, or SvelteKit on a reload, may restore.
+afterNavigate(() => {
+    requestAnimationFrame(() => follow(shownAt(globalThis.scrollY, furthest())));
+});
 </script>
+
+<svelte:window
+    onscroll={() => follow(scrolledTo(scrolling, globalThis.scrollY, furthest()))}
+/>
 
 <a class="app-shell__skip visually-hidden" href="#main">Skip to content</a>
 
@@ -80,7 +107,7 @@ let main: HTMLElement | undefined = $state();
     {...rest}
     class="app-shell"
     class:app-shell--tabs={tabs.length > 1}
-    class:app-shell--fab={session.signedIn}
+    class:app-shell--fab={hasFab}
     class:app-shell--aside={aside !== undefined}
     class:app-shell--wide={wide}
 >
@@ -135,8 +162,14 @@ let main: HTMLElement | undefined = $state();
 
         {@render children()}
 
-        {#if session.signedIn}
-            <button type="button" class="app-shell__fab" aria-label="New post" onclick={onCompose}>
+        {#if hasFab}
+            <button
+                type="button"
+                class="app-shell__fab"
+                class:app-shell__fab--hidden={fabHidden}
+                aria-label="New post"
+                onclick={onCompose}
+            >
                 <NavIcon icon="pen" size={24} />
             </button>
         {/if}
@@ -159,7 +192,7 @@ let main: HTMLElement | undefined = $state();
 <style>
 @layer components {
     .app-shell {
-        --fab-size: 60px;
+        --fab-size: 56px;
         --app-shell-bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
         --app-shell-aside-min: 0px;
         --app-shell-end: max(var(--space-5), env(safe-area-inset-bottom));
@@ -304,7 +337,21 @@ let main: HTMLElement | undefined = $state();
         box-shadow: var(--shadow-fab);
         transition:
             background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
+            scale var(--duration-press) var(--ease-out),
+            translate var(--duration-spring) var(--ease-spring),
+            opacity var(--duration-base) var(--ease-out);
+
+        /* Still focusable, and keyboard focus shows it. */
+        &.app-shell__fab--hidden:not(:focus-visible) {
+            opacity: 0;
+            pointer-events: none;
+            translate: 0 var(--space-3);
+            transition:
+                background-color var(--duration-fast) var(--ease-out),
+                scale var(--duration-press) var(--ease-out),
+                translate var(--duration-exit) var(--ease-out),
+                opacity var(--duration-exit) var(--ease-out);
+        }
     }
 
     @media (hover: hover) {

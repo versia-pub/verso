@@ -1,4 +1,37 @@
-import { expect, logIn, newUsername, test } from "./fixtures.ts";
+import type { Locator, Page } from "@playwright/test";
+import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { expectSaved } from "./launch-fixtures.ts";
+import { scrollY, tab } from "./refresh.ts";
+
+/** Makes the page long enough to scroll. The element stays in `main` across navigations. */
+const lengthen = (page: Page): Promise<void> =>
+    page.getByRole("main").evaluate((main) => {
+        const filler = document.createElement("div");
+        filler.style.cssText = "flex: none; height: 3000px";
+        main.append(filler);
+    });
+
+const scrollPage = (page: Page, top: number): Promise<void> =>
+    page.evaluate((y) => globalThis.scrollTo({ top: y, behavior: "instant" }), top);
+
+const opacity = (locator: Locator): Promise<string> =>
+    locator.evaluate((element) => getComputedStyle(element).opacity);
+
+/** Whether a tap in the middle of `locator` would reach it. */
+const takesTap = (locator: Locator): Promise<boolean> =>
+    locator.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+
+/** Waits until the scroll events of the last scroll have been handled. */
+const nextFrames = (page: Page): Promise<void> =>
+    page.evaluate(() =>
+        new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
 
 test.beforeEach(async ({ page }) => {
     await logIn(page, newUsername("shell"));
@@ -117,5 +150,84 @@ test.describe("on a phone", () => {
         expect(menu?.y).toBeGreaterThanOrEqual(insets.top);
         expect(tab === null ? undefined : tab.y + tab.height)
             .toBeLessThanOrEqual(height - insets.bottom);
+    });
+
+    test("hides the New post button on scrolling down, and brings it back on scrolling up", async ({ page }) => {
+        const button = page.locator(".app-shell__fab");
+        await lengthen(page);
+        await expect.poll(() => takesTap(button)).toBe(true);
+
+        await scrollPage(page, 600);
+
+        await expect.poll(() => opacity(button)).toBe("0");
+        // A tap goes through to what is under it.
+        await expect.poll(() => takesTap(button)).toBe(false);
+
+        await scrollPage(page, 500);
+
+        await expect.poll(() => opacity(button)).toBe("1");
+        await expect.poll(() => takesTap(button)).toBe(true);
+    });
+
+    test("shows the hidden New post button to the keyboard", async ({ page }) => {
+        const button = page.locator(".app-shell__fab");
+        await lengthen(page);
+        await scrollPage(page, 600);
+        await expect.poll(() => opacity(button)).toBe("0");
+
+        // The button is just before the tab bar in the tab order.
+        await tab(page, "Home").focus();
+        await page.keyboard.press("Shift+Tab");
+
+        await expect(button).toBeFocused();
+        await expect.poll(() => opacity(button)).toBe("1");
+        await expect.poll(() => takesTap(button)).toBe(true);
+    });
+
+    test("shows the New post button after a navigation from a scrolled page", async ({ page }) => {
+        const button = page.locator(".app-shell__fab");
+        await lengthen(page);
+        await scrollPage(page, 600);
+        await expect.poll(() => opacity(button)).toBe("0");
+
+        await tab(page, "Explore").click();
+
+        await expect(page).toHaveURL(/\/explore/);
+        await expect.poll(() => opacity(button)).toBe("1");
+
+        // The Home link puts the page back where it was, which isn't the viewer scrolling down.
+        await tab(page, "Home").click();
+
+        await expect.poll(() => scrollY(page)).toBeGreaterThan(200);
+        await nextFrames(page);
+        await expect(button).toHaveCSS("pointer-events", "auto");
+        await expect.poll(() => opacity(button)).toBe("1");
+    });
+
+    test("shows the New post button after a reload of a scrolled page", async ({ page }) => {
+        const token = await tokenOf(page);
+        const lines = Array.from({ length: 12 }, (_, i) => `Line ${i}`).join("\n\n");
+        for (let i = 0; i < 6; i++) await post(page, token, `Tall ${i}\n\n${lines}`);
+        await page.goto("/");
+        // The saved posts make the page tall as soon as it opens.
+        await expectSaved(page, "Tall 0", "Tall 5");
+        await scrollPage(page, 700);
+
+        await page.reload();
+
+        await expect.poll(() => scrollY(page)).toBeGreaterThan(200);
+        await nextFrames(page);
+        const button = page.locator(".app-shell__fab");
+        await expect(button).toHaveCSS("pointer-events", "auto");
+        await expect.poll(() => opacity(button)).toBe("1");
+    });
+
+    test("has no New post button on settings", async ({ page }) => {
+        await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
+        await page.getByRole("menuitem", { name: "Settings" }).click();
+
+        await expect(page).toHaveURL(/\/settings$/);
+        await expect(page.locator(".app-shell__fab")).toHaveCount(0);
+        await expect(page.locator(".app-shell")).not.toHaveClass(/app-shell--fab/);
     });
 });
