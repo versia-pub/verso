@@ -73,7 +73,7 @@ const lead = $derived(people.at(0));
                 {#if post && status !== undefined}
                     {@const shown = status.reblog ?? status}
                     {" "}<NotificationTime at={shown.created_at} href={postPath(shown)} />
-                {:else if status === undefined && group.latest_page_notification_at !== undefined}
+                {:else if group.latest_page_notification_at !== undefined}
                     {" "}<NotificationTime at={group.latest_page_notification_at} />
                 {/if}
             </NotificationSentence>
@@ -92,14 +92,9 @@ const lead = $derived(people.at(0));
         {#if post && status !== undefined}
             <NotificationStatus {status} />
         {:else if status !== undefined}
-            <p class="notification-summary__meta">
-                <a class="notification-summary__excerpt" href={postPath(status.reblog ?? status)}>
-                    <span class="notification-summary__excerpt-text">{excerptLabel(status)}</span>
-                </a>
-                {#if group.latest_page_notification_at !== undefined}
-                    {" "}<NotificationTime at={group.latest_page_notification_at} />
-                {/if}
-            </p>
+            <a class="notification-summary__excerpt" href={postPath(status.reblog ?? status)}>
+                <span class="notification-summary__excerpt-text">{excerptLabel(status)}</span>
+            </a>
         {/if}
     </div>
 </div>
@@ -147,20 +142,17 @@ const lead = $derived(people.at(0));
         min-width: 0;
     }
 
-    /* The excerpt is cut to one line so the time stays beside it. */
-    .notification-summary__meta {
-        display: flex;
-        max-width: 100%;
-        margin: 0;
-        color: var(--muted);
-        font-size: var(--text-meta);
+    /* Above the excerpt's hit area, which reaches into the sentence's line. */
+    .notification-summary__said :global(.notification-time:not(:has(a))) {
+        position: relative;
+        z-index: 1;
     }
 
     .notification-summary__excerpt {
-        min-width: 0;
-        margin-inline-end: var(--space-1);
         position: relative;
-        color: inherit;
+        max-width: 100%;
+        color: var(--muted);
+        font-size: var(--text-meta);
         font-weight: 400;
         text-decoration: none;
 

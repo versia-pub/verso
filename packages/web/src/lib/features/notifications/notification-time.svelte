@@ -1,6 +1,7 @@
 <script lang="ts">
 import { clock } from "../../ui/clock.svelte.ts";
-import { fullTime, postedLabel, relativeTime } from "../../ui/status/time.ts";
+import RelativeTime from "../../ui/status/relative-time.svelte";
+import { postedLabel } from "../../ui/status/time.ts";
 
 type Props = {
     /** When it happened, as an ISO time. */
@@ -15,10 +16,10 @@ let { at, href }: Props = $props();
 <span class="notification-time">
     <span aria-hidden="true">·</span>
     {#if href === undefined}
-        <time datetime={at} title={fullTime(at)}>{relativeTime(at, clock.now)}</time>
+        <RelativeTime {at} />
     {:else}
         <a class="notification-time__link" {href} aria-label={postedLabel(at, clock.now)}>
-            <time datetime={at} title={fullTime(at)}>{relativeTime(at, clock.now)}</time>
+            <RelativeTime {at} />
         </a>
     {/if}
 </span>
@@ -28,7 +29,8 @@ let { at, href }: Props = $props();
     .notification-time {
         flex: none;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
+        font-weight: 500;
         white-space: nowrap;
     }
 

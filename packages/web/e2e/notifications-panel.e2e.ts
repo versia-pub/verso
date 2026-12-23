@@ -20,7 +20,10 @@ test.describe("the panel beside the page", () => {
         const mentions = panel.getByRole("tab", { name: "Mentions" });
 
         await expect(all).toHaveAttribute("aria-selected", "true");
-        await expect(panel.getByText(/liked your post/i)).toBeVisible();
+        const sentence = panel.locator(".notification-sentence")
+            .filter({ hasText: /liked your post/i });
+        await expect(sentence).toBeVisible();
+        await expect(sentence.locator("time")).toBeVisible();
 
         await all.focus();
         await page.keyboard.press("ArrowRight");

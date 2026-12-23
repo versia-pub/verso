@@ -76,10 +76,17 @@ const closing = $derived(pollClosing(poll, clock.now));
 
     .status-poll__meta {
         display: flex;
-        gap: var(--space-3);
+        flex-wrap: wrap;
+        gap: var(--space-1);
         margin: var(--space-2) 0 0;
         color: var(--muted);
         font-size: var(--text-sm);
+
+        /* Each part brings its own dot, so a wrapped line starts with one rather than ending in one. */
+        & > * + *::before {
+            content: "·" / "";
+            margin-inline-end: var(--space-1);
+        }
     }
 }
 </style>

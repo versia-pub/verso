@@ -5,7 +5,8 @@ import Chip from "../chip.svelte";
 import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
 import { nameOf } from "./name.ts";
-import { fullTime, postedLabel, relativeTime } from "./time.ts";
+import RelativeTime from "./relative-time.svelte";
+import { postedLabel } from "./time.ts";
 
 type Props = {
     account: Account;
@@ -50,7 +51,7 @@ const remote = $derived(account.acct.includes("@"));
             href={url}
             aria-label={url === undefined ? undefined : postedLabel(createdAt, clock.now)}
         >
-            <time datetime={createdAt} title={fullTime(createdAt)}>{relativeTime(createdAt, clock.now)}</time>
+            <RelativeTime at={createdAt} />
         </svelte:element>
     {/if}
 </header>
@@ -147,11 +148,10 @@ const remote = $derived(account.acct.includes("@"));
         position: relative;
         flex: none;
         margin-inline-start: auto;
+        /* The underline's colour, and a line no taller than the time's. */
         color: var(--muted);
         font-size: var(--text-sm);
-        font-weight: 500;
         text-decoration: none;
-        white-space: nowrap;
 
         &:any-link:hover,
         &:focus-visible {

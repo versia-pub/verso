@@ -48,13 +48,13 @@ const original = $derived(originalUrl(status.url, location.origin));
     .status-focal-meta__line {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--space-1) var(--space-2);
+        gap: var(--space-1);
         margin: 0;
 
         /* Each part brings its own dot, so a wrapped line starts with one rather than ending in one. */
         & > * + *::before {
             content: "·" / "";
-            margin-inline-end: var(--space-2);
+            margin-inline-end: var(--space-1);
         }
     }
 

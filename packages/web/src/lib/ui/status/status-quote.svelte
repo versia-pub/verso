@@ -1,5 +1,4 @@
 <script lang="ts">
-import { clock } from "../clock.svelte.ts";
 import type { Status } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
 import EmojiText from "./emoji-text.svelte";
@@ -7,8 +6,8 @@ import { splitAcct } from "./handle.ts";
 import { nameOf } from "./name.ts";
 import { postPath } from "./post-path.ts";
 import { quoteMedia } from "./quote.ts";
+import RelativeTime from "./relative-time.svelte";
 import StatusClip from "./status-clip.svelte";
-import { fullTime, relativeTime } from "./time.ts";
 
 type Props = {
     /** The status that is quoted. */
@@ -33,9 +32,7 @@ const media = $derived(quoteMedia(status));
         <span class="status-quote__handle" title="@{handle.user}@{handle.domain}">@{handle.user}</span>
         <a class="status-quote__link" href={postPath(status)}>
             <span class="visually-hidden">Quoted post by {name}, </span>
-            <time datetime={status.created_at} title={fullTime(status.created_at)}>
-                {relativeTime(status.created_at, clock.now)}
-            </time>
+            <RelativeTime at={status.created_at} />
         </a>
     </div>
 
@@ -118,7 +115,6 @@ const media = $derived(quoteMedia(status));
     .status-quote__link {
         flex: none;
         margin-inline-start: auto;
-        color: var(--muted);
         text-decoration: none;
 
         &::after {
