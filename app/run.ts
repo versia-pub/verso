@@ -175,40 +175,21 @@ export const run = async (
 
     const logger = getLogger(["verso"]);
 
-    // Everything Verso sends is signed, so it can't do anything useful without its keys.
-    try {
-        await instanceKey(ctx);
-        await vapidKey(ctx);
-    } catch (error) {
-        logger.fatal("{error}", { error: error instanceof Error ? error.message : error });
-        return 1;
-    }
-
-    try {
-        await ctx.files.check();
-    } catch (error) {
-        logger.fatal("Can't keep uploaded files: {error}", {
-            error: error instanceof Error ? error.message : error,
-        });
-        return 1;
-    }
-
-    try {
-        await ctx.images.check();
-    } catch (error) {
-        logger.fatal("Can't process pictures: {error}", {
-            error: error instanceof Error ? error.message : error,
-        });
-        return 1;
-    }
-
-    try {
-        await ctx.playable.check();
-    } catch (error) {
-        logger.fatal("Can't process video and audio: {error}", {
-            error: error instanceof Error ? error.message : error,
-        });
-        return 1;
+    const checks: readonly (readonly [message: string, check: () => Promise<unknown>])[] = [
+        // Everything Verso sends is signed, so it can't do anything useful without its keys.
+        ["{error}", () => instanceKey(ctx)],
+        ["{error}", () => vapidKey(ctx)],
+        ["Can't keep uploaded files: {error}", () => ctx.files.check()],
+        ["Can't process pictures: {error}", () => ctx.images.check()],
+        ["Can't process video and audio: {error}", () => ctx.playable.check()],
+    ];
+    for (const [message, check] of checks) {
+        try {
+            await check();
+        } catch (error) {
+            logger.fatal(message, { error: error instanceof Error ? error.message : error });
+            return 1;
+        }
     }
 
     const stopping = new AbortController();
