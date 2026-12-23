@@ -7,7 +7,7 @@
 import { type ExpressionBuilder, sql, type SqlBool } from "kysely";
 import type { Database } from "../tables.ts";
 import { type Excluded, notExcluded } from "../graph/excluded_queries.ts";
-import { hasAttachments } from "../media/attachment_queries.ts";
+import { hasAttachmentOf, hasAttachments } from "../media/attachment_queries.ts";
 import type { Context } from "../kernel/context.ts";
 import { type Onlooker, shownTo } from "../notes/thread_queries.ts";
 import { usesAny } from "../notes/timeline_queries.ts";
@@ -33,12 +33,15 @@ export type NoteTerm =
 const never = sql<SqlBool>`1 = 0`;
 
 /**
- * Whether a status has `property`, by the names Mastodon's search uses. Verso's media are images
- * and every preview card is a link, so `video`, `audio` and `embed` match nothing.
+ * Whether a status has `property`, by the names Mastodon's search uses. Every preview card is a
+ * link, so `embed` matches nothing.
  * @see https://github.com/mastodon/mastodon/blob/v4.7.0/app/models/concerns/status/search_concern.rb
  */
 const hasProperty = (property: string) => (eb: ExpressionBuilder<Database, "notes">) => {
-    if (property === "media" || property === "image") return hasAttachments(eb);
+    if (property === "media") return hasAttachments(eb);
+    if (property === "image" || property === "video" || property === "audio") {
+        return hasAttachmentOf(eb, property);
+    }
     if (property === "sensitive") return eb("notes.sensitive", "=", true);
     if (property === "reply") return eb("notes.in_reply_to_id", "is not", null);
     if (property === "quote") return eb("notes.quote_id", "is not", null);

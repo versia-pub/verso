@@ -12,6 +12,18 @@ export const hasAttachments = (
             .whereRef("note_media.note_id", "=", "notes.id"),
     );
 
+/** Whether a status has an image, video or audio attachment, as `kind` says. */
+export const hasAttachmentOf = (
+    eb: ExpressionBuilder<Database, "notes">,
+    kind: "image" | "video" | "audio",
+): ExpressionWrapper<Database, "notes", SqlBool> =>
+    eb.exists(
+        eb.selectFrom("note_media").innerJoin("media", "media.id", "note_media.media_id")
+            .select("note_media.note_id")
+            .whereRef("note_media.note_id", "=", "notes.id")
+            .where("media.media_type", "like", `${kind}/%`),
+    );
+
 /**
  * The ids in `ids` that are uploads by `accountId`, not attached to a status nor reserved for a
  * scheduled one. Images scaled down to fit a box, like avatars, are left out because they aren't

@@ -12,6 +12,7 @@ import { createCard } from "../previews/testing.ts";
 import { insertPoll } from "../polls/poll_queries.ts";
 import { insertAttachments } from "../media/attachment_queries.ts";
 import { saveRemoteMedia } from "../media/remote_cache.ts";
+import { upload } from "../media/uploads.ts";
 import { share } from "../interactions/shares.ts";
 import { queues } from "../queues.ts";
 import { drain } from "../jobs/worker.ts";
@@ -269,6 +270,45 @@ Deno.test("statuses are found by Mastodon's prefixes: author, properties, langua
 
     // An author asked for narrows it down too.
     assertEquals(await test.find("is:reply", { accountId: "bob" }), [two]);
+});
+
+Deno.test("statuses are found by the kinds of their attachments, local and remote", async () => {
+    await using test = await open();
+    const remote = (mediaType: string) =>
+        saveRemoteMedia(test.ctx, "b.example", null, {
+            url: `https://b.example/${mediaType}`,
+            mediaType,
+        });
+    // Only the start of a file is read to tell what an upload is.
+    const local = async (start: string, mediaType: string) => {
+        const file = new Blob([Uint8Array.from(start, (c) => c.charCodeAt(0))]);
+
+        return (await upload(test.ctx, "alice", { file, mediaType })).id;
+    };
+    const png = () => local("\x89PNG\r\n\x1a\n", "image/png");
+    const post = async (...media: string[]) => {
+        const id = await test.post("alice", "Fox");
+        await insertAttachments(test.ctx, id, media);
+
+        return id;
+    };
+    const image = await post(await remote("image/png"));
+    const video = await post(await local("video", "video/mp4"));
+    const audio = await post(await remote("audio/ogg"));
+    const mixed = await post(await png(), await remote("video/webm"));
+    const file = await post(await local("%PDF", "application/pdf"));
+    const none = await post();
+
+    const cases: [string, string[]][] = [
+        ["fox has:image", [mixed, image]],
+        ["fox has:video", [mixed, video]],
+        ["fox has:audio", [audio]],
+        ["fox has:media", [file, mixed, audio, video, image]],
+        ["fox -has:image", [none, file, audio, video]],
+        ["fox -has:video", [none, file, audio, image]],
+        ["fox -has:audio", [none, file, mixed, video, image]],
+    ];
+    for (const [query, found] of cases) assertEquals(await test.find(query), found, query);
 });
 
 Deno.test("statuses by silenced authors are found only by their followers and themselves", async () => {
