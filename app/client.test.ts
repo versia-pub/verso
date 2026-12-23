@@ -1057,7 +1057,6 @@ Deno.test("a user streams statuses, notifications, filter changes and announceme
     const bob = await test.as("bob");
     const { id: aliceId } = await test.client.accounts.lookup("alice");
 
-    assertEquals(await alice.streaming.health(), true);
     await using stream = await alice.streaming.connect({
         url: server.url,
         subscribe: [{ stream: "user" }, { stream: "hashtag", tag: "Cats" }],

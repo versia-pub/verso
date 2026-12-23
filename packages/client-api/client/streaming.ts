@@ -8,7 +8,7 @@ import { Announcement, AnnouncementReactionChange } from "../announcement.ts";
 import { Conversation } from "../conversation.ts";
 import { Notification } from "../notification.ts";
 import { Status } from "../status.ts";
-import { ApiError, type CallOptions, type Http, UnexpectedResponse } from "./http.ts";
+import { type CallOptions, type Http, UnexpectedResponse } from "./http.ts";
 
 /** The streams Verso has, which are Mastodon's. */
 export type StreamName =
@@ -262,21 +262,6 @@ export class Stream implements AsyncIterable<StreamEvent>, AsyncDisposable {
 /** Events as they happen, over a WebSocket. */
 export class StreamingMethods {
     constructor(private readonly http: Http) {}
-
-    /**
-     * Whether the instance's streaming is up.
-     * @see https://docs.joinmastodon.org/methods/streaming/#health
-     */
-    async health(options?: CallOptions): Promise<boolean> {
-        try {
-            await this.http.send("GET", "/api/v1/streaming/health", options);
-
-            return true;
-        } catch (error) {
-            if (error instanceof ApiError) return false;
-            throw error;
-        }
-    }
 
     /**
      * Opens a WebSocket to the instance's streaming API, as the viewer, once it is open. The token

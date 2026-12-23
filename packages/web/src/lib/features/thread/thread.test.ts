@@ -15,8 +15,7 @@ import {
     withReplies,
 } from "./thread.ts";
 
-const apiError = (code: number): ApiError =>
-    new ApiError(code, "error", undefined, undefined, undefined, undefined);
+const apiError = (code: number): ApiError => new ApiError(code, "error", undefined, undefined);
 
 const clientOf = (
     get: () => Promise<ReturnType<typeof status>>,

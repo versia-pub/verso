@@ -17,7 +17,7 @@ import {
     FollowRequestMethods,
     MuteMethods,
 } from "./client/graph.ts";
-import { type CallOptions, Http, type RateLimit } from "./client/http.ts";
+import { type CallOptions, Http } from "./client/http.ts";
 import { InstanceMethods } from "./client/instance.ts";
 import { MediaMethods } from "./client/media.ts";
 import {
@@ -52,7 +52,7 @@ export type {
     WebPreferences,
 } from "./client/accounts.ts";
 export type { AdminAccountsQuery, AdminReportsQuery } from "./client/admin.ts";
-export { ApiError, type CallOptions, type RateLimit, UnexpectedResponse } from "./client/http.ts";
+export { ApiError, type CallOptions, UnexpectedResponse } from "./client/http.ts";
 export type {
     GroupedNotificationsQuery,
     Grouping,
@@ -216,11 +216,6 @@ export class Client {
     /** The access token requests are made with, if any. */
     get token(): string | undefined {
         return this.#http.token;
-    }
-
-    /** The rate limit the latest response gave, or `undefined` before one has. */
-    get rateLimit(): RateLimit | undefined {
-        return this.#http.rateLimit;
     }
 
     /**

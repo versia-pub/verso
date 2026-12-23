@@ -22,7 +22,7 @@ export const alice = { id: "1", acct: "alice" };
 export const bob = { id: "2", acct: "bob" };
 
 export const apiError = (error: string, description?: string): ApiError =>
-    new ApiError(422, error, description, undefined, undefined, undefined);
+    new ApiError(422, error, description, undefined);
 
 /** A status by the account `accountId`. */
 export const by = (accountId: string, fields: Partial<Status> = {}): Status =>

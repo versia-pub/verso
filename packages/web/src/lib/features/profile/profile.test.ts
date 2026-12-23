@@ -6,8 +6,7 @@ import type { PageProblem } from "../../load/page-load.svelte.ts";
 import { Store } from "../../store/store.ts";
 import { acctOf, loadProfile, phaseMessage, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
 
-const apiError = (code: number): ApiError =>
-    new ApiError(code, "error", undefined, undefined, undefined, undefined);
+const apiError = (code: number): ApiError => new ApiError(code, "error", undefined, undefined);
 
 /** A client that records the calls to its two account requests. */
 const clientOf = (lookup: (acct: string) => Promise<typeof account>) => {

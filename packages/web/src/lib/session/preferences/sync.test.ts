@@ -60,8 +60,7 @@ const fakeServer = (data: Record<string, unknown> = {}, etag = "1") => {
     return Object.assign(server, { accounts });
 };
 
-const conflict = (): ApiError =>
-    new ApiError(412, "Precondition Failed", undefined, undefined, undefined, undefined);
+const conflict = (): ApiError => new ApiError(412, "Precondition Failed", undefined, undefined);
 
 /** Lets the promises and zero-delay timers that are ready run. */
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -854,7 +853,7 @@ Deno.test("a server error that isn't a conflict is an error without a refetch", 
     const { sync } = setup(server);
     await sync.refresh();
     server.failures.push(
-        new ApiError(500, "Server Error", undefined, undefined, undefined, undefined),
+        new ApiError(500, "Server Error", undefined, undefined),
     );
 
     sync.set("theme", "dark");

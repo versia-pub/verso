@@ -1,5 +1,5 @@
 /**
- * Lists, which instances give a page at a time, newest first, linking to the pages beside each.
+ * Lists, which instances give a page at a time, newest first, each linking to the older one.
  * @see https://docs.joinmastodon.org/api/guidelines/#pagination
  * @module
  */
@@ -80,21 +80,9 @@ export class Page<T, B = readonly T[]> implements AsyncIterable<T> {
         return this.links.has("next");
     }
 
-    /** Whether there may be a newer page. Instances link to it even when nothing is newer yet. */
-    get hasPrevious(): boolean {
-        return this.links.has("prev");
-    }
-
     /** The older page, or `undefined` if this is the oldest. */
     next(options?: CallOptions): Promise<Page<T, B> | undefined> {
         const url = this.links.get("next");
-
-        return url === undefined ? Promise.resolve(undefined) : this.load(url, options);
-    }
-
-    /** The newer page, or `undefined` if the instance links to none. It may be empty. */
-    previous(options?: CallOptions): Promise<Page<T, B> | undefined> {
-        const url = this.links.get("prev");
 
         return url === undefined ? Promise.resolve(undefined) : this.load(url, options);
     }

@@ -20,7 +20,7 @@ for (
     ]] as const
 ) {
     Deno.test(`a ${status} ${unreached ? "is" : "isn't"} a failure to reach the server`, () => {
-        const error = new ApiError(status, "no", undefined, undefined, undefined, undefined);
+        const error = new ApiError(status, "no", undefined, undefined);
 
         assertEquals(isUnreached(error), unreached);
     });

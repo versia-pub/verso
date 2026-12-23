@@ -49,31 +49,13 @@ Deno.test("requests carry the token, and only to the instance", async () => {
     );
 });
 
-Deno.test("a failure is an ApiError, with the instance's error and rate limit", async () => {
-    const { client } = fake(() =>
-        json({ error: "Too many requests" }, {
-            status: 429,
-            headers: {
-                "retry-after": "30",
-                "x-ratelimit-limit": "300",
-                "x-ratelimit-remaining": "0",
-                "x-ratelimit-reset": "2026-01-31T00:05:00.000Z",
-            },
-        })
-    );
+Deno.test("a failure is an ApiError, with the instance's error", async () => {
+    const { client } = fake(() => json({ error: "Too many requests" }, { status: 429 }));
 
-    const before = Date.now();
     const error = await assertRejects(() => client.accounts.get("1"), ApiError);
 
     assertEquals(error.status, 429);
     assertEquals(error.error, "Too many requests");
-    assertEquals(error.rateLimit, {
-        limit: 300,
-        remaining: 0,
-        reset: new Date("2026-01-31T00:05:00.000Z"),
-    });
-    assertEquals(Math.round(((error.retryAfter?.getTime() ?? 0) - before) / 1000), 30);
-    assertEquals(client.rateLimit, error.rateLimit);
 });
 
 Deno.test("a request that doesn't validate gives the problems with each field", async () => {
@@ -122,7 +104,7 @@ Deno.test("pages follow the instance's Link header, and arrays are sent Rails-st
     );
 
     const first = await client.accounts.statuses("1", { limit: 2, pinned: true });
-    assertEquals([first.hasNext, first.hasPrevious], [true, true]);
+    assertEquals(first.hasNext, true);
 
     const second = await first.next();
     assertEquals([second?.hasNext, await second?.next()], [false, undefined]);

@@ -212,7 +212,6 @@ const calls: Record<string, (client: Client) => unknown> = {
     "GET /api/v1/markers": (c) => c.markers.get(["home"]),
     "POST /api/v1/markers": (c) => c.markers.set({}),
 
-    "GET /api/v1/streaming/health": (c) => c.streaming.health(),
     "POST /api/v1/push/subscription": (c) =>
         c.push.subscribe({ endpoint: "https://push.example", keys: { p256dh: "", auth: "" } }),
     "GET /api/v1/push/subscription": (c) => c.push.get(),
@@ -249,6 +248,7 @@ const uncalled: Record<string, string> = {
         "Mastodon's old version of /api/v2/admin/accounts, which `admin.accounts.list` calls",
     "GET /api/v1/streaming":
         "A WebSocket, which `streaming.connect` opens, tested in client.test.ts",
+    "GET /api/v1/streaming/health": "A health check for monitoring, not for clients",
     "POST /oauth/authorize/issuer": "A page the user's browser submits, while logging in",
     "DELETE /api/web/push_subscriptions/{token}":
         "The `Unsubscribe-URL` of a push, for push services rather than clients",

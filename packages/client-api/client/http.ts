@@ -31,13 +31,6 @@ export type CallOptions = {
     readonly signal?: AbortSignal;
 };
 
-/** How many requests are left before the instance turns them away, and when that resets. */
-export type RateLimit = {
-    readonly limit: number;
-    readonly remaining: number;
-    readonly reset: Date;
-};
-
 /** What a request sends, beside its method and path. */
 export type RequestOptions = CallOptions & {
     readonly query?: Query;
@@ -65,9 +58,6 @@ export class ApiError extends Error {
         readonly description: string | undefined,
         /** The problems with each field, by its path, when the request didn't validate. */
         readonly details: Readonly<Record<string, readonly string[]>> | undefined,
-        /** When to try again, on a `429` or `503` that says. */
-        readonly retryAfter: Date | undefined,
-        readonly rateLimit: RateLimit | undefined,
     ) {
         super(
             description === undefined
@@ -93,28 +83,6 @@ export class UnexpectedResponse extends Error {
 export const path = (strings: TemplateStringsArray, ...values: readonly string[]): string =>
     strings.reduce((whole, string, i) => whole + encodeURIComponent(values[i - 1]) + string);
 
-/** The rate limit a response gives in Mastodon's headers, or `undefined` if it gives none. */
-const rateLimitOf = (headers: Headers): RateLimit | undefined => {
-    const limit = Number(headers.get("x-ratelimit-limit"));
-    const remaining = Number(headers.get("x-ratelimit-remaining"));
-    const reset = new Date(headers.get("x-ratelimit-reset") ?? "");
-
-    if (!headers.has("x-ratelimit-limit") || isNaN(reset.getTime())) return undefined;
-
-    return { limit, remaining, reset };
-};
-
-/** When `Retry-After` says to try again, in seconds or as a date. */
-const retryAfterOf = (headers: Headers, now: Date): Date | undefined => {
-    const value = headers.get("retry-after");
-    if (value === null) return undefined;
-
-    const at = /^\d+$/.test(value)
-        ? new Date(now.getTime() + Number(value) * 1000)
-        : new Date(value);
-    return isNaN(at.getTime()) ? undefined : at;
-};
-
 /** The error a failed response gives, with its status's name if its body isn't one. */
 const errorOf = async (response: Response): Promise<ApiError> => {
     const body = await response.json().catch(() => undefined);
@@ -125,8 +93,6 @@ const errorOf = async (response: Response): Promise<ApiError> => {
         error || String(response.status),
         typeof body?.error_description === "string" ? body.error_description : undefined,
         typeof body?.details === "object" ? body.details : undefined,
-        retryAfterOf(response.headers, new Date()),
-        rateLimitOf(response.headers),
     );
 };
 
@@ -157,18 +123,11 @@ const formData = (form: Form): FormData => {
 
 /** Sends requests to one instance, as one user or app, or as nobody. */
 export class Http {
-    #rateLimit: RateLimit | undefined;
-
     constructor(
         readonly url: URL,
         readonly token: string | undefined,
         private readonly fetch: typeof globalThis.fetch,
     ) {}
-
-    /** The rate limit the latest response gave. */
-    get rateLimit(): RateLimit | undefined {
-        return this.#rateLimit;
-    }
 
     /** Sends a request to `to`, a path or a URL on the instance. Throws if it isn't a success. */
     async send(method: string, to: string | URL, options: RequestOptions = {}): Promise<Response> {
@@ -196,7 +155,6 @@ export class Http {
         }
 
         const response = await this.fetch(url, { method, headers, body, signal: options.signal });
-        this.#rateLimit = rateLimitOf(response.headers) ?? this.#rateLimit;
         if (!response.ok) throw await errorOf(response);
 
         return response;
