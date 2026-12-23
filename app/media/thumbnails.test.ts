@@ -58,9 +58,7 @@ const open = async (options: TestContextOptions = {}, limits = MediaLimits.parse
         },
     };
     const test = await createTestContext({ files, settings: { media: limits }, ...options });
-    const app = createTestApp(test.ctx, mediaRoutes(limits, Limits.parse({})), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, mediaRoutes(limits, Limits.parse({})));
     await createLocalAccount(test.ctx, "alice");
     await createLocalAccount(test.ctx, "bob");
 

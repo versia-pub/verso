@@ -12,7 +12,7 @@ import { announce } from "./testing.ts";
 /** alice and bob, local users. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, announcementRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, announcementRoutes);
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);
 
     const call = async (method: string, path: string, token?: string) => {

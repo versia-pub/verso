@@ -50,7 +50,7 @@ const open = async (settings: Partial<Settings> = {}) => {
         identityProviders: { [issuer.url]: oidcProvider(issuer, { transport, clock }) },
         settings,
     });
-    const verso = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
+    const verso = createTestApp(test.ctx, routes(test.ctx.settings));
     const client = new Client("https://social.example", {
         fetch: async (input, init) => await verso.request(new Request(input, init)),
     });

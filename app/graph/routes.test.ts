@@ -15,7 +15,7 @@ import { graphRoutes } from "./routes.ts";
 
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, graphRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, graphRoutes);
     await createLocalAccount(test.ctx, "alice");
     await createLocalAccount(test.ctx, "bob");
     await createInstance(test.ctx, "b.example");
@@ -242,7 +242,7 @@ const list = async (app: App, path: string, token?: string) => {
 
 const openLists = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, graphRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, graphRoutes);
     await createInstance(test.ctx, "b.example");
     await createRemoteAccount(test.ctx, "carol", "b.example");
     for (const id of ["alice", "bob", "dave", "erin"]) await createLocalAccount(test.ctx, id);

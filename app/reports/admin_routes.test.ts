@@ -30,9 +30,7 @@ const ruleIds = new Set(rules.map((rule) => rule.id));
 const open = async () => {
     const permissions = { anonymous: [], default: ["owner:report" as const, "feeds" as const] };
     const test = await createTestContext({ settings: { permissions } });
-    const app = createTestApp(test.ctx, adminReportRoutes({ instance: { rules }, permissions }), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, adminReportRoutes({ instance: { rules }, permissions }));
 
     for (const id of ["alice", "bob", "mod"]) await createLocalAccount(test.ctx, id);
     await createRemoteAccount(test.ctx, "dave", await createInstance(test.ctx, "remote.example"));

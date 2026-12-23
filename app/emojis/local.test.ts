@@ -57,7 +57,6 @@ Deno.test("this instance's emojis are listed for the picker, by shortcode", asyn
     const app = createTestApp(
         test.ctx,
         emojiRoutes(MediaLimits.parse({}), Limits.parse({})),
-        { checkResponses: true },
     );
 
     const response = await app.request("/api/v1/custom_emojis");
@@ -91,9 +90,7 @@ Deno.test("a local note uses this instance's emojis its text and warning name", 
 
 Deno.test("a local account uses this instance's emojis its name, bio and fields name", async () => {
     await using test = await open();
-    const app = createTestApp(test.ctx, accountRoutes(MediaLimits.parse({}), Limits.parse({})), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, accountRoutes(MediaLimits.parse({}), Limits.parse({})));
     const shortcodes = async () => {
         const row = await findAccount(test.ctx, "alice");
         return row && (await publicAccount(test.ctx, row)).emojis.map((emoji) => emoji.shortcode);
@@ -213,7 +210,6 @@ Deno.test("a user's own emojis are theirs to use, over global ones of the same n
     const app = createTestApp(
         test.ctx,
         emojiRoutes(MediaLimits.parse({}), Limits.parse({})),
-        { checkResponses: true },
     );
     const own = (shortcode: string) => `https://social.example/media/emoji-${shortcode}_alice`;
     const global = (shortcode: string) => `https://social.example/media/emoji-${shortcode}`;

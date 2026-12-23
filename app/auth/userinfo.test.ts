@@ -26,7 +26,7 @@ const open = async () => {
     await test.ctx.db.updateTable("accounts")
         .set({ display_name: "Alice", avatar_id: "avatar" })
         .execute();
-    const app = createTestApp(test.ctx, authRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, authRoutes);
 
     const request = async (method: string, token?: string) => {
         const headers: HeadersInit = token ? { authorization: `Bearer ${token}` } : {};

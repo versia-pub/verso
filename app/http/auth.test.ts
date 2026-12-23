@@ -108,7 +108,7 @@ const routes = [
 
 const open = async (permissions?: Permissions) => {
     const test = await createTestContext({ settings: permissions && { permissions } });
-    const http = createTestApp(test.ctx, routes, { checkResponses: true });
+    const http = createTestApp(test.ctx, routes);
 
     await createLocalAccount(test.ctx, "alice");
 

@@ -4,7 +4,9 @@ import type { Route } from "../http/route.ts";
 import type { Context } from "../kernel/context.ts";
 import { appServices } from "../services.ts";
 
-export type TestAppOptions = Omit<AppOptions, "services"> & {
+export type TestAppOptions = Omit<AppOptions, "services" | "checkResponses"> & {
+    /** Defaults to true, so a test fails when a route replies with something it doesn't declare. */
+    readonly checkResponses?: boolean;
     /** Defaults to the real ones, as `main.ts` wires them. */
     readonly services?: Partial<AppServices>;
 };
@@ -14,4 +16,9 @@ export const createTestApp = (
     ctx: Context,
     routes: readonly Route[],
     options: TestAppOptions = {},
-): App => createApp(ctx, routes, { ...options, services: { ...appServices, ...options.services } });
+): App =>
+    createApp(ctx, routes, {
+        checkResponses: true,
+        ...options,
+        services: { ...appServices, ...options.services },
+    });

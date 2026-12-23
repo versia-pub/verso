@@ -57,7 +57,7 @@ const open = async (
     const app = createTestApp(
         test.ctx,
         [...mediaRoutes(MediaLimits.parse({}), Limits.parse({})), ...mediaProxyRoutes],
-        { checkResponses: true, rateLimits },
+        { rateLimits },
     );
     const instance = await createInstance(test.ctx, "b.example");
     const bob = await createRemoteAccount(test.ctx, "bob", instance);

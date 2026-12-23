@@ -43,7 +43,6 @@ const open = async () => {
     const app = createTestApp(
         test.ctx,
         [...notificationRoutes, ...groupedNotificationRoutes],
-        { checkResponses: true },
     );
     const ids = ["alice", "bob", "carol", "dave", "erin", "mod", "mod2", "helper", "gone"];
     for (const id of ids) await createLocalAccount(test.ctx, id);

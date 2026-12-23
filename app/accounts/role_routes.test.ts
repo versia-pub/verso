@@ -13,7 +13,7 @@ const open = async () => {
     const test = await createTestContext({
         settings: { permissions: { anonymous: [], default: [] } },
     });
-    const app = createTestApp(test.ctx, roleRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, roleRoutes);
 
     await createLocalAccount(test.ctx, "alice");
     await createLocalAccount(test.ctx, "bob");

@@ -10,9 +10,7 @@ import { suggestionRoutes } from "./routes.ts";
 /** Alice, who follows ann, who follows the discoverable bea and cat. Dan is a pick. */
 const open = async (suggested_accounts = ["dan"]) => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, suggestionRoutes({ suggested_accounts }), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, suggestionRoutes({ suggested_accounts }));
     for (const id of ["alice", "ann", "bea", "cat", "dan"]) await createLocalAccount(test.ctx, id);
     await test.ctx.db.updateTable("accounts").set({ discoverable: true }).execute();
     for (const [follower, followee] of [["alice", "ann"], ["ann", "bea"], ["ann", "cat"]]) {

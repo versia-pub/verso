@@ -36,7 +36,7 @@ const open = async () => {
             [issuer.url]: oidcProvider(issuer, { transport, clock }),
         },
     });
-    const verso = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
+    const verso = createTestApp(test.ctx, routes(test.ctx.settings));
 
     /** A browser that sends Verso's requests to Verso and the rest to the network, with cookies. */
     let cookie = "";

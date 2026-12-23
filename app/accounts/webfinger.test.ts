@@ -7,7 +7,7 @@ import { webfingerRoutes } from "./webfinger.ts";
 
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, webfingerRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, webfingerRoutes);
     await createLocalAccount(test.ctx, "alice");
 
     const finger = async (resource?: string) => {

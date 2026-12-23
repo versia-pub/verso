@@ -31,7 +31,6 @@ const open = async () => {
         ...accountRoutes(MediaLimits.parse({}), Limits.parse({})),
         ping,
     ], {
-        checkResponses: true,
         rateLimits: {
             store: memoryRateLimitStore(test.clock),
             policy: { limit: 2, windowSeconds: 60 },
@@ -82,7 +81,7 @@ Deno.test("pictures aren't rate limited, unlike the API", async () => {
 /** The API, without rate limits, with alice on the local instance and bob on a remote one. */
 const openApi = async (limits = Limits.parse({}), media = MediaLimits.parse({})) => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, accountRoutes(media, limits), { checkResponses: true });
+    const app = createTestApp(test.ctx, accountRoutes(media, limits));
 
     await createLocalAccount(test.ctx, "alice");
     await createInstance(test.ctx, "b.example");
@@ -680,7 +679,7 @@ Deno.test("viewing accounts and changing one's own follow what config permits", 
         settings: { permissions: { anonymous: [], default: ["read:account"] } },
     });
     const routes = [...accountRoutes(MediaLimits.parse({}), Limits.parse({})), ...webfingerRoutes];
-    const app = createTestApp(test.ctx, routes, { checkResponses: true });
+    const app = createTestApp(test.ctx, routes);
     const alice = await createLocalAccount(test.ctx, "alice");
     const token = await tokenFor(test.ctx, alice);
     const status = async (path: string, init: RequestInit = {}) => {

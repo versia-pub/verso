@@ -47,7 +47,7 @@ sends it a request without a server:
 ```ts
 Deno.test("a marker is saved", async () => {
     await using test = await createTestContext();
-    const app = createTestApp(test.ctx, markerRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, markerRoutes);
     await createLocalAccount(test.ctx, "alice");
     const token = await tokenFor(test.ctx, "alice");
 
@@ -60,8 +60,8 @@ Deno.test("a marker is saved", async () => {
 });
 ```
 
-`checkResponses: true` checks every response against the route's declared schemas, so a route can't
-return something its OpenAPI doesn't describe.
+`createTestApp` checks every response against the route's declared schemas, so a route can't return
+something its OpenAPI doesn't describe.
 
 The app reads its config from `test.ctx.settings`. A test that needs other values passes them to
 `createTestContext({ settings: { … } })`, which replaces a section whole, so it spreads the default:

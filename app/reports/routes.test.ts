@@ -20,7 +20,7 @@ const rules = [
 /** alice, bob and carol, local users, and dave, a remote one. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, reportRoutes({ rules }), { checkResponses: true });
+    const app = createTestApp(test.ctx, reportRoutes({ rules }));
 
     for (const id of ["alice", "bob", "carol"]) await createLocalAccount(test.ctx, id);
     await createRemoteAccount(test.ctx, "dave", await createInstance(test.ctx, "remote.example"));

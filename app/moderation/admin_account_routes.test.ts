@@ -23,9 +23,7 @@ import { suspend } from "./suspensions.ts";
 const open = async () => {
     const permissions = { anonymous: [], default: ["owner:report" as const] };
     const test = await createTestContext({ settings: { permissions } });
-    const app = createTestApp(test.ctx, adminAccountRoutes({ permissions }), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, adminAccountRoutes({ permissions }));
 
     for (const id of ["admin", "alice", "bob", "mod", "peer"]) {
         test.clock.advance(1000);

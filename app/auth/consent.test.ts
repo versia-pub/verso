@@ -11,7 +11,7 @@ const open = async (provider = stubProvider(), registration: Partial<AppRegistra
     const test = await createTestContext({
         identityProviders: { [provider.issuer.url]: provider },
     });
-    const http = createTestApp(test.ctx, authRoutes, { checkResponses: true });
+    const http = createTestApp(test.ctx, authRoutes);
 
     const { app } = await registerTestApp(test.ctx, registration);
 

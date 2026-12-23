@@ -18,9 +18,7 @@ import { searchRoutes } from "./routes.ts";
  */
 const open = async (limits = SearchLimits.parse({})) => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, searchRoutes(limits), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, searchRoutes(limits));
     await createInstance(test.ctx, "b.example");
     for (const id of ["alice", "anna", "annie"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "alice", "annie");
@@ -286,7 +284,7 @@ Deno.test("searching needs permission to", async () => {
     const ctx = withSettings(test.ctx, {
         permissions: { anonymous: [], default: ["read:account", "read:note"] },
     });
-    const app = createTestApp(ctx, searchRoutes(SearchLimits.parse({})), { checkResponses: true });
+    const app = createTestApp(ctx, searchRoutes(SearchLimits.parse({})));
     const token = await tokenFor(test.ctx, "alice");
 
     for (const path of ["/api/v1/accounts/search?q=ann", "/api/v2/search?q=ann"]) {

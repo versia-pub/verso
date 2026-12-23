@@ -15,7 +15,7 @@ import { listRoutes } from "./routes.ts";
  */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, listRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, listRoutes);
     for (const id of ["alice", "bob", "carol", "erin"]) await createLocalAccount(test.ctx, id);
     await createInstance(test.ctx, "b.example");
     await createRemoteAccount(test.ctx, "dave", "b.example");

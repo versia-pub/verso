@@ -31,7 +31,6 @@ const open = async () => {
             ...scheduledRoutes,
             ...mediaRoutes(test.ctx.settings.media, test.ctx.settings.limits),
         ],
-        { checkResponses: true },
     );
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);
 

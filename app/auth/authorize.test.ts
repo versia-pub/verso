@@ -24,7 +24,7 @@ const open = async (
     const test = await createTestContext({
         identityProviders: Object.fromEntries(providers.map((p) => [p.issuer.url, p])),
     });
-    const http = createTestApp(test.ctx, authRoutes, { checkResponses: true });
+    const http = createTestApp(test.ctx, authRoutes);
 
     const { app } = await registerTestApp(test.ctx, registration);
 

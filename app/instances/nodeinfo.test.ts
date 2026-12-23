@@ -12,7 +12,7 @@ const week = 7 * 24 * 60 * 60 * 1000;
 
 const open = async (instance = Instance.parse({})) => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, nodeInfoRoutes(instance), { checkResponses: true });
+    const app = createTestApp(test.ctx, nodeInfoRoutes(instance));
 
     const get = async (path: string) => {
         const response = await app.request(path);

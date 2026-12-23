@@ -35,7 +35,7 @@ const open = async (
     textLimits = Limits.parse({}),
 ) => {
     const test = await createTestContext({ files, settings: { media: limits } });
-    const app = createTestApp(test.ctx, mediaRoutes(limits, textLimits), { checkResponses: true });
+    const app = createTestApp(test.ctx, mediaRoutes(limits, textLimits));
     await createLocalAccount(test.ctx, "alice");
     await createLocalAccount(test.ctx, "bob");
 

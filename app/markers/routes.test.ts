@@ -8,7 +8,7 @@ import { markerRoutes } from "./routes.ts";
 
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, markerRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, markerRoutes);
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);
 
     const request = async (

@@ -75,7 +75,6 @@ const open = async (options: { silentBlocks?: boolean; rateLimits?: RateLimits }
     const pair = await keyPair();
     transport.servers.set("b.example", metadataServer("b.example", pair));
     const app = createTestApp(test.ctx, routes, {
-        checkResponses: true,
         rateLimits: options.rateLimits,
     });
 

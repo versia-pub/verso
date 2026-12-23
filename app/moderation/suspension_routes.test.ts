@@ -27,7 +27,7 @@ import { suspend, unsuspend } from "./suspensions.ts";
  */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
 
     for (const id of ["alice", "bob", "carol"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "alice", "carol");

@@ -10,7 +10,7 @@ import { filterRoutes } from "./routes.ts";
 /** alice and bob, who each posted a status, bob's a direct one to no one. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, filterRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, filterRoutes);
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);
 
     const post = async (accountId: string, visibility: "public" | "direct") => {

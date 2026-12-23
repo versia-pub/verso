@@ -107,9 +107,9 @@ one first and say why in a comment.
 
 ## 6. Test it
 
-Write `routes.test.ts` next to it, calling the route through `createTestApp` with
-`checkResponses: true`. Test what Mastodon's docs promise, the errors, and who isn't allowed to call
-it. See [Testing](../testing.md#testing-a-route).
+Write `routes.test.ts` next to it, calling the route through `createTestApp`. Test what Mastodon's
+docs promise, the errors, and who isn't allowed to call it. See
+[Testing](../testing.md#testing-a-route).
 
 ## 7. Add a client method
 

@@ -16,7 +16,6 @@ const open = async () => {
         test.ctx,
         // As in Verso's routes: before `/api/v2/notifications/:group_key`, which would take it.
         [...notificationRoutes, ...notificationPolicyRoutes, ...groupedNotificationRoutes],
-        { checkResponses: true },
     );
     for (const id of ["alice", "bob", "carol"]) await createLocalAccount(test.ctx, id);
 

@@ -53,9 +53,7 @@ const open = async (
     const pubsub = countedPubSub();
     const test = await createTestContext({ pubsub, settings: permissions && { permissions } });
     await createLocalAccount(test.ctx, "alice");
-    const app = createTestApp(test.ctx, [...streamingRoutes(limits), ...markerRoutes], {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, [...streamingRoutes(limits), ...markerRoutes]);
 
     return { ...test, app, pubsub, token: await tokenFor(test.ctx, "alice") };
 };

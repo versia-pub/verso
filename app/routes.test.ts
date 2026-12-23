@@ -9,7 +9,7 @@ const fetchDocument = async (name?: string) => {
     await using test = await createTestContext({
         settings: { instance: { ...defaultSettings.instance, name } },
     });
-    const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
 
     const response = await app.request("/openapi.json");
     return { status: response.status, body: await response.json() };

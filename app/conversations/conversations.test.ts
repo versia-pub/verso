@@ -13,7 +13,7 @@ import { conversationRoutes } from "./routes.ts";
 /** alice, bob, carol and dave, local users, whose policies accept direct statuses from anyone. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, conversationRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, conversationRoutes);
     for (const id of ["alice", "bob", "carol", "dave"]) {
         await createLocalAccount(test.ctx, id);
         await savePolicy(test.ctx, id, { ...defaultPolicy, for_private_mentions: "accept" });

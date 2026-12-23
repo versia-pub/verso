@@ -25,7 +25,7 @@ const closing = (name: string, fn: () => Promise<void>) =>
 const open = async (files: FileStore) => {
     const test = await createTestContext({ files });
     const routes = mediaRoutes(MediaLimits.parse({}), Limits.parse({}));
-    const app = createTestApp(test.ctx, routes, { checkResponses: true });
+    const app = createTestApp(test.ctx, routes);
     await createInstance(test.ctx, "b.example");
 
     const keep = async (bytes: Uint8Array<ArrayBuffer>, type = "video/mp4") => {

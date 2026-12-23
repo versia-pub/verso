@@ -12,9 +12,7 @@ import { pollRoutes } from "./routes.ts";
 /** alice, bob and carol, local users, with the default poll limits. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, [...noteRoutes(test.ctx.settings.limits), ...pollRoutes], {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, [...noteRoutes(test.ctx.settings.limits), ...pollRoutes]);
     for (const id of ["alice", "bob", "carol"]) await createLocalAccount(test.ctx, id);
 
     /** Sends a request as `as`, or as nobody if it is `null`, in JSON, or as a form if a string. */

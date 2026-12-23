@@ -124,7 +124,7 @@ Any reply may also set or delete `cookies`. Client API entities, such as `Status
 Zod schemas in [`packages/client-api`](../packages/client-api/), and each module's `render.ts` turns
 rows into them.
 
-Responses aren't validated in production. Tests build the app with `checkResponses: true`, which
+Responses aren't validated in production. In tests, `createTestApp` turns on `checkResponses`, which
 validates every reply against its declared schema.
 
 ## Errors

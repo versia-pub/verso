@@ -14,9 +14,7 @@ const hour = 60 * minute;
 /** alice and bob, local users. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, noteRoutes(test.ctx.settings.limits), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, noteRoutes(test.ctx.settings.limits));
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);
 
     /** Posts a status as `as` with the `Idempotency-Key` `key`, if there is one. */

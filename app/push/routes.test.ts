@@ -16,7 +16,7 @@ const path = "/api/v1/push/subscription";
 
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, pushRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, pushRoutes);
     await createLocalAccount(test.ctx, "alice");
     const { app: client } = await registerTestApp(test.ctx);
 

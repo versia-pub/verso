@@ -297,9 +297,7 @@ const open = async () => {
         uncounted,
         uncountedObject,
         overcounted,
-    ], {
-        checkResponses: true,
-    });
+    ]);
 
     const send = async (path: string, body: string, type = "application/json") => {
         const response = await app.request(path, {
@@ -755,7 +753,7 @@ Deno.test("a file is sent as its declared type, and cached only when it is sent"
 
 Deno.test("with checks off, replies are sent as they are", async () => {
     await using test = await open();
-    const app = createTestApp(test.ctx, [sloppy]);
+    const app = createTestApp(test.ctx, [sloppy], { checkResponses: false });
 
     const response = await app.request("/sloppy");
 

@@ -8,7 +8,7 @@ const scalar =
 
 Deno.test("the docs page runs only pinned Scalar, which talks only to Verso", async () => {
     await using test = await createTestContext();
-    const app = createTestApp(test.ctx, [docsRoute], { checkResponses: true });
+    const app = createTestApp(test.ctx, [docsRoute]);
 
     const response = await app.request("/docs");
     const page = await response.text();

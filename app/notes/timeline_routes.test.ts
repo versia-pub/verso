@@ -19,7 +19,7 @@ const open = async () => {
     const test = await createTestContext();
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "alice", "bob");
-    const app = createTestApp(test.ctx, timelineRoutes(), { checkResponses: true });
+    const app = createTestApp(test.ctx, timelineRoutes());
 
     const home = async (query = "", as: string | null = "alice", scopes?: Scope[], on = app) => {
         const headers: HeadersInit = as === null
@@ -287,7 +287,7 @@ Deno.test("a list's timeline is only its owner's, with a token that may read lis
     if (list === "full") throw new Error("Too many lists");
     await addListAccounts(test.ctx, "alice", list.id, ["bob"]);
     const note = await createNote(test.ctx, "bob");
-    const app = createTestApp(test.ctx, timelineRoutes(), { checkResponses: true });
+    const app = createTestApp(test.ctx, timelineRoutes());
 
     const read = async (as: string, scopes?: Scope[]) => {
         const response = await app.request(`/api/v1/timelines/list/${list.id}`, {

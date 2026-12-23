@@ -12,7 +12,7 @@ import { follow, rejectFollow, unfollow } from "./follows.ts";
 /** alice, who follows bob, carol and the remote dave, and bob, who follows no one. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, endorsementRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, endorsementRoutes);
     for (const id of ["alice", "bob", "carol"]) await createLocalAccount(test.ctx, id);
     await createInstance(test.ctx, "b.example");
     await createRemoteAccount(test.ctx, "dave", "b.example");

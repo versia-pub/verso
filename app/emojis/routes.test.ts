@@ -46,9 +46,7 @@ const open = async () => {
     const test = await createTestContext();
     for (const id of ["alice", "bob", "admin"]) await createLocalAccount(test.ctx, id);
     await giveRole(test.ctx, "admin", await createRole(test.ctx, "Admin", ["emojis"]));
-    const app = createTestApp(test.ctx, emojiRoutes(MediaLimits.parse({}), Limits.parse({})), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, emojiRoutes(MediaLimits.parse({}), Limits.parse({})));
 
     /** Adds an emoji as `accountId`, from a form of `fields`, with a small picture by default. */
     const add = async (

@@ -17,7 +17,7 @@ const authors = ["alice", "b", "c", "d", "e"];
  */
 const open = async (instance = { show_trends: true, trendable_by_default: true }) => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, trendRoutes(instance), { checkResponses: true });
+    const app = createTestApp(test.ctx, trendRoutes(instance));
     test.clock.advance(12 * hour);
     for (const id of authors) await createLocalAccount(test.ctx, id);
     await test.ctx.db.updateTable("accounts").set({ discoverable: true }).execute();

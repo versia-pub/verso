@@ -16,7 +16,7 @@ import { createLocalAccount, createRemoteAccount } from "./testing.ts";
  */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, directoryRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, directoryRoutes);
 
     await createLocalAccount(test.ctx, "alice");
     for (const username of ["ann", "bea", "cat"]) {

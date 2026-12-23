@@ -60,7 +60,7 @@ export const createNetwork = async (
                 subscribers: options.subscribers,
             }),
         );
-        const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
+        const app = createTestApp(test.ctx, routes(test.ctx.settings));
         transport.servers.set(domain, app.fetch);
         instances[domain] = { ...test, app };
     }

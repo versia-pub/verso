@@ -17,7 +17,7 @@ import { interactionRoutes } from "./routes.ts";
 
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, interactionRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, interactionRoutes);
     for (const id of ["alice", "bob", "dave"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "bob", "alice");
 

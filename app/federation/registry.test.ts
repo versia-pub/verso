@@ -60,9 +60,7 @@ const open = async () => {
     const test = await createTestContext();
     const pair = await keyPair();
     test.transport.servers.set("b.example", metadataServer("b.example", pair));
-    const app = createTestApp(test.ctx, entityRoutes(createRegistry([thing, gadget, transient])), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, entityRoutes(createRegistry([thing, gadget, transient])));
 
     /** GETs `path` as b.example. */
     const get = async (path: string) => {

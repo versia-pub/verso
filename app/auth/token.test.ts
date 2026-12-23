@@ -17,7 +17,7 @@ const open = async (
     registration: Partial<AppRegistration> = {},
 ) => {
     const test = await createTestContext(options);
-    const http = createTestApp(test.ctx, authRoutes, { checkResponses: true });
+    const http = createTestApp(test.ctx, authRoutes);
 
     const { app, clientSecret } = await registerTestApp(test.ctx, registration);
 

@@ -16,7 +16,7 @@ const open = async (blocks: Shown, reasons: Shown = "none") => {
         { show_blocks: blocks, show_block_reasons: reasons },
         ["config.example"],
     );
-    const app = createTestApp(test.ctx, routes, { checkResponses: true });
+    const app = createTestApp(test.ctx, routes);
     await blockDomain(test.ctx, "spam.example", { reason: "Spam" });
 
     const fetch = async (token?: string) => {

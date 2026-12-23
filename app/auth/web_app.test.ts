@@ -14,7 +14,7 @@ const open = async () => {
     const test = await createTestContext({
         identityProviders: { [provider.issuer.url]: provider },
     });
-    const http = createTestApp(test.ctx, authRoutes, { checkResponses: true });
+    const http = createTestApp(test.ctx, authRoutes);
 
     const webApp = () => findAppByClientId(test.ctx, webClientId);
 

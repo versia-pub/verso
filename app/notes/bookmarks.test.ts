@@ -12,7 +12,7 @@ import { createNote, createShare } from "./testing.ts";
 /** alice, bob, who follows her, and dave. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, bookmarkRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, bookmarkRoutes);
     for (const id of ["alice", "bob", "dave"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "bob", "alice");
 

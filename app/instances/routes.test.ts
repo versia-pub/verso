@@ -19,9 +19,7 @@ import { defaultSettings, type Settings, settingsOf } from "../config/settings.t
 
 const open = async (settings: Partial<Settings> = {}) => {
     const test = await createTestContext({ settings });
-    const app = createTestApp(test.ctx, instanceRoutes(test.ctx.settings), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, instanceRoutes(test.ctx.settings));
 
     const get = async () => (await app.request("/api/v2/instance")).json();
     const fetch = async (path: string) => {

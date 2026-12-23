@@ -17,9 +17,7 @@ import { versiaInstanceRoutes } from "./versia_routes.ts";
 
 const open = async (instance = Instance.parse({}), extensions: string[] = []) => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, versiaInstanceRoutes(instance, extensions), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, versiaInstanceRoutes(instance, extensions));
 
     const get = async (path: string, init: RequestInit = {}) => {
         const response = await app.request(path, init);

@@ -5,7 +5,7 @@ import { authRoutes } from "./routes.ts";
 
 Deno.test("the OAuth metadata names this server's endpoints", async () => {
     await using test = await createTestContext();
-    const http = createTestApp(test.ctx, authRoutes, { checkResponses: true });
+    const http = createTestApp(test.ctx, authRoutes);
 
     const response = await http.request("/.well-known/oauth-authorization-server");
     const metadata = await response.json();

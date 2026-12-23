@@ -11,7 +11,7 @@ import { displayNamesOf } from "./tag_queries.ts";
 /** alice and bob. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, tagRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, tagRoutes);
     for (const id of ["alice", "bob"]) await createLocalAccount(test.ctx, id);
 
     /** Sends a request as `as`, or as nobody if it is `null`. */

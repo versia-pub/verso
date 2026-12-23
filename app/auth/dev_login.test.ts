@@ -10,9 +10,7 @@ import { flowCookie, registerTestApp, startFlow } from "./testing.ts";
 const open = async (enabled = true) => {
     const dev = devLogin(enabled, urlBuilder("social.example"));
     const test = await createTestContext({ identityProviders: dev.providers });
-    const verso = createTestApp(test.ctx, [...routes(test.ctx.settings), ...dev.routes], {
-        checkResponses: true,
-    });
+    const verso = createTestApp(test.ctx, [...routes(test.ctx.settings), ...dev.routes]);
 
     const { app } = await registerTestApp(test.ctx);
 

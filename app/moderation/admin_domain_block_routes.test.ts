@@ -16,7 +16,6 @@ const open = async () => {
     const app = createTestApp(
         test.ctx,
         adminDomainBlockRoutes(["config.example", "b.config.example"]),
-        { checkResponses: true },
     );
 
     await createLocalAccount(test.ctx, "alice");

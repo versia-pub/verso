@@ -11,7 +11,7 @@ const path = "/api/v1/web_preferences";
 /** An instance with local users alice and bob. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, webPreferenceRoutes, { checkResponses: true });
+    const app = createTestApp(test.ctx, webPreferenceRoutes);
     await createLocalAccount(test.ctx, "alice");
     await createLocalAccount(test.ctx, "bob");
 

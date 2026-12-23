@@ -18,9 +18,7 @@ import { createNote, createShare } from "./testing.ts";
 /** alice, bob, who follows her, carol and dave, who don't, and frank, on d.example. */
 const open = async () => {
     const test = await createTestContext();
-    const app = createTestApp(test.ctx, noteRoutes(test.ctx.settings.limits), {
-        checkResponses: true,
-    });
+    const app = createTestApp(test.ctx, noteRoutes(test.ctx.settings.limits));
     for (const id of ["alice", "bob", "carol", "dave"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "bob", "alice");
     await createInstance(test.ctx, "d.example");

@@ -16,7 +16,7 @@ import { silence, unsilence } from "./silences.ts";
 
 Deno.test("a silenced account is said to be limited, and its statuses kept off the public timelines", async () => {
     await using test = await createTestContext();
-    const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
 
     for (const id of ["alice", "carol"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "alice", "carol");
@@ -79,7 +79,7 @@ Deno.test("a silenced account is said to be limited, and its statuses kept off t
 
 Deno.test("a silenced account's statuses are left out of threads and quotes for those who don't follow it", async () => {
     await using test = await createTestContext();
-    const app = createTestApp(test.ctx, routes(test.ctx.settings), { checkResponses: true });
+    const app = createTestApp(test.ctx, routes(test.ctx.settings));
 
     for (const id of ["alice", "bob", "carol", "dan"]) await createLocalAccount(test.ctx, id);
     await follow(test.ctx, "bob", "carol");
