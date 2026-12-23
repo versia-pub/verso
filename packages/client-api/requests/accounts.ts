@@ -49,26 +49,12 @@ export const AccountNote = z.object({
 /** How many images may be drawn over an avatar. */
 const maxAvatarOverlays = 4;
 
-/** The days in each month of a leap year, which a birthday without a year may be any day of. */
-const leapMonthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
-/** Whether `year` has a 29th of February. */
-const isLeapYear = (year: number) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-
-/** A birthday as Versia has it: `YYYY-MM-DD` that is a real date, or `--MM-DD` without a year. */
-const Birthday = z.string().refine((birthday) => {
-    if (birthday === "") return true;
-
-    const [, year, month, day] = /^(?:(\d{4})|-)-(\d{2})-(\d{2})$/.exec(birthday) ?? [];
-    if (month === undefined) return false;
-
-    const days = leapMonthDays[Number(month) - 1];
-    if (days === undefined) return false;
-
-    const most = month === "02" && year !== undefined && !isLeapYear(Number(year)) ? 28 : days;
-
-    return Number(day) >= 1 && Number(day) <= most;
-}, { error: "Must be a date like 2000-12-31, or --12-31 without the year" });
+/** `YYYY-MM-DD`, or `--MM-DD` without a year, checked in 2000, a leap year, so `--02-29` passes. */
+const Birthday = z.string().refine(
+    (birthday) =>
+        birthday === "" || z.iso.date().safeParse(birthday.replace(/^--/, "2000-")).success,
+    { error: "Must be a date like 2000-12-31, or --12-31 without the year" },
+);
 
 /** The canonical form of the time zone `name`, or `undefined` if it isn't one. */
 const canonicalTimeZone = (name: string) => {

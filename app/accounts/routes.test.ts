@@ -994,17 +994,34 @@ Deno.test("pronouns can't give two tags for the same language", async () => {
 
 Deno.test("a birthday is a real date, with or without its year", async () => {
     await using test = await openApi();
-    const birthday = async (value: string) =>
-        (await test.update(JSON.stringify({ birthday: value }))).status;
+    const update = (value: string) => test.update(JSON.stringify({ birthday: value }));
 
     for (
-        const refused of ["2024-02-30", "2023-02-29", "2024-13-01", "2024-00-10", "--04-31", "x"]
+        const refused of [
+            "2023-02-29",
+            "1900-02-29",
+            "2024-02-30",
+            "--02-30",
+            "--13-01",
+            "--04-31",
+            "2000-00-10",
+            "12-31",
+            "2000-1-1",
+            "2000--12-31",
+            "not a date",
+            "2000-12-31\n",
+        ]
     ) {
-        assertEquals(await birthday(refused), 422, refused);
+        assertEquals((await update(refused)).status, 422, refused);
     }
-    for (const accepted of ["2024-02-29", "--02-29", "--12-31", "1999-01-01"]) {
-        assertEquals(await birthday(accepted), 200, accepted);
+    for (const accepted of ["", "--02-29", "2000-02-29", "2000-12-31", "--12-31"]) {
+        assertEquals((await update(accepted)).status, 200, accepted);
     }
+
+    assertStringIncludes(
+        JSON.stringify((await update("2023-02-29")).body),
+        "Must be a date like 2000-12-31, or --12-31 without the year",
+    );
 });
 
 Deno.test("a timezone is stored in its canonical form, and an unknown one is refused", async () => {
