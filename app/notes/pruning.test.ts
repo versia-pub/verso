@@ -472,6 +472,28 @@ Deno.test("without remote_status_days, the daily job prunes nothing", async () =
     assertEquals(await remoteNoteIds(test.ctx), [old]);
 });
 
+Deno.test("two passes at once lower each count once", async () => {
+    await using test = await open();
+    // Kept as alice follows carol, with a reply that nothing keeps.
+    const original = await remoteNote(test.ctx, "carol");
+    await remoteNote(test.ctx, "dave", { in_reply_to_id: original });
+    await addRemoteNotes(test.ctx, "dave", 600);
+    await test.ctx.db.updateTable("accounts").set({ statuses_count: 2000 })
+        .where("id", "=", "dave").execute();
+    await test.ctx.db.updateTable("notes").set({ replies_count: 10 }).where("id", "=", original)
+        .execute();
+    const pruning = { before: new Date(test.clock.now().getTime() + 1), keepFollowed: true };
+
+    const [first, second] = await Promise.all([
+        pruneRemoteNotes(test.ctx, pruning),
+        pruneRemoteNotes(test.ctx, pruning),
+    ]);
+
+    assertEquals(first + second, 601);
+    assertEquals(await statusesCount(test.ctx, "dave"), 2000 - 601);
+    assertEquals(await countsOf(test.ctx, original), [9, 0]);
+});
+
 Deno.test("old remote statuses are found by when they were created", async () => {
     await using test = await open();
     const { db } = test.ctx;

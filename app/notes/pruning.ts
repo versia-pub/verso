@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { lockKey } from "../db/locking.ts";
 import type { Context } from "../kernel/context.ts";
 import { defineQueue } from "../jobs/define_queue.ts";
 import {
@@ -101,6 +102,9 @@ const pruneBatch = async (
     pruning: Pruning,
     after: PruneCursor | undefined,
 ): Promise<{ last: PruneCursor | undefined; removed: number }> => {
+    // Two passes at once would select the same statuses and both lower the counts.
+    await lockKey(ctx.db, pruneQueue.name);
+
     const batch = await oldRemoteNotesQuery(ctx, pruning.before, after, notesPerJob).execute();
     const lastRow = batch.at(-1);
     if (lastRow === undefined) return { last: undefined, removed: 0 };
