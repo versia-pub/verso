@@ -39,6 +39,14 @@ Deno.test("a type the server doesn't list is refused, and any type is fine when 
     assertEquals(checkFile({ ...png, type: "text/x-odd" }, limits, 0), undefined);
 });
 
+Deno.test("any type is fine when the server lists */*, even one the browser doesn't know", () => {
+    const any = { ...limits, supportedMimeTypes: ["image/png", "*/*"] };
+
+    for (const type of ["application/zip", ""]) {
+        assertEquals(checkFile({ ...png, type }, any, 0), undefined, type);
+    }
+});
+
 Deno.test("images and other files have their own size limits, shown in MB", () => {
     const exact = { ...png, size: 2_097_152 };
 

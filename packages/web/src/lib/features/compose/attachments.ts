@@ -23,7 +23,8 @@ export const checkFile = (
         return `Can't add ${file.name}: a post holds up to ${limits.mediaAttachments} files.`;
     }
 
-    if (limits.supportedMimeTypes !== undefined && !limits.supportedMimeTypes.includes(file.type)) {
+    const accepted = limits.supportedMimeTypes;
+    if (accepted !== undefined && !accepted.includes("*/*") && !accepted.includes(file.type)) {
         return `Can't add ${file.name}: this server doesn't accept that type of file.`;
     }
 
