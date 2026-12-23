@@ -33,7 +33,7 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
 >
     <NavIcon icon={scope === "device" ? "laptop" : "cloud"} size={16} />
     {names[scope]}
-    <NavIcon icon="chevrons" size={16} />
+    <NavIcon icon="swap" size={16} />
 </button>
 <span id={hintId} class="visually-hidden">{hints[scope]}</span>
 
