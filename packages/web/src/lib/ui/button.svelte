@@ -85,6 +85,15 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         color: var(--button-label);
     }
 
+    /* Forced colors drop the background, so a border shows where the button is. */
+    @media (forced-colors: active) {
+        .button--accent,
+        .button--strong,
+        .button--danger {
+            border: 1px solid;
+        }
+    }
+
     .button--ghost {
         --button-padding: var(--space-3);
 
