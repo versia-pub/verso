@@ -55,8 +55,9 @@ const bio = $derived(plainText(account.note));
 
         position: relative;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: var(--post-gap);
+        gap: var(--space-2) var(--post-gap);
         padding: 0.875rem var(--post-inset);
 
         &:hover .profile-person__name {
@@ -66,7 +67,8 @@ const bio = $derived(plainText(account.note));
 
     .profile-person__text {
         display: grid;
-        flex: 1;
+        /* The button wraps below once the text has less room than this. */
+        flex: 1 1 5rem;
         min-width: 0;
     }
 

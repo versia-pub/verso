@@ -113,11 +113,14 @@ const local = $derived(!account.acct.includes("@"));
         --avatar-ring: 4px;
 
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-3);
     }
 
     /* The header image is as wide as the sheet, and runs up through the sheet's top padding. */
     .profile-header__banner {
+        /* Without a width, large text widens the banner past the screen through its least height. */
+        width: 100%;
         aspect-ratio: 3 / 1;
         min-height: 6rem;
         margin-block-start: calc(var(--space-2) * -1);
@@ -155,6 +158,7 @@ const local = $derived(!account.acct.includes("@"));
     /* Starts at the banner's edge, with the avatar half over it and the button under it. */
     .profile-header__bar {
         display: flex;
+        flex-wrap: wrap;
         align-items: flex-end;
         justify-content: space-between;
         gap: var(--space-3);
