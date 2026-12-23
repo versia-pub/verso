@@ -132,22 +132,26 @@ When Verso receives remote media, a job in the `remote-media` queue fetches its 
 off. Images are processed as uploads are. Video and audio are stored as fetched, up to 99 MiB. Other
 files aren't fetched. A file that doesn't match the hash its instance gave isn't stored.
 
+ffmpeg reads the size and length of cached video and audio, and takes a still for its preview, as
+for uploads. A file it can't read is cached without a preview.
+
 The job is grouped by the host the file is on, so one host is fetched from once at a time. It is
 tried three times. Media that can't be fetched by then is marked processed with no file, and isn't
 tried again until its URL or hash changes.
 
 `url`, `media_type` and `remote_sha256` keep what the remote instance said. `sha256`, `cached_type`
-and the preview columns describe the stored file. Once stored, the file is served as `cached_type`
-and rendered at Verso's URL. Custom emojis are still sent to other instances at their own instance's
-URL.
+and the preview columns describe the stored file, and so do `width`, `height` and `duration` where
+the file gives them. Once stored, the file is served as `cached_type` and rendered at Verso's URL.
+Custom emojis are still sent to other instances at their own instance's URL.
 
 Until then, an attachment that will be cached is rendered at the media proxy, `/media/proxy/:id` and
 `/media/proxy/:id/small` for the preview, in [`app/media/proxy.ts`](../app/media/proxy.ts). The
-proxy fetches and stores the file on the spot, then redirects to it. It answers 404, fetching
-nothing, for media that isn't attached to a status the viewer may see, that failed to cache, or
-whose instance or host is blocked. If fetching fails, it answers 404 and leaves the media for the
-job. Its requests are counted in their own rate limit bucket. Other remote media, and media that
-failed to cache, is rendered at the remote instance's URL.
+proxy fetches and stores the file on the spot, then redirects to it. Audio has no preview URL until
+cached, and `/small` answers 404 for video or audio with no preview. The proxy also answers 404,
+fetching nothing, for media that isn't attached to a status the viewer may see, that failed to
+cache, or whose instance or host is blocked. If fetching fails, it answers 404 and leaves the media
+for the job. Its requests are counted in their own rate limit bucket. Other remote media, and media
+that failed to cache, is rendered at the remote instance's URL.
 
 ## Cleaning up
 

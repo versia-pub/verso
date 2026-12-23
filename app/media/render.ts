@@ -2,7 +2,7 @@ import type { MediaAttachment } from "@versia/client-api";
 import type { Context } from "../kernel/context.ts";
 import type { MediaRow } from "./media_queries.ts";
 import { servedTypeOf } from "./serving.ts";
-import { isCacheable, pictureTypes } from "./uploads.ts";
+import { isCacheable } from "./uploads.ts";
 
 /**
  * Where the local file stored under `key` is served: by the file store if it serves files,
@@ -79,8 +79,8 @@ export const renderAttachment = (ctx: Context, row: MediaRow): MediaAttachment =
         // Local media has no URL of its own, so it has none until processed.
         url: mediaUrl(ctx, row),
         preview_url: proxied(ctx, row)
-            // Only images get a preview.
-            ? pictureTypes.has(row.media_type) ? proxyUrl(ctx, row.id, true) : null
+            // Audio may have no cover art, so it has no preview until cached.
+            ? row.media_type.startsWith("audio/") ? null : proxyUrl(ctx, row.id, true)
             : row.preview_sha256
             ? fileUrl(ctx, row.preview_sha256)
             : null,

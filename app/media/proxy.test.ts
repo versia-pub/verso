@@ -10,12 +10,14 @@ import { fakeTransport } from "../testing/fake_transport.ts";
 import type { Visibility } from "../kernel/visibility.ts";
 import { blockDomain } from "../moderation/domain_blocks.ts";
 import { suspend } from "../moderation/suspensions.ts";
+import { h264Mp4, silenceMp3 } from "../testing/playable_samples.ts";
 import { createNote } from "../notes/testing.ts";
 import { createTestApp } from "../testing/app.ts";
 import { createTestContext } from "../testing/context.ts";
 import { insertAttachments } from "./attachment_queries.ts";
 import { findMedia } from "./media_queries.ts";
 import { mediaProxyRoutes } from "./proxy.ts";
+import { uncacheMedia } from "./pruning_queries.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { mediaRoutes } from "./routes.ts";
 import { memoryRateLimitStore } from "../http/rate_limits.ts";
@@ -38,13 +40,15 @@ const open = async (
 ) => {
     let fetched = 0;
     let up = false;
+    const served = new Map([["/bob.png", png]]);
     const test = await createTestContext({
         transport: fakeTransport({
             "b.example": (request) => {
                 fetched++;
                 const { pathname } = new URL(request.url);
-                return pathname === "/bob.png" || (up && pathname === "/down.png")
-                    ? new Response(png, { headers: { "content-type": "image/png" } })
+                const body = served.get(up && pathname === "/down.png" ? "/bob.png" : pathname);
+                return body
+                    ? new Response(body, { headers: { "content-type": "image/png" } })
                     : new Response("Unavailable", { status: 503 });
             },
         }),
@@ -96,6 +100,7 @@ const open = async (
         bob,
         alice,
         attached,
+        served,
         proxy,
         fetched: () => fetched,
         bringUp: () => {
@@ -128,19 +133,6 @@ Deno.test("the media proxy caches remote media and redirects to it", async () =>
     const served = await test.app.request(`/media/${row.sha256}`);
     assertEquals([served.status, served.headers.get("content-type")], [200, "image/png"]);
     await served.body?.cancel();
-});
-
-Deno.test("the media proxy redirects to the file for the preview of what has none", async () => {
-    await using test = await open();
-    const id = await test.attached();
-    await test.proxy(`/media/proxy/${id}`);
-    await test.ctx.db.updateTable("media").set({ preview_sha256: null }).execute();
-    const row = await findMedia(test.ctx, id);
-
-    assertEquals(
-        (await test.proxy(`/media/proxy/${id}/small`)).location,
-        `https://social.example/media/${row?.sha256}`,
-    );
 });
 
 Deno.test("the media proxy only serves remote media attached to statuses one may see", async () => {
@@ -209,6 +201,66 @@ Deno.test("media the proxy couldn't fetch is left to be cached later", async () 
     await drain(test.ctx, queues);
 
     assertEquals(typeof (await findMedia(test.ctx, id))?.sha256, "string");
+});
+
+Deno.test("a remote video's preview is at the proxy's small URL, again after pruning", async () => {
+    await using test = await open();
+    test.served.set("/clip.mp4", await h264Mp4());
+    const id = await test.attached("/clip.mp4", "video/mp4");
+
+    // The first is before it is cached, the second after its cached files are pruned.
+    for (const fetched of [1, 2]) {
+        const { location } = await test.proxy(`/media/proxy/${id}/small`);
+        const row = await findMedia(test.ctx, id);
+
+        assert(row?.preview_sha256);
+        assertEquals(location, `https://social.example/media/${row.preview_sha256}`);
+        assertEquals(test.fetched(), fetched);
+
+        test.clock.advance(1);
+        assertEquals(await uncacheMedia(test.ctx, [id], test.clock.now()), 1);
+        assertEquals((await findMedia(test.ctx, id))?.preview_sha256, null);
+    }
+});
+
+Deno.test("a video that has no preview once cached again has no preview size either", async () => {
+    await using test = await open();
+    test.served.set("/clip.mp4", await h264Mp4());
+    const id = await test.attached("/clip.mp4", "video/mp4");
+    await test.proxy(`/media/proxy/${id}`);
+    test.clock.advance(1);
+    await uncacheMedia(test.ctx, [id], test.clock.now());
+
+    test.served.set("/clip.mp4", new TextEncoder().encode("Hello"));
+    await test.proxy(`/media/proxy/${id}`);
+
+    const row = await findMedia(test.ctx, id);
+    assert(row?.sha256);
+    assertEquals([row.preview_sha256, row.preview_width, row.preview_height], [null, null, null]);
+});
+
+Deno.test("requests to the media proxy for the same media at once fetch it once", async () => {
+    await using test = await open();
+    const id = await test.attached();
+
+    const paths = [`/media/proxy/${id}`, `/media/proxy/${id}/small`, `/media/proxy/${id}`];
+    const answers = await Promise.all(paths.map((path) => test.proxy(path)));
+
+    assertEquals(answers.map(({ status }) => status), [302, 302, 302]);
+    assertEquals(test.fetched(), 1);
+});
+
+Deno.test("audio with no picture has no small version at the media proxy", async () => {
+    await using test = await open();
+    test.served.set("/song.mp3", silenceMp3);
+    const id = await test.attached("/song.mp3", "audio/mpeg");
+
+    // Before it is cached, and after.
+    for (let i = 0; i < 2; i++) {
+        assertEquals((await test.proxy(`/media/proxy/${id}/small`)).status, 404);
+    }
+    assertEquals((await test.proxy(`/media/proxy/${id}`)).status, 302);
+    assertEquals(test.fetched(), 1);
 });
 
 Deno.test("the media proxy doesn't fetch what won't be cached", async () => {

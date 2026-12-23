@@ -38,10 +38,11 @@ Deno.test("another instance's file is at the media proxy until cached", async ()
         blurhash: null,
     });
 
-    // Only images have a preview.
+    // Audio may have no cover art.
     const video = await rendered({ url: "https://b.example/bob.mp4", mediaType: "video/mp4" });
-    assertEquals([video.url, video.preview_url], [
-        `https://social.example/media/proxy/${video.id}`,
+    const song = await rendered({ url: "https://b.example/bob.ogg", mediaType: "audio/ogg" });
+    assertEquals([video.preview_url, song.preview_url], [
+        `https://social.example/media/proxy/${video.id}/small`,
         null,
     ]);
 });

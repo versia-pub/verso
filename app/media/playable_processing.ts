@@ -18,7 +18,7 @@ import { addPreview } from "./upload_queries.ts";
 const logger = getLogger(["verso", "media"]);
 
 /** What vips makes of the still of the media `id`, or `undefined` if it can't. */
-const imageOfStill = async (
+export const imageOfStill = async (
     ctx: Context,
     id: string,
     still: Uint8Array<ArrayBuffer>,

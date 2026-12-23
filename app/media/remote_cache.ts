@@ -2,7 +2,8 @@
  * Caching remote media: a job fetches the file of each remote image, video or audio when Verso
  * receives it, checks it against the hash its instance gave, and stores it as uploads are stored,
  * so that Verso can serve it and clients needn't reach other instances. Images are processed as
- * uploads are, to store them without metadata; video and audio are stored as fetched.
+ * uploads are, to store them without metadata; video and audio are stored as fetched, with a
+ * preview of a frame or the cover art.
  * @module
  */
 import { getLogger } from "@logtape/logtape";
@@ -11,7 +12,7 @@ import { defineQueue } from "../jobs/define_queue.ts";
 import type { JobsTable } from "../jobs/tables.ts";
 import type { Context } from "../kernel/context.ts";
 import { bytesSource, type FileSource } from "../kernel/files.ts";
-import { formatHeadLength, imageFormatOf } from "../kernel/images.ts";
+import { formatHeadLength, imageFormatOf, type ProcessedImage } from "../kernel/images.ts";
 import { domainOf } from "../instances/instance_queries.ts";
 import { fetchLimited } from "../kernel/web_fetch.ts";
 import { deleteFileIfUnused, enqueueFileCleanup, keepUsed } from "./cleanup.ts";
@@ -22,6 +23,7 @@ import {
     type RemoteMedia,
     storeRemoteMedia,
 } from "./media_queries.ts";
+import { imageOfStill } from "./playable_processing.ts";
 import { finishCaching } from "./upload_queries.ts";
 import { isCacheable, pictureTypes } from "./uploads.ts";
 
@@ -33,7 +35,7 @@ const CacheJob = z.object({ mediaId: z.string(), url: z.string() });
 export const remoteMediaQueue = defineQueue({
     name: "remote-media",
     payload: CacheJob,
-    // Each job fetches a file, and runs vips on an image.
+    // Each job fetches a file, and runs vips on an image, or ffmpeg and vips on video or audio.
     concurrency: 4,
     perGroup: 1,
     leaseMs: 15 * 60_000,
@@ -84,6 +86,23 @@ type Cached = {
 /** Why remote media wasn't cached: for good, or for now, to be tried again. */
 type NotCached = "failed" | "retry";
 
+/** Stores the preview of `image`, made of the remote media `row`. */
+const storePreview = async (ctx: Context, row: MediaRow, image: ProcessedImage) => {
+    const file = await bytesSource(image.preview.bytes);
+    await ctx.files.put(file, image.preview.mediaType);
+
+    return {
+        files: [{ file, mediaType: image.preview.mediaType }],
+        columns: {
+            thumbhash: row.thumbhash ?? image.thumbhash,
+            blurhash: image.blurhash,
+            preview_sha256: file.sha256,
+            preview_width: image.preview.width,
+            preview_height: image.preview.height,
+        },
+    };
+};
+
 /** The image `bytes` processed and stored, as an upload's is. */
 const cachedImage = async (
     ctx: Context,
@@ -107,31 +126,37 @@ const cachedImage = async (
 
     const { image } = result;
     const kept = await bytesSource(image.bytes);
-    const preview = await bytesSource(image.preview.bytes);
     await ctx.files.put(kept, image.mediaType);
-    await ctx.files.put(preview, image.preview.mediaType);
+    const preview = await storePreview(ctx, row, image);
 
     return {
-        files: [
-            { file: kept, mediaType: image.mediaType },
-            { file: preview, mediaType: image.preview.mediaType },
-        ],
+        files: [{ file: kept, mediaType: image.mediaType }, ...preview.files],
         columns: {
             sha256: kept.sha256,
             cached_type: image.mediaType,
             size: image.bytes.length,
             width: image.width,
             height: image.height,
-            thumbhash: row.thumbhash ?? image.thumbhash,
-            blurhash: image.blurhash,
-            preview_sha256: preview.sha256,
-            preview_width: image.preview.width,
-            preview_height: image.preview.height,
+            ...preview.columns,
         },
     };
 };
 
-/** The video or audio `bytes` stored as fetched. */
+/** What ffprobe and a still say of the video or audio `bytes`, or `undefined` if it can't say. */
+const inspected = async (ctx: Context, id: string, bytes: Uint8Array<ArrayBuffer>) => {
+    try {
+        const result = await ctx.playable.inspect(ReadableStream.from([bytes]));
+        if (result.ok) return result.details;
+
+        logger.warn("No preview for {id}, as it is {reason}", { id, reason: result.reason });
+    } catch (error) {
+        logger.warn("Couldn't inspect {id}: {error}", { id, error });
+    }
+
+    return undefined;
+};
+
+/** The video or audio `bytes` stored as fetched, with a preview if one can be made. */
 const cachedPlayable = async (
     ctx: Context,
     row: MediaRow,
@@ -140,9 +165,25 @@ const cachedPlayable = async (
     const file = await bytesSource(bytes);
     await ctx.files.put(file, row.media_type);
 
+    const details = await inspected(ctx, row.id, bytes);
+    const image = details?.still && await imageOfStill(ctx, row.id, details.still);
+    const preview = image && await storePreview(ctx, row, image);
+
     return {
-        files: [{ file, mediaType: row.media_type }],
-        columns: { sha256: file.sha256, cached_type: row.media_type, size: bytes.length },
+        files: [{ file, mediaType: row.media_type }, ...preview?.files ?? []],
+        columns: {
+            sha256: file.sha256,
+            cached_type: row.media_type,
+            size: bytes.length,
+            // What the file doesn't say stays as its instance said it.
+            width: details?.width,
+            height: details?.height,
+            duration: details?.duration,
+            // Pruning keeps the size of the preview it removes.
+            preview_width: null,
+            preview_height: null,
+            ...preview?.columns,
+        },
     };
 };
 

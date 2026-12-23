@@ -88,6 +88,7 @@ export type CachedColumns = Pick<
     | "size"
     | "width"
     | "height"
+    | "duration"
     | "thumbhash"
     | "blurhash"
     | "preview_sha256"
