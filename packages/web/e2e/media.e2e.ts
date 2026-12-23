@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { withMedia } from "./media-fixtures.ts";
+import { openComposer, start } from "./composer-fixtures.ts";
+import { blue, red, withMedia } from "./media-fixtures.ts";
 
 /** Opens the menu of the tile called `tile` and picks `item` from it. */
 const pick = async (page: Page, composer: Locator, tile: string | RegExp, item: string) => {
@@ -287,4 +288,29 @@ test("a media dialog on a phone is a sheet on the bottom edge across the width",
 
         return box === null ? null : [box.x, box.y + box.height, box.width].map(Math.round);
     }).toEqual([0, 844, 390]);
+});
+
+test("cancels a file the server is still processing, and keeps focus in the composer", async ({ page }) => {
+    // Never answers that the files are processed.
+    await page.route("**/api/v2/media", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), url: null } });
+    });
+    await page.route("**/api/v1/media/*", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), url: null } });
+    });
+    await start(page, "cancel");
+    const composer = await openComposer(page);
+    await composer.locator('input[type="file"]').setInputFiles([red, blue]);
+    await expect(composer.getByText("Processing…", { exact: true })).toHaveCount(2);
+
+    await composer.getByRole("button", { name: "Cancel upload of red.png" }).click();
+    const other = composer.getByRole("button", { name: "Cancel upload of blue.png" });
+    await expect(composer.getByText("Processing…", { exact: true })).toHaveCount(1);
+    await expect(other).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(other).toBeHidden();
+    await expect(composer.locator('[contenteditable="true"], textarea').first()).toBeFocused();
 });

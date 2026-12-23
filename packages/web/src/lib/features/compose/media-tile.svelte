@@ -1,6 +1,7 @@
 <script lang="ts">
 import Check from "@lucide/svelte/icons/check";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
+import X from "@lucide/svelte/icons/x";
 import { Menu } from "../../ui/menu/mod.ts";
 import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
@@ -20,9 +21,11 @@ type Props = {
     onChoose?: (action: MediaDialogKind | "remove") => void;
     /** Called with -1 or 1 when the viewer asks to move `item` one place earlier or later. */
     onMove?: (by: -1 | 1) => void;
+    /** Called when the viewer stops `upload`. */
+    onCancel?: () => void;
 };
 
-let { item, upload, index = 0, onChoose, onMove }: Props = $props();
+let { item, upload, index = 0, onChoose, onMove, onCancel }: Props = $props();
 
 const described = $derived(item !== undefined && item.description.trim() !== "");
 const previewable = $derived(item !== undefined && showsPreview(item.type, item.previewUrl));
@@ -95,6 +98,14 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         <span class="media-tile__stage" aria-hidden="true">
             {upload.stage === "uploading" ? "Uploading…" : "Processing…"}
         </span>
+        <button
+            type="button"
+            class="media-tile__cancel"
+            aria-label="Cancel upload of {upload.name}"
+            onclick={() => onCancel?.()}
+        >
+            <X size={16} />
+        </button>
     </div>
 {/if}
 
@@ -172,6 +183,32 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         font-size: var(--text-2xs);
         font-weight: 700;
         pointer-events: none;
+    }
+
+    .media-tile__cancel {
+        position: absolute;
+        inset-block-start: var(--space-2);
+        inset-inline-end: var(--space-2);
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--image-label);
+        color: var(--on-inverse);
+        transition: scale var(--duration-press) var(--ease-out);
+
+        /* A 44px target around the smaller button. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc((var(--size-target) - 100%) / -2);
+        }
+
+        &:active {
+            scale: var(--scale-press);
+        }
     }
 
     .media-tile__icon {

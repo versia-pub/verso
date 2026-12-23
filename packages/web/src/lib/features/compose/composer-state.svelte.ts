@@ -242,6 +242,11 @@ export class ComposerState {
         await Promise.all(started);
     }
 
+    /** Stops the upload `key`. What the server already has is left for it to prune. */
+    cancelUpload(key: string): void {
+        this.#uploads.cancel(key);
+    }
+
     /** Takes the media `id` out of the draft. The upload is left for the server to prune. */
     removeMedia(id: string): void {
         this.change({ media: this.draft.media.filter((item) => item.id !== id) });

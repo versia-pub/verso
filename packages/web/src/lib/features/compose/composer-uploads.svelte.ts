@@ -59,6 +59,12 @@ export class PendingUploads {
         }
     }
 
+    /** Stops the upload `key` and takes it off the list. */
+    cancel(key: string): void {
+        this.#aborts.get(key)?.abort();
+        this.items = this.items.filter((item) => item.key !== key);
+    }
+
     /** Stops every upload and frees the previews. */
     destroy(): void {
         for (const controller of this.#aborts.values()) controller.abort();

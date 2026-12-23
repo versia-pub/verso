@@ -50,6 +50,7 @@ export const fakeServer = (
 ): { fetch: typeof globalThis.fetch; seen: Call[] } => {
     const seen: Call[] = [];
     const fetch = async (input: URL | string | Request, init?: RequestInit): Promise<Response> => {
+        init?.signal?.throwIfAborted();
         const url = new URL(input instanceof Request ? input.url : input);
         const call = {
             method: init?.method ?? "GET",

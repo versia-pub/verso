@@ -67,13 +67,14 @@ Deno.test("an upload is polled with growing waits until it is processed", async 
     assertEquals(sleeps, [1, 2]);
 });
 
-Deno.test("an upload that is never processed is given up on after about two minutes", async () => {
-    const { uploads, sleeps } = setup(pending);
+Deno.test("an upload is polled for as long as it is processed, at most 8 seconds apart", async () => {
+    const done = mediaAttachment();
+    const { uploads, sleeps } = setup(pending, [...Array(500).fill(pending), done]);
 
-    await assertRejects(() => uploads.upload(new Blob(["x"])), Error, "too long");
+    assertEquals(await uploads.upload(new Blob(["x"])), done);
     assertEquals(sleeps.slice(0, 5), [1, 2, 4, 8, 8]);
-    assertEquals(sleeps.length, 18);
-    assertEquals(sleeps.reduce((sum, seconds) => sum + seconds, 0), 127);
+    assertEquals(sleeps.length, 501);
+    assertEquals(Math.max(...sleeps), 8);
 });
 
 Deno.test("aborting stops the polling", async () => {

@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { flip } from "svelte/animate";
 import { announce } from "../../ui/announce.svelte.ts";
 import Checkbox from "../../ui/checkbox.svelte";
+import { keepFocus } from "../../ui/keep-focus.ts";
 import { conceal, motionMs } from "../../ui/motion.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { TileDrag } from "./media-drag.svelte.ts";
@@ -97,6 +98,16 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
     if (nextId === undefined) onEmpty?.();
     else editButton(nextId)?.focus();
 };
+
+/** Where focus goes from an upload that ends: to another upload, or else the last media. */
+const afterUpload = (): HTMLElement | undefined => {
+    const lastId = items.at(-1)?.id;
+    const next = root?.querySelector<HTMLElement>(".media-tile__cancel") ??
+        (lastId === undefined ? null : editButton(lastId));
+    if (next == null) onEmpty?.();
+
+    return next ?? undefined;
+};
 </script>
 
 <div bind:this={root} class="media-list">
@@ -126,7 +137,12 @@ const remove = async (index: number, mediaId: string): Promise<void> => {
                 </li>
             {/each}
             {#each composer.pending as upload (upload.key)}
-                <li class="media-list__item media-list__item--pending"><MediaTile {upload} /></li>
+                <li
+                    class="media-list__item media-list__item--pending"
+                    {@attach keepFocus(afterUpload)}
+                >
+                    <MediaTile {upload} onCancel={() => composer.cancelUpload(upload.key)} />
+                </li>
             {/each}
         </ul>
     {/if}

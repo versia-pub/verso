@@ -9,9 +9,6 @@ import { type Focus, focusParam } from "./focus.ts";
 /** The calls uploads make. */
 export type MediaApi = Pick<Client["media"], "upload" | "get" | "update" | "delete">;
 
-/** How many seconds of waiting between checks before giving up. */
-const giveUpAfter = 120;
-
 /** The longest wait between checks, in seconds. */
 const maxDelay = 8;
 
@@ -34,8 +31,8 @@ export class Uploads {
 
     /**
      * Uploads `file` and returns the attachment once it is processed. Calls `onProcessing` once if
-     * the server has the file but is still processing it. Throws if that takes about two minutes,
-     * or when `signal` aborts.
+     * the server has the file but is still processing it, which can take long for video. Throws if
+     * the server can't process it, or when `signal` aborts.
      */
     async upload(
         file: Blob,
@@ -44,15 +41,11 @@ export class Uploads {
         signal?.throwIfAborted();
         let attachment = await this.#api.upload({ file, description }, { signal });
         if (attachment.url === null) onProcessing?.();
-        let waited = 0;
         let delay = 1;
 
         while (attachment.url === null) {
             signal?.throwIfAborted();
-            if (waited >= giveUpAfter) throw new Error("The upload took too long to process");
-
             await this.#sleep(delay * 1000);
-            waited += delay;
             delay = Math.min(delay * 2, maxDelay);
 
             attachment = await this.#api.get(attachment.id, { signal });

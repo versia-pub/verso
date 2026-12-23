@@ -141,6 +141,35 @@ Deno.test("a file the server is still processing is pending as processing", asyn
     assertEquals(c.state.pending.map(({ stage }) => stage), ["processing"]);
 });
 
+Deno.test("cancelling an upload stops only that one, at once, and says nothing", async () => {
+    using time = new FakeTime();
+    using urls = stubObjectUrls();
+    let checks = 0;
+    using c = await composer({
+        routes: {
+            [upload]: { body: mediaAttachment({ id: "m1", url: null }) },
+            "GET /api/v1/media/m1": () => {
+                checks++;
+
+                return { body: mediaAttachment({ id: "m1" }) };
+            },
+        },
+    });
+    const adding = c.state.addFiles([png("a.png"), png("b.png")]);
+    await time.tickAsync(0);
+
+    c.state.cancelUpload(c.state.pending[0]?.key ?? "");
+    assertEquals(c.state.pending.map(({ name }) => name), ["b.png"]);
+
+    await time.tickAsync(1000);
+    await adding;
+
+    assertEquals(checks, 1);
+    assertEquals(c.state.draft.media.length, 1);
+    assertEquals(urls.revoked.toSorted(), ["blob:test/0", "blob:test/1"]);
+    assertEquals(c.messages(), []);
+});
+
 Deno.test("the preview of a file is freed once its upload succeeds", async () => {
     using urls = stubObjectUrls();
     using c = await composer({ routes: { [upload]: { body: mediaAttachment() } } });
