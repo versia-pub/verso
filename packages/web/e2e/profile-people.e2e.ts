@@ -23,7 +23,7 @@ test("the counts open the follow lists, which keep the header and follow from th
         "page",
     );
 
-    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}@` });
+    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}` });
     await expect(row.getByRole("link", { name: fan.username })).toHaveAttribute(
         "href",
         `/@${fan.username}`,
@@ -141,7 +141,7 @@ test("a row for someone the viewer already follows says Following", async ({ pag
     await other.page.goto(`/@${username}/followers`);
 
     const row = other.page.getByRole("main").getByRole("listitem").filter({
-        hasText: `@${fan.username}@`,
+        hasText: `@${fan.username}`,
     });
     await expect(row.getByRole("button", { name: `Following @${fan.username}` })).toBeVisible();
     await expect(row.getByRole("button", { name: `Follow @${fan.username}`, exact: true }))
@@ -158,8 +158,8 @@ test("the viewer's own row in a follow list has no follow button", async ({ page
     await me.page.goto(`/@${username}/followers`);
 
     const main = me.page.getByRole("main");
-    const mine = main.getByRole("listitem").filter({ hasText: `@${me.username}@` });
-    const theirs = main.getByRole("listitem").filter({ hasText: `@${fan.username}@` });
+    const mine = main.getByRole("listitem").filter({ hasText: `@${me.username}` });
+    const theirs = main.getByRole("listitem").filter({ hasText: `@${fan.username}` });
     await expect(theirs.getByRole("button", { name: `Follow @${fan.username}` })).toBeVisible();
     await expect(mine.getByRole("link", { name: me.username })).toBeVisible();
     await expect(mine.getByRole("button")).toHaveCount(0);
@@ -229,7 +229,7 @@ test("a list whose follow buttons fail to load says so, and retries", async ({ p
     await other.goto(`/@${username}/followers`);
 
     const main = other.getByRole("main");
-    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}@` });
+    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}` });
     const status = main.getByRole("status").filter({ hasText: "Couldn't load follow buttons." });
     await expect(row.getByRole("link", { name: fan.username })).toBeVisible();
     await expect(status).toBeVisible();
@@ -241,6 +241,27 @@ test("a list whose follow buttons fail to load says so, and retries", async ({ p
     await expect(row.getByRole("button", { name: `Follow @${fan.username}` })).toBeVisible();
     await expect(status).toHaveCount(0);
     await expect(main.getByRole("list", { name: "Followers" })).toBeFocused();
+});
+
+test("a row shows the domain of a remote person only", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const fan = await member(browser, "fan");
+    await followAs(fan.page, fan.token, username);
+    const other = await viewer(browser);
+    await other.route("**/api/v1/accounts/*/followers*", async (route) => {
+        const response = await route.fetch();
+        const [account] = await response.json();
+        const remote = { ...account, id: crypto.randomUUID(), acct: "ada@remote.test" };
+
+        await route.fulfill({ response, json: [account, remote] });
+    });
+
+    await other.goto(`/@${username}/followers`);
+
+    await expect(other.getByRole("main").locator(".account-handle")).toHaveText([
+        `@${fan.username}`,
+        "@ada @remote.test",
+    ]);
 });
 
 test("a row's bio shows its custom emoji as pictures", async ({ page, browser }) => {

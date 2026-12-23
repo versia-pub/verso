@@ -1,6 +1,9 @@
 <script lang="ts">
+import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
+import AccountHandle from "../../ui/status/account-handle.svelte";
 import { nameOf } from "../../ui/status/name.ts";
+import { domainOf } from "../status/app-status.ts";
 import type { Suggestion } from "./suggestions.ts";
 
 type Props = {
@@ -8,6 +11,8 @@ type Props = {
 };
 
 let { suggestion }: Props = $props();
+
+const app = useApp();
 </script>
 
 <div class="suggestion-row">
@@ -20,7 +25,7 @@ let { suggestion }: Props = $props();
         <span class="suggestion-row__name suggestion-row__name--account">
             {nameOf(suggestion.account)}
         </span>
-        <span class="suggestion-row__detail">@{suggestion.account.acct}</span>
+        <AccountHandle acct={suggestion.account.acct} domain={domainOf(app)} />
     {:else if suggestion.kind === "hashtag"}
         <span class="suggestion-row__name">#{suggestion.name}</span>
     {:else}
@@ -53,15 +58,6 @@ let { suggestion }: Props = $props();
     .suggestion-row__name--account {
         color: var(--text);
         font-family: var(--font-display);
-    }
-
-    .suggestion-row__detail {
-        min-width: 0;
-        overflow: hidden;
-        color: var(--muted);
-        font-size: var(--text-sm);
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .suggestion-row__emoji {

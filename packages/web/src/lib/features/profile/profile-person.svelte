@@ -3,8 +3,8 @@ import type { Account } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
+import AccountHandle from "../../ui/status/account-handle.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { handleOf } from "../../ui/status/handle.ts";
 import { nameOf, plainNameOf } from "../../ui/status/name.ts";
 import { plainText } from "../compose/plain-text.ts";
 import { domainOf } from "../status/app-status.ts";
@@ -33,7 +33,7 @@ const bio = $derived(plainText(account.note));
         <a class="profile-person__name" href="/@{account.acct}">
             <EmojiText text={nameOf(account)} emojis={account.emojis} />
         </a>
-        <span class="profile-person__handle">{handleOf(account.acct, domainOf(app))}</span>
+        <AccountHandle acct={account.acct} domain={domainOf(app)} />
         {#if bio !== ""}
             <span class="profile-person__bio" dir="auto">
                 <EmojiText text={bio} emojis={account.emojis} />
@@ -93,7 +93,6 @@ const bio = $derived(plainText(account.note));
         }
     }
 
-    .profile-person__handle,
     .profile-person__bio {
         overflow: hidden;
         color: var(--muted);

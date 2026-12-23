@@ -4,8 +4,8 @@ import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
+import AccountHandle from "../../ui/status/account-handle.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { handleOf } from "../../ui/status/handle.ts";
 import NotificationIcon from "./notification-icon.svelte";
 import NotificationTime from "./notification-time.svelte";
 import type { FollowRequests } from "./requests.ts";
@@ -90,7 +90,7 @@ const answer = async (accept: boolean): Promise<void> => {
                     {#if at !== undefined}{" "}<NotificationTime {at} />{/if}
                 </p>
                 {#if who.acct !== ""}
-                    <p class="notification-request__handle">{handleOf(who.acct, domain)}</p>
+                    <AccountHandle acct={who.acct} {domain} />
                 {/if}
             </div>
         </div>
@@ -177,8 +177,7 @@ const answer = async (accept: boolean): Promise<void> => {
         min-width: 0;
     }
 
-    .notification-request__sentence,
-    .notification-request__handle {
+    .notification-request__sentence {
         margin: 0;
         overflow-wrap: anywhere;
     }
@@ -202,11 +201,6 @@ const answer = async (accept: boolean): Promise<void> => {
         color: var(--text);
         font-family: var(--font-display);
         font-weight: 600;
-    }
-
-    .notification-request__handle {
-        color: var(--muted);
-        font-size: var(--text-meta);
     }
 
     .notification-request__actions {

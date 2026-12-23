@@ -4,8 +4,8 @@ import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import PagedListView from "../../ui/paged-list-view.svelte";
+import AccountHandle from "../../ui/status/account-handle.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { handleOf } from "../../ui/status/handle.ts";
 import { hasMore, mergePeople, type Person, personOf } from "./row.ts";
 
 type Props = {
@@ -44,7 +44,7 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
                     href={person.url}><EmojiText text={person.name} emojis={person.emojis} /></a>
             {/if}
             {#if person.acct !== ""}
-                <span class="notification-accounts__handle">{handleOf(person.acct, domain)}</span>
+                <AccountHandle acct={person.acct} {domain} />
             {/if}
         </span>
 </li>
@@ -120,14 +120,6 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
             position: absolute;
             inset: 0;
         }
-    }
-
-    .notification-accounts__handle {
-        overflow: hidden;
-        color: var(--muted);
-        font-size: var(--text-meta);
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 }
 </style>

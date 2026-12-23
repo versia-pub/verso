@@ -138,8 +138,8 @@ test("opening a profile from a follow list row moves the avatar of that row to t
 
     await page.goto(`/@${username}/followers`);
     const main = page.getByRole("main");
-    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}@` });
-    await expect(main.getByRole("listitem").filter({ hasText: `@${other.username}@` }))
+    const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}` });
+    await expect(main.getByRole("listitem").filter({ hasText: `@${other.username}` }))
         .toBeVisible();
     await row.getByRole("link", { name: fan.username }).click();
     await expect(page).toHaveURL(new RegExp(`/@${fan.username}$`));
