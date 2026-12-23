@@ -1,5 +1,14 @@
-import type { Page } from "@playwright/test";
-import { closeToVisitors, expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import type { Browser, Locator, Page } from "@playwright/test";
+import {
+    closeToVisitors,
+    expect,
+    finishLogin,
+    logIn,
+    newUsername,
+    post,
+    test,
+    tokenOf,
+} from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
 
 const phone = { width: 390, height: 800 };
@@ -190,30 +199,43 @@ test.describe("on a small phone", () => {
     // A phone's scrollbars overlay the page, so they take no width from the bar.
     test.use({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true });
 
-    test("fits the bar at 320px with text twice the size", async ({ page }) => {
-        await page.goto("/explore/federated");
-        await expect(switcher(page)).toBeVisible();
-        await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+    for (const width of [320, 390]) {
+        for (const size of [100, 200]) {
+            test(`fits the bar at ${width}px with text at ${size}%`, async ({ page }) => {
+                await page.setViewportSize({ width, height: 700 });
+                await page.goto("/explore/federated");
+                await expect(switcher(page)).toBeVisible();
+                await page.evaluate(
+                    (size) => document.documentElement.style.setProperty("font-size", `${size}%`),
+                    size,
+                );
 
-        const bar = page.locator("header.top-bar");
-        const menu = await bar.getByRole("button", { name: "Menu" }).boundingBox();
-        const button = await switcher(page).boundingBox();
-        const label = await switcher(page).evaluate((element) => {
-            const text = element.querySelector("span");
+                const bar = page.locator("header.top-bar");
+                const logInLocator = bar.getByRole("button", { name: "Log in" });
+                const logInButton = await logInLocator.boundingBox();
+                const button = await switcher(page).boundingBox();
+                const label = await switcher(page).evaluate((element) => {
+                    const text = element.querySelector("span");
 
-            return {
-                width: text?.clientWidth,
-                needs: text?.scrollWidth,
-                lines: text?.offsetHeight,
-            };
-        });
+                    return {
+                        width: text?.clientWidth,
+                        needs: text?.scrollWidth,
+                        lines: text?.offsetHeight,
+                    };
+                });
 
-        expect(button?.x).toBeGreaterThanOrEqual((menu?.x ?? 0) + (menu?.width ?? 0));
-        expect((button?.x ?? 0) + (button?.width ?? 0)).toBeLessThanOrEqual(320);
-        expect(label.needs).toBeLessThanOrEqual(label.width ?? 0);
-        // One line of 40px text, so the name isn't broken mid-word.
-        expect(label.lines).toBeLessThan(60);
-    });
+                expect((button?.x ?? 0) + (button?.width ?? 0))
+                    .toBeLessThanOrEqual(logInButton?.x ?? 0);
+                expect((logInButton?.x ?? 0) + (logInButton?.width ?? 0))
+                    .toBeLessThanOrEqual(width);
+                expect(label.needs).toBeLessThanOrEqual(label.width ?? 0);
+                // One line, so the name isn't broken mid-word.
+                expect(label.lines).toBeLessThan(size * 0.3);
+                // Twice the text leaves room for the button's icon only.
+                await expect(logInLocator.locator("svg")).toBeVisible({ visible: size === 200 });
+            });
+        }
+    }
 });
 
 test("is left out where posts need a login, and the bar names the server", async ({ page }) => {
@@ -237,6 +259,7 @@ test("is left out where posts need a login, and the bar names the server", async
 
 test("pages on a phone name themselves in the bar, beside the menu", async ({ page }) => {
     await page.setViewportSize(phone);
+    await logIn(page, newUsername("named"));
     const pages = [
         ["/notifications", "Notifications"],
         ["/notifications/mentions", "Notifications"],
@@ -290,6 +313,132 @@ test("shows no login prompt while a stored account is checked", async ({ page })
     await expect(switcher(page)).toHaveText("Local");
     check();
     await expect(page.getByText("Loading posts…")).toHaveCount(0);
+});
+
+test.describe("a visitor's bar on a phone", () => {
+    // A phone's scrollbars overlay the page, so they take no width from the bar.
+    test.use({ viewport: phone, hasTouch: true, isMobile: true });
+
+    const bar = (page: Page) => page.locator("header.top-bar");
+    const logInButton = (page: Page) => bar(page).getByRole("button", { name: "Log in" });
+
+    /** Where the text in `element` is drawn. */
+    const textBox = (element: Locator) =>
+        element.evaluate((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const { x, width } = range.getBoundingClientRect();
+
+            return { x, width };
+        });
+
+    /** The address of a new post, made in its own context so `page` stays signed out. */
+    const newPostPath = async (browser: Browser): Promise<string> => {
+        const context = await browser.newContext();
+        const author = await context.newPage();
+        await logIn(author, newUsername("visited"));
+        const { id, account } = await post(author, await tokenOf(author), "Come in");
+        await context.close();
+
+        return `/@${account.acct}/${id}`;
+    };
+
+    test("has Log in and no Menu, with Back on a post's page", async ({ page, browser }) => {
+        const path = await newPostPath(browser);
+
+        for (const [address, back] of [["/", 0], ["/explore/federated", 0], [path, 1]] as const) {
+            await page.goto(address);
+
+            await expect(logInButton(page)).toBeVisible();
+            await expect(bar(page).getByRole("button", { name: "Menu" })).toHaveCount(0);
+            await expect(bar(page).getByRole("link", { name: "Back" })).toHaveCount(back);
+        }
+    });
+
+    test("comes back to the post after logging in from the bar", async ({ page, browser }) => {
+        const path = await newPostPath(browser);
+        await page.goto(path);
+
+        await logInButton(page).click();
+        await finishLogin(page, newUsername("returning"));
+
+        await expect(page).toHaveURL(path);
+    });
+
+    test("starts its text and ends its button on the posts' edges", async ({ page, browser }) => {
+        const path = await newPostPath(browser);
+
+        for (const address of ["/explore/federated", path]) {
+            await page.goto(address);
+            const button = await logInButton(page).boundingBox();
+
+            expect((button?.x ?? 0) + (button?.width ?? 0)).toBeCloseTo(phone.width - 16, 0);
+            expect(button?.height).toBe(36);
+        }
+
+        // Back comes before the title on a post's page.
+        await page.goto("/explore/federated");
+        const label = await textBox(switcher(page).locator("span"));
+        expect(label.x).toBeCloseTo(16, 0);
+
+        await closeToVisitors(page);
+        await page.reload();
+        await expect(bar(page).locator(".top-bar__title")).toHaveText("Federated");
+        const title = await textBox(bar(page).locator(".top-bar__title"));
+        expect(title.x).toBeCloseTo(16, 0);
+    });
+
+    test("takes a tap just above the drawn button", async ({ page }) => {
+        await page.goto("/");
+        await expect(logInButton(page)).toBeVisible();
+
+        const hit = await logInButton(page).evaluate((element) => {
+            const { x, y, width } = element.getBoundingClientRect();
+
+            return element.contains(document.elementFromPoint(x + width / 2, y - 3));
+        });
+
+        expect(hit).toBe(true);
+    });
+
+    test("cuts a long title without scrolling sideways", async ({ page }) => {
+        await page.route("**/api/v2/instance", async (route) => {
+            const response = await route.fetch();
+            const instance = await response.json();
+            instance.title = "A very long server name ".repeat(5);
+            instance.configuration.permissions.anonymous = [];
+            await route.fulfill({ response, json: instance });
+        });
+
+        await page.goto("/");
+
+        const title = bar(page).locator(".top-bar__title");
+        await expect(title).toContainText("A very long server name");
+        expect(await title.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth))
+            .toBeLessThanOrEqual(phone.width);
+    });
+
+    test("shows the Menu, never Log in, while a stored account is checked", async ({ page }) => {
+        await logIn(page, newUsername("stored"));
+        await forgetLaunch(page);
+        const { promise: checked, resolve: check } = Promise.withResolvers<void>();
+        await page.route("**/api/v1/accounts/verify_credentials", async (route) => {
+            await checked;
+            await route.continue();
+        });
+        const instance = page.waitForResponse("**/api/v2/instance");
+
+        await page.goto("/explore/local");
+        await (await instance).finished();
+
+        await expect(page.getByText("Loading posts…")).toBeVisible();
+        await expect(bar(page).getByRole("button", { name: "Menu" })).toBeVisible();
+        await expect(logInButton(page)).toHaveCount(0);
+        check();
+        await expect(page.getByText("Loading posts…")).toHaveCount(0);
+        await expect(logInButton(page)).toHaveCount(0);
+    });
 });
 
 test("the name in place of the switcher starts where its label did, in a row as tall", async ({ page }) => {

@@ -20,6 +20,7 @@ export type TopBarContent =
 </script>
 
 <script lang="ts">
+import LogIn from "@lucide/svelte/icons/log-in";
 import type { HTMLAttributes } from "svelte/elements";
 import { backTakesHistory } from "../app/back.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
@@ -34,7 +35,7 @@ import TimelineSwitcher from "./timeline-switcher.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
     session: Session;
-    /** The entries behind the menu button. */
+    /** The entries behind the menu button, which visitors don't get. */
     entries: readonly NavEntry[];
     content: TopBarContent;
     pathname: string;
@@ -43,6 +44,7 @@ type Props = HTMLAttributes<HTMLElement> & {
 let { session, entries, content, pathname, ...rest }: Props = $props();
 
 const back = $derived(content.back);
+const visitor = $derived(!session.expectsSignedIn);
 
 const name = $derived(
     session.account === undefined ? session.current?.acct : nameOf(session.account),
@@ -74,7 +76,12 @@ const goBack = (event: MouseEvent): void => {
 
 <header
     {...rest}
-    class={["top-bar", content.timeline !== undefined && "top-bar--switcher"]}
+    class={[
+        "top-bar",
+        content.timeline !== undefined && "top-bar--switcher",
+        visitor && "top-bar--visitor",
+        back !== undefined && "top-bar--back",
+    ]}
 >
     {#if back !== undefined}
         <Button
@@ -86,6 +93,14 @@ const goBack = (event: MouseEvent): void => {
         >
             <NavIcon icon="arrow-left" size={24} />
         </Button>
+    {/if}
+    {#if visitor}
+        {@render heading()}
+        <Button class="top-bar__login" onclick={() => session.login()}>
+            <LogIn size={20} aria-hidden="true" />
+            <span class="top-bar__login-text">Log in</span>
+        </Button>
+    {:else if back !== undefined}
         {@render heading()}
     {:else}
         <Menu>
@@ -202,6 +217,79 @@ const goBack = (event: MouseEvent): void => {
         flex: none;
         width: var(--size-target);
         content: "";
+    }
+
+    /* A container, as the text size can leave too little room without the viewport changing. */
+    .top-bar.top-bar--visitor {
+        container-type: inline-size;
+        /* The posts' inset, capped like the gap so large text leaves room for the page's name. */
+        gap: min(var(--space-2), 8px);
+        padding-inline: min(var(--post-inset), 16px);
+
+        &::after {
+            content: none;
+        }
+
+        &.top-bar--switcher {
+            /* Less the switcher's own padding, so its label is on the posts' edge. */
+            padding-inline-start: calc(min(var(--post-inset), 16px) - min(var(--space-1), 4px));
+        }
+
+        &.top-bar--back {
+            /* What Back's offset counts from. */
+            padding-inline-start: var(--space-3);
+        }
+
+        & .top-bar__title {
+            text-align: start;
+        }
+
+        & .top-bar__switcher {
+            justify-content: flex-start;
+        }
+    }
+
+    .top-bar :global(.top-bar__login) {
+        --button-padding: 0.875rem;
+
+        position: relative;
+        flex: none;
+        min-height: 36px;
+        white-space: nowrap;
+
+        /* A 44px touch area without a taller bar. */
+        &::after {
+            position: absolute;
+            inset: -4px;
+            content: "";
+        }
+
+        & :global(svg) {
+            display: none;
+        }
+    }
+
+    @container (width < 13rem) {
+        .top-bar :global(.top-bar__login) {
+            --button-padding: 0;
+
+            width: 36px;
+            height: 36px;
+
+            & :global(svg) {
+                display: block;
+            }
+        }
+
+        /* Hidden from sight only, so it still names the button. */
+        .top-bar__login-text {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
     }
 
     @media (width >= 43.75em) {

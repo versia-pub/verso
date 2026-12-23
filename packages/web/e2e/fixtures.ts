@@ -58,16 +58,14 @@ export const finishLogin = async (page: Page, username: string): Promise<void> =
     await expect(page.getByRole("button", { name: "New post" })).toBeVisible();
 };
 
-/** Logs in as `username` from the web app's home page, through the side nav or the phone's menu. */
+/** Logs in as `username` from the web app's home page, through the side nav or the phone's top bar. */
 export const logIn = async (page: Page, username: string): Promise<void> => {
     await page.goto("/");
-    const side = page.locator("header.side-nav").getByRole("button", { name: "Log in" });
-    const menu = page.getByRole("button", { name: "Menu", exact: true });
-
-    await side.or(menu).first().waitFor();
-    if (await menu.isVisible()) await menu.click();
-    const item = page.getByRole("menuitem", { name: "Log in" });
-    await page.getByRole("button", { name: "Log in" }).or(item).filter({ visible: true }).click();
+    // `main` can have its own Log in button, so only the banners count.
+    await page.locator("header.side-nav, header.top-bar")
+        .getByRole("button", { name: "Log in" })
+        .filter({ visible: true })
+        .click();
 
     await finishLogin(page, username);
 };

@@ -1,5 +1,4 @@
 <script lang="ts">
-import LogIn from "@lucide/svelte/icons/log-in";
 import LogOut from "@lucide/svelte/icons/log-out";
 import UserPlus from "@lucide/svelte/icons/user-plus";
 import type { Session } from "../session/state.svelte.ts";
@@ -42,12 +41,5 @@ const others = $derived(session.accounts.filter(({ id }) => id !== session.curre
 >
                 <LogOut size={20} aria-hidden="true" />
                 Log out
-            </MenuItem>
-    {:else}
-            <MenuItem
-    onclick={() => session.login()}
->
-                <LogIn size={20} aria-hidden="true" />
-                Log in
             </MenuItem>
     {/if}
