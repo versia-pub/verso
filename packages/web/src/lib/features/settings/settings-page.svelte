@@ -145,7 +145,7 @@ $effect(() => {
     @media (width < 43.75em) {
         .settings {
             gap: var(--space-3);
-            padding-block-start: var(--space-2);
+            padding-block-start: var(--space-4);
             padding-block-end: calc(var(--sheet-clearance, var(--space-4)) + var(--space-4));
         }
 

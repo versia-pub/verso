@@ -87,6 +87,11 @@ const descriptionId = $derived(`${id}-description`);
             column-gap: var(--space-3);
         }
 
+        .settings-row__head {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
         .settings-row--stacked-narrow {
             grid-template-columns: minmax(0, 1fr);
         }

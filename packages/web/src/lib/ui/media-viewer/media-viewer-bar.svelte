@@ -68,7 +68,7 @@ let {
         gap: var(--space-2);
         padding: var(--space-2);
         padding-block-start: max(var(--space-2), env(safe-area-inset-top));
-        padding-inline: max(var(--space-2), env(safe-area-inset-left), env(safe-area-inset-right));
+        padding-inline: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
     }
 
     .media-viewer__group {
