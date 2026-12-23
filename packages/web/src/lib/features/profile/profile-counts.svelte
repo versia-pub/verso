@@ -22,14 +22,18 @@ const locale = navigator.language;
 const linked = $derived(own || account.hide_collections !== true);
 const people = $derived([
     { label: "Following", count: account.following_count, path: "following" },
-    { label: "Followers", count: account.followers_count, path: "followers" },
+    {
+        label: account.followers_count === 1 ? "Follower" : "Followers",
+        count: account.followers_count,
+        path: "followers",
+    },
 ]);
 </script>
 
 <ul class="profile-counts" aria-label="Counts">
     <li class="profile-counts__item">
         <strong class="profile-counts__count">{formatCount(account.statuses_count, locale)}</strong>
-        Posts
+        {account.statuses_count === 1 ? "Post" : "Posts"}
     </li>
     {#each people as { label, count, path } (path)}
         <li>

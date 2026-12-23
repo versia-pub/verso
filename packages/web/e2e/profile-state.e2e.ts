@@ -84,7 +84,7 @@ test("a limited profile is hidden again when another limited profile is opened a
 
     const main = other.getByRole("main");
     await main.getByRole("button", { name: "Show anyway" }).click();
-    await main.getByRole("link", { name: "1 Followers" }).click();
+    await main.getByRole("link", { name: "1 Follower" }).click();
     await main.getByRole("link", { name: fan.username, exact: true }).click();
 
     await expect(other).toHaveURL(`/@${fan.username}`);

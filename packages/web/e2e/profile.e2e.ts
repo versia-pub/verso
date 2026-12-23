@@ -30,6 +30,17 @@ test("a profile shows the name, handle, bio, chips, a field and counts", async (
     await expect(counts.getByText(/^Joined /)).toBeVisible();
 });
 
+test("a profile with one post counts it in the singular", async ({ page, browser }) => {
+    const { username } = await author(page);
+    await post(page, await tokenOf(page), "The only one");
+    const other = await viewer(browser);
+
+    await other.goto(`/@${username}`);
+
+    const counts = other.getByRole("main").getByRole("list", { name: "Counts" });
+    await expect(counts.getByText("1 Post", { exact: true })).toBeVisible();
+});
+
 test("following and unfollowing from a profile updates the button and the count", async ({ page, browser }) => {
     const { username } = await author(page);
     const other = await viewer(browser);
@@ -43,7 +54,7 @@ test("following and unfollowing from a profile updates the button and the count"
     );
     await main.getByRole("button", { name: `Follow @${username}` }).click();
     await expect(main.getByRole("button", { name: /^Following @/ })).toBeVisible();
-    await expect(main.getByRole("link", { name: "1 Followers" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "1 Follower", exact: true })).toBeVisible();
     await followed;
 
     await main.getByRole("button", { name: /^Following @/ }).click();

@@ -13,7 +13,7 @@ test("the counts open the follow lists, which keep the header and follow from th
     await other.goto(`/@${username}`);
 
     const main = other.getByRole("main");
-    await main.getByRole("link", { name: "1 Followers" }).click();
+    await main.getByRole("link", { name: "1 Follower" }).click();
 
     await expect(other).toHaveURL(`/@${username}/followers`);
     await expect(main.locator(".profile-header__name")).toBeVisible();
@@ -184,7 +184,7 @@ test("switching tabs while the first list loads shows the second list only", asy
     await other.goto(`/@${username}`);
 
     const main = other.getByRole("main");
-    await main.getByRole("link", { name: "1 Followers" }).click();
+    await main.getByRole("link", { name: "1 Follower" }).click();
     await main.getByRole("navigation", { name: "Follow lists" }).getByRole("link", {
         name: "Following",
     }).click();

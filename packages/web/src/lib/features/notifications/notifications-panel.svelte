@@ -131,6 +131,12 @@ const select = (tab: string): void => {
     /* A 44px hit area that takes no space, so the footer's padding stays even. */
     .notifications-panel__all {
         position: relative;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
 
         &::after {
             content: "";
