@@ -383,3 +383,18 @@ Deno.test("posting and scheduling send an idempotency key only when given one", 
         null,
     ]);
 });
+
+Deno.test("unread counts are given as numbers, for notifications and their groups", async () => {
+    const { client, sent } = fake(() => json({ count: 3 }));
+
+    const counts = [
+        await client.notifications.unreadCount({ exclude_types: ["follow"] }),
+        await client.groupedNotifications.unreadCount({ exclude_types: ["follow"] }),
+    ];
+
+    assertEquals(counts, [3, 3]);
+    assertEquals(sent.map((request) => request.url), [
+        "https://social.example/api/v1/notifications/unread_count?exclude_types%5B%5D=follow",
+        "https://social.example/api/v2/notifications/unread_count?exclude_types%5B%5D=follow",
+    ]);
+});

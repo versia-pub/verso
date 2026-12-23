@@ -120,7 +120,8 @@ Add a method for the route to the client in
 every route has a call, or a reason in `uncalled`, such as a page only browsers open.
 
 If the method builds its request in an unusual way, test what it sends in
-`packages/client-api/client.test.ts`. Test what it does against Verso in `app/client.test.ts`.
+`packages/client-api/client.test.ts`. `app/client.test.ts` runs the client against Verso, but only
+for logging in, uploading files, paging and streaming.
 
 ## Checklist
 

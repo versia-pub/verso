@@ -99,6 +99,6 @@ deleted account's rows from every module's tables.
 
 Both live in [`packages/`](../packages/) and are imported by name through `deno.json`. Verso only
 uses the client API's schemas, but its bundle has the client too, about 26 KB. A separate entry
-point for the schemas made Deno 2.9.7 crash at random while type-checking in the Nix sandbox. The
-client's tests run against Verso, in `app/client.test.ts`, and `app/http/client_coverage.test.ts`
-checks it has a method for every route.
+point for the schemas made Deno 2.9.7 crash at random while type-checking in the Nix sandbox.
+`app/client.test.ts` tests logging in, uploads, paging and streaming with the client against Verso,
+and `app/http/client_coverage.test.ts` checks it has a method for every route.

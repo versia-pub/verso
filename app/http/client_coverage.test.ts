@@ -247,7 +247,7 @@ const uncalled: Record<string, string> = {
     "GET /api/v1/admin/accounts":
         "Mastodon's old version of /api/v2/admin/accounts, which `admin.accounts.list` calls",
     "GET /api/v1/streaming":
-        "A WebSocket, which `streaming.connect` opens, tested in client.test.ts",
+        "A WebSocket, which `streaming.connect` opens, tested in app/client.test.ts",
     "GET /api/v1/streaming/health": "A health check for monitoring, not for clients",
     "POST /oauth/authorize/issuer": "A page the user's browser submits, while logging in",
     "DELETE /api/web/push_subscriptions/{token}":
