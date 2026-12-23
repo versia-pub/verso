@@ -5,7 +5,7 @@ import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
-import DomainChip from "../../ui/domain-chip.svelte";
+import Chip from "../../ui/chip.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { originalUrl } from "../../ui/original.ts";
 import { splitAcct } from "../../ui/status/handle.ts";
@@ -86,7 +86,7 @@ const local = $derived(!account.acct.includes("@"));
         </p>
         <p class="profile-header__handle">
             <bdi class="profile-header__user">@{handle.user}</bdi>
-            <DomainChip class="profile-header__domain" href={original}
+            <Chip class="profile-header__domain" href={original}
                 target={original === undefined ? undefined : "_blank"}
                 rel={original === undefined ? undefined : "noopener noreferrer"}>
                 <span class="visually-hidden">@</span>
@@ -97,7 +97,7 @@ const local = $derived(!account.acct.includes("@"));
                 {#if original !== undefined}
                     <span class="visually-hidden"> (original profile)</span>
                 {/if}
-            </DomainChip>
+            </Chip>
             {#if account.locked}
                 <Lock class="profile-header__lock" size={14} role="img" aria-label="Locked account" />
             {/if}

@@ -4,8 +4,9 @@ import Clock from "@lucide/svelte/icons/clock";
 import MapPin from "@lucide/svelte/icons/map-pin";
 import UserRound from "@lucide/svelte/icons/user-round";
 import type { Account } from "../../api/mod.ts";
+import Chip from "../../ui/chip.svelte";
 import { clock } from "../../ui/clock.svelte.ts";
-import { type Chip, profileChips } from "./chips.ts";
+import { type Chip as ProfileChip, profileChips } from "./chips.ts";
 
 type Props = {
     account: Pick<Account, "pronouns" | "birthday" | "location" | "timezone">;
@@ -13,7 +14,7 @@ type Props = {
 
 let { account }: Props = $props();
 
-const kinds: Record<Chip["kind"], { icon: typeof UserRound; label: string }> = {
+const kinds: Record<ProfileChip["kind"], { icon: typeof UserRound; label: string }> = {
     pronouns: { icon: UserRound, label: "Pronouns" },
     birthday: { icon: Cake, label: "Birthday" },
     location: { icon: MapPin, label: "Location" },
@@ -33,15 +34,17 @@ const chips = $derived(
     <ul class="profile-chips">
         {#each chips as chip (chip.kind)}
             {@const { icon: Icon, label } = kinds[chip.kind]}
-            <li class="profile-chips__chip">
-                <span class="profile-chips__icon" aria-hidden="true"><Icon size={16} /></span>
-                <span class="visually-hidden">{label}:</span>
-                <span class="profile-chips__text"
-                    class:profile-chips__text--time={chip.detail !== undefined}
-                    dir="auto">{chip.text}</span>
-                {#if chip.detail !== undefined}
-                    <span class="profile-chips__detail" dir="auto">{chip.detail}</span>
-                {/if}
+            <li class="profile-chips__item">
+                <Chip size="medium" class="profile-chips__chip">
+                    <span class="profile-chips__icon" aria-hidden="true"><Icon size={16} /></span>
+                    <span class="visually-hidden">{label}:</span>
+                    <span class="profile-chips__text"
+                        class:profile-chips__text--time={chip.detail !== undefined}
+                        dir="auto">{chip.text}</span>
+                    {#if chip.detail !== undefined}
+                        <span class="profile-chips__detail" dir="auto">{chip.detail}</span>
+                    {/if}
+                </Chip>
             </li>
         {/each}
     </ul>
@@ -55,16 +58,15 @@ const chips = $derived(
         gap: var(--space-2);
     }
 
-    .profile-chips__chip {
+    .profile-chips__item {
         display: flex;
-        align-items: baseline;
-        flex-wrap: wrap;
-        gap: 0 var(--space-2);
         min-width: 0;
-        padding: var(--space-1) var(--space-3);
-        border-radius: var(--radius-md);
-        background: var(--soft);
-        font-size: var(--text-meta);
+    }
+
+    .profile-chips :global(.profile-chips__chip) {
+        flex-wrap: wrap;
+        align-items: baseline;
+        row-gap: 0;
     }
 
     .profile-chips__icon {
@@ -87,7 +89,6 @@ const chips = $derived(
     .profile-chips__detail {
         min-width: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
         overflow-wrap: anywhere;
     }
 }

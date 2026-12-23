@@ -3,6 +3,7 @@ import Bot from "@lucide/svelte/icons/bot";
 import Users from "@lucide/svelte/icons/users";
 import VolumeX from "@lucide/svelte/icons/volume-x";
 import type { Account } from "../../api/mod.ts";
+import Chip from "../../ui/chip.svelte";
 import { roleColor } from "./account-text.ts";
 
 type Props = {
@@ -24,31 +25,39 @@ const any = $derived(
 {#if any}
     <ul class="profile-badges" aria-label="Badges">
         {#if followsYou}
-            <li class="profile-badges__badge">Follows you</li>
+            <li class="profile-badges__item"><Chip size="medium">Follows you</Chip></li>
         {/if}
         {#if muted}
-            <li class="profile-badges__badge">
-                <VolumeX size={14} aria-hidden="true" />
-                Muted
+            <li class="profile-badges__item">
+                <Chip size="medium">
+                    <VolumeX size={16} aria-hidden="true" />
+                    Muted
+                </Chip>
             </li>
         {/if}
         {#each roles as role (role.id)}
-            <li class="profile-badges__badge">
-                <span class="profile-badges__dot" style:--role-color={roleColor(role.color)}
-                    aria-hidden="true"></span>
-                {role.name}
+            <li class="profile-badges__item">
+                <Chip size="medium">
+                    <span class="profile-badges__dot" style:--role-color={roleColor(role.color)}
+                        aria-hidden="true"></span>
+                    {role.name}
+                </Chip>
             </li>
         {/each}
         {#if account.bot}
-            <li class="profile-badges__badge">
-                <Bot size={14} aria-hidden="true" />
-                Bot
+            <li class="profile-badges__item">
+                <Chip size="medium">
+                    <Bot size={16} aria-hidden="true" />
+                    Bot
+                </Chip>
             </li>
         {/if}
         {#if account.group}
-            <li class="profile-badges__badge">
-                <Users size={14} aria-hidden="true" />
-                Group
+            <li class="profile-badges__item">
+                <Chip size="medium">
+                    <Users size={16} aria-hidden="true" />
+                    Group
+                </Chip>
             </li>
         {/if}
     </ul>
@@ -61,20 +70,13 @@ const any = $derived(
         flex-wrap: wrap;
         gap: var(--space-2);
         padding: 0 var(--post-inset);
-    }
-
-    .profile-badges__badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        min-width: 0;
-        padding: 0.125rem var(--space-2);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-pill);
-        background: var(--soft);
-        font-size: var(--text-sm);
         font-weight: 600;
         overflow-wrap: anywhere;
+    }
+
+    .profile-badges__item {
+        display: flex;
+        min-width: 0;
     }
 
     /* A role with no colour of its own has a muted dot. */

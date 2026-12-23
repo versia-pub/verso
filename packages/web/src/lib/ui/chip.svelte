@@ -5,38 +5,50 @@ import type { HTMLAnchorAttributes } from "svelte/elements";
 type Props = HTMLAnchorAttributes & {
     /** Makes it a link. */
     href?: string;
+    /** Small sits in a line of text, medium stands on its own. */
+    size?: "small" | "medium";
     /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
     class?: HTMLAnchorAttributes["class"];
     children: Snippet;
 };
 
-let { href, children, class: className, ...rest }: Props = $props();
+let { href, size = "small", children, class: className, ...rest }: Props = $props();
 </script>
 
 <svelte:element
     this={href === undefined ? "span" : "a"}
     {...rest}
     {href}
-    class={["domain-chip", className]}
+    class={["chip", `chip--${size}`, className]}
 >
     {@render children()}
 </svelte:element>
 
 <style>
 @layer components {
-    .domain-chip {
+    .chip {
         display: inline-flex;
         align-items: center;
-        gap: 0.25rem;
         min-width: 0;
-        padding: 1px 0.375rem;
-        border-radius: var(--radius-xs);
+        /* A pill on one line, and still a rounded box where long text wraps to two. */
+        border-radius: var(--radius-lg);
         background: var(--soft);
+    }
+
+    .chip--small {
+        gap: 0.25rem;
+        padding: 1px 0.5rem;
         font-size: var(--text-xs);
         font-weight: 600;
     }
 
-    a.domain-chip {
+    .chip--medium {
+        gap: 0.375rem;
+        padding: var(--space-1) 0.625rem;
+        font-size: var(--text-sm);
+    }
+
+    a.chip {
         color: inherit;
         text-decoration: none;
         text-underline-offset: 0.2em;

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { clock } from "../clock.svelte.ts";
 import type { Account } from "../../api/mod.ts";
-import DomainChip from "../domain-chip.svelte";
+import Chip from "../chip.svelte";
 import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
 import { nameOf } from "./name.ts";
@@ -38,10 +38,10 @@ const remote = $derived(account.acct.includes("@"));
         class:status-header__handle--stacked={stacked}
         title="@{handle.user}@{handle.domain}">@{handle.user}</span>
     {#if remote}
-        <DomainChip class={["status-header__domain", stacked && "status-header__domain--stacked"]}
+        <Chip class={["status-header__domain", stacked && "status-header__domain--stacked"]}
             title="@{handle.user}@{handle.domain}">
             <span class="status-header__domain-text">{handle.domain}</span>
-        </DomainChip>
+        </Chip>
     {/if}
     {#if !stacked}
         <svelte:element
@@ -124,8 +124,9 @@ const remote = $derived(account.acct.includes("@"));
     /* Shrinks after the handle, to 3ch, and before the name. */
     .status-header :global(.status-header__domain) {
         flex: 0 100 auto;
-        min-width: 3ch;
-        max-width: 14ch;
+        /* 3ch plus part of the padding, so a clipped domain still shows some text. */
+        min-width: calc(3ch + 0.25rem);
+        max-width: calc(14ch + 0.25rem);
     }
 
     .status-header :global(.status-header__domain.status-header__domain--stacked) {
