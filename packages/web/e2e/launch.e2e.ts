@@ -184,7 +184,7 @@ test.describe("when the server can't be reached", () => {
 
         await expect(notice(page)).toHaveText(CANT_CONNECT);
         await expect(page.getByText(/^Nothing here yet/)).toBeVisible();
-        await expect(page.getByText("Couldn't load posts.")).toHaveCount(0);
+        await expect(page.getByText(/Couldn't load posts/)).toHaveCount(0);
     });
 
     for (const width of [320, 390]) {

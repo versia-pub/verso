@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { closeToVisitors, expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
 
 const phone = { width: 390, height: 800 };
@@ -123,7 +123,7 @@ test.describe("when the server can't be reached", () => {
             await expect(switcher(page)).toHaveText("Local");
 
             fail();
-            await expect(page.getByText("Couldn't load posts.")).toBeVisible();
+            await expect(page.getByText("Couldn't load posts", { exact: true })).toBeVisible();
             await expect(switcher(page)).toHaveText("Local");
         });
     }
@@ -252,4 +252,65 @@ test("pages on a phone name themselves in the bar, beside the menu", async ({ pa
         await expect(bar.getByRole("button", { name: "Menu" })).toBeVisible();
         await expect(bar.getByRole("link", { name: "Back" })).toHaveCount(0);
     }
+});
+
+test("gives way to the timeline's name where posts need a login", async ({ page }) => {
+    await page.setViewportSize(phone);
+    await closeToVisitors(page);
+
+    for (const [path, name] of [["/explore/local", "Local"], ["/explore/federated", "Federated"]]) {
+        await page.goto(path);
+
+        await expect(page.locator(".top-bar__title")).toHaveText(name);
+        await expect(page.getByText("Log in to see posts", { exact: true })).toBeVisible();
+        await expect(switcher(page)).toHaveCount(0);
+    }
+
+    await page.setViewportSize(desktop);
+    await expect(page.locator("p.timeline-name")).toHaveText("Federated");
+    await expect(switcher(page)).toHaveCount(0);
+});
+
+test("shows no login prompt while a stored account is checked", async ({ page }) => {
+    await logIn(page, newUsername("flash"));
+    await forgetLaunch(page);
+    await closeToVisitors(page);
+    const { promise: checked, resolve: check } = Promise.withResolvers<void>();
+    await page.route("**/api/v1/accounts/verify_credentials", async (route) => {
+        await checked;
+        await route.continue();
+    });
+    const instance = page.waitForResponse("**/api/v2/instance");
+
+    await page.goto("/explore/local");
+    await (await instance).finished();
+
+    await expect(page.getByText("Loading posts…")).toBeVisible();
+    await expect(page.getByText("Log in to see posts")).toHaveCount(0);
+    await expect(switcher(page)).toHaveText("Local");
+    check();
+    await expect(page.getByText("Loading posts…")).toHaveCount(0);
+});
+
+test("the name in place of the switcher starts where its label did, in a row as tall", async ({ page }) => {
+    await page.setViewportSize(desktop);
+    await page.goto("/explore/local");
+    const label = await switcher(page).getByText("Local").boundingBox();
+    const row = await page.locator(".timeline-header").boundingBox();
+    await closeToVisitors(page);
+
+    await page.reload();
+
+    const name = await page.locator("p.timeline-name").evaluate((element) => {
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        const { height } = element.getBoundingClientRect();
+
+        return {
+            x: text.getBoundingClientRect().x,
+            height: height + parseFloat(getComputedStyle(element).marginBottom),
+        };
+    });
+    expect(name.x).toBeCloseTo(label?.x ?? 0, 0);
+    expect(name.height).toBeCloseTo(row?.height ?? 0, 0);
 });

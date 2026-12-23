@@ -71,9 +71,9 @@ export class Session {
         return this.#controller.logout(id);
     }
 
-    /** Sends the user to log in, to come back to `returnTo`. */
-    login(returnTo: string): Promise<void> {
-        return this.#controller.login(returnTo);
+    /** Sends the user to log in, to come back to the page they are on. */
+    login(): Promise<void> {
+        return this.#controller.login(location.pathname + location.search);
     }
 
     #mirror(snapshot: SessionSnapshot): void {

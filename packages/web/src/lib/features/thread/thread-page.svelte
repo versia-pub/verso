@@ -6,7 +6,10 @@ import type { Status } from "../../api/mod.ts";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
+import EmptyState from "../../ui/empty-state.svelte";
+import { failedEmpty } from "../../ui/empty.ts";
 import { keepRowFocus } from "../../ui/keep-focus.ts";
+import LoginPrompt from "../../ui/login-prompt.svelte";
 import { reveal } from "../../ui/motion.ts";
 import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
@@ -119,8 +122,8 @@ const title = $derived(
 
 const message = $derived.by(() => {
     if (access === "waiting") return "Loading post…";
-    if (access === "failed") return "Couldn't load the post.";
-    if (access === "login") return "Log in to see posts.";
+    // These show as an empty state inside the status region instead.
+    if (access === "failed" || access === "login") return undefined;
 
     return phaseMessage(phase);
 });
@@ -235,7 +238,14 @@ afterNavigate(({ type, from, to }) => {
             : undefined}
         onretry={() => load.retry()}
     >
-        {#if phase === "ready"}
+        {#if access === "login"}
+            <LoginPrompt
+                title="Log in to see posts"
+                hint="This server only shows posts to people who are logged in."
+            />
+        {:else if access === "failed"}
+            <EmptyState {...failedEmpty("Couldn't load the post")} />
+        {:else if phase === "ready"}
             <span class="visually-hidden">Thread loaded</span>
         {/if}
     </PageStatus>

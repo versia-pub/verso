@@ -3,6 +3,9 @@ import type { Snippet } from "svelte";
 import { untrack } from "svelte";
 import { usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
+import EmptyState from "../../ui/empty-state.svelte";
+import { failedEmpty } from "../../ui/empty.ts";
+import LoginPrompt from "../../ui/login-prompt.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import { pendingOf } from "../status/app-status.ts";
 import { readState } from "./access.ts";
@@ -63,34 +66,29 @@ $effect(() => {
 </svelte:head>
 
 <Sheet class="timeline-page" {title} hideTitle flush>
+    {@render header()}
     {#if state === "login"}
-        <p class="timeline-page__message">Log in to see posts.</p>
+        <LoginPrompt
+            title="Log in to see posts"
+            hint="This server only shows posts to people who are logged in."
+        />
+    {:else if state === "failed"}
+        <EmptyState {...failedEmpty("Couldn't load posts")} />
+    {:else if state === "ready" && feed !== undefined && app.store !== undefined}
+        {#key feed}
+            <Timeline
+                {feed}
+                empty={emptyOf(timeline)}
+                pending={timeline.kind === "home" ? pendingOf(app) : undefined}
+            />
+        {/key}
     {:else}
-        {@render header()}
-        {#if state === "failed"}
-            <p class="timeline-page__message">Couldn't load posts.</p>
-        {:else if state === "ready" && feed !== undefined && app.store !== undefined}
-            {#key feed}
-                <Timeline
-                    {feed}
-                    empty={emptyOf(timeline)}
-                    pending={timeline.kind === "home" ? pendingOf(app) : undefined}
-                />
-            {/key}
-        {:else}
-            <TimelineSkeleton />
-        {/if}
+        <TimelineSkeleton />
     {/if}
 </Sheet>
 
 <style>
 @layer components {
-    .timeline-page__message {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
-        color: var(--muted);
-    }
-
     /* The header is in the top bar, so the posts start right under it and its line divides them. */
     @media (width < 43.75em) {
         :global(.timeline-page) {

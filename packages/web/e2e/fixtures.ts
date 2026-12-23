@@ -22,6 +22,16 @@ export const test = base.extend<{ ignoredConsoleErrors: RegExp[] }>({
 
 export { expect };
 
+/** Makes the server show no posts or profiles to visitors, as `anonymous: []` does. */
+export const closeToVisitors = async (page: Page): Promise<void> => {
+    await page.route("**/api/v2/instance", async (route) => {
+        const response = await route.fetch();
+        const instance = await response.json();
+        instance.configuration.permissions.anonymous = [];
+        await route.fulfill({ response, json: instance });
+    });
+};
+
 /** A username no other test uses, for the dev login, which takes any. */
 export const newUsername = (prefix: string): string =>
     `${prefix}_${crypto.randomUUID().slice(0, 8)}`;

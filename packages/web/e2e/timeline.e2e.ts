@@ -336,7 +336,7 @@ test("shows a tag page with its heading and posts", async ({ page }) => {
     await page.goto(`/tags/${tag}`);
 
     // The page's visible heading is a decorative paragraph, so the post's own link doesn't match.
-    await expect(page.locator("p.tag-header")).toHaveText(`#${tag}`);
+    await expect(page.locator("p.timeline-name")).toHaveText(`#${tag}`);
     await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
 });
 
@@ -538,4 +538,21 @@ test("a boost line opens the booster's profile", async ({ page, browser }) => {
     await page.getByRole("link", { name: `${name} boosted`, exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/@${name}$`));
+});
+
+test.describe("a tag's address", () => {
+    // The server answers it with the app and a 404.
+    test.use({ ignoredConsoleErrors: [/status of 404/] });
+
+    test("a very long tag wraps in the desktop's name row", async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        const tag = "long".repeat(40);
+
+        await page.goto(`/tags/${tag}`);
+
+        const name = page.locator("p.timeline-name");
+        await expect(name).toHaveText(`#${tag}`);
+        expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+        expect(await name.evaluate((element) => element.clientHeight)).toBeGreaterThan(44);
+    });
 });

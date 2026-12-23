@@ -11,7 +11,6 @@ type Props = { session: Session };
 let { session }: Props = $props();
 
 const others = $derived(session.accounts.filter(({ id }) => id !== session.currentId));
-const returnTo = (): string => location.pathname + location.search;
 </script>
 
     {#each others as other (other.id)}
@@ -29,7 +28,7 @@ const returnTo = (): string => location.pathname + location.search;
     {#if session.currentId !== undefined}
         {@const id = session.currentId}
             <MenuItem
-    onclick={() => session.login(returnTo())}
+    onclick={() => session.login()}
 >
                 <UserPlus size={20} aria-hidden="true" />
                 Add account
@@ -46,7 +45,7 @@ const returnTo = (): string => location.pathname + location.search;
             </MenuItem>
     {:else}
             <MenuItem
-    onclick={() => session.login(returnTo())}
+    onclick={() => session.login()}
 >
                 <LogIn size={20} aria-hidden="true" />
                 Log in

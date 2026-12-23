@@ -6,9 +6,12 @@ import { messageOf } from "../../errors.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
+import EmptyState from "../../ui/empty-state.svelte";
+import { failedEmpty } from "../../ui/empty.ts";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
+import LoginPrompt from "../../ui/login-prompt.svelte";
 import PageStatus from "../../ui/page-status.svelte";
 import Sheet from "../../ui/sheet.svelte";
 import "../../ui/tab.css";
@@ -137,8 +140,8 @@ usePageTopBar(() => ({ title: plainName, back: atOwn ? null : undefined }));
 
 const message = $derived.by(() => {
     if (access === "waiting") return "Loading profile…";
-    if (access === "failed") return "Couldn't load the profile.";
-    if (access === "login") return "Log in to see profiles.";
+    // These show as an empty state inside the status region instead.
+    if (access === "failed" || access === "login") return undefined;
 
     return phaseMessage(phase);
 });
@@ -255,7 +258,16 @@ $effect(() => {
         quiet={loading}
         failed={access === "ready" && phase === "failed" ? "Couldn't load the profile." : undefined}
         onretry={() => load.retry()}
-    />
+    >
+        {#if access === "login"}
+            <LoginPrompt
+                title="Log in to see profiles"
+                hint="This server only shows profiles to people who are logged in."
+            />
+        {:else if access === "failed"}
+            <EmptyState {...failedEmpty("Couldn't load the profile")} />
+        {/if}
+    </PageStatus>
 </Sheet>
 
 <style>

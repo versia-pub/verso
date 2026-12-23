@@ -5,6 +5,7 @@ import { usePageTopBar } from "../../lib/app/page-top-bar.svelte.ts";
 import NotificationsWaiting from "../../lib/features/notifications/notifications-waiting.svelte";
 import { useApp } from "../../lib/ui/app-context.ts";
 import LinkTabs from "../../lib/ui/link-tabs.svelte";
+import LoginPrompt from "../../lib/ui/login-prompt.svelte";
 import Sheet from "../../lib/ui/sheet.svelte";
 
 type Props = {
@@ -41,7 +42,7 @@ const tabs = $derived([
 
 <Sheet title="Notifications" hideTitle flush aria-busy={app.session.loading}>
     {#if !app.session.expectsSignedIn}
-        <p class="notifications__message">Log in to see your notifications.</p>
+        <LoginPrompt title="Log in to see your notifications" />
     {:else}
         <div class="notifications__tabs">
             <LinkTabs label="Notifications" {tabs} />
@@ -64,11 +65,6 @@ const tabs = $derived([
 
     .notifications__tabs :global(.link-tabs) {
         margin-block-end: 0;
-    }
-
-    .notifications__message {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
     }
 }
 </style>

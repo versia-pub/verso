@@ -1,5 +1,7 @@
 <script lang="ts">
 import { useApp } from "../../ui/app-context.ts";
+import EmptyState from "../../ui/empty-state.svelte";
+import { failedEmpty } from "../../ui/empty.ts";
 import NotificationsSkeleton from "./notifications-skeleton.svelte";
 import RequestsSkeleton from "./requests-skeleton.svelte";
 
@@ -21,19 +23,9 @@ const failed = $derived(
 </script>
 
 {#if failed}
-    <p class="notifications-waiting__text">Couldn't load notifications.</p>
+    <EmptyState {...failedEmpty("Couldn't load notifications")} />
 {:else if tab === "requests"}
     <RequestsSkeleton />
 {:else}
     <NotificationsSkeleton feed={tab} {compact} />
 {/if}
-
-<style>
-@layer components {
-    .notifications-waiting__text {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
-        color: var(--muted);
-    }
-}
-</style>

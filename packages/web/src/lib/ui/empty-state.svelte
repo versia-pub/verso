@@ -1,10 +1,14 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Empty } from "./empty.ts";
 
-type Props = HTMLAttributes<HTMLDivElement> & Empty;
+type Props = HTMLAttributes<HTMLDivElement> & Empty & {
+    /** An action, under the hint. */
+    children?: Snippet;
+};
 
-let { icon: Icon, title, hint, class: className, ...rest }: Props = $props();
+let { icon: Icon, title, hint, children, class: className, ...rest }: Props = $props();
 </script>
 
 <div class={["empty-state", className]} {...rest}>
@@ -12,6 +16,9 @@ let { icon: Icon, title, hint, class: className, ...rest }: Props = $props();
     <p class="empty-state__title">{title}</p>
     {#if hint !== undefined}
         <p class="empty-state__hint">{hint}</p>
+    {/if}
+    {#if children !== undefined}
+        <div class="empty-state__action">{@render children()}</div>
     {/if}
 </div>
 
@@ -25,6 +32,12 @@ let { icon: Icon, title, hint, class: className, ...rest }: Props = $props();
         padding-block: var(--space-6);
         padding-inline: var(--space-4);
         text-align: center;
+    }
+
+    /* Last in a column, it sits in the middle of the space left. Doubled to beat the sheet's zeroed
+       last margin. */
+    .empty-state:last-child:last-child {
+        margin-block: auto;
     }
 
     .empty-state__icon {
@@ -51,6 +64,10 @@ let { icon: Icon, title, hint, class: className, ...rest }: Props = $props();
         font-size: var(--text-sm);
         overflow-wrap: anywhere;
         text-wrap: balance;
+    }
+
+    .empty-state__action {
+        margin-block-start: var(--space-2);
     }
 }
 </style>

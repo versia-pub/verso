@@ -51,6 +51,13 @@ const retry = (): void => {
         outline: none;
     }
 
+    /* A column, so an empty state can sit in the middle of the space left. */
+    .page-status:has(> :global(.empty-state)) {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
     /* The sheet has no side padding, so what isn't a row brings its own. */
     .page-status__message,
     .page-status__notice {

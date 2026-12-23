@@ -333,7 +333,8 @@ test.describe("when notifications fail to load", () => {
         await freshViewer(page);
         await page.route(CHECK, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/notifications");
-        await expect(main(page).getByText("Couldn't load notifications.")).toBeVisible();
+        await expect(main(page).getByText("Couldn't load notifications", { exact: true }))
+            .toBeVisible();
         await expect(page.locator(".skeleton")).toHaveCount(0);
         await page.unroute(CHECK);
         const release = await hold(page, CHECK);
@@ -351,7 +352,7 @@ test("the notifications page asks a visitor to log in without showing rows", asy
 
     await page.goto("/notifications");
 
-    await expect(page.getByText("Log in to see your notifications.")).toBeVisible();
+    await expect(page.getByText("Log in to see your notifications")).toBeVisible();
     await expect(page.locator(".skeleton")).toHaveCount(0);
     release();
 });
