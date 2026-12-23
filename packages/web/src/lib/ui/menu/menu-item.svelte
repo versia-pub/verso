@@ -106,8 +106,13 @@ const menu = findMenu();
         }
 
         &[aria-current="page"] {
-            background: var(--accent-soft);
-            color: var(--current-text);
+            background: var(--accent);
+            color: var(--on-accent);
+
+            /* Forced colors drop the background, so the border shows the state there. */
+            @media (forced-colors: active) {
+                border: 1px solid Highlight;
+            }
         }
 
         & :global(.menu-item__check) {
@@ -144,14 +149,22 @@ const menu = findMenu();
         .menu-item:not([aria-disabled="true"], [aria-current="page"], .menu-item--checked):hover {
             background: var(--hover);
         }
+
+        .menu-item[aria-current="page"]:hover {
+            background: var(--accent-hover);
+        }
     }
 
     .menu-item:not([aria-disabled="true"]):active {
         background: var(--press);
     }
 
-    .menu-item:is([aria-current="page"], .menu-item--checked):not([aria-disabled="true"]):active {
+    .menu-item--checked:not([aria-disabled="true"]):active {
         background: var(--accent-strong);
+    }
+
+    .menu-item[aria-current="page"]:not([aria-disabled="true"]):active {
+        background: var(--accent-press);
     }
 }
 </style>

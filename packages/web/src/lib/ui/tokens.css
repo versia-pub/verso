@@ -11,6 +11,9 @@
         --on-inverse: #f4ecf8;
         --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
         --accent-strong: color-mix(in srgb, var(--accent) 45%, transparent);
+        /* The solid accent under a pointer and a press. */
+        --accent-hover: color-mix(in oklab, var(--accent) 92%, var(--on-accent));
+        --accent-press: color-mix(in oklab, var(--accent) 85%, var(--on-accent));
         --focus-ring: color-mix(in srgb, var(--accent) 60%, var(--text));
 
         --bg: #f6f1f9;
@@ -29,7 +32,6 @@
         /* The edge of what floats over the page: menus, pickers and dialogs. */
         --pop-border: var(--border);
         --link: color-mix(in srgb, var(--accent) 45%, var(--text));
-        --current-text: var(--text);
         --danger: #b02a43;
         /* `--danger` on the inverse surface, which is light in dark mode. */
         --danger-inverse: #ff8fa3;
@@ -148,7 +150,6 @@
             --border: #34263f;
             --pop-border: rgb(255 255 255 / 0.14);
             --link: var(--text);
-            --current-text: var(--accent);
             --danger: #ff8fa3;
             --danger-inverse: #b02a43;
             --like: #ff8fa3;
@@ -172,7 +173,6 @@
         --border: #34263f;
         --pop-border: rgb(255 255 255 / 0.14);
         --link: var(--text);
-        --current-text: var(--accent);
         --danger: #ff8fa3;
         --danger-inverse: #b02a43;
         --like: #ff8fa3;

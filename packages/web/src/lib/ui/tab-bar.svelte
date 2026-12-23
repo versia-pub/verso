@@ -75,7 +75,7 @@ const current = $derived(currentEntry(entries, pathname));
         transition: color var(--duration-fast) var(--ease-out);
 
         &[aria-current="page"] {
-            color: var(--current-text);
+            color: var(--text);
         }
 
         /* The pill draws the ring, since the screen edge cuts one around the tab. */
@@ -110,10 +110,23 @@ const current = $derived(currentEntry(entries, pathname));
     }
 
     .tab-bar__tab[aria-current="page"] .tab-bar__pill {
-        background: var(--accent-strong);
+        --count-badge-fill: var(--on-accent);
+        --count-badge-text: var(--accent);
+
+        background: var(--accent);
+        color: var(--on-accent);
+
+        /* Forced colors drop the background, so the border shows the state there. */
+        @media (forced-colors: active) {
+            border: 1px solid Highlight;
+        }
     }
 
     @media (hover: hover) {
+        .tab-bar__tab[aria-current="page"]:hover .tab-bar__pill {
+            background: var(--accent-hover);
+        }
+
         .tab-bar__tab:where(:not([aria-current="page"])):hover {
             color: var(--text);
 
@@ -129,6 +142,10 @@ const current = $derived(currentEntry(entries, pathname));
         & .tab-bar__pill {
             background: var(--press);
         }
+    }
+
+    .tab-bar__tab[aria-current="page"]:active .tab-bar__pill {
+        background: var(--accent-press);
     }
 
     .tab-bar__tab:active .tab-bar__pill {

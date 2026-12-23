@@ -219,8 +219,16 @@ const longTitle = $derived(Array.from(title).length > 14);
     }
 
     .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"])) {
-        background: var(--accent-soft);
-        color: var(--current-text);
+        --count-badge-fill: var(--on-accent);
+        --count-badge-text: var(--accent);
+
+        background: var(--accent);
+        color: var(--on-accent);
+
+        /* Forced colors drop the background, so the border shows the state there. */
+        @media (forced-colors: active) {
+            border: 1px solid Highlight;
+        }
     }
 
     .side-nav :global(.side-nav__badge) {
@@ -244,6 +252,10 @@ const longTitle = $derived(Array.from(title).length > 14);
         .side-nav :global(.side-nav__link:where(:not([aria-current="page"], [aria-current="location"])):hover) {
             background: var(--hover);
         }
+
+        .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]):hover) {
+            background: var(--accent-hover);
+        }
     }
 
     .side-nav :global(.side-nav__link:active) {
@@ -251,7 +263,7 @@ const longTitle = $derived(Array.from(title).length > 14);
     }
 
     .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]):active) {
-        background: var(--accent-strong);
+        background: var(--accent-press);
     }
 }
 </style>
