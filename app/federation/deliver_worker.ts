@@ -9,7 +9,7 @@ import { parkedUntil, recordReached, recordUnreachable } from "../instances/reac
 import { defineQueue } from "../jobs/define_queue.ts";
 import type { DeadPayload } from "../jobs/job_queries.ts";
 import { postponeGroup, resumeGroup } from "../jobs/job_pause_queries.ts";
-import type { JobPayload, JobsTable } from "../jobs/tables.ts";
+import type { JobPayload } from "../jobs/tables.ts";
 import { PermanentFailure, RetryAt } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { versiaUrl } from "../kernel/urls.ts";
@@ -19,36 +19,15 @@ import { type FederationReply, sendSigned, Unreachable, verifyReply } from "./re
 const logger = getLogger(["verso", "federation"]);
 
 /** The payload of a delivery job. */
-export const DeliverJob = z.union([
-    z.object({
-        /** The domain of the instance to send it to. */
-        domain: z.string(),
-        /** The entity's row in `delivery_bodies`, shared by its deliveries to every instance. */
-        bodyId: z.string(),
-        /** When the entity was stored, if known: jobs queued earlier lack it. */
-        queuedAt: z.string().optional(),
-    }),
-    // Queued before bodies were stored once: the entity itself.
-    z.object({ domain: z.string(), body: z.string() }),
-]);
+export const DeliverJob = z.object({
+    /** The domain of the instance to send it to. */
+    domain: z.string(),
+    /** The entity's row in `delivery_bodies`, shared by its deliveries to every instance. */
+    bodyId: z.string(),
+    /** When the entity was stored. The delivery is given up on by its age. */
+    queuedAt: z.iso.datetime(),
+});
 export type DeliverJob = z.infer<typeof DeliverJob>;
-
-/**
- * The entity a delivery job sends, and when it was queued. It is `undefined` if the entity was
- * deleted, which happens once its deliveries are given up on.
- */
-export const deliveryBody = async (
-    ctx: Context,
-    job: DeliverJob,
-    queuedAt: Date,
-): Promise<{ body: string; queuedAt: Date } | undefined> => {
-    if ("body" in job) return { body: job.body, queuedAt };
-
-    const row = await selectDeliveryBody(ctx, job.bodyId);
-
-    return row && { body: row.body, queuedAt: row.created_at };
-};
-
 /** When `Retry-After` says to retry, in seconds or as a date, if present. */
 export const retryAfter = (headers: Headers, now: Date): Date | undefined => {
     const value = headers.get("retry-after");
@@ -92,8 +71,8 @@ export const deliverDeadPayload: DeadPayload = (payload: JobPayload): JobPayload
  *    `resumeGroup` deletes the pause and makes the waiting deliveries due now. Otherwise the pause
  *    just ends at its time, and the deliveries are claimed again.
  */
-const deliver = async (ctx: Context, payload: DeliverJob, job: JobsTable): Promise<void> => {
-    const { domain } = payload;
+const deliver = async (ctx: Context, payload: DeliverJob): Promise<void> => {
+    const { domain, bodyId, queuedAt } = payload;
 
     if (await ctx.federation.isBlocked(ctx, domain)) {
         logger.info("Dropping a delivery to {domain}, since it is now blocked", { domain });
@@ -101,31 +80,15 @@ const deliver = async (ctx: Context, payload: DeliverJob, job: JobsTable): Promi
     }
 
     const tried = `${ctx.settings.deliveryMs / 3_600_000} hours`;
-    const entity = await deliveryBody(ctx, payload, job.created_at);
-    if (!entity) {
-        // A body goes when its entity is dropped, or once its deliveries are given up on, counted
-        // from when it was stored.
-        const queuedAt = "queuedAt" in payload && payload.queuedAt !== undefined
-            ? new Date(payload.queuedAt)
-            : job.created_at;
-        const age = ctx.clock.now().getTime() - queuedAt.getTime();
-        if (age < ctx.settings.deliveryMs) {
-            logger.info("Dropping a delivery to {domain}, since its entity was deleted", {
-                domain,
-            });
-            return;
-        }
-
-        throw new PermanentFailure(`${domain} couldn't be reached in ${tried}`);
-    }
-
-    const { body } = entity;
-
-    // Given up on by the entity's age, which is when its deliveries were all queued.
     const now = ctx.clock.now();
-    const giveUpAt = new Date(entity.queuedAt.getTime() + ctx.settings.deliveryMs);
+    const giveUpAt = new Date(Date.parse(queuedAt) + ctx.settings.deliveryMs);
     if (now >= giveUpAt) throw new PermanentFailure(`${domain} couldn't be reached in ${tried}`);
 
+    const entity = await selectDeliveryBody(ctx, bodyId);
+    if (!entity) {
+        logger.info("Dropping a delivery to {domain}, since its entity was deleted", { domain });
+        return;
+    }
     const parked = await parkedUntil(ctx, domain);
     if (parked) {
         await postponeGroup(ctx, deliverQueue.name, domain, parked);
@@ -141,7 +104,7 @@ const deliver = async (ctx: Context, payload: DeliverJob, job: JobsTable): Promi
     const url = versiaUrl(domain, "/inbox");
     let reply: FederationReply;
     try {
-        reply = await sendSigned(ctx, "POST", url, new TextEncoder().encode(body));
+        reply = await sendSigned(ctx, "POST", url, new TextEncoder().encode(entity.body));
     } catch (error) {
         if (error instanceof Unreachable) await unreachable();
         throw error;
@@ -184,5 +147,5 @@ export const deliverQueue = defineQueue({
     concurrency: 8,
     perGroup: 2,
     deadPayload: deliverDeadPayload,
-    handler: (ctx, payload, job) => deliver(ctx, payload, job),
+    handler: deliver,
 });

@@ -368,9 +368,7 @@ Deno.test("a delivery queued after its entity, whose entity expired, is given up
     const payload = await deliveryOf(test.ctx, "b.example", '{"type": "Thing"}');
     const { deliveryMs } = test.ctx.settings;
     test.clock.advance(hour);
-    const id = await test.queue({ ...payload, queuedAt: "2026-01-01T00:00:00.000Z" });
-    await test.ctx.db.updateTable("delivery_bodies").set({ created_at: test.clock.now() })
-        .execute();
+    const id = await test.queue(payload);
 
     test.clock.advance(deliveryMs - hour);
     await test.ctx.db.deleteFrom("delivery_bodies").execute();
@@ -383,9 +381,8 @@ Deno.test("a delivery queued after its entity, whose entity expired, is given up
 Deno.test("a delivery whose entity is gone before its queuedAt plus the time tried is dropped", async () => {
     await using test = await open();
     const payload = await deliveryOf(test.ctx, "b.example", '{"type": "Thing"}');
-    const queuedAt = test.clock.now();
     test.clock.advance(hour);
-    const id = await test.queue({ ...payload, queuedAt: queuedAt.toISOString() });
+    const id = await test.queue(payload);
 
     test.clock.advance(test.ctx.settings.deliveryMs - 2 * hour);
     await test.ctx.db.deleteFrom("delivery_bodies").execute();
@@ -393,34 +390,6 @@ Deno.test("a delivery whose entity is gone before its queuedAt plus the time tri
 
     assertEquals(test.outcome(await test.job(id)), "done");
     assertEquals(test.received, []);
-});
-
-Deno.test("a delivery without queuedAt is dated by its job when its entity is gone", async () => {
-    await using test = await open();
-    const payload = await deliveryOf(test.ctx, "b.example", '{"type": "Thing"}');
-    test.clock.advance(hour);
-    const id = await test.queue(payload);
-    const { deliveryMs } = test.ctx.settings;
-    await test.ctx.db.deleteFrom("delivery_bodies").execute();
-
-    test.clock.advance(deliveryMs - hour);
-    await drain(test.ctx, queues);
-    assertEquals(test.outcome(await test.job(id)), "done");
-
-    const later = await test.queue(payload);
-    test.clock.advance(deliveryMs);
-    await drain(test.ctx, queues);
-    assertEquals(test.outcome(await test.job(later)), "given up");
-});
-
-Deno.test("a delivery queued with its entity, as before entities were stored once, is sent", async () => {
-    await using test = await open();
-    const id = await test.queue({ domain: "b.example", body: '{"type": "Old"}' });
-
-    await drain(test.ctx, queues);
-
-    assertEquals(test.outcome(await test.job(id)), "done");
-    assertEquals(await test.received[0].text(), '{"type": "Old"}');
 });
 
 Deno.test("a delivery to an instance blocked since it was queued is dropped", async () => {
@@ -448,7 +417,8 @@ Deno.test("Retry-After is read as seconds or a date", () => {
 });
 
 Deno.test("a dead delivery keeps the instance it was for, without the entity", () => {
-    assertEquals(deliverDeadPayload({ domain: "b.example", bodyId: "1" }), { domain: "b.example" });
-    assertEquals(deliverDeadPayload({ domain: "b.example", body: "{}" }), { domain: "b.example" });
+    const payload = { domain: "b.example", bodyId: "1", queuedAt: "2026-01-01T00:00:00.000Z" };
+
+    assertEquals(deliverDeadPayload(payload), { domain: "b.example" });
     assertEquals(deliverDeadPayload({ bodyId: "1" }), {});
 });

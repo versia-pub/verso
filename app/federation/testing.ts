@@ -1,7 +1,8 @@
 import { drain } from "../jobs/worker.ts";
 import type { Context } from "../kernel/context.ts";
 import { fanOutQueue } from "./deliver.ts";
-import { DeliverJob, deliverQueue, deliveryBody } from "./deliver_worker.ts";
+import { DeliverJob, deliverQueue } from "./deliver_worker.ts";
+import { selectDeliveryBody } from "./delivery_body_queries.ts";
 
 /** Stores `body` as an entity queued now, and returns a delivery of it to `domain`. */
 export const deliveryOf = async (
@@ -10,11 +11,12 @@ export const deliveryOf = async (
     body: string,
 ): Promise<DeliverJob> => {
     const bodyId = ctx.ids();
+    const now = ctx.clock.now();
     await ctx.db.insertInto("delivery_bodies")
-        .values({ id: bodyId, body, created_at: ctx.clock.now() })
+        .values({ id: bodyId, body, created_at: now })
         .execute();
 
-    return { domain, bodyId };
+    return { domain, bodyId, queuedAt: now.toISOString() };
 };
 
 /** Runs the fan-out jobs queued, which queue deliveries, as a worker would. */
@@ -31,13 +33,13 @@ export const queuedDeliveries = async (
 ): Promise<{ domain: string; body: string }[]> => {
     await fanOut(ctx);
 
-    const jobs = await ctx.db.selectFrom("jobs").select(["payload", "created_at"])
+    const jobs = await ctx.db.selectFrom("jobs").select("payload")
         .where("queue", "=", deliverQueue.name).orderBy("run_at").orderBy("id").execute();
 
     const deliveries = [];
     for (const job of jobs) {
         const payload = DeliverJob.parse(job.payload);
-        const entity = await deliveryBody(ctx, payload, job.created_at);
+        const entity = await selectDeliveryBody(ctx, payload.bodyId);
         if (entity) deliveries.push({ domain: payload.domain, body: entity.body });
     }
 

@@ -124,10 +124,10 @@ the same however many followers its author has. It skips blocked instances, and 
 haven't answered for `[federation] unreachable_days`, until Verso hears from them again.
 
 The fan-out queues a job per instance in the `versia-deliver` queue, grouped by domain, holding only
-the entity's id. Each is due when the fan-out was queued, and one fan-out runs at a time per worker,
-so entities queued earlier are sent first. With several workers, a later entity can still be sent
-first if its fan-out finishes first. A fan-out that runs again skips the deliveries still queued,
-but resends those already sent.
+the entity's id and when it was queued. Each is due when the fan-out was queued, and one fan-out
+runs at a time per worker, so entities queued earlier are sent first. With several workers, a later
+entity can still be sent first if its fan-out finishes first. A fan-out that runs again skips the
+deliveries still queued, but resends those already sent.
 
 The worker signs the body and posts it:
 
