@@ -12,11 +12,7 @@ type Props = {
 let { feed, compact = false }: Props = $props();
 </script>
 
-<!-- The divider of the real rows. -->
-<SkeletonRows
-    label="Loading notifications…"
-    --skeleton-divider="color-mix(in srgb, var(--text) 14%, transparent)"
->
+<SkeletonRows label="Loading notifications…">
     {#snippet row(index)}
         <SkeletonNotification {index} {feed} {compact} />
     {/snippet}

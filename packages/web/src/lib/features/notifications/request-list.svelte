@@ -98,7 +98,7 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
 <style>
 @layer components {
     .request-list__item {
-        border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+        border-top: 1px solid var(--border);
     }
 }
 </style>

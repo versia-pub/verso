@@ -272,19 +272,20 @@ test.describe("in the panel beside the page", () => {
         await expect(panel.locator(".skeleton")).toHaveCount(0);
     });
 
-    test("it is as tall while it loads as a full list makes it", async ({ page }) => {
+    test("it is as tall while it loads as after", async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 1200 });
         await freshViewer(page);
-        await hold(page, NOTIFICATIONS);
+        const release = await hold(page, NOTIFICATIONS);
 
         await page.goto("/");
 
         const panel = page.getByRole("region", { name: "Notifications" });
         await expect(rows(panel)).toHaveCount(6);
-        const tallest = await panel.evaluate((element) =>
-            parseFloat(getComputedStyle(element).maxHeight)
-        );
-        expect((await panel.boundingBox())?.height).toBeCloseTo(tallest, 0);
+        const loading = (await panel.boundingBox())?.height;
+        release();
+        await expect(panel.getByText("No notifications yet")).toBeVisible();
+
+        expect((await panel.boundingBox())?.height).toBe(loading);
     });
 });
 

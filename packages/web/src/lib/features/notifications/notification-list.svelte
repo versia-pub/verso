@@ -201,9 +201,8 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
 
 <style>
 @layer components {
-    /* Stronger than `--border`, which is close to the unread tint in dark mode. */
     .notification-list__item {
-        border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+        border-top: 1px solid var(--border);
         interpolate-size: allow-keywords;
     }
 }

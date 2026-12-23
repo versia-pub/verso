@@ -82,16 +82,11 @@ const select = (tab: string): void => {
     .notifications-panel {
         display: flex;
         flex-direction: column;
-        max-height: calc(100dvh - 2 * var(--space-5));
+        height: calc(100dvh - 2 * var(--space-5));
         overflow: clip;
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
         background: var(--surface);
-
-        /* Placeholder rows are too few to fill it, and a full list would push its foot down. */
-        &:has(:global(.skeleton)) {
-            height: 100dvh;
-        }
     }
 
     .notifications-panel__tabs {
