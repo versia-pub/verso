@@ -66,11 +66,11 @@ See [Suspending accounts](moderating.md#suspending-accounts),
 [Deleting accounts](moderating.md#deleting-accounts) for what they do.
 
 `prune` deletes accounts from other instances last fetched more than `--days` ago, 90 by default,
-that nothing here refers to, as Mastodon's `tootctl accounts prune` does. An account is kept while
-it has statuses here, follows or is followed, or is blocked, muted, mentioned, reported, listed,
-endorsed or noted, or has liked, reacted, voted or notified a local user. Suspended, silenced and
-bot accounts are kept. Other instances aren't told. `[federation] remote_status_days` runs the same
-pruning daily, so an account goes a day after its last status is pruned.
+that nothing here refers to. An account is kept while it has statuses here, follows or is followed,
+or is blocked, muted, mentioned, reported, listed, endorsed or noted, or has liked, reacted, voted
+or notified a local user. Suspended, silenced and bot accounts are kept. Other instances aren't
+told. `[federation] remote_status_days` runs the same pruning daily, so an account goes a day after
+its last status is pruned.
 
 ### `verso admin announcements`
 
@@ -155,8 +155,8 @@ $ verso admin statuses prune --days 90
 
 See [Removing statuses](moderating.md#removing-statuses) for what `delete` does.
 
-`prune` deletes statuses and boosts from other instances older than `--days`, 90 by default, as
-Mastodon's `tootctl statuses remove` does. It keeps one that:
+`prune` deletes statuses and boosts from other instances older than `--days`, 90 by default. It
+keeps one that:
 
 - has a reply, or replies to, boosts or quotes a local status
 - was boosted or quoted by a local user or an account one follows, or boosted since the cutoff
@@ -166,8 +166,8 @@ Mastodon's `tootctl statuses remove` does. It keeps one that:
   given
 
 So home timelines keep what they show. `--clean-followed` also stops boosts and quotes by followed
-accounts from keeping a status. Reported statuses aren't kept, as on Mastodon. Their authors' status
-counts go down, so they count what is stored here. Their media is deleted by the hourly cleanup.
+accounts from keeping a status. Reported statuses aren't kept. Their authors' status counts go down,
+so they count what is stored here. Their media is deleted by the hourly cleanup.
 `[federation] remote_status_days` runs the same pruning daily, without `--clean-followed`.
 
 ### `verso admin preview-cards`
@@ -182,10 +182,10 @@ $ verso admin preview-cards prune --days 180
 ```
 
 `prune` takes the images off cards whose page was fetched more than `--days` ago, 180 by default and
-at least 14, as Mastodon's `tootctl preview_cards remove` does. It also deletes those of them that
-no status shows, unless they are trending or an admin approved or rejected them for trends. A status
-that links to the page again after two weeks fetches it, and its image, again. The hourly cleanup
-deletes the images' files. `[media] preview_card_days` runs the same pruning daily.
+at least 14. It also deletes those of them that no status shows, unless they are trending or an
+admin approved or rejected them for trends. A status that links to the page again after two weeks
+fetches it, and its image, again. The hourly cleanup deletes the images' files.
+`[media] preview_card_days` runs the same pruning daily.
 
 ### `verso admin media`
 
@@ -199,9 +199,8 @@ $ verso admin media prune --days 7
 ```
 
 `prune` removes the files cached for remote statuses' attachments more than `--days` ago, 7 by
-default, as Mastodon's `tootctl media remove` does. They are fetched again if anyone asks for them.
-Avatars, headers and custom emojis are kept. `[media] remote_media_days` runs the same pruning
-daily.
+default. They are fetched again if anyone asks for them. Avatars, headers and custom emojis are
+kept. `[media] remote_media_days` runs the same pruning daily.
 
 ### `verso admin jobs`
 

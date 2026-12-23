@@ -125,9 +125,8 @@ cached for a year.
 
 When Verso receives remote media, a job in the `remote-media` queue fetches its file, in
 [`app/media/remote_cache.ts`](../app/media/remote_cache.ts), unless `[media] cache_remote_media` is
-off. Images are processed as uploads are. Video and audio are stored as fetched, up to 99 MiB,
-Mastodon's limit. Other files aren't fetched. A file that doesn't match the hash its instance gave
-isn't stored.
+off. Images are processed as uploads are. Video and audio are stored as fetched, up to 99 MiB. Other
+files aren't fetched. A file that doesn't match the hash its instance gave isn't stored.
 
 The job is grouped by the host the file is on, so one host is fetched from once at a time. It is
 tried three times. Media that can't be fetched by then is marked processed with no file, and isn't

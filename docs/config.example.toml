@@ -37,14 +37,14 @@ database = { postgres = "postgresql://verso:${env:PGPASSWORD}@localhost/verso" }
 # How many bytes a custom emoji's picture may have: 256 KiB by default.
 # max_emoji_bytes = 262144
 # How many hours an upload that hasn't been attached to a status is retained before it is deleted:
-# 24 by default, like Mastodon. Also applies to unused remote media.
+# 24 by default. Also applies to unused remote media.
 # unattached_hours = 24
 # After how many days the preview cards of pages fetched that long ago lose their images, and are
 # deleted if no status shows them. At least 14, the time a card is reused for. Unset, they are kept
 # for good.
 # preview_card_days = 180
 # Whether the files of remote media, such as attachments, avatars and custom emojis, are fetched and
-# stored, so that Verso serves them. On by default, like Mastodon.
+# stored, so that Verso serves them. On by default.
 # cache_remote_media = true
 # After how many days the files cached for remote statuses' attachments are removed. They are
 # fetched again if anyone asks for them. 30 by default.
@@ -259,21 +259,21 @@ updated = 2026-10-01
 # tag_length = 100
 
 [search]
-# How much one search may ask for, so that it can't make Verso do unbounded work. Mastodon has no
-# such limits. A query may be query_length characters long, and skip max_offset results.
+# How much one search may ask for, so that it can't make Verso do unbounded work. A query may be
+# query_length characters long, and skip max_offset results.
 # query_length = 500
 # max_offset = 10000
 
 [timelines_access.live_feeds]
 # Who may see the public timeline and its streams, by where the statuses are from: "public" for
 # anyone, "authenticated" for logged-in users only, or "disabled" for those whose roles have the
-# `feeds` permission only. Mastodon 4.5 calls these live feeds.
+# `feeds` permission only.
 # local = "public"
 # remote = "public"
 
 [timelines_access.topic_feeds]
 # The same for hashtag timelines, trending link timelines and hashtag streams. Statuses from this
-# instance can't be "disabled", as on Mastodon.
+# instance can't be "disabled".
 # local = "public"
 # remote = "public"
 

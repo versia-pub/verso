@@ -27,9 +27,8 @@ Notifications from blocked and muted accounts are hidden by `shownQuery` in
 [`app/notifications/notification_queries.ts`](../app/notifications/notification_queries.ts), so
 unblocking shows them again.
 
-The group key is stored on each notification when it's created. Mastodon pages groups with one
-recursive query. Verso instead reads a page in steps, each reading twice as many notifications as
-the last, so it also works on SQLite. See
+The group key is stored on each notification when it's created. Verso reads a page of groups in
+steps, each reading twice as many notifications as the last, which also works on SQLite. See
 [`app/notifications/group_queries.ts`](../app/notifications/group_queries.ts).
 
 Markers are rows in `markers`, with a version counting how often each was set.
@@ -76,8 +75,7 @@ Push subscriptions are the exception: each one keeps its token in full, in
 `push_subscriptions.access_token`, because Mastodon's pushes include it.
 
 So anyone who can read that table can act as each subscribed user until the token is revoked.
-Revoking the token or deleting the subscription deletes the stored copy. Mastodon has the same
-exposure.
+Revoking the token or deleting the subscription deletes the stored copy.
 
 Encrypting the column with a key from the config would protect against a leak of the database alone.
 It isn't done for now, because it adds a key to manage and rotate. If it's added later, only this
