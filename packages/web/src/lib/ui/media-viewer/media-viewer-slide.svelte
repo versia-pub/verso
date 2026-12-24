@@ -1,11 +1,10 @@
 <script lang="ts">
 import { prefersReducedMotion } from "svelte/motion";
-import type { MediaAttachment } from "../../api/mod.ts";
 import type { View } from "./gesture.ts";
-import { fileOf, loadedRatio, ratioOf } from "./slide.ts";
+import { fileOf, loadedRatio, ratioOf, type ViewerItem } from "./slide.ts";
 
 type Props = {
-    slide: MediaAttachment;
+    slide: ViewerItem;
     /** Whether it is the one in view, which is the only one that plays and shows its caption. */
     current: boolean;
     /** The picture's ratio as its tile showed it, for when its metadata has none. */
@@ -72,7 +71,7 @@ const gifName = $derived(current || !slide.description ? "Animated image" : slid
         {/if}
         <img
             class="media-viewer__media"
-            src={file}
+            src={file ?? slide.preview_url}
             alt={slide.description ? "" : "Image"}
             loading="lazy"
             decoding="async"

@@ -4,6 +4,12 @@
  */
 import type { MediaAttachment } from "../../api/mod.ts";
 
+/** What the viewer reads of an attachment, which a draft's media can give too. */
+export type ViewerItem = Pick<
+    MediaAttachment,
+    "id" | "type" | "url" | "remote_url" | "preview_url" | "description" | "meta"
+>;
+
 /**
  * The slide a key moves to from `current`, or `undefined` when the key moves nowhere. The arrows
  * follow the reading direction, so they swap in a right-to-left page.

@@ -1,7 +1,6 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { prefersReducedMotion } from "svelte/motion";
-import type { MediaAttachment } from "../../api/mod.ts";
 import {
     groundFade,
     MAX_SCALE,
@@ -16,13 +15,13 @@ import MediaViewerBar from "./media-viewer-bar.svelte";
 import MediaViewerCaption from "./media-viewer-caption.svelte";
 import MediaViewerSlide from "./media-viewer-slide.svelte";
 import MediaViewerSteps from "./media-viewer-steps.svelte";
-import { fileOf, loadedRatio, slideForKey } from "./slide.ts";
+import { fileOf, loadedRatio, slideForKey, type ViewerItem } from "./slide.ts";
 import { tileOf } from "./tile.ts";
 import { zoom } from "./zoom.ts";
 
 type Props = {
     /** The images and gifs to look through. */
-    items: MediaAttachment[];
+    items: ViewerItem[];
     /** The one to start at. */
     index: number;
     /** Whether it is shown. Closing it goes back in the history, which clears this. */
@@ -50,7 +49,7 @@ let openedAt: string | undefined;
 // The shapes of the pictures it opened from, which their slides take before they load.
 const tileRatios = $state<Record<string, number>>({});
 
-const item = $derived<MediaAttachment | undefined>(items[current]);
+const item = $derived<ViewerItem | undefined>(items[current]);
 const original = $derived(item === undefined ? undefined : fileOf(item));
 
 // Whether a close started.
