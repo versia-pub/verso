@@ -21,13 +21,14 @@ import {
 import { PageRefresh } from "../lib/app/page-refresh.svelte.ts";
 import { PageTopBar } from "../lib/app/page-top-bar.svelte.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
+import { DialogHost } from "../lib/app/dialog-host.svelte.ts";
 import { Outbox } from "../lib/app/outbox.svelte.ts";
 import { InstanceState } from "../lib/app/instance.svelte.ts";
 import { LaunchSaver } from "../lib/app/launch-saver.svelte.ts";
 import { launchStore } from "../lib/app/launch-store.ts";
 import { savedHomeOnce } from "../lib/app/launch.ts";
+import PageDialogs from "../lib/app/page-dialogs.svelte";
 import { Reconnect } from "../lib/app/reconnect.svelte.ts";
-import { ReportHost } from "../lib/app/report-host.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { registerServiceWorker } from "../lib/app/service-worker.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
@@ -38,6 +39,7 @@ import {
     restoresScroll,
 } from "../lib/app/tab-scroll.ts";
 import { messageOf } from "../lib/errors.ts";
+import type { ReportTarget } from "../lib/features/report/report.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { showPosted } from "../lib/features/timeline/posted.ts";
 import { navEntries, type NavEntry, visibleEntries, youEntry } from "../lib/routes/nav.ts";
@@ -120,7 +122,7 @@ const reconnect = new Reconnect({
     wake: () => runtime.current?.live?.live.wake(),
 });
 const composer = new ComposerHost(session);
-const report = new ReportHost(session);
+const report = new DialogHost<ReportTarget>(session);
 const preferences = new Preferences({ session });
 const outbox = new Outbox({
     currentId: () => session.currentId,
@@ -391,25 +393,6 @@ $effect(() => {
     });
 });
 
-type ReportDialogType = typeof import("../lib/features/report/report-dialog.svelte").default;
-let ReportDialog = $state.raw<ReportDialogType>();
-// A new target while the import is pending must not report its failure twice.
-const reportAsked = $derived(report.current !== undefined);
-
-$effect(() => {
-    if (!reportAsked || ReportDialog !== undefined) return;
-
-    import("../lib/features/report/report-dialog.svelte").then(
-        (module) => {
-            ReportDialog = module.default;
-        },
-        (thrown: unknown) => {
-            toasts.show(`Couldn't open the report form: ${messageOf(thrown)}`, "error");
-            report.close();
-        },
-    );
-});
-
 // The viewer stays once loaded and shows the last media while it fades out, as `page.state` clears.
 type MediaViewerType = typeof import("../lib/ui/media-viewer/media-viewer.svelte").default;
 let MediaViewer = $state.raw<MediaViewerType>();
@@ -460,12 +443,7 @@ $effect(() => {
             <ComposerDialog {target} {opener} onClose={composer.ended} />
         {/key}
     {/if}
-    {#if report.current !== undefined && ReportDialog !== undefined}
-        {@const { id, target } = report.current}
-        {#key id}
-            <ReportDialog {target} onClose={report.close} />
-        {/key}
-    {/if}
+    <PageDialogs {report} {toasts} />
     {#if MediaViewer !== undefined && viewerMedia !== undefined}
         <MediaViewer
     items={viewerMedia.items}

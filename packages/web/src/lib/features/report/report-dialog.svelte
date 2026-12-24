@@ -4,8 +4,8 @@ import { reportCommentLimit } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
+import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
 import Modal from "../../ui/modal.svelte";
-import { transitionsEnded } from "../../ui/motion.ts";
 import ReportReasons from "./report-reasons.svelte";
 import ReportSubject from "./report-subject.svelte";
 import {
@@ -41,39 +41,12 @@ const problem = $derived("problem" in checked && checked.problem === tried ? tri
 
 let dialog = $state<HTMLDialogElement>();
 let reasons = $state<ReturnType<typeof ReportReasons>>();
-// The browser gives focus back on close, but not to a row that is gone or from a removed dialog.
-const rescueFocus = (): void => {
-    const active = document.activeElement;
-    if (active === null || active === document.body || dialog?.contains(active)) {
-        document.getElementById("main")?.focus({ preventScroll: true });
-    }
-};
-
-// Removed with the page still open, as by an account switch. A removed dialog still says it's open.
-let gone = false;
-$effect(() => () => {
-    gone = true;
-    // Moving focus blurs, which may set state, and a teardown may not.
-    queueMicrotask(rescueFocus);
-});
-
-const close = (): void => {
-    if (!gone) dialog?.close();
-};
+const closing = dialogClosing(() => dialog, () => onClose());
+const { close, closed } = closing;
 
 // A stray press on the backdrop mustn't lose what was typed.
 const dismiss = (): void => {
     if (form.comment.trim() === "") close();
-};
-
-const closed = async (): Promise<void> => {
-    const node = dialog;
-    if (node === undefined) return;
-
-    rescueFocus();
-    node.inert = true;
-    await transitionsEnded(node);
-    if (!gone) onClose();
 };
 
 const send = async (): Promise<void> => {
@@ -96,7 +69,7 @@ const send = async (): Promise<void> => {
     } catch (thrown) {
         sending = false;
         // A closed dialog can't show it, so a toast does.
-        if (!gone && dialog?.open) failure = failureOf(thrown);
+        if (!closing.gone && dialog?.open) failure = failureOf(thrown);
         else app.toasts.show(failureOf(thrown), "error");
 
         return;
