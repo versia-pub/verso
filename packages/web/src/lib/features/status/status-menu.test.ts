@@ -22,34 +22,38 @@ Deno.test("a visitor can only copy", () => {
     assertEquals(labels(menu), [["Copy link", "Copy text", "Copy API response"]]);
 });
 
-Deno.test("an own post can be edited, copied, muted, pinned and deleted", () => {
+Deno.test("an own post can be edited, copied, muted, pinned, redrafted and deleted", () => {
     const menu = statusMenu(status({ pinned: false, muted: false }), own, undefined, ORIGIN);
 
     assertEquals(labels(menu), [
         ["Edit"],
         ["Copy link", "Copy text", "Copy API response"],
         ["Mute conversation", "Pin to profile"],
-        ["Delete…"],
+        ["Delete and redraft…", "Delete…"],
+    ]);
+    assertEquals(menu.groups.at(-1)?.map(({ asks, danger }) => [asks, danger]), [
+        [true, true],
+        [true, true],
     ]);
 });
 
-Deno.test("an own boost of an own post edits and deletes the post it shows", () => {
+Deno.test("an own boost of an own post edits, redrafts and deletes the post it shows", () => {
     const boost = status({ id: "12", reblog: status({ id: "11" }) });
 
     const menu = statusMenu(boost, own, undefined, ORIGIN);
 
     assertEquals(menu.post.id, "11");
     assertEquals(labels(menu)[0], ["Edit"]);
-    assertEquals(labels(menu).at(-1), ["Delete…"]);
+    assertEquals(labels(menu).at(-1), ["Delete and redraft…", "Delete…"]);
 });
 
-Deno.test("an own boost of someone else's post can't edit or delete it", () => {
+Deno.test("an own boost of someone else's post can't edit, redraft or delete it", () => {
     const theirs = status({ id: "11", account: { ...author, id: "9" } });
     const boost = status({ id: "12", reblog: theirs });
 
     const ids = statusMenu(boost, own, relationship(), ORIGIN).groups.flat().map(({ id }) => id);
 
-    assertEquals(ids.filter((id) => ["edit", "delete"].includes(id)), []);
+    assertEquals(ids.filter((id) => ["edit", "redraft", "delete"].includes(id)), []);
 });
 
 Deno.test("an own post that can't be pinned has no pin item, and a pinned one unpins", () => {

@@ -40,6 +40,7 @@ test("a visitor gets the copies, an author their own post's items, and another a
         "Copy API response",
         "Mute conversation",
         "Pin to profile",
+        "Delete and redraft…",
         "Delete…",
     ]);
 

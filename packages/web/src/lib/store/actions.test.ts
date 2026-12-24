@@ -319,6 +319,17 @@ Deno.test("deleting a status the server no longer has removes it", async () => {
     assertEquals(store.status("10"), undefined);
 });
 
+Deno.test("a delete that keeps the media doesn't ask for it, and is the same delete", async () => {
+    const { calls, deletions, actions } = setup();
+
+    const done = actions.delete("10", { keepMedia: true });
+    const again = await actions.delete("10");
+    calls[0].done.resolve(status());
+    await done;
+
+    assertEquals([deletions, again], [[{}], false]);
+});
+
 Deno.test("a failed delete keeps the status, rethrows and can be tried again", async () => {
     const { store, calls, actions } = setup();
 

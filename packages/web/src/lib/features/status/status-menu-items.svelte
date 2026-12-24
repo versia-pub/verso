@@ -5,6 +5,7 @@ import BellOff from "@lucide/svelte/icons/bell-off";
 import Braces from "@lucide/svelte/icons/braces";
 import Copy from "@lucide/svelte/icons/copy";
 import ExternalLink from "@lucide/svelte/icons/external-link";
+import FilePenLine from "@lucide/svelte/icons/file-pen-line";
 import Flag from "@lucide/svelte/icons/flag";
 import Link from "@lucide/svelte/icons/link";
 import Link2 from "@lucide/svelte/icons/link-2";
@@ -45,6 +46,7 @@ const ICONS: Record<Exclude<ItemId, "lists">, typeof Link> = {
     block: Ban,
     report: Flag,
     edit: Pencil,
+    redraft: FilePenLine,
     delete: Trash2,
 };
 const UNDO_ICONS: Partial<Record<ItemId, typeof Link>> = {

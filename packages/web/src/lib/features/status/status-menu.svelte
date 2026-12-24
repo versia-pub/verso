@@ -1,7 +1,9 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
+import { navigating } from "$app/state";
 import type { AccountMute, Status } from "../../api/mod.ts";
 import { hasEarlierEntry } from "../../app/back.ts";
+import { deviceStore } from "../../session/stored.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import { useMenu } from "../../ui/menu/menu-context.ts";
@@ -10,6 +12,9 @@ import { nameOf } from "../../ui/status/name.ts";
 import BlockPanel from "../account/block-panel.svelte";
 import ListsPanel, { listsOf } from "../account/lists-panel.svelte";
 import MutePanel from "../account/mute-panel.svelte";
+import { composeLimits } from "../compose/limits.ts";
+import { deleteAndRedraft } from "../compose/redraft.ts";
+import RedraftPanel from "./redraft-panel.svelte";
 import {
     copy,
     copyResponse,
@@ -41,7 +46,9 @@ const dropdown = useMenu();
 
 const rows: Partial<Record<ItemId, HTMLElement>> = {};
 // A feed has many posts, so nothing is rendered until the first opening.
-let view = $state<"unopened" | "menu" | "lists" | "mute" | "block" | "delete">("unopened");
+let view = $state<"unopened" | "menu" | "lists" | "mute" | "block" | "delete" | "redraft">(
+    "unopened",
+);
 // Whether fetching the relationship failed on the last opening.
 let failed = $state(false);
 let notifications = $state(true);
@@ -138,6 +145,25 @@ const leave = (): void => {
     else void goto("/");
 };
 
+const goBack = async (): Promise<void> => {
+    const popped = new Promise((resolve) => addEventListener("popstate", resolve, { once: true }));
+    history.back();
+    await popped;
+    // Kit sets `navigating` a few microtasks after the event.
+    await new Promise((resolve) => setTimeout(resolve));
+    await navigating.complete;
+};
+
+// Resolves once the page behind is shown, as a navigation blurs whatever has focus until then.
+const leaveForComposer = (): Promise<void> => {
+    const { navigation } = globalThis;
+    const behind = navigation?.entries()[(navigation.currentEntry?.index ?? 0) - 1];
+
+    // Going back to another document would unload this one before the composer opens.
+    // It rejects if another navigation takes its place, which leaves the page too.
+    return (behind?.sameDocument ? goBack() : goto("/")).catch(() => {});
+};
+
 const remove = (): void => {
     if (app.actions === undefined) return;
 
@@ -146,6 +172,27 @@ const remove = (): void => {
         focal,
         path: () => location.pathname,
         leave,
+    });
+};
+
+const redraft = (): void => {
+    const { actions, client, store, composer, toasts, session, instance } = app;
+    const accountId = session.currentId;
+    if (!actions || !client || !store || accountId === undefined) return;
+
+    void deleteAndRedraft(post.id, {
+        client,
+        accountId,
+        currentId: () => session.currentId,
+        limits: composeLimits(instance),
+        device: deviceStore(),
+        actions,
+        store: store.store,
+        composer,
+        toasts,
+        focal,
+        path: () => location.pathname,
+        leave: leaveForComposer,
     });
 };
 
@@ -205,8 +252,9 @@ const choose = (id: ItemId): void => {
         case "edit":
             edit();
             break;
+        case "redraft":
         case "delete":
-            view = "delete";
+            view = id;
             break;
         case "original":
             // The item is a link.
@@ -220,6 +268,7 @@ const choose = (id: ItemId): void => {
     align="end"
     pinned
     aria-label="More for post by {nameOf(post.account)}"
+    style="--popover-width: 19rem"
     onbeforetoggle={onBeforeToggle}
 >
     {#if view === "menu"}
@@ -259,5 +308,7 @@ const choose = (id: ItemId): void => {
                 <Button variant="danger" onclick={remove}>Delete</Button>
             {/snippet}
         </MenuPanel>
+    {:else if view === "redraft"}
+        <RedraftPanel opener={() => rows.redraft} oncancel={back} onredraft={redraft} />
     {/if}
 </MenuContent>

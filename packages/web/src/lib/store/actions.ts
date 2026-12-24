@@ -111,13 +111,13 @@ export class StatusActions {
     }
 
     /**
-     * Deletes the status `id` and its media, then removes it from the store. A 404 counts as
-     * deleted, and any other error rejects and keeps it. False, asking nothing, while one runs.
+     * Deletes the status `id` and, without `keepMedia`, its media, then removes it from the store.
+     * A 404 counts as deleted, and any other error rejects. False, asking nothing, while one runs.
      */
-    delete(id: string): Promise<boolean> {
+    delete(id: string, { keepMedia = false } = {}): Promise<boolean> {
         return this.#once(`delete:${id}`, async () => {
             try {
-                await this.#api.delete(id, { deleteMedia: true });
+                await this.#api.delete(id, keepMedia ? {} : { deleteMedia: true });
             } catch (thrown) {
                 if (!(thrown instanceof ApiError) || thrown.status !== 404) throw thrown;
             }

@@ -32,6 +32,7 @@ export type ItemId =
     | "block"
     | "report"
     | "edit"
+    | "redraft"
     | "delete";
 
 /** An item in the menu. */
@@ -185,7 +186,10 @@ export const statusMenu = (
                 undoes: post.pinned,
             });
         }
-        removal.push({ id: "delete", label: "Delete…", asks: true, danger: true });
+        removal.push(
+            { id: "redraft", label: "Delete and redraft…", asks: true, danger: true },
+            { id: "delete", label: "Delete…", asks: true, danger: true },
+        );
     }
 
     return {
