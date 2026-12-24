@@ -298,7 +298,7 @@ export class ComposerState {
                     this.change({
                         media: placed(
                             this.draft.media,
-                            draftMedia(attachment, accountId),
+                            draftMedia(attachment, accountId, file.size),
                             this.#picked,
                         ),
                     });

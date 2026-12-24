@@ -199,6 +199,28 @@ test("a tile's X removes it and moves focus on", async ({ page }) => {
     await expect(text).toBeFocused();
 });
 
+test("a tile shows its file's size, also after a reload", async ({ page }) => {
+    let composer = await withMedia(page, "size", [red]);
+    const tile = composer.getByRole("button", { name: "Image 1, no description" });
+    await expect(tile).toHaveAccessibleDescription("1 KB");
+    await expect(composer.getByText("1 KB")).toBeVisible();
+    await composer.getByRole("textbox", { name: "Write a post" }).fill("Kept");
+    // Drafts are saved a moment after a change.
+    await expect.poll(() =>
+        page.evaluate(() =>
+            Object.entries(localStorage).some(([key, value]) =>
+                key.startsWith("verso.drafts.") && value.includes("Kept")
+            )
+        )
+    ).toBe(true);
+
+    await page.reload();
+    composer = await openComposer(page);
+
+    await expect(composer.getByRole("button", { name: "Image 1, no description" }))
+        .toHaveAccessibleDescription("1 KB");
+});
+
 for (const markdown of [false, true]) {
     test(`media leaves the ${markdown ? "Markdown" : "rich"} text its height`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
@@ -337,11 +359,11 @@ test("cancels a file the server is still processing, and keeps focus in the comp
     await start(page, "cancel");
     const composer = await openComposer(page);
     await composer.locator('input[type="file"]').setInputFiles([red, blue]);
-    await expect(composer.getByText("Processing…", { exact: true })).toHaveCount(2);
+    await expect(composer.getByText(/^Processing .*…$/)).toHaveCount(2);
 
     await composer.getByRole("button", { name: "Cancel upload of red.png" }).click();
     const other = composer.getByRole("button", { name: "Cancel upload of blue.png" });
-    await expect(composer.getByText("Processing…", { exact: true })).toHaveCount(1);
+    await expect(composer.getByText(/^Processing .*…$/)).toHaveText("Processing blue.png…");
     await expect(other).toBeFocused();
 
     await page.keyboard.press("Enter");

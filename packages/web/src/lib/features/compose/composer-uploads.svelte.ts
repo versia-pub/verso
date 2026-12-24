@@ -6,6 +6,8 @@ export type PendingUpload = {
     readonly key: string;
     readonly name: string;
     readonly type: string;
+    /** The file's size in bytes. */
+    readonly size: number;
     /** An object URL of the file. */
     readonly preview: string;
     readonly stage: "uploading" | "processing";
@@ -29,10 +31,10 @@ export class PendingUploads {
         const key = crypto.randomUUID();
         const controller = new AbortController();
         const preview = URL.createObjectURL(file);
-        const { name, type } = file;
+        const { name, type, size } = file;
 
         this.#aborts.set(key, controller);
-        this.items = [...this.items, { key, name, type, preview, stage: "uploading" }];
+        this.items = [...this.items, { key, name, type, size, preview, stage: "uploading" }];
 
         try {
             const attachment = await uploads.upload(file, {

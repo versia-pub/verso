@@ -30,6 +30,8 @@ const Draft = z.object({
         url: z.string(),
         /** The account that uploaded it, the only one that may attach it. */
         accountId: z.string(),
+        /** The size of the uploaded file in bytes. Media of a published status has none. */
+        size: z.number().optional(),
         /** Drafts saved before focus points existed have none. */
         focus: z.object({ x: z.number(), y: z.number() }).nullable().default(null),
     })),

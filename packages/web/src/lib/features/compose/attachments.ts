@@ -5,13 +5,10 @@
 import { ApiError, type MediaAttachment } from "../../api/mod.ts";
 import type { Draft } from "./drafts.ts";
 import type { ComposeLimits } from "./limits.ts";
+import { fileSize } from "./media-labels.ts";
 
 type DraftMedia = Draft["media"][number];
 type DraftPoll = NonNullable<Draft["poll"]>;
-
-const sizeFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
-
-const megabytes = (bytes: number): string => `${sizeFormat.format(bytes / 1_048_576)} MB`;
 
 /** Why `file` can't be added when `taken` files are attached or uploading, or `undefined`. */
 export const checkFile = (
@@ -30,8 +27,8 @@ export const checkFile = (
 
     const max = file.type.startsWith("image/") ? limits.imageSizeLimit : limits.videoSizeLimit;
     if (file.size > max) {
-        return `Can't add ${file.name}: it is ${megabytes(file.size)} and the limit is ${
-            megabytes(max)
+        return `Can't add ${file.name}: it is ${fileSize(file.size)} and the limit is ${
+            fileSize(max)
         }.`;
     }
 
@@ -117,8 +114,12 @@ export const emptyPoll = (limits: ComposeLimits): DraftPoll => ({
     multiple: false,
 });
 
-/** `attachment`, uploaded by `accountId`, as a draft keeps it. */
-export const draftMedia = (attachment: MediaAttachment, accountId: string): DraftMedia => ({
+/** `attachment`, uploaded by `accountId` from a file of `size` bytes, as a draft keeps it. */
+export const draftMedia = (
+    attachment: MediaAttachment,
+    accountId: string,
+    size?: number,
+): DraftMedia => ({
     id: attachment.id,
     description: attachment.description ?? "",
     previewUrl: attachment.preview_url,
@@ -126,6 +127,7 @@ export const draftMedia = (attachment: MediaAttachment, accountId: string): Draf
     url: attachment.url ?? "",
     accountId,
     focus: attachment.meta?.focus ?? null,
+    ...(size === undefined ? {} : { size }),
 });
 
 /**
@@ -184,7 +186,7 @@ export const rehost = async (
             try {
                 return {
                     item: {
-                        ...draftMedia(await upload(blob, item.description), posterId),
+                        ...draftMedia(await upload(blob, item.description), posterId, blob.size),
                         focus: item.focus,
                     },
                 };

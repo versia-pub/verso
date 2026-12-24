@@ -66,7 +66,7 @@ Deno.test("any type is fine when the server lists */*, even one the browser does
     }
 });
 
-Deno.test("images and other files have their own size limits, shown in MB", () => {
+Deno.test("images and other files have their own size limits, which the message states", () => {
     const exact = { ...png, size: 2_097_152 };
 
     assertEquals(checkFile(exact, limits, 0), undefined);
@@ -162,6 +162,8 @@ Deno.test("an attachment becomes draft media for the account that uploaded it", 
         focus: null,
     });
     assertEquals(draftMedia(mediaAttachment({ description: null }), "7").description, "");
+    assertEquals(draftMedia(mediaAttachment(), "7", 9_000).size, 9_000);
+    assertEquals(draftMedia(mediaAttachment(), "7", 0).size, 0);
 });
 
 Deno.test("draft media keeps the focus the server has, or none", () => {
@@ -224,6 +226,17 @@ Deno.test("rehosting leaves the poster's own media alone and replaces the rest i
     assertEquals(result.media.map(({ accountId }) => accountId), ["1", "1", "1"]);
     assertEquals(uploads.sort(), ["dx", "dy"]);
     assertEquals(result.dropped, 0);
+});
+
+Deno.test("rehosted media has the size of the file uploaded again", async () => {
+    const result = await rehost(
+        [theirs("x")],
+        "1",
+        () => Promise.resolve(mediaAttachment({ id: "new" })),
+        () => Promise.resolve(new Blob(["four"])),
+    );
+
+    assertEquals(result.media.map(({ size }) => size), [4]);
 });
 
 Deno.test("rehosted media keeps the focus it had", async () => {

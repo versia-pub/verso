@@ -48,6 +48,7 @@ Deno.test("an uploaded file is added to the draft's media as the account's", asy
 
     const [added] = c.state.draft.media;
     assertEquals([added?.id, added?.description, added?.accountId], ["m7", "A cat", "1"]);
+    assertEquals(added?.size, png().size);
     assertEquals(c.state.pending, []);
     assertEquals(c.messages(), []);
 });
@@ -94,6 +95,7 @@ Deno.test("a file being uploaded is pending until the upload ends", async () => 
         "image/png",
         "uploading",
     ]);
+    assertEquals(pending?.size, png().size);
     assertEquals(pending?.preview.startsWith("blob:"), true);
 
     held.open({ body: mediaAttachment() });

@@ -7,7 +7,13 @@ import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
 import { objectPosition } from "./focus.ts";
 import MediaIcon from "./media-icon.svelte";
-import { capitalised, type MediaAction, mediaNoun, showsPreview } from "./media-labels.ts";
+import {
+    capitalised,
+    fileSize,
+    type MediaAction,
+    mediaNoun,
+    showsPreview,
+} from "./media-labels.ts";
 import MediaMenu from "./media-menu.svelte";
 
 type Props = {
@@ -26,6 +32,8 @@ type Props = {
 };
 
 let { item, upload, index = 0, onChoose, onMove, onCancel }: Props = $props();
+
+const id = $props.id();
 
 const described = $derived(item !== undefined && item.description.trim() !== "");
 const previewable = $derived(item !== undefined && showsPreview(item.type, item.previewUrl));
@@ -51,6 +59,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
                     type="button"
                     class="media-tile__button"
                     aria-label="{label}{described ? '' : ', no description'}"
+                    aria-describedby={item.size === undefined ? undefined : `${id}-size`}
                     aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                     onkeydown={onKeyDown}
                 >
@@ -65,17 +74,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
                     {:else}
                         <span class="media-tile__icon"><MediaIcon type={item.type} size={32} /></span>
                     {/if}
-                    <span
-                        class="media-tile__badge"
-                        class:media-tile__badge--missing={!described}
-                        aria-hidden="true"
-                    >
-                        {#if described}
-                            ALT <Check size={14} />
-                        {:else}
-                            No alt
-                        {/if}
-                    </span>
                 </button>
                 <MediaMenu
                     {label}
@@ -84,6 +82,18 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
                 />
             {/snippet}
         </Menu>
+    <span class="media-tile__labels" aria-hidden="true">
+            <span class="media-tile__label">
+                {#if described}
+                    ALT <Check size={14} />
+                {:else}
+                    No alt
+                {/if}
+            </span>
+            {#if item.size !== undefined}
+                <span id="{id}-size" class="media-tile__label">{fileSize(item.size)}</span>
+            {/if}
+        </span>
     <button
         type="button"
         class="media-tile__corner"
@@ -102,13 +112,14 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         <span class="media-tile__spinner" aria-hidden="true">
             <LoaderCircle size={28} />
         </span>
-        <span class="media-tile__stage" aria-hidden="true">
-            {upload.stage === "uploading" ? "Uploading…" : "Processing…"}
+        <span class="media-tile__labels" aria-hidden="true">
+            <span id="{id}-size" class="media-tile__label">{fileSize(upload.size)}</span>
         </span>
         <button
             type="button"
             class="media-tile__corner media-tile__cancel"
             aria-label="Cancel upload of {upload.name}"
+            aria-describedby="{id}-size"
             onclick={() => onCancel?.()}
         >
             <X size={16} />
@@ -155,6 +166,10 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         scale: 1.1;
     }
 
+    .media-tile--pending .media-tile__labels {
+        justify-content: end;
+    }
+
     .media-tile__spinner {
         z-index: 1;
         display: flex;
@@ -193,12 +208,19 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         }
     }
 
-    .media-tile__badge,
-    .media-tile__stage {
+    .media-tile__labels {
         position: absolute;
         inset-block-end: var(--space-2);
-        inset-inline-start: var(--space-2);
+        inset-inline: var(--space-2);
         z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-1);
+        pointer-events: none;
+    }
+
+    .media-tile__label {
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
@@ -208,7 +230,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         color: var(--on-inverse);
         font-size: var(--text-2xs);
         font-weight: 700;
-        pointer-events: none;
+        white-space: nowrap;
     }
 
     .media-tile__corner {

@@ -31,3 +31,12 @@ export const pendingStatus = (
     pending.map(({ name, stage }) =>
         `${stage === "uploading" ? "Uploading" : "Processing"} ${name}…`
     );
+
+const sizeFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
+
+/** `bytes` for people to read, like "9.4 MB", or in whole KB under 1 MB. */
+export const fileSize = (bytes: number): string => {
+    const kilobytes = Math.max(1, Math.round(bytes / 1024));
+
+    return kilobytes < 1024 ? `${kilobytes} KB` : `${sizeFormat.format(bytes / 1_048_576)} MB`;
+};
