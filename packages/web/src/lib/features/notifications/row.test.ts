@@ -20,7 +20,6 @@ import {
     rowKind,
     sentence,
     stackOf,
-    statusExtra,
     typeIcon,
 } from "./row.ts";
 import { summary } from "./summary.ts";
@@ -96,16 +95,6 @@ Deno.test("a mention that replies to the viewer has a reply icon, other types ig
     assertEquals(typeIcon("mention", false), "at-sign");
     assertEquals(typeIcon("quote", true), "quote");
     assertEquals(typeIcon("favourite", true), "heart");
-});
-
-Deno.test("a status notes its media, else its poll, else nothing", () => {
-    const media = [{ type: "image" }] as never;
-    const poll = {} as never;
-
-    assertEquals(statusExtra({ media_attachments: media, poll: null }), "Image");
-    assertEquals(statusExtra({ media_attachments: [], poll }), "Poll");
-    assertEquals(statusExtra({ media_attachments: media, poll }), "Image");
-    assertEquals(statusExtra({ media_attachments: [], poll: null }), undefined);
 });
 
 Deno.test("the stack shows at most four accounts", () => {

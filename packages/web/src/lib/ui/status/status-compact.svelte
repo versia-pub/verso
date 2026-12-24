@@ -13,6 +13,8 @@ type Props = {
     domain: string;
     /** How many lines of the warning or text show before it is cut. */
     lines: number;
+    /** Shows the author's row, which a sentence about the post can stand in for. */
+    head?: boolean;
     /** What is at the end of the author's row, in place of the time. */
     time?: Snippet;
 };
@@ -21,6 +23,7 @@ let {
     status,
     domain,
     lines,
+    head = true,
     time,
 }: Props = $props();
 </script>
@@ -30,7 +33,9 @@ let {
 {/snippet}
 
 <div class="status-compact">
-    <StatusCompactHead account={status.account} {domain} end={time ?? ago} />
+    {#if head}
+        <StatusCompactHead account={status.account} {domain} end={time ?? ago} />
+    {/if}
 
     <StatusContent {status} {lines}>
         <StatusThumbs {status} />

@@ -1,4 +1,5 @@
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { uploadRed } from "./media-fixtures.ts";
 import { focus, likeAll, markerOf } from "./notification-fixtures.ts";
 
 test.describe("the panel beside the page", () => {
@@ -90,6 +91,50 @@ test.describe("the panel beside the page", () => {
         await expect(page.getByRole("dialog", { name: "Reply" })).toBeVisible();
     });
 
+    test("shows the thumbnail of a mention with a picture", async ({ page, browser }) => {
+        const name = newUsername("pictured");
+        await logIn(page, name);
+        const other = await browser.newPage();
+        await logIn(other, newUsername("mira"));
+        const token = await tokenOf(other);
+        await post(other, token, `@${name} see this`, {
+            media_ids: [await uploadRed(other, token)],
+        });
+        await other.close();
+
+        await page.goto("/");
+        const panel = page.getByRole("region", { name: "Notifications" });
+        const row = panel.getByRole("listitem").filter({ hasText: "see this" });
+
+        await expect(row.getByRole("img", { name: "A red square" })).toBeVisible();
+        // A size container with no width of its own would collapse.
+        const box = await row.locator(".status-compact").boundingBox();
+        expect(box?.width).toBeGreaterThan(150);
+    });
+
+    test("shows the options of a mention with a poll", async ({ page, browser }) => {
+        const name = newUsername("polled");
+        await logIn(page, name);
+        const other = await browser.newPage();
+        await logIn(other, newUsername("mira"));
+        const response = await other.request.post("/api/v1/statuses", {
+            headers: { Authorization: `Bearer ${await tokenOf(other)}` },
+            data: {
+                status: `@${name} which one`,
+                poll: { options: ["Tea", "Coffee"], expires_in: 3600 },
+            },
+        });
+        expect(response.ok()).toBe(true);
+        await other.close();
+
+        await page.goto("/");
+        const panel = page.getByRole("region", { name: "Notifications" });
+        const row = panel.getByRole("listitem").filter({ hasText: "which one" });
+        const options = row.getByRole("list", { name: "Poll, one choice" });
+
+        await expect(options.getByRole("listitem")).toHaveText(["Tea", "Coffee"]);
+    });
+
     test("cuts long code and shows only the warning of a compact mention", async ({ page, browser }) => {
         const name = newUsername("clipped");
         await logIn(page, name);
@@ -108,7 +153,7 @@ test.describe("the panel beside the page", () => {
 
         await expect(panel.getByText("Finale")).toBeVisible();
         await expect(panel.getByText("the ending")).toHaveCount(0);
-        const text = panel.locator(".status-clip__text");
+        const text = panel.locator(".status-content__excerpt");
         const lines = await text.evaluate((element) =>
             element.clientHeight / parseFloat(getComputedStyle(element).lineHeight)
         );

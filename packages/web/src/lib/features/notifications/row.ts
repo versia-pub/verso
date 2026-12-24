@@ -10,7 +10,6 @@ import type {
     PartialAccountWithAvatar,
     Status,
 } from "../../api/mod.ts";
-import { attachmentLabel } from "../../ui/status/labels.ts";
 import { nameOf } from "../../ui/status/name.ts";
 import { replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
@@ -226,12 +225,6 @@ export const excerptLabel = (
 
     return shown === "" ? "View post" : `“${clip(shown, EXCERPT)}”`;
 };
-
-/** What a status row notes under the text: its media, else "Poll", else nothing. */
-export const statusExtra = (
-    status: Pick<Status, "media_attachments" | "poll">,
-): string | undefined =>
-    attachmentLabel(status.media_attachments) ?? (status.poll === null ? undefined : "Poll");
 
 /** The id of the newest notification among the groups at the top of the list, if any has loaded. */
 export const newestShownId = (
