@@ -70,14 +70,20 @@ export const floatNear = (
 ): Attachment<HTMLElement> =>
 (popover) => {
     const editor = getEditor();
-    const body = editor?.closest(".composer-body");
+    // The text scrolls in its own box once the viewer has set its height, and in the body until then.
+    const views = [".composer-body", ".composer-body__text"]
+        .map((view) => editor?.closest(view) ?? null)
+        .filter((view) => view !== null);
 
     const place = (): boolean => {
         const whole = getAnchor();
         popover.togglePopover(whole !== undefined);
         if (whole === undefined) return false;
 
-        const anchor = body ? clipAnchor(whole, body.getBoundingClientRect()) : whole;
+        const anchor = views.reduce<Anchor | undefined>(
+            (seen, view) => seen && clipAnchor(seen, view.getBoundingClientRect()),
+            whole,
+        );
         // `inert` would take focus from a link's address being typed.
         popover.inert = anchor === undefined && !popover.contains(document.activeElement);
         popover.style.opacity = anchor === undefined ? "0" : "";
@@ -102,9 +108,9 @@ export const floatNear = (
     const observer = new ResizeObserver(place);
     observer.observe(popover);
     if (editor !== undefined) observer.observe(editor);
-    if (body) observer.observe(body);
+    for (const view of views) observer.observe(view);
     addEventListener("resize", place);
-    // The composer's body scrolls inside its dialog, and scroll doesn't bubble.
+    // The views scroll inside the dialog, and scroll doesn't bubble.
     document.addEventListener("scroll", place, { capture: true, passive: true });
 
     return () => {

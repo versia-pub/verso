@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { openComposer, start } from "./composer-fixtures.ts";
 import { expect, test } from "./fixtures.ts";
+import { red } from "./media-fixtures.ts";
 
 const gripOf = (composer: Locator): Locator =>
     composer.getByRole("separator", { name: "Resize the text area" });
@@ -162,6 +163,98 @@ test("keeps a saved height through a short window and the narrow layout", async 
     await page.setViewportSize({ width: 1280, height: 900 });
 
     await expect.poll(() => heightOf(body)).toBe(before + 250);
+});
+
+test("media joins the text without shrinking or scrolling it, until the window is too short", async ({ page }) => {
+    await start(page, "joined");
+    const composer = await openComposer(page);
+    const body = composer.locator(".composer-body");
+    const text = composer.getByRole("textbox", { name: "Write a post" });
+    const grip = gripOf(composer);
+    const scrolls = () => body.evaluate((el) => el.scrollHeight > el.clientHeight);
+    await drag(page, grip, 100);
+    const before = await heightOf(text);
+    const saved = await grip.getAttribute("aria-valuenow");
+
+    await composer.locator('input[type="file"]').setInputFiles([red]);
+    await expect(composer.getByRole("button", { name: /^Image 1/ })).toBeVisible();
+
+    await expect.poll(() => heightOf(text)).toBe(before);
+    expect(await scrolls()).toBe(false);
+    await expect(grip).toHaveAttribute("aria-valuenow", saved ?? "");
+    await grip.press("ArrowDown");
+    await expect.poll(() => heightOf(text)).toBe(before + 24);
+
+    await page.setViewportSize({ width: 1280, height: 500 });
+
+    await expect.poll(() => heightOf(text)).toBeLessThan(before);
+    expect(await scrolls()).toBe(false);
+});
+
+for (const markdown of [false, true]) {
+    test(`holds a long text at the chosen height, above the media, in ${markdown ? "Markdown" : "rich text"}`, async ({ page }) => {
+        await start(page, `long-${markdown}`);
+        const composer = await openComposer(page);
+        const body = composer.locator(".composer-body");
+        const box = composer.locator(".composer-body__text");
+        const grip = gripOf(composer);
+        const scrolls = (locator: Locator) =>
+            locator.evaluate((el) => el.scrollHeight > el.clientHeight);
+        if (markdown) {
+            await composer.getByRole("button", { name: "More options" }).click();
+            await page.getByRole("checkbox", { name: "Write in Markdown" }).check();
+        }
+        await composer.getByRole("textbox", { name: "Write a post" }).focus();
+        for (let i = 0; i < 40; i++) await page.keyboard.press("Enter");
+        await page.keyboard.type("last");
+        expect(await scrolls(body)).toBe(true);
+        const full = await heightOf(body);
+
+        await grip.focus();
+        await expectValue(grip, body);
+        await page.keyboard.press("ArrowUp");
+
+        await expect.poll(() => heightOf(body)).toBe(full - 24);
+        await expectValue(grip, body);
+
+        await drag(page, grip, -200);
+
+        await expect.poll(() => heightOf(body)).toBe(full - 224);
+        await expectValue(grip, body);
+        expect([await scrolls(body), await scrolls(box)]).toEqual([false, true]);
+
+        await composer.locator('input[type="file"]').setInputFiles([red]);
+        const image = composer.getByRole("button", { name: /^Image 1/ });
+
+        await expect(image).toBeInViewport({ ratio: 1 });
+        expect(await scrolls(body)).toBe(false);
+        await expect(grip).toHaveAttribute("aria-valuenow", String(full - 224));
+
+        await grip.press("Enter");
+
+        await expect.poll(() => scrolls(body)).toBe(true);
+        expect(await scrolls(box)).toBe(false);
+    });
+}
+
+test("hides the format bubble once its text scrolls out of a chosen height", async ({ page }) => {
+    await start(page, "bubble");
+    const composer = await openComposer(page);
+    await drag(page, gripOf(composer), 50);
+    await composer.getByRole("textbox", { name: "Write a post" }).focus();
+    await page.keyboard.type("first");
+    for (let i = 0; i < 30; i++) await page.keyboard.press("Enter");
+    await composer.locator('input[type="file"]').setInputFiles([red]);
+    await expect(composer.getByRole("button", { name: /^Image 1/ })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.press("Shift+End");
+    const bubble = page.locator(".format-bubble");
+    await expect(bubble).toHaveCSS("opacity", "1");
+    await expect(page.getByRole("toolbar", { name: "Format selection" })).toBeVisible();
+
+    await composer.locator(".composer-body__text").evaluate((el) => el.scrollTo(0, 300));
+
+    await expect(bubble).toHaveCSS("opacity", "0");
 });
 
 test("goes back to the automatic height on a double-click or Enter, even after a reload", async ({ page }) => {

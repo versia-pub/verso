@@ -4,13 +4,15 @@ import { deviceStore, stored } from "../../session/stored.ts";
 import { clampHeight, heightForKey, type HeightRange } from "./body-height.ts";
 
 type Props = {
-    /** The text area it resizes, which has an id and sits in a dialog. */
+    /** The composer's body, which has an id and sits in a dialog. */
     body: HTMLElement;
+    /** The part of `body` it resizes, which holds the text. */
+    text: HTMLElement;
 };
 
-let { body }: Props = $props();
+let { body, text }: Props = $props();
 
-/** The body's rendered height and the range it can be set to, in whole px. */
+/** The height the body has, or would have with only the text in it, and its range, in whole px. */
 type Size = HeightRange & { readonly height: number };
 
 type Drag = {
@@ -52,9 +54,14 @@ const saveHeight = (height: number | "auto"): void => {
 
 const measure = (): Size => {
     const dialog = body.closest("dialog");
-    const height = body.getBoundingClientRect().height;
-    const min = Number.parseFloat(getComputedStyle(body).minHeight);
-    // The body can take what the dialog has left to grow before its max-height.
+    const { minHeight, paddingTop, paddingBottom } = getComputedStyle(body);
+    // What the body scrolls out of view isn't height the text has.
+    const seen = text.getBoundingClientRect().height - (body.scrollHeight - body.clientHeight);
+    const height = Math.max(0, seen) + Number.parseFloat(paddingTop) +
+        Number.parseFloat(paddingBottom);
+    // In a short window, media can leave the text less than the body's minimum.
+    const min = Math.min(Number.parseFloat(minHeight), height);
+    // The text can take what the dialog has left to grow before its max-height.
     const spare = dialog === null ? 0 : Number.parseFloat(getComputedStyle(dialog).maxHeight) -
         dialog.getBoundingClientRect().height;
 
@@ -67,10 +74,22 @@ const measure = (): Size => {
 
 const update = (): void => void (size = measure());
 
-const apply = (height: number | "auto"): void => {
-    if (height === "auto") body.style.removeProperty("height");
-    else body.style.height = `${height}px`;
+const setHeight = (height: number | "auto"): void => {
+    const resized = height !== "auto";
+    if (resized) body.style.setProperty("--composer-height", `${height}px`);
+    else body.style.removeProperty("--composer-height");
 
+    if (text.hasAttribute("data-resized") === resized) return;
+
+    // The text now scrolls in the other box, from where it was.
+    const top = body.scrollTop + text.scrollTop;
+    text.toggleAttribute("data-resized", resized);
+    body.scrollTop = top;
+    text.scrollTop = top;
+};
+
+const apply = (height: number | "auto"): void => {
+    setHeight(height);
     update();
 };
 
@@ -81,19 +100,21 @@ const choose = (height: number | "auto"): void => {
 
 /** Restores the saved height and follows the sizes the range comes from. */
 const follow = (): () => void => {
-    const node = body;
+    // The props can be gone by the cleanup.
+    const nodes = { body, text };
     const height = readHeight();
-    // Kept even if the window is too short for it: flex shrinks the body until there is room.
-    if (height > 0) node.style.height = `${height}px`;
+    // Kept even if the window is too short for it: flex shrinks the text until there is room.
+    if (height > 0) setHeight(height);
 
     const observer = new ResizeObserver(update);
-    observer.observe(node);
-    const dialog = node.closest("dialog");
+    observer.observe(text);
+    const dialog = body.closest("dialog");
     if (dialog !== null) observer.observe(dialog);
 
     return () => {
         observer.disconnect();
-        node.style.removeProperty("height");
+        nodes.body.style.removeProperty("--composer-height");
+        nodes.text.removeAttribute("data-resized");
     };
 };
 
@@ -163,6 +184,7 @@ const onKey = (event: KeyboardEvent): void => {
     onpointerdown={startDrag}
     onpointermove={moveDrag}
     onlostpointercapture={endDrag}
+    onfocus={update}
     onkeydown={onKey}
     ondblclick={onDoubleClick}
 ></div>

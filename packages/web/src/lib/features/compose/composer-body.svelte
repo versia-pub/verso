@@ -55,6 +55,7 @@ let {
 const id = $props.id();
 const editedQuote = $derived(composer.edit?.status.quote ?? null);
 let element = $state<HTMLDivElement>();
+let text = $state<HTMLDivElement>();
 let spoilerField = $state<ReturnType<typeof SpoilerField>>();
 let pollEditor = $state<ReturnType<typeof PollEditor>>();
 let mediaList = $state<ReturnType<typeof MediaList>>();
@@ -166,25 +167,27 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
             />
         </div>
     {/if}
-    {#if markdownMode}
-        <MarkdownField
-            bind:this={field}
-            bind:ready
-            {composer}
-            {onEscape}
-            onFiles={addFiles}
-        />
-    {:else}
-        <RichField
-            bind:this={field}
-            bind:ready
-            {composer}
-            {onEscape}
-            {onPoll}
-            {onMedia}
-            onFiles={addFiles}
-        />
-    {/if}
+    <div bind:this={text} class="composer-body__text">
+        {#if markdownMode}
+            <MarkdownField
+                bind:this={field}
+                bind:ready
+                {composer}
+                {onEscape}
+                onFiles={addFiles}
+            />
+        {:else}
+            <RichField
+                bind:this={field}
+                bind:ready
+                {composer}
+                {onEscape}
+                {onPoll}
+                {onMedia}
+                onFiles={addFiles}
+            />
+        {/if}
+    </div>
     <MediaList bind:this={mediaList} {composer} onEmpty={() => field?.focus()} />
     <PollEditor bind:this={pollEditor} {composer} />
     {#if composer.edit?.status.poll}
@@ -199,8 +202,8 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         </div>
     {/if}
 </div>
-{#if resizable && element !== undefined}
-    <BodyResizer body={element} />
+{#if resizable && element !== undefined && text !== undefined}
+    <BodyResizer body={element} {text} />
 {/if}
 
 <style>
@@ -230,10 +233,6 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         & :global(.ProseMirror) {
             flex: 1 0 auto;
             max-height: none;
-            min-height: 8rem;
-        }
-
-        &:has(:global(.media-list__grid, .poll-editor, .fixed-poll)) :global(.ProseMirror) {
             min-height: 3rem;
         }
 
@@ -241,6 +240,28 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
             outline: 2px dashed var(--focus-ring);
             outline-offset: -2px;
             background: var(--accent-soft);
+        }
+    }
+
+    /*
+     * As tall as in an empty composer, or as the resizer's `--composer-height` makes it, whatever
+     * joins it in the body. It gives way before the body scrolls.
+     */
+    .composer-body__text {
+        display: flex;
+        flex: 1 1
+            calc(var(--composer-height, var(--composer-body-min)) - 2 * var(--space-2));
+        flex-direction: column;
+
+        /* A height the viewer chose holds a longer text, which scrolls above the media. */
+        &:global([data-resized]) {
+            position: relative;
+            min-height: 3rem;
+            /* The scrollbar sits at the dialog's edge. */
+            margin-inline: calc(-1 * var(--space-5));
+            padding-inline: var(--space-5);
+            overflow: hidden auto;
+            overscroll-behavior: contain;
         }
     }
 
@@ -280,7 +301,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
 
     @media (width >= 43.75em) {
         .composer-body {
-            /* A zero basis would ignore the height the resizer sets. */
+            /* A zero basis would ignore the height the text asks for. */
             flex: 1 1 auto;
         }
     }
@@ -293,4 +314,4 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         }
     }
 }
-</style>
+    </style>

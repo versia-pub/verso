@@ -174,6 +174,28 @@ test("Tab closes the menu and moves on from the tile", async ({ page }) => {
     await expect(composer.getByRole("button", { name: "Image 2, no description" })).toBeFocused();
 });
 
+for (const markdown of [false, true]) {
+    test(`media leaves the ${markdown ? "Markdown" : "rich"} text its height`, async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await start(page, "height");
+        const composer = await openComposer(page);
+        if (markdown) {
+            await composer.getByRole("button", { name: "More options" }).click();
+            await page.getByRole("checkbox", { name: "Write in Markdown" }).check();
+        }
+        const text = composer.getByRole("textbox", { name: "Write a post" });
+        await settled(page);
+        const before = (await text.boundingBox())?.height;
+        expect(before).toBeGreaterThan(150);
+
+        await composer.locator('input[type="file"]').setInputFiles([red, blue]);
+        await expect(composer.getByRole("button", { name: /^Image \d/ })).toHaveCount(2);
+        await settled(page);
+
+        expect((await text.boundingBox())?.height).toBe(before);
+    });
+}
+
 test("clicking outside closes the menu, and the tile opens it again", async ({ page }) => {
     const composer = await withMedia(page, "dismiss");
     const tile = composer.getByRole("button", { name: "Image 1, no description" });

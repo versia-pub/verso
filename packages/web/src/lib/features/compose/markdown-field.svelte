@@ -92,7 +92,7 @@ const onPaste = (event: ClipboardEvent): void => {
         box-sizing: border-box;
         inline-size: 100%;
         flex: 1 0 auto;
-        min-block-size: 8rem;
+        min-block-size: 3rem;
         padding: 0;
         border: 0;
         outline: none;
