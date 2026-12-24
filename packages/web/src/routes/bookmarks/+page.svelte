@@ -1,5 +1,5 @@
 <script lang="ts">
-import StubPage from "../../lib/ui/stub-page.svelte";
+import BookmarksPage from "../../lib/features/bookmarks/bookmarks-page.svelte";
 </script>
 
-<StubPage title="Bookmarks" />
+<BookmarksPage />

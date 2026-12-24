@@ -104,6 +104,11 @@ export class FeedState {
         this.#feed.showIncoming();
     }
 
+    /** Drops `ids` from what is shown and from what is incoming. */
+    remove(ids: readonly string[]): void {
+        this.#feed.remove(ids);
+    }
+
     /** Gets what came after the newest known id, as incoming. */
     catchUp(): Promise<void> {
         return this.#feed.catchUp();
