@@ -2,6 +2,7 @@
 import Check from "@lucide/svelte/icons/check";
 import type { Poll } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
+import "./poll-option.css";
 import { pollShares } from "./poll.ts";
 
 type Props = {
@@ -29,7 +30,7 @@ export const focus = (): void => list?.focus({ preventScroll: true });
 >
     {#each shares as share}
         <li
-            class="poll-results__option"
+            class="poll-option poll-results__option"
             class:poll-results__option--own={share.own}
             class:poll-results__option--untold={share.votes === undefined}
         >
@@ -37,7 +38,7 @@ export const focus = (): void => list?.focus({ preventScroll: true });
                 <span class="poll-results__fill" style:--share="{share.percent}%"></span>
             {/if}
             <span class="poll-results__title">
-                <span class="poll-results__text">
+                <span class="poll-option__text">
                     <EmojiText text={share.title} emojis={poll.emojis} />
                 </span>
                 {#if share.own}
@@ -66,15 +67,9 @@ export const focus = (): void => list?.focus({ preventScroll: true });
 
     .poll-results__option {
         position: relative;
-        display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        column-gap: var(--space-3);
-        min-block-size: var(--size-target);
-        padding: var(--space-2) var(--space-3);
-        /* Forced colors drop the backgrounds, so this shows the row there. */
-        border: 1px solid transparent;
-        border-radius: var(--radius-md);
+        /* Forced colors drop the backgrounds, so the border shows the row there. */
+        border-color: transparent;
         background: var(--soft);
         overflow: hidden;
 
@@ -111,11 +106,6 @@ export const focus = (): void => list?.focus({ preventScroll: true });
         align-items: center;
         gap: var(--space-2);
         min-inline-size: 0;
-    }
-
-    .poll-results__text {
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
     }
 
     .poll-results__title :global(.poll-results__check) {

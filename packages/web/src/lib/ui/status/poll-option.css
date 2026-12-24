@@ -1,0 +1,17 @@
+/* The row of one option, in the choices and in the results. */
+@layer components {
+    .poll-option {
+        display: flex;
+        align-items: center;
+        column-gap: var(--space-3);
+        min-block-size: var(--size-target);
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+    }
+
+    .poll-option__text {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+    }
+}

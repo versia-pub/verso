@@ -2,6 +2,7 @@
 import Check from "@lucide/svelte/icons/check";
 import type { Poll } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
+import "./poll-option.css";
 
 type Props = {
     poll: Poll;
@@ -28,7 +29,7 @@ const choose = (index: number, checked: boolean): void => {
     <!-- A checked checkbox that turns into a radio unchecks the others, so each kind gets new inputs. -->
     {#key poll.multiple}
     {#each poll.options as option, index}
-        <label class="poll-choices__option">
+        <label class="poll-option poll-choices__option">
             <span class="poll-choices__box">
                 <!-- `disabled` would drop focus, so a busy input cancels the click instead. -->
                 <input
@@ -50,7 +51,7 @@ const choose = (index: number, checked: boolean): void => {
                     {/if}
                 </span>
             </span>
-            <span class="poll-choices__title">
+            <span class="poll-option__text">
                 <EmojiText text={option.title} emojis={poll.emojis} />
             </span>
         </label>
@@ -70,13 +71,6 @@ const choose = (index: number, checked: boolean): void => {
     }
 
     .poll-choices__option {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        min-block-size: var(--size-target);
-        padding: var(--space-2) var(--space-3);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
         cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
@@ -163,11 +157,6 @@ const choose = (index: number, checked: boolean): void => {
         block-size: 8px;
         border-radius: var(--radius-pill);
         background: currentColor;
-    }
-
-    .poll-choices__title {
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
     }
 
     /* Forced colors drop the fill and the dot, so the system draws the controls. */
