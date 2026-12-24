@@ -84,10 +84,10 @@ const removeUnusedFiles = async (
 };
 
 /**
- * Removes uploads created at least as long ago as the settings say that nothing uses, along with
- * their files unless other uploads use them, in up to `batches` batches per run; the next run
- * removes the rest. The media of a deleted status can be attached again until then, so that the
- * status can be redrafted. Unused remote media is removed too, with the files it cached, like media
+ * Removes uploads that nothing has used for as long as the settings say, along with their files
+ * unless other uploads use them, in up to `batches` batches per run; the next run removes the rest.
+ * The media of a deleted status can be attached again until then, so that the status can be
+ * redrafted. Unused remote media is removed too, with the files it cached, like media
  * of deleted remote statuses or media removed by an edit.
  */
 export const removeUnusedMedia = async (

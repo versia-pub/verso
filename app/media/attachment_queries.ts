@@ -118,6 +118,22 @@ export const deleteAttachments = async (ctx: Context, noteId: string): Promise<v
     await ctx.db.deleteFrom("note_media").where("note_id", "=", noteId).execute();
 };
 
+/**
+ * Restarts the age of the uploads attached to the status `noteId`, so that those it lets go of are
+ * kept as long as new ones.
+ */
+export const renewUploads = async (ctx: Context, noteId: string): Promise<void> => {
+    await ctx.db.updateTable("media")
+        .set({ created_at: ctx.clock.now() })
+        .where("instance_id", "is", null)
+        .where(
+            "id",
+            "in",
+            (eb) => eb.selectFrom("note_media").select("media_id").where("note_id", "=", noteId),
+        )
+        .execute();
+};
+
 /** The media rows that exist for `ids`, in no particular order. */
 export const findMediaRows = async (ctx: Context, ids: readonly string[]): Promise<MediaRow[]> =>
     ids.length === 0 ? [] : await ctx.db.selectFrom("media").selectAll().where("id", "in", ids)

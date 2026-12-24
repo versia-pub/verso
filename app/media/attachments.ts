@@ -12,6 +12,7 @@ import {
     deleteAttachments,
     insertAttachments,
     insertReservations,
+    renewUploads,
     unattachedUploads,
 } from "./attachment_queries.ts";
 import type { MediaRow, RemoteMedia } from "./media_queries.ts";
@@ -131,6 +132,7 @@ export const reattach = async (
     changes: readonly AttachmentChange[],
 ): Promise<void> => {
     if (mediaIds !== undefined) {
+        await renewUploads(ctx, noteId);
         await deleteAttachments(ctx, noteId);
         await attach(ctx, accountId, noteId, mediaIds);
     }

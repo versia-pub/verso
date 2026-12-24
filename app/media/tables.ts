@@ -37,6 +37,7 @@ export type MediaTable = {
     thumbhash: string | null;
     /** Alt text. */
     description: string | null;
+    /** For an upload, when it was made, or a status showing it was last deleted or edited. */
     created_at: Date;
     /** The account that uploaded local media. */
     account_id: string | null;

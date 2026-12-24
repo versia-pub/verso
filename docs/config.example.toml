@@ -36,8 +36,8 @@ database = { postgres = "postgresql://verso:${env:PGPASSWORD}@localhost/verso" }
 # max_file_bytes = 103809024
 # How many bytes a custom emoji's picture may have: 256 KiB by default.
 # max_emoji_bytes = 262144
-# How many hours an upload that hasn't been attached to a status is retained before it is deleted:
-# 24 by default. Also applies to unused remote media.
+# How many hours an upload that no status uses is retained before it is deleted: 24 by default. Also
+# applies to unused remote media.
 # unattached_hours = 24
 # After how many days the preview cards of pages fetched that long ago lose their images, and are
 # deleted if no status shows them. At least 14, the time a card is reused for. Unset, they are kept

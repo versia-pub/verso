@@ -157,8 +157,9 @@ that failed to cache, is rendered at the remote instance's URL.
 
 A job in the `media-cleanup` queue runs every hour, in
 [`app/media/cleanup.ts`](../app/media/cleanup.ts). After `[media] unattached_hours`, 24 by default,
-it deletes uploads that were never attached and remote media nothing uses. A file is deleted once no
-media uses it. Files that remote media stops using, when it is deleted or its file changes, are
+it deletes uploads and remote media nothing uses. For an upload, the hours start again when its
+status is deleted or an edit removes it, so it can be attached to a redraft. A file is deleted once
+no media uses it. Files that remote media stops using, when it is deleted or its file changes, are
 deleted by a job in the `media-files` queue, after the transaction that stopped using them.
 
 A job in the `remote-media-prune` queue runs every day, in

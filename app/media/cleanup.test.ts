@@ -6,11 +6,13 @@ import { queues, tasks } from "../queues.ts";
 import { schedule } from "../jobs/scheduler.ts";
 import { drain } from "../jobs/worker.ts";
 import { bytesSource } from "../kernel/files.ts";
-import { postNote } from "../notes/testing.ts";
+import { createNote, postNote } from "../notes/testing.ts";
+import { editNote } from "../notes/notes.ts";
 import { removeNote } from "../notes/removal.ts";
 import type { Settings } from "../config/settings.ts";
 import { createTestContext } from "../testing/context.ts";
 import { createInstance } from "../instances/testing.ts";
+import { attachedTo, attachRemote } from "./attachments.ts";
 import { findMedia } from "./media_queries.ts";
 import { saveRemoteMedia } from "./remote_cache.ts";
 import { enqueueFileCleanup, fileCleanupQueue, removeUnusedMedia } from "./cleanup.ts";
@@ -120,6 +122,52 @@ Deno.test("a deleted note's files can be attached again, until they are removed"
     await test.later(24 * hour);
 
     assertEquals(await findMedia(test.ctx, file), undefined);
+});
+
+Deno.test("files are kept a day after an old note lets go of them, not a day after upload", async () => {
+    await using test = await open();
+    const [first, second] = [await test.uploaded(zip(1)), await test.uploaded(zip(2))];
+    const id = await test.post([first, second]);
+    await test.later(72 * hour);
+
+    await editNote(test.ctx, "alice", id, { text: "Hi", mediaIds: [second] });
+    await test.later(23 * hour);
+    assertEquals((await findMedia(test.ctx, first))?.id, first);
+
+    await test.later(hour);
+    assertEquals(await findMedia(test.ctx, first), undefined);
+
+    await removeNote(test.ctx, id);
+    await test.later(23 * hour);
+    assertEquals((await findMedia(test.ctx, second))?.id, second);
+
+    await test.later(hour);
+    assertEquals(await findMedia(test.ctx, second), undefined);
+});
+
+Deno.test("deleting a note keeps neither other uploads nor remote media for longer", async () => {
+    await using test = await open();
+    await createInstance(test.ctx, "b.example");
+    await createRemoteAccount(test.ctx, "bob", "b.example");
+    const unattached = await test.uploaded(zip(1));
+    const local = await test.post([await test.uploaded(zip(2))]);
+    const remote = await createNote(test.ctx, "bob", {
+        instance_id: "b.example",
+        remote_id: "note",
+    });
+    await attachRemote(test.ctx, "b.example", remote.id, [
+        { url: "https://b.example/notes.zip", mediaType: "application/zip" },
+    ]);
+    const [attached] = await attachedTo(test.ctx, remote.id);
+    test.clock.advance(24 * hour);
+
+    await removeNote(test.ctx, local);
+    await removeNote(test.ctx, remote.id);
+    await test.later(0);
+
+    assertEquals(attached?.instance_id, "b.example");
+    assertEquals(await findMedia(test.ctx, unattached), undefined);
+    assertEquals(await findMedia(test.ctx, attached?.id ?? ""), undefined);
 });
 
 Deno.test("files an account or an emoji shows aren't removed", async () => {

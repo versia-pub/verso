@@ -1,5 +1,6 @@
 import type { Context, Subscriber } from "../kernel/context.ts";
 import { emit } from "../kernel/events.ts";
+import { renewUploads } from "../media/attachment_queries.ts";
 import type { NoteDeleted } from "./events.ts";
 import { deleteNote, findNote, mentionsOf } from "./note_queries.ts";
 import { countPosted } from "./notes.ts";
@@ -23,6 +24,8 @@ export const removeNote = (ctx: Context, id: string): Promise<boolean> =>
         // notified.
         const mentionIds = (await mentionsOf(tx, [id])).get(id) ?? [];
         await uncountSharersOf(tx, id);
+        // While they are attached, so a redraft can attach them again however old they are.
+        await renewUploads(tx, id);
         const note = await deleteNote(tx, id);
         if (note === undefined) return false;
 
