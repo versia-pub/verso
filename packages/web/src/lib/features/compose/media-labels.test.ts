@@ -1,15 +1,7 @@
 import { assertEquals } from "@std/assert";
-import { capitalised, fileSize, mediaNoun, pendingStatus, showsPreview } from "./media-labels.ts";
+import { fileSize, pendingStatus, showsPreview } from "./media-labels.ts";
 
-Deno.test("a label starts with a capital, keeping the rest as it is", () => {
-    assertEquals(capitalised("image"), "Image");
-    assertEquals(capitalised("GIF"), "GIF");
-    assertEquals(capitalised(""), "");
-});
-
-Deno.test("a media is named by its type, and a preview shows for pictures only", () => {
-    assertEquals(mediaNoun("gifv"), "GIF");
-    assertEquals(mediaNoun("something-new"), "file");
+Deno.test("a preview shows for pictures only", () => {
     assertEquals(showsPreview("image", "https://x/p.png"), true);
     assertEquals(showsPreview("image", null), false);
     assertEquals(showsPreview("video", "https://x/p.png"), false);

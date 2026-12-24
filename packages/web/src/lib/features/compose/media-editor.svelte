@@ -1,6 +1,7 @@
 <script lang="ts">
 import Button from "../../ui/button.svelte";
 import Modal from "../../ui/modal.svelte";
+import { mediaNoun } from "../../ui/status/labels.ts";
 import AltField from "./alt-field.svelte";
 import AltHelp from "./alt-help.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
@@ -8,7 +9,7 @@ import CropPreviews from "./crop-previews.svelte";
 import type { Draft } from "./drafts.ts";
 import FocusPicker from "./focus-picker.svelte";
 import { mediaHelp } from "./media-help.ts";
-import { mediaNoun, showsPreview } from "./media-labels.ts";
+import { showsPreview } from "./media-labels.ts";
 
 type Props = {
     composer: ComposerState;

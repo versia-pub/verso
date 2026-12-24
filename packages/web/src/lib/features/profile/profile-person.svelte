@@ -6,7 +6,7 @@ import { avatarKey } from "../../ui/avatar-key.ts";
 import AccountHandle from "../../ui/status/account-handle.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { nameOf, plainNameOf } from "../../ui/status/name.ts";
-import { plainText } from "../compose/plain-text.ts";
+import { plainText } from "../../ui/status/plain-text.ts";
 import { domainOf } from "../status/app-status.ts";
 import FollowButton from "./follow-button.svelte";
 

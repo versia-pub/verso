@@ -10,8 +10,9 @@ import type {
     PartialAccountWithAvatar,
     Status,
 } from "../../api/mod.ts";
+import { attachmentLabel } from "../../ui/status/labels.ts";
 import { nameOf } from "../../ui/status/name.ts";
-import { attachmentLabel, replyExcerpt } from "../compose/reply-excerpt.ts";
+import { replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
 
 /** How a row is laid out: a status with a line above, a follow request, or a sentence. */

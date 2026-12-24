@@ -2,11 +2,37 @@ import { assertEquals } from "@std/assert";
 import {
     actionError,
     actionLabel,
+    attachmentLabel,
+    capitalised,
     compactCount,
+    mediaNoun,
     newPostsLabel,
     reactionLabel,
     replyLine,
 } from "./labels.ts";
+
+const media = (...types: string[]) => types.map((type) => ({ type })) as never;
+
+Deno.test("a label starts with a capital, keeping the rest as it is", () => {
+    assertEquals(capitalised("image"), "Image");
+    assertEquals(capitalised("GIF"), "GIF");
+    assertEquals(capitalised(""), "");
+});
+
+Deno.test("a media is named by its type", () => {
+    assertEquals(mediaNoun("gifv"), "GIF");
+    assertEquals(mediaNoun("something-new"), "file");
+});
+
+Deno.test("attachments are named by their type, or counted when there are several", () => {
+    assertEquals(attachmentLabel(media()), undefined);
+    assertEquals(attachmentLabel(media("image")), "Image");
+    assertEquals(attachmentLabel(media("gifv")), "GIF");
+    assertEquals(attachmentLabel(media("video")), "Video");
+    assertEquals(attachmentLabel(media("audio")), "Audio");
+    assertEquals(attachmentLabel(media("unknown")), "File");
+    assertEquals(attachmentLabel(media("image", "video", "audio")), "3 attachments");
+});
 
 Deno.test("an action is named with its count, in the singular for one, and alone for none", () => {
     assertEquals(actionLabel("Boost", 9, "boost", "boosts", "en-US"), "Boost, 9 boosts");

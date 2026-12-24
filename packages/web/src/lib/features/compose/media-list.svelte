@@ -6,10 +6,11 @@ import { announce } from "../../ui/announce.svelte.ts";
 import Checkbox from "../../ui/checkbox.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import { conceal, motionMs } from "../../ui/motion.ts";
+import { capitalised, mediaNoun } from "../../ui/status/labels.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { TileDrag } from "./media-drag.svelte.ts";
 import MediaEditor from "./media-editor.svelte";
-import { capitalised, type MediaAction, mediaNoun, pendingStatus } from "./media-labels.ts";
+import { type MediaAction, pendingStatus } from "./media-labels.ts";
 import MediaTile from "./media-tile.svelte";
 import { draftViewer } from "./media-viewer-items.ts";
 

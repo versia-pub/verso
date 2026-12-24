@@ -1,8 +1,8 @@
 /**
- * The words around a status: names of its actions, its reply line and its reactions.
+ * The words around a status: names of its actions and media, its reply line and its reactions.
  * @module
  */
-import type { StatusMention, StatusReaction } from "../../api/mod.ts";
+import type { Status, StatusMention, StatusReaction } from "../../api/mod.ts";
 import type { StatusAction } from "../../store/actions.ts";
 
 const formats = new Map<string | undefined, Intl.NumberFormat>();
@@ -28,6 +28,27 @@ export const actionLabel = (
     locale?: string,
 ): string =>
     value === 0 ? action : `${action}, ${compactCount(value, locale)} ${value === 1 ? one : other}`;
+
+const nouns: Readonly<Record<string, string>> = {
+    image: "image",
+    gifv: "GIF",
+    video: "video",
+    audio: "audio",
+};
+
+/** What one media of `type` is called: "image", "GIF", "video", "audio" or "file". */
+export const mediaNoun = (type: string): string => nouns[type] ?? "file";
+
+/** `text` with its first letter in upper case. */
+export const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** What `media` is called: "Image" for one, "3 attachments" for several, or `undefined` for none. */
+export const attachmentLabel = (media: Status["media_attachments"]): string | undefined => {
+    if (media.length === 0) return undefined;
+    if (media.length === 1) return capitalised(mediaNoun(media[0].type));
+
+    return `${media.length} attachments`;
+};
 
 /** Who a status replies to, by the handle rows show, or that its parent is gone. */
 export const replyLine = (

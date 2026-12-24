@@ -3,17 +3,12 @@ import Check from "@lucide/svelte/icons/check";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import X from "@lucide/svelte/icons/x";
 import { Menu } from "../../ui/menu/mod.ts";
+import { capitalised, mediaNoun } from "../../ui/status/labels.ts";
 import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
 import { objectPosition } from "./focus.ts";
 import MediaIcon from "./media-icon.svelte";
-import {
-    capitalised,
-    fileSize,
-    type MediaAction,
-    mediaNoun,
-    showsPreview,
-} from "./media-labels.ts";
+import { fileSize, type MediaAction, showsPreview } from "./media-labels.ts";
 import MediaMenu from "./media-menu.svelte";
 
 type Props = {

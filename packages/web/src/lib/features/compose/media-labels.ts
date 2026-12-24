@@ -7,19 +7,6 @@ import type { PendingUpload } from "./composer-uploads.svelte.ts";
 /** What a media's menu offers. */
 export type MediaAction = "edit" | "preview" | "remove";
 
-const nouns: Readonly<Record<string, string>> = {
-    image: "image",
-    gifv: "GIF",
-    video: "video",
-    audio: "audio",
-};
-
-/** What one media of `type` is called: "image", "GIF", "video", "audio" or "file". */
-export const mediaNoun = (type: string): string => nouns[type] ?? "file";
-
-/** `text` with its first letter in upper case. */
-export const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
 /** Whether a finished media shows its preview image, rather than an icon for its type. */
 export const showsPreview = (type: string, previewUrl: string | null): boolean =>
     previewUrl !== null && type !== "video" && type !== "audio";

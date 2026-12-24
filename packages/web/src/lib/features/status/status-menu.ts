@@ -6,7 +6,7 @@ import { can } from "../../access/mod.ts";
 import type { CredentialAccount, Relationship, Status } from "../../api/mod.ts";
 import { originalUrl } from "../../ui/original.ts";
 import { postPath } from "../../ui/status/post-path.ts";
-import { textWithLines } from "../compose/plain-text.ts";
+import { textWithLines } from "../../ui/status/plain-text.ts";
 import { type ListsChoice, type MenuChoice, profileMenu } from "../profile/profile-menu.ts";
 import { type RelationButton, relationButton } from "../profile/relation.ts";
 
