@@ -1,4 +1,5 @@
 <script lang="ts">
+import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
 import Button from "../../ui/button.svelte";
 import { type Focus, objectPosition } from "./focus.ts";
 
@@ -7,76 +8,101 @@ type Props = {
     src: string;
     /** Where the focus point is now, or `null` for the centre. */
     focus: Focus | null;
-    /** Called when the viewer resets the focus point to the centre. */
-    onCenter: () => void;
+    /** Resets the focus point to the centre. Given only while it is off centre. */
+    onReset?: () => void;
 };
 
-let { src, focus, onCenter }: Props = $props();
-
-const centred = $derived(focus === null || (focus.x === 0 && focus.y === 0));
-
-const center = (): void => {
-    if (!centred) onCenter();
-};
+let { src, focus, onReset }: Props = $props();
 </script>
 
-{#snippet preview(label: string, shape: "wide" | "square")}
-    <figure class="crop-previews__item">
-    <span class="crop-previews__frame crop-previews__frame--{shape}">
-        <img
-            class="crop-previews__image"
-            {src}
-            alt=""
-            style:object-position={objectPosition(focus)}
-        />
-    </span>
-    <figcaption class="crop-previews__label">{label}</figcaption>
-</figure>
-{/snippet}
-
 <div class="crop-previews">
-    {@render preview("Wide", "wide")}
-    {@render preview("Square", "square")}
+    <div class="crop-previews__header">
+        <p class="crop-previews__label">Crops</p>
+        {#if onReset !== undefined}
+            <Button variant="ghost" class="crop-previews__reset" onclick={onReset}>
+                <RotateCcw size={16} aria-hidden="true" />
+                <span>Reset<span class="visually-hidden">{" focus point"}</span></span>
+            </Button>
+        {/if}
+    </div>
+    <div class="crop-previews__row">
+        {#each ["wide", "square"] as shape (shape)}
+            <span class="crop-previews__frame crop-previews__frame--{shape}">
+                <img
+                    class="crop-previews__image"
+                    {src}
+                    alt=""
+                    style:object-position={objectPosition(focus)}
+                />
+            </span>
+        {/each}
+    </div>
 </div>
-<!-- aria-disabled keeps focus on the button once the focus point is at the centre. -->
-<Button variant="soft" aria-disabled={centred} onclick={center}>Centre</Button>
 
 <style>
 @layer components {
     .crop-previews {
-        --crop-previews-height: 5.5rem;
+        display: grid;
+        gap: var(--space-2);
+    }
 
+    /* As tall as its label, with or without Reset. */
+    .crop-previews__header {
         display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-4);
-        align-items: flex-end;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        block-size: 1.25rem;
+    }
 
-        @media (width >= 43.75em) {
-            flex-direction: column;
-            align-items: flex-start;
+    .crop-previews__label {
+        margin: 0;
+        font-size: var(--text-meta);
+        font-weight: 600;
+        line-height: 1.25rem;
+    }
+
+    /* Short enough to clear the crops, and its label ends on the column's edge. */
+    .crop-previews__header :global(.crop-previews__reset) {
+        --button-padding: var(--space-2);
+
+        position: relative;
+        min-height: 1.75rem;
+        margin-inline: auto calc(-1 * var(--button-padding));
+        font-size: var(--text-sm);
+
+        /* A 44px target around the smaller button. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc((var(--size-target) - 1.75rem) / -2) 0;
         }
     }
 
-    .crop-previews__item {
-        display: grid;
-        flex: none;
-        gap: var(--space-1);
-        margin: 0;
+    /* Each grows by its ratio, so both are as tall and they fill the row. */
+    .crop-previews__row {
+        display: flex;
+        gap: var(--space-3);
+        align-items: flex-start;
+
+        @media (width >= 43.75em) {
+            max-inline-size: 18rem;
+        }
     }
 
-    /* One height for both, so the row lines up and only the widths differ. */
     .crop-previews__frame {
-        display: block;
-        block-size: var(--crop-previews-height);
+        flex: var(--crop-previews-ratio) 1 0;
+        aspect-ratio: var(--crop-previews-ratio);
+        min-inline-size: 0;
         border-radius: var(--radius-md);
         overflow: hidden;
 
         &.crop-previews__frame--wide {
-            aspect-ratio: 16 / 9;
+            --crop-previews-ratio: calc(16 / 9);
         }
 
         &.crop-previews__frame--square {
-            aspect-ratio: 1;
+            --crop-previews-ratio: 1;
         }
     }
 
@@ -84,14 +110,10 @@ const center = (): void => {
         display: block;
         inline-size: 100%;
         block-size: 100%;
+        border-radius: inherit;
         outline: 1px solid var(--image-outline);
         outline-offset: -1px;
         object-fit: cover;
-    }
-
-    .crop-previews__label {
-        color: var(--muted);
-        font-size: var(--text-sm);
     }
 }
 </style>

@@ -1,30 +1,25 @@
 <script lang="ts">
-import Captions from "@lucide/svelte/icons/captions";
-import Crosshair from "@lucide/svelte/icons/crosshair";
 import Eye from "@lucide/svelte/icons/eye";
+import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { MenuContent, MenuItem, MenuSeparator } from "../../ui/menu/mod.ts";
-import type { MediaDialogKind } from "./media-labels.ts";
+import type { MediaAction } from "./media-labels.ts";
 
 type Props = {
     /** Names the media it is for, like "Image 2". */
     label: string;
-    /** Whether the media has a description. */
-    described: boolean;
-    /** Whether the media shows a preview image, which the focus point and the preview need. */
+    /** Whether the media shows a preview image, which the preview needs. */
     previewable: boolean;
-    onChoose: (action: MediaDialogKind | "remove") => void;
+    onChoose: (action: MediaAction) => void;
 };
 
-let { label, described, previewable, onChoose }: Props = $props();
+let { label, previewable, onChoose }: Props = $props();
 </script>
 
-{#snippet item(action: MediaDialogKind | "remove", text: string)}
+{#snippet item(action: MediaAction, text: string)}
     <MenuItem danger={action === "remove"} onclick={() => onChoose(action)}>
-        {#if action === "description"}
-            <Captions size={20} aria-hidden="true" />
-        {:else if action === "focus"}
-            <Crosshair size={20} aria-hidden="true" />
+        {#if action === "edit"}
+            <Pencil size={20} aria-hidden="true" />
         {:else if action === "preview"}
             <Eye size={20} aria-hidden="true" />
         {:else}
@@ -36,9 +31,8 @@ let { label, described, previewable, onChoose }: Props = $props();
 
 <MenuContent placement="below" pinned aria-label={label} style="--popover-width: 14rem"
     data-no-drag>
-    {@render item("description", described ? "Edit description" : "Add description")}
+    {@render item("edit", "Edit")}
     {#if previewable}
-        {@render item("focus", "Set focus point")}
         {@render item("preview", "Preview")}
     {/if}
     <MenuSeparator />

@@ -1,15 +1,17 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { flip } from "svelte/animate";
+import { pushState } from "$app/navigation";
 import { announce } from "../../ui/announce.svelte.ts";
 import Checkbox from "../../ui/checkbox.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import { conceal, motionMs } from "../../ui/motion.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { TileDrag } from "./media-drag.svelte.ts";
-import MediaDialogs from "./media-dialogs.svelte";
-import { capitalised, type MediaDialogKind, mediaNoun, pendingStatus } from "./media-labels.ts";
+import MediaEditor from "./media-editor.svelte";
+import { capitalised, type MediaAction, mediaNoun, pendingStatus } from "./media-labels.ts";
 import MediaTile from "./media-tile.svelte";
+import { draftViewer } from "./media-viewer-items.ts";
 
 type Props = {
     composer: ComposerState;
@@ -23,10 +25,10 @@ const items = $derived(composer.draft.media);
 const status = $derived(pendingStatus(composer.pending));
 
 let root = $state<HTMLElement>();
-/** The dialog that is open, and the id of the media it is about. */
-let editing = $state<{ id: string; kind: MediaDialogKind } | null>(null);
+/** The id of the media being edited, if any. */
+let editing = $state<string | null>(null);
 
-const editingIndex = $derived(items.findIndex((item) => item.id === editing?.id));
+const editingIndex = $derived(items.findIndex((item) => item.id === editing));
 
 const announcePlace = (mediaId: string): void => {
     const index = items.findIndex((item) => item.id === mediaId);
@@ -57,18 +59,18 @@ const editButton = (mediaId: string): HTMLElement | null | undefined =>
         `[data-media-id="${CSS.escape(mediaId)}"] .media-tile__button`,
     );
 
-/** Opens the description dialog of the first media without a description. */
+/** Opens the editor of the first media without a description. */
 export const describeFirst = (): void => {
     const first = items.find(({ description }) => description.trim() === "");
-    if (first !== undefined) editing = { id: first.id, kind: "description" };
+    if (first !== undefined) editing = first.id;
 };
 
 const closed = async (): Promise<void> => {
-    const mediaId = editing?.id;
+    const mediaId = editing;
     editing = null;
     await tick();
 
-    if (mediaId !== undefined) editButton(mediaId)?.focus();
+    if (mediaId !== null) editButton(mediaId)?.focus();
 };
 
 /** Moves the media at `index` by one place and keeps focus on it. */
@@ -83,13 +85,20 @@ const move = async (index: number, by: -1 | 1): Promise<void> => {
     editButton(item.id)?.focus();
 };
 
-const choose = (index: number, mediaId: string, action: MediaDialogKind | "remove"): void => {
+// The viewer is a history entry so that Back closes it. History copies its state, so a snapshot.
+const preview = (mediaId: string): void => {
+    const media = draftViewer(items, mediaId);
+    if (media !== undefined) pushState("", { media: $state.snapshot(media) });
+};
+
+const choose = (index: number, mediaId: string, action: MediaAction): void => {
     if (action === "remove") void remove(index, mediaId);
-    else editing = { id: mediaId, kind: action };
+    else if (action === "preview") preview(mediaId);
+    else editing = mediaId;
 };
 
 const remove = async (index: number, mediaId: string): Promise<void> => {
-    if (editing?.id === mediaId) editing = null;
+    if (editing === mediaId) editing = null;
     composer.removeMedia(mediaId);
     await tick();
 
@@ -124,6 +133,7 @@ const afterUpload = (): HTMLElement | undefined => {
                     class:media-list__item--settling={drag.settling === item.id}
                     style:translate={drag.id === item.id ? `${drag.x}px ${drag.y}px` : undefined}
                     data-media-id={item.id}
+                    data-media={item.id}
                     animate:flipTile={{ duration: motionMs(350) }}
                     out:conceal
                     onoutrostart={(event) => event.currentTarget.setAttribute("inert", "")}
@@ -157,9 +167,8 @@ const afterUpload = (): HTMLElement | undefined => {
             Hide media behind a warning
         </Checkbox>
     {/if}
-    <MediaDialogs
+    <MediaEditor
         {composer}
-        kind={editing?.kind ?? null}
         item={items[editingIndex]}
         index={editingIndex}
         onClose={() => void closed()}

@@ -4,8 +4,8 @@
  */
 import type { PendingUpload } from "./composer-uploads.svelte.ts";
 
-/** The dialogs a media's menu opens. */
-export type MediaDialogKind = "description" | "focus" | "preview";
+/** What a media's menu offers. */
+export type MediaAction = "edit" | "preview" | "remove";
 
 const nouns: Readonly<Record<string, string>> = {
     image: "image",

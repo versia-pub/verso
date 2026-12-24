@@ -86,8 +86,8 @@ test("the scrollbar's gutter is dimmed with the page beside a dialog and a sheet
     const dimmed = await expectEvenGutter(page);
 
     await composer.getByRole("button", { name: "Image 1, no description" }).click();
-    await page.getByRole("menuitem", { name: "Add description" }).click();
-    await expect(page.getByRole("dialog", { name: "Describe image 1" })).toBeVisible();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await expect(page.getByRole("dialog", { name: "Edit image 1" })).toBeVisible();
 
     const dimmer = await expectEvenGutter(page);
 

@@ -10,3 +10,9 @@ export const characterCount = (text: string): number => [...text].length;
 /** `text` cut to at most `limit` characters. */
 export const clippedTo = (text: string, limit: number): string =>
     characterCount(text) <= limit ? text : [...text].slice(0, limit).join("");
+
+/** The hint under the field for a description of `count` characters, of at most `limit`. */
+export const descriptionHint = (count: number, limit?: number): string =>
+    limit !== undefined && count >= limit
+        ? `You've reached the ${new Intl.NumberFormat("en").format(limit)} character limit.`
+        : "A sentence or two is enough.";

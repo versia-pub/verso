@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { openComposer, start } from "./composer-fixtures.ts";
-import { blue, red, withMedia } from "./media-fixtures.ts";
+import { blue, red, settled, withMedia } from "./media-fixtures.ts";
 
 /** Opens the menu of the tile called `tile` and picks `item` from it. */
 const pick = async (page: Page, composer: Locator, tile: string | RegExp, item: string) => {
@@ -9,58 +9,52 @@ const pick = async (page: Page, composer: Locator, tile: string | RegExp, item: 
     await page.getByRole("menuitem", { name: item }).click();
 };
 
-test("opens a menu from a tile and describes, focuses, previews and removes the media", async ({ page }) => {
+test("opens a menu from a tile and edits, previews and removes the media", async ({ page }) => {
     const composer = await withMedia(page, "media");
     const tile = composer.getByRole("button", { name: "Image 2, no description" });
 
     await tile.click();
     const menu = page.getByRole("menu", { name: "Image 2" });
-    await expect(menu.getByRole("menuitem", { name: "Add description" })).toBeFocused();
+    await expect(menu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(tile).toBeFocused();
 
-    await pick(page, composer, "Image 2, no description", "Add description");
-    const description = page.getByRole("dialog", { name: "Describe image 2" });
-    await expect(description.getByRole("textbox", { name: "Description of image 2" }))
-        .toBeFocused();
-    await description.getByRole("textbox", { name: "Description of image 2" }).fill(
-        "A blue square",
-    );
-    await description.getByRole("button", { name: "Done" }).click();
-    await expect(description).toBeHidden();
+    await pick(page, composer, "Image 2, no description", "Edit");
+    const editor = page.getByRole("dialog", { name: "Edit image 2" });
+    const field = editor.getByRole("textbox", { name: "Description" });
+    await expect(field).toBeFocused();
+    await field.fill("A blue square");
+    await editor.getByRole("button", { name: "Done" }).click();
+    await expect(editor).toBeHidden();
     await expect(composer.getByRole("button", { name: "Image 2", exact: true })).toBeFocused();
 
-    await pick(page, composer, "Image 2", "Set focus point");
-    const focus = page.getByRole("dialog", { name: "Focus point of image 2" });
-    await expect(focus.getByRole("button", { name: "Focus point" })).toBeFocused();
-    const picture = focus.locator(".focus-picker");
-    const box = await picture.boundingBox();
+    await pick(page, composer, "Image 2", "Edit");
+    const marker = editor.getByRole("button", { name: "Focus point", exact: true });
+    await settled(page);
+    const box = await editor.locator(".focus-picker__picture").boundingBox();
     if (box === null) throw new Error("No picture");
 
-    await page.mouse.click(box.x + 5, box.y + 5);
-    await expect(focus.getByRole("button", { name: "Focus point" })).toHaveAttribute(
+    // Just inside the dialog's round corner, which clips the picture.
+    await page.mouse.click(box.x + 12, box.y + 12);
+    await expect(marker).toHaveAttribute(
         "style",
-        /left: [0-3](\.\d+)?%; top: [0-3](\.\d+)?%/,
+        /-left: [0-3](\.\d+)?%; --focus-top: [0-3](\.\d+)?%/,
     );
-    const center = focus.getByRole("button", { name: "Centre" });
-    await expect(center).not.toHaveAttribute("aria-disabled", "true");
-    await center.click();
-    await expect(focus.getByRole("button", { name: "Focus point" })).toHaveAttribute(
-        "style",
-        /left: 50%; top: 50%/,
-    );
-    await expect(center).toHaveAttribute("aria-disabled", "true");
-    await expect(center).toBeFocused();
+    const reset = editor.getByRole("button", { name: "Reset focus point" });
+    await reset.click();
+    await expect(marker).toHaveAttribute("style", /-left: 50%; --focus-top: 50%/);
+    await expect(reset).toHaveCount(0);
+    await expect(marker).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(focus).toBeHidden();
+    await expect(editor).toBeHidden();
     await expect(composer.getByRole("button", { name: "Image 2", exact: true })).toBeFocused();
 
     await pick(page, composer, "Image 2", "Preview");
-    const preview = page.getByRole("dialog", { name: "Image 2" });
-    await expect(preview.getByRole("img", { name: "A blue square" })).toBeVisible();
-    await page.mouse.click(5, 5);
-    await expect(preview).toBeHidden();
+    const viewer = page.getByRole("dialog", { name: "Media" });
+    await expect(viewer.getByRole("region", { name: "Alt text" })).toHaveText("A blue square");
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
 
     await pick(page, composer, "Image 2", "Remove");
     await expect(composer.getByRole("button", { name: /^Image \d/ })).toHaveCount(1);
@@ -69,8 +63,8 @@ test("opens a menu from a tile and describes, focuses, previews and removes the 
 
 test("moves a tile with Alt and the arrow keys", async ({ page }) => {
     const composer = await withMedia(page, "keys");
-    await pick(page, composer, "Image 2, no description", "Add description");
-    await page.getByRole("textbox", { name: /^Description of image/ }).fill("Blue");
+    await pick(page, composer, "Image 2, no description", "Edit");
+    await page.getByRole("textbox", { name: "Description" }).fill("Blue");
     await page.keyboard.press("Escape");
     const tile = composer.getByRole("button", { name: "Image 2", exact: true });
     await expect(tile).toBeFocused();
@@ -79,7 +73,7 @@ test("moves a tile with Alt and the arrow keys", async ({ page }) => {
 
     await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeFocused();
     await expect(composer.getByRole("status").filter({ hasText: "Image 1 of 2" })).toBeAttached();
-    // The description dialog closed itself on Escape, so its live region is gone, even while it fades.
+    // The editor closed itself on Escape, so its live region is gone, even while it fades.
     await expect(composer.locator("[role=status]", { hasText: "Image 1 of 2" })).toHaveCount(1);
     await page.keyboard.press("Alt+ArrowLeft");
     await expect(composer.getByRole("button", { name: "Image 1", exact: true })).toBeFocused();
@@ -105,8 +99,8 @@ test("hides media from the More menu and shows the row in the body only while it
 
 test("drags a tile to a new place without opening its menu", async ({ page }) => {
     const composer = await withMedia(page, "drag");
-    await pick(page, composer, "Image 2, no description", "Add description");
-    await page.getByRole("textbox", { name: /^Description of image/ }).fill("Blue");
+    await pick(page, composer, "Image 2, no description", "Edit");
+    await page.getByRole("textbox", { name: "Description" }).fill("Blue");
     await page.keyboard.press("Escape");
     const tiles = composer.locator(".media-list__item");
     const [first, last] = await Promise.all([
@@ -172,7 +166,7 @@ test("Tab closes the menu and moves on from the tile", async ({ page }) => {
     const first = composer.getByRole("button", { name: "Image 1, no description" });
     await first.click();
     const menu = page.getByRole("menu", { name: "Image 1" });
-    await expect(menu.getByRole("menuitem", { name: "Add description" })).toBeFocused();
+    await expect(menu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
 
     await page.keyboard.press("Tab");
 
@@ -212,53 +206,46 @@ test("keeps a tile's menu inside a window too short for either side of it", asyn
     expect(box.y + box.height).toBeLessThanOrEqual(500);
 });
 
-test("reaches the tips and Centre in a window too short for the dialog", async ({ page }) => {
+test("reaches Tips and Reset in a window too short for the dialog", async ({ page }) => {
     const composer = await withMedia(page, "short");
     await page.setViewportSize({ width: 1280, height: 500 });
 
-    await pick(page, composer, "Image 1, no description", "Add description");
-    const description = page.getByRole("dialog", { name: "Describe image 1" });
-    const last = description.getByText("A sentence or two is usually enough").filter({
-        visible: true,
-    });
-    await last.scrollIntoViewIfNeeded();
-    await expect(last).toBeInViewport({ ratio: 1 });
-    await expect(description.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+    await pick(page, composer, "Image 1, no description", "Edit");
+    const editor = page.getByRole("dialog", { name: "Edit image 1" });
+    await editor.getByRole("button", { name: "Tips" }).click();
+    const tips = editor.getByRole("group", { name: "Tips" });
+    await expect(tips.getByRole("listitem").last()).toBeInViewport({ ratio: 1 });
+    await expect(editor.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
-    await expect(description).toBeHidden();
+    await expect(tips).toBeHidden();
 
-    await pick(page, composer, "Image 1, no description", "Set focus point");
-    const focus = page.getByRole("dialog", { name: "Focus point of image 1" });
-    await page.keyboard.press("ArrowRight");
-    const centre = focus.getByRole("button", { name: "Centre" });
-    await centre.click();
-    await expect(focus.getByRole("button", { name: "Focus point" })).toHaveAttribute(
-        "style",
-        /left: 50%; top: 50%/,
-    );
+    await editor.getByRole("button", { name: "Focus point", exact: true }).press("ArrowRight");
+    const reset = editor.getByRole("button", { name: "Reset focus point" });
+    await reset.click();
+    await expect(editor.getByRole("button", { name: "Focus point", exact: true }))
+        .toHaveAttribute("style", /-left: 50%; --focus-top: 50%/);
 });
 
-test("describes media in the sheet on a phone, with the tips folded away", async ({ page }) => {
+test("describes media in the sheet on a phone, with the tips behind a button", async ({ page }) => {
     const composer = await withMedia(page, "phone");
     await page.setViewportSize({ width: 390, height: 800 });
 
-    await pick(page, composer, "Image 1, no description", "Add description");
-    const description = page.getByRole("dialog", { name: "Describe image 1" });
-    const field = description.getByRole("textbox", { name: "Description of image 1" });
-    await expect(field).toBeFocused();
-    const tip = description.locator("details").getByText("Start with the most important thing.");
+    await pick(page, composer, "Image 1, no description", "Edit");
+    const editor = page.getByRole("dialog", { name: "Edit image 1" });
+    await expect(editor.getByRole("textbox", { name: "Description" })).toBeFocused();
+    const tip = editor.getByText("Start with the most important thing.");
     await expect(tip).toBeHidden();
 
-    await description.getByText("How to write a good description").click();
+    await editor.getByRole("button", { name: "Tips" }).click();
 
     await expect(tip).toBeVisible();
 });
 
 test("a press that starts in a media dialog and ends on its backdrop keeps it open, and one on the backdrop closes only it", async ({ page }) => {
     const composer = await withMedia(page, "backdrop");
-    await pick(page, composer, "Image 1, no description", "Add description");
-    const description = page.getByRole("dialog", { name: "Describe image 1" });
-    const field = description.getByRole("textbox", { name: "Description of image 1" });
+    await pick(page, composer, "Image 1, no description", "Edit");
+    const editor = page.getByRole("dialog", { name: "Edit image 1" });
+    const field = editor.getByRole("textbox", { name: "Description" });
     await expect(field).toBeFocused();
     const inside = await field.boundingBox();
     if (inside === null) throw new Error("No field");
@@ -268,11 +255,11 @@ test("a press that starts in a media dialog and ends on its backdrop keeps it op
     await page.mouse.move(5, 5);
     await page.mouse.up();
 
-    await expect(description).toHaveJSProperty("open", true);
+    await expect(editor).toHaveJSProperty("open", true);
 
     await page.mouse.click(5, 5);
 
-    await expect(description).toBeHidden();
+    await expect(editor).toBeHidden();
     await expect(composer).toHaveJSProperty("open", true);
 });
 
@@ -280,11 +267,11 @@ test("a media dialog on a phone is a sheet on the bottom edge across the width",
     const composer = await withMedia(page, "sheet");
     await page.setViewportSize({ width: 390, height: 844 });
 
-    await pick(page, composer, "Image 1, no description", "Add description");
-    const description = page.getByRole("dialog", { name: "Describe image 1" });
+    await pick(page, composer, "Image 1, no description", "Edit");
+    const editor = page.getByRole("dialog", { name: "Edit image 1" });
 
     await expect.poll(async () => {
-        const box = await description.boundingBox();
+        const box = await editor.boundingBox();
 
         return box === null ? null : [box.x, box.y + box.height, box.width].map(Math.round);
     }).toEqual([0, 844, 390]);

@@ -7,7 +7,7 @@ import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
 import { objectPosition } from "./focus.ts";
 import MediaIcon from "./media-icon.svelte";
-import { capitalised, type MediaDialogKind, mediaNoun, showsPreview } from "./media-labels.ts";
+import { capitalised, type MediaAction, mediaNoun, showsPreview } from "./media-labels.ts";
 import MediaMenu from "./media-menu.svelte";
 
 type Props = {
@@ -18,7 +18,7 @@ type Props = {
     /** Where `item` is among the draft's media, from 0. */
     index?: number;
     /** Called when the viewer picks an action from the tile's menu. */
-    onChoose?: (action: MediaDialogKind | "remove") => void;
+    onChoose?: (action: MediaAction) => void;
     /** Called with -1 or 1 when the viewer asks to move `item` one place earlier or later. */
     onMove?: (by: -1 | 1) => void;
     /** Called when the viewer stops `upload`. */
@@ -80,7 +80,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
                 </button>
                 <MediaMenu
                     {label}
-                    {described}
                     {previewable}
                     onChoose={(action) => onChoose?.(action)}
                 />
