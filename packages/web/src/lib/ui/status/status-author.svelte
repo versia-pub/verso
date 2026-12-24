@@ -1,0 +1,167 @@
+<script lang="ts">
+import type { Account } from "../../api/mod.ts";
+import Chip from "../chip.svelte";
+import EmojiText from "./emoji-text.svelte";
+import { splitAcct } from "./handle.ts";
+import { nameOf } from "./name.ts";
+
+type Props = {
+    account: Pick<Account, "acct" | "username" | "display_name" | "emojis">;
+    /** The instance's domain, for a local account. */
+    domain: string;
+    /** A row's and a stacked name link to the profile. A compact one has no link and no domain. */
+    size?: "row" | "stacked" | "compact";
+    /** The id of the name, for what is named by the author. */
+    nameId?: string;
+};
+
+let { account, domain, size = "row", nameId }: Props = $props();
+
+const name = $derived(nameOf(account));
+const handle = $derived(splitAcct(account.acct, domain));
+const linked = $derived(size !== "compact");
+</script>
+
+<span class="status-author">
+    <svelte:element
+        this={linked ? "a" : "span"}
+        id={nameId}
+        class={["status-author__name", `status-author__name--${size}`]}
+        href={linked ? `/@${account.acct}` : undefined}
+        title={name}
+    ><EmojiText text={name} emojis={account.emojis} /></svelte:element>
+    <span class={["status-author__handle", `status-author__handle--${size}`]}
+        title="@{handle.user}@{handle.domain}">@{handle.user}</span>
+    {#if size !== "compact" && account.acct.includes("@")}
+        <Chip class={["status-author__domain", `status-author__domain--${size}`]}
+            title="@{handle.user}@{handle.domain}">
+            <span class="status-author__domain-text">{handle.domain}</span>
+        </Chip>
+    {/if}
+</span>
+
+<style>
+@layer components {
+    /* The name, handle and domain are flex items of the parent, beside what it adds. */
+    .status-author {
+        display: contents;
+    }
+
+    /* Shrinks last, after the handle and the domain, but not below 8ch or its own width if that is
+       less: the automatic minimum of a clipped item is the smaller of its content and its width. */
+    .status-author__name {
+        flex: 0 1 max-content;
+        width: 8ch;
+        overflow: clip;
+        color: var(--text);
+        font-family: var(--font-display);
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &:any-link {
+            /* Above the press targets of the time and the pencil, which can reach over its end. */
+            position: relative;
+            z-index: 1;
+            font-size: var(--text-base);
+            text-decoration: none;
+        }
+
+        &:any-link:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
+
+        /* The width at which status-header.svelte wraps. */
+        @container (width < 13.625rem) {
+            &.status-author__name--row {
+                flex-basis: 100%;
+                min-width: 0;
+            }
+        }
+
+        /* The rest of the avatar's line, at the widths at which status-compact-head.svelte wraps. */
+        @container (width < 12rem) {
+            &.status-author__name--compact {
+                flex-basis: calc(100% - 20px - var(--space-2));
+                min-width: 0;
+            }
+        }
+
+        /* The author in full: the name wraps, even where it has no spaces. */
+        &.status-author__name--stacked {
+            flex-basis: 100%;
+            width: auto;
+            min-width: 0;
+            overflow: visible;
+            font-size: var(--text-xl);
+            overflow-wrap: anywhere;
+            text-wrap: balance;
+            white-space: normal;
+        }
+    }
+
+    .status-author__handle,
+    .status-author :global(.status-author__domain) {
+        overflow: hidden;
+        color: var(--muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Shrinks first, to nothing, ahead of the domain and the name. */
+    .status-author__handle {
+        flex: 0 10000 auto;
+        min-width: 0;
+
+        /* Basis 0, so a long one doesn't ask for a line before it shrinks. */
+        @container (width < 13.625rem) {
+            &.status-author__handle--row {
+                flex: 1 1 0;
+                max-width: max-content;
+            }
+        }
+
+        @container (width < 12rem) {
+            &.status-author__handle--compact {
+                flex: 1 1 0;
+                max-width: max-content;
+            }
+        }
+
+        &.status-author__handle--stacked {
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+    }
+
+    /* Shrinks after the handle, to 3ch, and before the name. */
+    .status-author :global(.status-author__domain) {
+        flex: 0 100 auto;
+        /* 3ch plus part of the padding, so a clipped domain still shows some text. */
+        min-width: calc(3ch + 0.25rem);
+        max-width: calc(14ch + 0.25rem);
+    }
+
+    /* As the handle, so the two share what the time leaves. */
+    @container (width < 13.625rem) {
+        .status-author :global(.status-author__domain.status-author__domain--row) {
+            flex: 1 1 0;
+            max-width: max-content;
+        }
+    }
+
+    .status-author :global(.status-author__domain.status-author__domain--stacked) {
+        min-width: 0;
+        max-width: none;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .status-author__domain-text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+</style>

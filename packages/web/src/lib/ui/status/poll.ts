@@ -30,6 +30,16 @@ export const pollShares = (poll: Poll): PollShare[] => {
     }));
 };
 
+/** The first `limit` options, or all with no limit, and how many more there are. */
+export const limitOptions = <Option>(
+    options: readonly Option[],
+    limit?: number,
+): { shown: readonly Option[]; more: number } => {
+    const shown = options.slice(0, limit);
+
+    return { shown, more: options.length - shown.length };
+};
+
 /** How many votes a poll has, like `4 votes`. */
 export const pollVotes = (poll: Poll): string =>
     `${poll.votes_count} ${poll.votes_count === 1 ? "vote" : "votes"}`;

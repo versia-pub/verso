@@ -1,0 +1,64 @@
+<script lang="ts">
+import type { Status } from "../../api/mod.ts";
+import { capitalised, mediaNoun } from "./labels.ts";
+import { compactMedia } from "./media.ts";
+
+type Props = {
+    status: Pick<Status, "media_attachments" | "sensitive" | "spoiler_text">;
+};
+
+let { status }: Props = $props();
+
+const media = $derived(compactMedia(status));
+</script>
+
+{#if media.kind === "thumbs"}
+    <ul class="status-thumbs">
+        {#each media.items as item (item.id)}
+            <li class="status-thumbs__item">
+                <img
+                    class="status-thumbs__picture"
+                    src={item.preview_url ?? undefined}
+                    alt={item.description || capitalised(mediaNoun(item.type))}
+                    loading="lazy"
+                />
+            </li>
+        {/each}
+    </ul>
+{:else if media.kind !== "none"}
+    <p class="status-thumbs__note">
+        {media.kind === "hidden" ? "Sensitive media" : media.label}
+    </p>
+{/if}
+
+<style>
+@layer components {
+    .status-thumbs {
+        --status-thumbs-size: 4rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+    }
+
+    .status-thumbs__item {
+        width: var(--status-thumbs-size);
+        height: var(--status-thumbs-size);
+    }
+
+    .status-thumbs__picture {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: var(--radius-xs);
+        object-fit: cover;
+        outline: 1px solid var(--image-outline);
+        outline-offset: -1px;
+    }
+
+    .status-thumbs__note {
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--text-sm);
+    }
+}
+</style>

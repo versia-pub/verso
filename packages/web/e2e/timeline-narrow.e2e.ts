@@ -46,7 +46,7 @@ test("at large text a long remote handle leaves the time inside its post and quo
     await page.goto("/");
     const article = page.getByRole("article").filter({ hasText: "The quoting post" });
     const header = article.locator(".status-header");
-    const quoteHead = article.locator(".status-quote__head");
+    const quoteHead = article.locator(".status-compact-head");
     await expect(quoteHead).toBeVisible();
 
     for (const line of [header, quoteHead]) expect((await timeIn(line)).beside).toBe(true);
@@ -54,7 +54,7 @@ test("at large text a long remote handle leaves the time inside its post and quo
     await page.addStyleTag({ content: ":root { font-size: 125%; }" });
 
     // The bottom right corner of the name, above the time, whose target is taller than its line.
-    const onName = await header.locator(".status-header__name").evaluate((name) => {
+    const onName = await header.locator(".status-author__name").evaluate((name) => {
         name.scrollIntoView({ block: "center" });
         const { right, bottom } = name.getBoundingClientRect();
 
@@ -112,10 +112,10 @@ test("on a narrow phone a post with markers and a full date keeps them inside, a
 
     expect((await timeIn(header)).past).toBeLessThanOrEqual(0.5);
     const nameWidth = (text: string) =>
-        article(text).locator(".status-header__name").evaluate((name) => name.clientWidth);
+        article(text).locator(".status-author__name").evaluate((name) => name.clientWidth);
     expect(await nameWidth("The unmarked post"))
         .toBeGreaterThan(await nameWidth("The marked post"));
-    const onName = await article("The long name").locator(".status-header__name")
+    const onName = await article("The long name").locator(".status-author__name")
         .evaluate((name) => {
             name.scrollIntoView({ block: "center" });
             const { right, top, height } = name.getBoundingClientRect();

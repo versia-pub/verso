@@ -1,6 +1,8 @@
 import { assertEquals } from "@std/assert";
 import type { MediaAttachment } from "../../api/mod.ts";
+import { mediaAttachment, status } from "../../api/testing.ts";
 import {
+    compactMedia,
     hasPicture,
     mediaHidden,
     mediaLayout,
@@ -50,6 +52,65 @@ Deno.test("sensitive media is hidden unless a content warning covers it", () => 
     assertEquals(mediaHidden(true, ""), true);
     assertEquals(mediaHidden(true, "Spoilers"), false);
     assertEquals(mediaHidden(false, ""), false);
+});
+
+const picture = (id: string): MediaAttachment =>
+    mediaAttachment({ id, preview_url: `https://example.com/${id}.png` });
+
+const bare = (type: MediaAttachment["type"], id: string): MediaAttachment =>
+    mediaAttachment({ id, type, preview_url: null });
+
+const compact = (items: MediaAttachment[], sensitive = false) =>
+    compactMedia(status({ media_attachments: items, sensitive }));
+
+const thumbIds = (items: MediaAttachment[]) => {
+    const result = compact(items);
+
+    return result.kind === "thumbs" ? result.items.map(({ id }) => id) : result.kind;
+};
+
+Deno.test("a compact post with no media shows none, even when marked sensitive", () => {
+    assertEquals(compact([]), { kind: "none" });
+    assertEquals(compact([], true), { kind: "none" });
+});
+
+Deno.test("media with a preview shows as thumbnails, four at most", () => {
+    assertEquals(thumbIds([picture("1")]), ["1"]);
+    assertEquals(thumbIds(["1", "2", "3", "4", "5"].map(picture)), ["1", "2", "3", "4"]);
+});
+
+Deno.test("media without a preview is left out of the thumbnails and their four", () => {
+    assertEquals(thumbIds([picture("1"), bare("audio", "2")]), ["1"]);
+    assertEquals(
+        thumbIds([bare("image", "0"), ...["1", "2", "3", "4"].map(picture)]),
+        ["1", "2", "3", "4"],
+    );
+});
+
+Deno.test("media with no preview at all is named by its type, or counted", () => {
+    assertEquals(compact([bare("image", "1")]), { kind: "label", label: "Image" });
+    assertEquals(compact([bare("audio", "1")]), { kind: "label", label: "Audio" });
+    assertEquals(compact([bare("unknown", "1")]), { kind: "label", label: "File" });
+    assertEquals(compact([bare("audio", "1"), bare("audio", "2")]), {
+        kind: "label",
+        label: "2 attachments",
+    });
+});
+
+Deno.test("sensitive media with a preview is covered, and without one is only named", () => {
+    assertEquals(compact([picture("1"), picture("2")], true), { kind: "hidden" });
+    assertEquals(compact([picture("1"), bare("audio", "2")], true), { kind: "hidden" });
+    assertEquals(compact([bare("audio", "1")], true), { kind: "label", label: "Audio" });
+});
+
+Deno.test("a compact post does not cover media that its content warning already covers", () => {
+    const warned = status({
+        media_attachments: [picture("1")],
+        sensitive: true,
+        spoiler_text: "Spoilers",
+    });
+
+    assertEquals(compactMedia(warned), { kind: "thumbs", items: warned.media_attachments });
 });
 
 Deno.test("the viewer holds the images and gifs of a status, in order", () => {

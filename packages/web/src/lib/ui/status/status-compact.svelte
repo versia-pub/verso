@@ -1,0 +1,58 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import type { Status } from "../../api/mod.ts";
+import PollOptionList from "./poll-option-list.svelte";
+import RelativeTime from "./relative-time.svelte";
+import StatusCompactHead from "./status-compact-head.svelte";
+import StatusContent from "./status-content.svelte";
+import StatusThumbs from "./status-thumbs.svelte";
+
+type Props = {
+    status: Status;
+    /** The instance's domain, for the handle of a local account. */
+    domain: string;
+    /** How many lines of the warning or text show before it is cut. */
+    lines: number;
+    /** What is at the end of the author's row, in place of the time. */
+    time?: Snippet;
+};
+
+let {
+    status,
+    domain,
+    lines,
+    time,
+}: Props = $props();
+</script>
+
+{#snippet ago()}
+    <RelativeTime at={status.created_at} />
+{/snippet}
+
+<div class="status-compact">
+    <StatusCompactHead account={status.account} {domain} end={time ?? ago} />
+
+    <StatusContent {status} {lines}>
+        <StatusThumbs {status} />
+        {#if status.poll !== null}
+            <PollOptionList
+                options={status.poll.options}
+                emojis={status.poll.emojis}
+                multiple={status.poll.multiple}
+                limit={4}
+            />
+        {/if}
+    </StatusContent>
+</div>
+
+<style>
+@layer components {
+    .status-compact {
+        container-type: inline-size;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+        min-width: 0;
+    }
+}
+</style>

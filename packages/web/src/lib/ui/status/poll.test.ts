@@ -1,6 +1,26 @@
 import { assertEquals } from "@std/assert";
 import type { Poll } from "../../api/mod.ts";
-import { canVote, pollClosing, pollEnded, pollShares, pollVotes, resultsHidden } from "./poll.ts";
+import {
+    canVote,
+    limitOptions,
+    pollClosing,
+    pollEnded,
+    pollShares,
+    pollVotes,
+    resultsHidden,
+} from "./poll.ts";
+
+Deno.test("a limited poll shows its first options and counts the rest", () => {
+    const split = (count: number, limit?: number) =>
+        limitOptions(Array.from({ length: count }, (_, i) => i), limit);
+
+    assertEquals(split(0, 4), { shown: [], more: 0 });
+    assertEquals(split(1, 4), { shown: [0], more: 0 });
+    assertEquals(split(4, 4), { shown: [0, 1, 2, 3], more: 0 });
+    assertEquals(split(5, 4), { shown: [0, 1, 2, 3], more: 1 });
+    assertEquals(split(6, 4), { shown: [0, 1, 2, 3], more: 2 });
+    assertEquals(split(6), { shown: [0, 1, 2, 3, 4, 5], more: 0 });
+});
 
 const poll = (fields: Partial<Poll>): Poll => ({
     id: "1",

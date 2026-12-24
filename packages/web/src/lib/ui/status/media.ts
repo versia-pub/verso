@@ -1,8 +1,9 @@
 /**
- * How a status's media is laid out and when it is covered.
+ * How a status's media is laid out, in full or compact, and when it is covered.
  * @module
  */
-import type { MediaAttachment } from "../../api/mod.ts";
+import type { MediaAttachment, Status } from "../../api/mod.ts";
+import { attachmentLabel } from "./labels.ts";
 
 /** The most media a status shows. */
 const MAX_SHOWN = 4;
@@ -49,3 +50,26 @@ export const moreStart = (items: readonly MediaAttachment[]): number | undefined
 /** Whether media is blurred until shown. A content warning covers it already. */
 export const mediaHidden = (sensitive: boolean, spoilerText: string): boolean =>
     sensitive && spoilerText === "";
+
+/** The media of a compact post: none, a note that it's sensitive, thumbnails or a name for it. */
+export type CompactMedia =
+    | { kind: "none" }
+    | { kind: "hidden" }
+    | { kind: "thumbs"; items: MediaAttachment[] }
+    | { kind: "label"; label: string };
+
+/** How a compact post shows the media of `status`. Only what has a preview can be a thumbnail. */
+export const compactMedia = (
+    status: Pick<Status, "media_attachments" | "sensitive" | "spoiler_text">,
+): CompactMedia => {
+    const label = attachmentLabel(status.media_attachments);
+    if (label === undefined) return { kind: "none" };
+
+    const items = status.media_attachments
+        .filter((item) => item.preview_url !== null)
+        .slice(0, MAX_SHOWN);
+    if (items.length === 0) return { kind: "label", label };
+    if (mediaHidden(status.sensitive, status.spoiler_text)) return { kind: "hidden" };
+
+    return { kind: "thumbs", items };
+};

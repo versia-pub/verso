@@ -2,11 +2,8 @@
 import Pencil from "@lucide/svelte/icons/pencil";
 import { clock } from "../clock.svelte.ts";
 import type { Account, Visibility } from "../../api/mod.ts";
-import Chip from "../chip.svelte";
-import EmojiText from "./emoji-text.svelte";
-import { splitAcct } from "./handle.ts";
-import { nameOf } from "./name.ts";
 import RelativeTime from "./relative-time.svelte";
+import StatusAuthor from "./status-author.svelte";
 import { fullTime, postedLabel } from "./time.ts";
 import VisibilityMarker from "./visibility-marker.svelte";
 
@@ -42,9 +39,6 @@ let {
     stacked = false,
 }: Props = $props();
 
-const name = $derived(nameOf(account));
-const handle = $derived(splitAcct(account.acct, domain));
-const remote = $derived(account.acct.includes("@"));
 const editShown = $derived(onhistory === undefined ? null : editedAt);
 const marked = $derived(!stacked && (visibility !== "public" || editShown !== null));
 </script>
@@ -54,20 +48,7 @@ const marked = $derived(!stacked && (visibility !== "public" || editShown !== nu
     class:status-header--stacked={stacked}
     class:status-header--marked={marked}
 >
-    <a id={nameId}
-        class="status-header__name"
-        class:status-header__name--stacked={stacked}
-        href="/@{account.acct}"
-        title={name}><EmojiText text={name} emojis={account.emojis} /></a>
-    <span class="status-header__handle"
-        class:status-header__handle--stacked={stacked}
-        title="@{handle.user}@{handle.domain}">@{handle.user}</span>
-    {#if remote}
-        <Chip class={["status-header__domain", stacked && "status-header__domain--stacked"]}
-            title="@{handle.user}@{handle.domain}">
-            <span class="status-header__domain-text">{handle.domain}</span>
-        </Chip>
-    {/if}
+    <StatusAuthor {account} {domain} {nameId} size={stacked ? "stacked" : "row"} />
     {#if !stacked}
         <span class="status-header__end">
             <VisibilityMarker {visibility} />
@@ -114,101 +95,9 @@ const marked = $derived(!stacked && (visibility !== "public" || editShown !== nu
 
         /* Markers add up to 3rem (two 16px icons and two 8px gaps), so the name gives way down to
            3.5ch (2.4rem): 2.4 + 1.75 + 1.125 + 3 + 5.25 = 13.53rem, which still fits. */
-        &.status-header--marked .status-header__name {
+        &.status-header--marked :global(.status-author__name) {
             width: 3.5ch;
         }
-    }
-
-    /* Shrinks last, after the handle and the domain, but not below 8ch or its own width if that is
-       less: the automatic minimum of a clipped item is the smaller of its content and its width. */
-    .status-header__name {
-        /* Above the press targets of the time and the pencil, which can reach over its end. */
-        position: relative;
-        z-index: 1;
-        flex: 0 1 max-content;
-        width: 8ch;
-        overflow: clip;
-        color: var(--text);
-        font-family: var(--font-display);
-        font-size: var(--text-base);
-        font-weight: 600;
-        text-overflow: ellipsis;
-        text-decoration: none;
-        white-space: nowrap;
-
-        &:hover,
-        &:focus-visible {
-            text-decoration: underline;
-        }
-
-        @container (width < 13.625rem) {
-            flex-basis: 100%;
-            min-width: 0;
-        }
-
-        /* The author in full: the name wraps, even where it has no spaces. */
-        &.status-header__name--stacked {
-            flex-basis: 100%;
-            width: auto;
-            min-width: 0;
-            overflow: visible;
-            font-size: var(--text-xl);
-            overflow-wrap: anywhere;
-            text-wrap: balance;
-            white-space: normal;
-        }
-    }
-
-    .status-header__handle,
-    .status-header :global(.status-header__domain) {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    /* Shrinks first, to nothing, ahead of the domain and the name. */
-    .status-header__handle {
-        flex: 0 10000 auto;
-        min-width: 0;
-
-        /* Basis 0, so a long one doesn't ask for a line before it shrinks. */
-        @container (width < 13.625rem) {
-            flex: 1 1 0;
-            max-width: max-content;
-        }
-
-        &.status-header__handle--stacked {
-            min-width: 0;
-            overflow-wrap: anywhere;
-            white-space: normal;
-        }
-    }
-
-    /* Shrinks after the handle, to 3ch, and before the name. */
-    .status-header :global(.status-header__domain) {
-        flex: 0 100 auto;
-        /* 3ch plus part of the padding, so a clipped domain still shows some text. */
-        min-width: calc(3ch + 0.25rem);
-        max-width: calc(14ch + 0.25rem);
-
-        /* As the handle, so the two share what the time leaves. */
-        @container (width < 13.625rem) {
-            flex: 1 1 0;
-            max-width: max-content;
-        }
-    }
-
-    .status-header :global(.status-header__domain.status-header__domain--stacked) {
-        min-width: 0;
-        max-width: none;
-        overflow-wrap: anywhere;
-        white-space: normal;
-    }
-
-    .status-header__domain-text {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     /* The markers and the time, which stay together. */

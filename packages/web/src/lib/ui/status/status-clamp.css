@@ -1,0 +1,82 @@
+/* What status-content.svelte draws when it is cut to `lines`. */
+@layer components {
+    .status-content__summary,
+    .status-content__excerpt {
+        display: -webkit-box;
+        min-width: 0;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--status-content-lines);
+        line-clamp: var(--status-content-lines);
+    }
+
+    .status-content__notice {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .status-content__notice > .status-content__icon {
+        flex: none;
+        /* Centred on the warning's first line. */
+        margin-block-start: calc((1lh - 16px) / 2);
+        color: var(--muted);
+    }
+
+    .status-content__summary {
+        /* Full width, so a short right-to-left warning still starts at the right. */
+        flex: 1;
+        margin: 0;
+        font-weight: 600;
+    }
+
+    /* Plain lines of one size, as the clamp counts lines and not heights. The second class puts
+       these above status-html.css. */
+    .status-content__excerpt.status-html {
+        & a {
+            position: relative;
+        }
+
+        & :where(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4, h5, h6) {
+            margin: 0;
+        }
+
+        & > * + :where(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4, h5, h6) {
+            margin-block-start: var(--space-1);
+        }
+
+        & :where(h1, h2, h3, h4, h5, h6) {
+            font: inherit;
+            font-weight: 600;
+        }
+
+        & :where(ul, ol) {
+            padding-inline-start: var(--space-5);
+        }
+
+        & blockquote {
+            padding-inline-start: var(--space-3);
+        }
+
+        /* The clamp doesn't cut a `pre` that scrolls. */
+        & pre {
+            overflow: visible;
+            padding: 0;
+            background: none;
+            white-space: pre-wrap;
+        }
+
+        /* The clamp doesn't count the lines of a table, so each row becomes a line. */
+        & :where(table, thead, tbody, tfoot, tr) {
+            display: block;
+        }
+
+        & :where(td, th) {
+            display: inline;
+            padding: 0;
+            padding-inline-end: var(--space-2);
+        }
+    }
+}
