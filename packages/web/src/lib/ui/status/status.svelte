@@ -159,6 +159,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                 {domain}
                 url={page}
                 createdAt={shown.created_at}
+                visibility={shown.visibility}
                 {nameId}
                 stacked={focal}
             />

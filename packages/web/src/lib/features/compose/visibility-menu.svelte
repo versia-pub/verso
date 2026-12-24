@@ -1,12 +1,9 @@
 <script lang="ts">
-import AtSign from "@lucide/svelte/icons/at-sign";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import Globe from "@lucide/svelte/icons/globe";
-import Lock from "@lucide/svelte/icons/lock";
-import LockOpen from "@lucide/svelte/icons/lock-open";
-import type { Component } from "svelte";
 import type { Visibility } from "../../api/mod.ts";
 import { Menu, MenuContent, MenuItem } from "../../ui/menu/mod.ts";
+import { visibilityLabel } from "../../ui/status/focal.ts";
+import VisibilityIcon from "../../ui/status/visibility-icon.svelte";
 
 type Props = {
     value: Visibility;
@@ -15,29 +12,14 @@ type Props = {
 
 let { value, onChange }: Props = $props();
 
-const options: readonly {
-    value: Visibility;
-    label: string;
-    description: string;
-    icon: Component<{ size?: number; class?: string; "aria-hidden"?: "true" }>;
-}[] = [
-    { value: "public", label: "Public", description: "Everyone, in public timelines", icon: Globe },
-    {
-        value: "unlisted",
-        label: "Unlisted",
-        description: "Everyone, but not in public timelines",
-        icon: LockOpen,
-    },
-    { value: "private", label: "Followers only", description: "Only your followers", icon: Lock },
-    {
-        value: "direct",
-        label: "Mentioned people only",
-        description: "Only people you mention",
-        icon: AtSign,
-    },
+const options: readonly { value: Visibility; description: string }[] = [
+    { value: "public", description: "Everyone, in public timelines" },
+    { value: "unlisted", description: "Everyone, but not in public timelines" },
+    { value: "private", description: "Only your followers" },
+    { value: "direct", description: "Only people you mention" },
 ];
 
-const current = $derived(options.find((option) => option.value === value) ?? options[0]);
+const current = $derived(visibilityLabel(value));
 </script>
 
 <Menu>
@@ -46,10 +28,10 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
             {...trigger}
             type="button"
             class="visibility-menu__button"
-            aria-label="Visibility: {current.label}"
+            aria-label="Visibility: {current}"
         >
-            <current.icon size={20} aria-hidden="true" />
-            <span class="visually-hidden-narrow">{current.label}</span>
+            <VisibilityIcon visibility={value} size={20} />
+            <span class="visually-hidden-narrow">{current}</span>
             <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
         </button>
 
@@ -61,9 +43,9 @@ const current = $derived(options.find((option) => option.value === value) ?? opt
                     onclick={() => onChange(option.value)}
                 >
                     {#snippet icon()}
-                        <option.icon size={20} aria-hidden="true" />
+                        <VisibilityIcon visibility={option.value} size={20} />
                     {/snippet}
-                    {option.label}
+                    {visibilityLabel(option.value)}
                 </MenuItem>
             {/each}
         </MenuContent>

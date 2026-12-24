@@ -72,7 +72,11 @@ const lead = $derived(people.at(0));
                 {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
                 {#if post && status !== undefined}
                     {@const shown = status.reblog ?? status}
-                    {" "}<NotificationTime at={shown.created_at} href={postPath(shown)} />
+                    {" "}<NotificationTime
+                        at={shown.created_at}
+                        href={postPath(shown)}
+                        visibility={shown.visibility}
+                    />
                 {:else if group.latest_page_notification_at !== undefined}
                     {" "}<NotificationTime at={group.latest_page_notification_at} />
                 {/if}

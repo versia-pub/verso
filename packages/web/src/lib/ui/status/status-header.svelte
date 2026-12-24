@@ -1,12 +1,13 @@
 <script lang="ts">
 import { clock } from "../clock.svelte.ts";
-import type { Account } from "../../api/mod.ts";
+import type { Account, Visibility } from "../../api/mod.ts";
 import Chip from "../chip.svelte";
 import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
 import { nameOf } from "./name.ts";
 import RelativeTime from "./relative-time.svelte";
 import { postedLabel } from "./time.ts";
+import VisibilityMarker from "./visibility-marker.svelte";
 
 type Props = {
     account: Account;
@@ -16,20 +17,27 @@ type Props = {
     url?: string;
     /** When the status was posted. */
     createdAt: string;
+    /** Who can see the status, shown beside the time unless it is public. */
+    visibility: Visibility;
     /** The id of the author's name, for what is named by the author. */
     nameId: string;
     /** Puts the name over the handle and leaves the time to the line under the post. */
     stacked?: boolean;
 };
 
-let { account, domain, url, createdAt, nameId, stacked = false }: Props = $props();
+let { account, domain, url, createdAt, visibility, nameId, stacked = false }: Props = $props();
 
 const name = $derived(nameOf(account));
 const handle = $derived(splitAcct(account.acct, domain));
 const remote = $derived(account.acct.includes("@"));
+const marked = $derived(!stacked && visibility !== "public");
 </script>
 
-<header class="status-header" class:status-header--stacked={stacked}>
+<header
+    class="status-header"
+    class:status-header--stacked={stacked}
+    class:status-header--marked={marked}
+>
     <a id={nameId}
         class="status-header__name"
         class:status-header__name--stacked={stacked}
@@ -45,14 +53,17 @@ const remote = $derived(account.acct.includes("@"));
         </Chip>
     {/if}
     {#if !stacked}
-        <svelte:element
-            this={url === undefined ? "span" : "a"}
-            class="status-header__link"
-            href={url}
-            aria-label={url === undefined ? undefined : postedLabel(createdAt, clock.now)}
-        >
-            <RelativeTime at={createdAt} />
-        </svelte:element>
+        <span class="status-header__end">
+            <VisibilityMarker {visibility} />
+            <svelte:element
+                this={url === undefined ? "span" : "a"}
+                class="status-header__link"
+                href={url}
+                aria-label={url === undefined ? undefined : postedLabel(createdAt, clock.now)}
+            >
+                <RelativeTime at={createdAt} />
+            </svelte:element>
+        </span>
     {/if}
 </header>
 
@@ -76,6 +87,11 @@ const remote = $derived(account.acct.includes("@"));
         @container (width < 13.625rem) {
             flex-wrap: wrap;
             row-gap: 0;
+        }
+
+        /* The icon and its gap add 1.5rem, so the name gives way down to 3.5ch (2.4rem). */
+        &.status-header--marked .status-header__name {
+            width: 3.5ch;
         }
     }
 
@@ -168,18 +184,29 @@ const remote = $derived(account.acct.includes("@"));
         text-overflow: ellipsis;
     }
 
+    /* The icon and the time, which stay together. */
+    .status-header__end {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-2);
+        margin-inline-start: auto;
+
+        /* A date too long to share the line takes the next one, and wraps if wider than the row. */
+        @container (width < 13.625rem) {
+            max-width: 100%;
+        }
+    }
+
     .status-header__link {
         position: relative;
-        flex: none;
-        margin-inline-start: auto;
+        min-width: 0;
         /* The underline's colour, and a line no taller than the time's. */
         color: var(--muted);
         font-size: var(--text-sm);
         text-decoration: none;
 
-        /* A date too long to share the line takes the next one, and wraps if wider than the row. */
         @container (width < 13.625rem) {
-            max-width: 100%;
             text-align: end;
 
             & :global(.relative-time) {
