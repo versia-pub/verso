@@ -1,5 +1,5 @@
-import { assertEquals, assertRejects, assertThrows } from "@std/assert";
-import { ApiError, createClient, type StatusSource } from "../../api/mod.ts";
+import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
+import { ApiError, createClient, type Status, type StatusSource } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
 import { memoryStore } from "../../session/testing.ts";
 import { draftClash, draftTarget, editTarget, loadDraft, moveDraft } from "./composer-draft.ts";
@@ -50,6 +50,50 @@ Deno.test("a quote loads the draft saved for that quote, or starts one quoting i
 
     assertEquals(same.text, "quoting");
     assertEquals([other.text, other.id, other.quotedStatusId], ["", "quote-6", "6"]);
+});
+
+Deno.test("a new quote starts no wider than the post it quotes", () => {
+    const preferences = ["public", "unlisted", "private", "direct"] as const;
+    const expected = {
+        public: ["public", "unlisted", "private", "direct"],
+        unlisted: ["unlisted", "unlisted", "private", "direct"],
+        private: ["private", "private", "private", "direct"],
+    } as const;
+
+    for (const quoted of ["public", "unlisted", "private"] as const) {
+        const quoteOf = status({ id: "8", visibility: quoted });
+
+        const started = preferences.map((preferred) =>
+            loadDraft(memoryStore(), "7", { quoteOf }, preferred).draft.visibility
+        );
+
+        assertEquals(started, [...expected[quoted]], quoted);
+    }
+});
+
+Deno.test("a reply that quotes starts with the most private of the three", () => {
+    const visibilityOf = (
+        answered: "public" | "private",
+        quoted: "public" | "unlisted",
+        preferred: "public" | "direct",
+    ) => loadDraft(memoryStore(), "7", {
+        replyTo: status({ id: "9", visibility: answered }),
+        quoteOf: status({ id: "8", visibility: quoted }),
+    }, preferred).draft.visibility;
+
+    assertEquals(visibilityOf("private", "unlisted", "public"), "private");
+    assertEquals(visibilityOf("public", "unlisted", "public"), "unlisted");
+    assertEquals(visibilityOf("private", "public", "direct"), "direct");
+});
+
+Deno.test("a saved quote draft keeps its visibility", () => {
+    const store = memoryStore();
+    saveDraft(store, "1", { ...saved("quoting"), id: draftIdFor({ quoteOf: "8" }) });
+    const quoteOf = status({ id: "8", visibility: "private" });
+
+    const { draft } = loadDraft(store, "1", { quoteOf }, "public");
+
+    assertEquals(draft.visibility, "unlisted");
 });
 
 Deno.test("the text of a target follows the mentions", () => {
@@ -346,6 +390,38 @@ Deno.test("a draft that edits a post opens on that edit", async () => {
     assertEquals(target.edit?.status, published);
     assertEquals(target.edit?.original.text, "Published");
     assertEquals(target.edit?.original.inReplyToId, "9");
+});
+
+const editOf = (quote: Status["quote"]) => {
+    const source = { id: "10", text: "x", spoiler_text: "", content_type: "text/markdown" };
+    const { client } = clientFor({ "10": status({ id: "10", quote }), "10/source": source });
+
+    return editTarget(client, "10", "1");
+};
+
+Deno.test("an edit of a quote opens with the status it quotes", async () => {
+    const quoted = status({ id: "8" });
+
+    const target = await editOf({ state: "accepted", quoted_status: quoted });
+
+    assertEquals(target?.quoteOf, quoted);
+});
+
+Deno.test("an edit has no quoted status when there is none to show", async () => {
+    const quotes: Status["quote"][] = [
+        null,
+        { state: "deleted", quoted_status: null },
+        { state: "accepted", quoted_status_id: "8" },
+        { state: "blocked_account", quoted_status: status({ id: "8" }) },
+        { state: "blocked_domain", quoted_status: status({ id: "8" }) },
+        { state: "muted_account", quoted_status: status({ id: "8" }) },
+    ];
+
+    for (const quote of quotes) {
+        const target = await editOf(quote);
+
+        assert(target !== undefined && !("quoteOf" in target), JSON.stringify(quote));
+    }
 });
 
 Deno.test("an edit of a post that is being saved waits for the server, even if it refuses", async () => {

@@ -1,5 +1,5 @@
 /**
- * What the composer shows of the post being replied to.
+ * What the composer says of the post being replied to or quoted.
  * @module
  */
 import type { Status } from "../../api/mod.ts";

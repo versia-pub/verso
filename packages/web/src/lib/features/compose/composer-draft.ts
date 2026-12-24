@@ -16,7 +16,9 @@ import {
 } from "./drafts.ts";
 import { sameContent, saveAnswered } from "./edit.ts";
 import { editDraft } from "./post-draft.ts";
-import { replyPrefill } from "./reply.ts";
+import { morePrivate, replyPrefill } from "./reply.ts";
+import { quotedStatus } from "../../ui/status/quote.ts";
+import { quoteNotice } from "../../ui/status/thread.ts";
 
 /** The draft a composer starts with. */
 export type Loaded = {
@@ -62,9 +64,14 @@ export const loadDraft = (
 
     const prefill = replyPrefill(replyTo, accountId, preferred);
 
+    // The server makes a quote no wider than what it quotes.
+    const visibility = quoteOf === undefined
+        ? prefill.visibility
+        : morePrivate(prefill.visibility, quoteOf.visibility);
+
     return {
         draft: {
-            ...emptyDraft(prefill.visibility),
+            ...emptyDraft(visibility),
             id,
             text: `${prefill.text}${target.text ?? ""}`,
             inReplyToId: replyTo?.id ?? null,
@@ -132,11 +139,14 @@ export const editTarget = async (
         client.statuses.source(id),
         fetchStatus(client, status.in_reply_to_id),
     ]);
+    // A quote of someone the viewer blocks or mutes comes with their status, which feeds hide.
+    const quoteOf = quoteNotice(status.quote) === null ? quotedStatus(status.quote) : null;
 
     return {
         accountId,
         edit: { status, original: editDraft(status, source, accountId) },
         ...(replyTo && { replyTo }),
+        ...(quoteOf && { quoteOf }),
     };
 };
 

@@ -8,12 +8,12 @@ import {
     type MediaAttachment,
     shortcodePattern,
     type Status,
-    type Visibility,
 } from "../../api/mod.ts";
 import type { ComposerTarget } from "./target.ts";
 import type { Draft } from "./drafts.ts";
 import type { Emoji } from "./emoji-catalog.ts";
 import { previewHtml } from "./preview-html.ts";
+import { morePrivate } from "./reply.ts";
 import { filledOptions } from "./submit.ts";
 
 /** What a preview needs beside its draft. */
@@ -29,9 +29,6 @@ export type PreviewOptions = {
 };
 
 const mediaTypes = ["image", "gifv", "video", "audio"] as const;
-
-/** From widest to most private. */
-const widths: readonly Visibility[] = ["public", "unlisted", "private", "direct"];
 
 /** The custom emoji that any of `texts` names. */
 const usedEmojis = (emojis: readonly Emoji[], texts: readonly string[]): CustomEmoji[] => {
@@ -76,10 +73,9 @@ export const previewStatus = (
     const options = draft.poll === null ? [] : filledOptions(draft);
     const used = usedEmojis(emojis, [draft.text, draft.spoiler, ...options]);
     // The server makes a quote no wider than what it quotes.
-    const visibility = quoteOf !== undefined &&
-            widths.indexOf(quoteOf.visibility) > widths.indexOf(draft.visibility)
-        ? quoteOf.visibility
-        : draft.visibility;
+    const visibility = quoteOf === undefined
+        ? draft.visibility
+        : morePrivate(draft.visibility, quoteOf.visibility);
     // No page exists yet, and the schema needs an address.
     const address = `urn:uuid:${id}`;
 

@@ -54,7 +54,9 @@ const composer = new ComposerState({
 const title = $derived.by(() => {
     if (composer.edit !== undefined) return "Edit post";
 
-    return composer.draft.inReplyToId === null ? "New post" : "Reply";
+    if (composer.draft.inReplyToId !== null) return "Reply";
+
+    return composer.draft.quotedStatusId === null ? "New post" : "Quote";
 });
 const blocks = $derived(body?.blocks() ?? []);
 const otherDrafts = $derived(composer.otherDrafts());
@@ -272,6 +274,7 @@ const closeDrafts = async (): Promise<void> => {
             bind:ready
             {composer}
             replyTo={target.replyTo}
+            quoteOf={target.quoteOf}
             {spoilerShown}
             resizable={wide.current}
             onEscape={close}

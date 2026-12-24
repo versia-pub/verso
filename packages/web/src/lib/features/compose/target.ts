@@ -16,7 +16,7 @@ export type ComposerTarget = {
     readonly draftId?: string;
     /** The draft to open if no saved one has `draftId`, as when the device couldn't keep it. */
     readonly draft?: Draft;
-    /** The status it edits. `replyTo` is then what that status answers. */
+    /** The status it edits. `replyTo` and `quoteOf` are then what that one answers and quotes. */
     readonly edit?: EditTarget;
     /** The status it answers. Its author is mentioned. */
     readonly replyTo?: Status;

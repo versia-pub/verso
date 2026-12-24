@@ -9,7 +9,7 @@ import type { Status, Visibility } from "../../api/mod.ts";
 const order: readonly Visibility[] = ["public", "unlisted", "private", "direct"];
 
 /** The more private of `a` and `b`. */
-const morePrivate = (a: Visibility, b: Visibility): Visibility =>
+export const morePrivate = (a: Visibility, b: Visibility): Visibility =>
     order.indexOf(a) >= order.indexOf(b) ? a : b;
 
 /** The text and visibility a draft starts with. */

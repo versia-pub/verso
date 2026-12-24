@@ -115,6 +115,14 @@ Deno.test("a draft of only a quote shows it, no wider than what it quotes", () =
     assertEquals(shown.visibility, "private");
 });
 
+Deno.test("a quote narrower than the post it quotes stays that narrow", () => {
+    const quoted = status({ id: "7", visibility: "public" });
+
+    const shown = preview({ quotedStatusId: "7", visibility: "private" }, { quoteOf: quoted });
+
+    assertEquals(shown.visibility, "private");
+});
+
 Deno.test("a content warning makes a post sensitive", () => {
     const shown = preview({ spoiler: "Spoilers", language: "fr", visibility: "unlisted" });
 

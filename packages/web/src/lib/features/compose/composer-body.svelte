@@ -5,7 +5,9 @@ import type { Status } from "../../api/mod.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
 import { nameOf } from "../../ui/status/name.ts";
+import { quoteNotice } from "../../ui/status/thread.ts";
 import BodyResizer from "./body-resizer.svelte";
+import ComposerQuote from "./composer-quote.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import FixedPoll from "./fixed-poll.svelte";
 import MarkdownField from "./markdown-field.svelte";
@@ -22,6 +24,8 @@ type Props = {
     composer: ComposerState;
     /** The post this one replies to, if any. */
     replyTo?: Pick<Status, "account" | "content" | "spoiler_text" | "media_attachments">;
+    /** The post this one quotes, if it can be shown. */
+    quoteOf?: Status;
     /** Whether the content warning field shows. */
     spoilerShown: boolean;
     /** Whether the viewer can drag the body taller, on a wide screen. */
@@ -39,6 +43,7 @@ type Props = {
 let {
     composer,
     replyTo,
+    quoteOf,
     spoilerShown,
     resizable,
     ready = $bindable(false),
@@ -48,6 +53,7 @@ let {
 }: Props = $props();
 
 const id = $props.id();
+const editedQuote = $derived(composer.edit?.status.quote ?? null);
 let element = $state<HTMLDivElement>();
 let spoilerField = $state<ReturnType<typeof SpoilerField>>();
 let pollEditor = $state<ReturnType<typeof PollEditor>>();
@@ -183,6 +189,14 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     <PollEditor bind:this={pollEditor} {composer} />
     {#if composer.edit?.status.poll}
         <FixedPoll poll={composer.edit.status.poll} />
+    {/if}
+    {#if composer.draft.quotedStatusId !== null || editedQuote !== null}
+        <div in:reveal out:conceal>
+            <ComposerQuote
+                {quoteOf}
+                notice={quoteNotice(editedQuote) ?? "Quoting a post that's no longer available"}
+            />
+        </div>
     {/if}
 </div>
 {#if resizable && element !== undefined}
