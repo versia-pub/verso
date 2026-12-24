@@ -6,12 +6,12 @@ import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import { failedEmpty } from "../../ui/empty.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
-import Sheet from "../../ui/sheet.svelte";
 import { pendingOf } from "../status/app-status.ts";
 import { readState } from "./access.ts";
 import { emptyOf } from "./empty.ts";
 import { catchUpOnReturn, follow } from "./follow.ts";
 import { feedName, loader, type TimelineKind } from "./sources.ts";
+import TimelineSheet from "./timeline-sheet.svelte";
 import Timeline from "./timeline.svelte";
 import TimelineSkeleton from "./timeline-skeleton.svelte";
 
@@ -61,12 +61,7 @@ $effect(() => {
 });
 </script>
 
-<svelte:head>
-    <title>{title} - Verso</title>
-</svelte:head>
-
-<Sheet class="timeline-page" {title} hideTitle flush>
-    {@render header()}
+<TimelineSheet {title} {header}>
     {#if state === "login"}
         <LoginPrompt
             title="Log in to see posts"
@@ -85,19 +80,4 @@ $effect(() => {
     {:else}
         <TimelineSkeleton />
     {/if}
-</Sheet>
-
-<style>
-@layer components {
-    /* The header is in the top bar, whose line divides it from the posts when no welcome is between. */
-    @media (width < 43.75em) {
-        :global(.timeline-page) {
-            --sheet-top: 0;
-        }
-
-        :global(.timeline-page:not(:has(.welcome)) :is(.feed-list__list > *, .skeleton-rows__row):first-child) {
-            border-top-color: transparent;
-        }
-    }
-}
-</style>
+</TimelineSheet>
