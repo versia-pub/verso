@@ -12,6 +12,7 @@ import {
     test,
     tokenOf,
 } from "./fixtures.ts";
+import { uploadRed } from "./media-fixtures.ts";
 
 const idOf = async (locator: Locator): Promise<string> => {
     const id = await locator.getAttribute("id");
@@ -112,7 +113,7 @@ test("replies to another user's status with their mention filled in", async ({ p
     await original.getByRole("button", { name: /^Reply to/ }).click();
     const composer = page.getByRole("dialog", { name: "Reply" });
     await expect(composer).toBeVisible();
-    await expect(composer.getByText(text)).toBeVisible();
+    await expect(composer.getByText(text, { exact: true })).toBeVisible();
     const editor = composer.getByRole("textbox", { name: "Write a post" });
     await expect(editor).toContainText(`@${created.account.acct}`);
     await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeHidden();
@@ -129,6 +130,21 @@ test("replies to another user's status with their mention filled in", async ({ p
     expect(context.descendants[0].in_reply_to_id).toBe(created.id);
     expect(context.descendants[0].content).toContain(reply);
     expect(context.descendants[0].content).toContain(created.account.acct.split("@")[0]);
+});
+
+test("a reply to a post with only a picture says what it has", async ({ page }) => {
+    const author = await start(page, "picture");
+    const token = await tokenOf(page);
+    const { id } = await post(page, token, "", { media_ids: [await uploadRed(page, token)] });
+    await page.goto(`/@${author}/${id}`);
+
+    await page.getByRole("article").getByRole("button", { name: /^Reply to/ }).click();
+    const composer = page.getByRole("dialog", { name: "Reply" });
+    const answered = composer.locator(".status-compact");
+
+    await expect(answered.getByText("Image", { exact: true })).toBeVisible();
+    await expect(answered.getByRole("img", { name: "A red square" })).toHaveCount(0);
+    await expect(composer.getByText(/^Replying to .+: Image$/)).toHaveCount(1);
 });
 
 test("the visibility menu moves focus by arrow keys, picks and returns focus to its button", async ({ page }) => {

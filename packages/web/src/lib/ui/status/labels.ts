@@ -4,6 +4,7 @@
  */
 import type { Status, StatusMention, StatusReaction } from "../../api/mod.ts";
 import type { StatusAction } from "../../store/actions.ts";
+import { plainText } from "./plain-text.ts";
 
 const formats = new Map<string | undefined, Intl.NumberFormat>();
 
@@ -50,6 +51,17 @@ export const attachmentLabel = (media: Status["media_attachments"]): string | un
     return `${media.length} attachments`;
 };
 
+/** What a post has besides text: its media, else "Poll", else nothing. */
+export const extraLabel = (
+    status: Pick<Status, "media_attachments" | "poll">,
+): string | undefined =>
+    attachmentLabel(status.media_attachments) ?? (status.poll === null ? undefined : "Poll");
+
+/** `extraLabel` for a post with no text or warning, whose content can still have empty tags. */
+export const textlessLabel = (
+    status: Pick<Status, "content" | "spoiler_text" | "media_attachments" | "poll">,
+): string | undefined =>
+    plainText(status.content) === "" && status.spoiler_text === "" ? extraLabel(status) : undefined;
 /** Who a status replies to, by the handle rows show, or that its parent is gone. */
 export const replyLine = (
     mentions: readonly Pick<StatusMention, "id" | "acct">[],

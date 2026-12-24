@@ -1,11 +1,11 @@
 <script lang="ts">
-import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
 import { tick, untrack } from "svelte";
 import type { Status } from "../../api/mod.ts";
-import Avatar from "../../ui/avatar.svelte";
+import { useApp } from "../../ui/app-context.ts";
 import { conceal, reveal } from "../../ui/motion.ts";
-import { nameOf } from "../../ui/status/name.ts";
+import StatusCompact from "../../ui/status/status-compact.svelte";
 import { quoteNotice } from "../../ui/status/thread.ts";
+import { domainOf } from "../status/app-status.ts";
 import BodyResizer from "./body-resizer.svelte";
 import ComposerQuote from "./composer-quote.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
@@ -13,17 +13,17 @@ import FixedPoll from "./fixed-poll.svelte";
 import MarkdownField from "./markdown-field.svelte";
 import MediaList from "./media-list.svelte";
 import PollEditor from "./poll-editor.svelte";
+import PostReference from "./post-reference.svelte";
 import SpoilerField from "./spoiler-field.svelte";
 import type { PostField } from "./post-field.ts";
 import RichField from "./rich-field.svelte";
-import { replyExcerpt } from "./reply-excerpt.ts";
 import type { Emoji } from "./emoji-catalog.ts";
 import type { Insert } from "./inserts.ts";
 
 type Props = {
     composer: ComposerState;
     /** The post this one replies to, if any. */
-    replyTo?: Pick<Status, "account" | "content" | "spoiler_text" | "media_attachments">;
+    replyTo?: Status;
     /** The post this one quotes, if it can be shown. */
     quoteOf?: Status;
     /** Whether the content warning field shows. */
@@ -52,6 +52,7 @@ let {
     onMedia,
 }: Props = $props();
 
+const app = useApp();
 const id = $props.id();
 const editedQuote = $derived(composer.edit?.status.quote ?? null);
 let element = $state<HTMLDivElement>();
@@ -138,23 +139,13 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     }}
 >
     {#if replyTo !== undefined}
-        {@const name = nameOf(replyTo.account)}
-        {@const excerpt = replyExcerpt(replyTo)}
-        <div class="composer-body__reply composer-body__excerpt" in:reveal out:conceal>
-            <Avatar {name} src={replyTo.account.avatar_static} size={20} />
-            <p class="composer-body__excerpt-text">
-                <span class="visually-hidden">Replying to </span><strong>{name}</strong><span
-                    class="visually-hidden">:</span>
-                {#if excerpt.warning !== undefined}
-                    <TriangleAlert size={16} aria-hidden="true" class="composer-body__warning" /><span
-                        class="visually-hidden">Content warning: </span>{excerpt.warning}
-                {:else}
-                    {excerpt.text}
-                {/if}
-            </p>
+        <div class="composer-body__reply" in:reveal out:conceal>
+            <PostReference opening="Replying to" status={replyTo}>
+                <StatusCompact status={replyTo} domain={domainOf(app)} lines={2} textOnly />
+            </PostReference>
         </div>
     {:else if composer.draft.inReplyToId !== null}
-        <p class="composer-body__reply" in:reveal out:conceal>
+        <p class="composer-body__reply composer-body__reply--gone" in:reveal out:conceal>
             Replying to a post that's no longer available
         </p>
     {/if}
@@ -267,36 +258,11 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
 
     .composer-body__reply {
         margin: 0;
-        color: var(--muted);
         font-size: var(--text-meta);
     }
 
-    .composer-body__excerpt {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--space-2);
-    }
-
-    .composer-body__excerpt-text {
-        display: -webkit-box;
-        min-width: 0;
-        margin: 0;
-        overflow: hidden;
-        line-clamp: 2;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow-wrap: anywhere;
-
-        & strong {
-            color: var(--text);
-            font-weight: 600;
-        }
-
-        & :global(.composer-body__warning) {
-            display: inline;
-            margin-inline-end: var(--space-1);
-            vertical-align: -2px;
-        }
+    .composer-body__reply--gone {
+        color: var(--muted);
     }
 
     @media (width >= 43.75em) {

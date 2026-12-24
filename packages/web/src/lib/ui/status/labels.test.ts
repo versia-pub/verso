@@ -9,6 +9,7 @@ import {
     newPostsLabel,
     reactionLabel,
     replyLine,
+    textlessLabel,
 } from "./labels.ts";
 
 const media = (...types: string[]) => types.map((type) => ({ type })) as never;
@@ -87,4 +88,22 @@ Deno.test("a failed action says what it couldn't do, to turn it on or off", () =
     assertEquals(actionError("boost", true), "Couldn't undo your boost. Try again.");
     assertEquals(actionError("bookmark", false), "Couldn't bookmark this post. Try again.");
     assertEquals(actionError("bookmark", true), "Couldn't remove your bookmark. Try again.");
+});
+
+Deno.test("a post without text or warning is labelled by its media, else its poll", () => {
+    const post = { content: "", spoiler_text: "", media_attachments: media(), poll: null };
+    const poll = {} as never;
+
+    assertEquals(textlessLabel(post), undefined);
+    assertEquals(textlessLabel({ ...post, media_attachments: media("image") }), "Image");
+    assertEquals(textlessLabel({ ...post, poll }), "Poll");
+    assertEquals(textlessLabel({ ...post, media_attachments: media("image"), poll }), "Image");
+    assertEquals(textlessLabel({ ...post, content: "<p></p>", poll }), "Poll");
+});
+
+Deno.test("a post with text or a warning needs no label", () => {
+    const post = { content: "", spoiler_text: "", media_attachments: media("image"), poll: null };
+
+    assertEquals(textlessLabel({ ...post, content: "<p>👋 :wave:<br>hi</p>" }), undefined);
+    assertEquals(textlessLabel({ ...post, spoiler_text: "Spoilers" }), undefined);
 });

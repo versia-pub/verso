@@ -1,10 +1,9 @@
 <script lang="ts">
 import type { Status } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
-import { nameOf } from "../../ui/status/name.ts";
 import StatusQuote from "../../ui/status/status-quote.svelte";
 import { domainOf } from "../status/app-status.ts";
-import { replyExcerpt } from "./reply-excerpt.ts";
+import PostReference from "./post-reference.svelte";
 
 type Props = {
     /** The quoted post, if it can be shown. */
@@ -19,14 +18,9 @@ const app = useApp();
 </script>
 
 {#if quoteOf !== undefined}
-    {@const excerpt = replyExcerpt(quoteOf)}
-    {@const said = excerpt.warning === undefined ? excerpt.text : `Content warning: ${excerpt.warning}`}
-    <!-- `inert` hides the card from screen readers too, so this says what it shows. -->
-    <p class="visually-hidden">Quoting {nameOf(quoteOf.account)}{said && `: ${said}`}</p>
-    <!-- Following a link in the card would leave the draft. -->
-    <div inert>
+    <PostReference opening="Quoting" status={quoteOf}>
     <StatusQuote status={quoteOf} domain={domainOf(app)} />
-</div>
+</PostReference>
 {:else}
     <p class="composer-quote__notice">{notice}</p>
 {/if}

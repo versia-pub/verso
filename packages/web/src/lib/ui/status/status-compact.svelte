@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
+import { textlessLabel } from "./labels.ts";
 import PollOptionList from "./poll-option-list.svelte";
 import RelativeTime from "./relative-time.svelte";
 import StatusCompactHead from "./status-compact-head.svelte";
@@ -15,6 +16,8 @@ type Props = {
     lines: number;
     /** Shows the author's row, which a sentence about the post can stand in for. */
     head?: boolean;
+    /** Leaves out thumbnails and poll, and names them only for a post without text or warning. */
+    textOnly?: boolean;
     /** What is at the end of the author's row, in place of the time. */
     time?: Snippet;
 };
@@ -24,8 +27,11 @@ let {
     domain,
     lines,
     head = true,
+    textOnly = false,
     time,
 }: Props = $props();
+
+const textless = $derived(textOnly ? textlessLabel(status) : undefined);
 </script>
 
 {#snippet ago()}
@@ -38,14 +44,18 @@ let {
     {/if}
 
     <StatusContent {status} {lines}>
-        <StatusThumbs {status} />
-        {#if status.poll !== null}
-            <PollOptionList
-                options={status.poll.options}
-                emojis={status.poll.emojis}
-                multiple={status.poll.multiple}
-                limit={4}
-            />
+        {#if !textOnly}
+            <StatusThumbs {status} />
+            {#if status.poll !== null}
+                <PollOptionList
+                    options={status.poll.options}
+                    emojis={status.poll.emojis}
+                    multiple={status.poll.multiple}
+                    limit={4}
+                />
+            {/if}
+        {:else if textless !== undefined}
+            <p class="status-compact__textless">{textless}</p>
         {/if}
     </StatusContent>
 </div>
@@ -58,6 +68,12 @@ let {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-2);
         min-width: 0;
+    }
+
+    .status-compact__textless {
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--text-sm);
     }
 }
 </style>
