@@ -7,6 +7,7 @@ import {
     draftMedia,
     emptyPoll,
     moved,
+    placed,
     pollDurations,
     rehost,
     undescribed,
@@ -272,4 +273,21 @@ Deno.test("no error is reported when every upload succeeds", async () => {
     );
 
     assertEquals(result.error, undefined);
+});
+
+Deno.test("an upload goes after the media picked before it, wherever they are", () => {
+    const item = (id: string) => draftMedia(mediaAttachment({ id }), "1");
+    const picked = new Map([["a", 0], ["b", 1], ["c", 2]]);
+    const ids = (kept: string[], added: string) =>
+        placed(kept.map(item), item(added), picked).map(({ id }) => id);
+
+    assertEquals(ids([], "a"), ["a"]);
+    assertEquals(ids(["a"], "b"), ["a", "b"]);
+    assertEquals(ids(["b", "c"], "a"), ["a", "b", "c"]);
+    assertEquals(ids(["a", "c"], "b"), ["a", "b", "c"]);
+    // The user moved c to the front, where it stays.
+    assertEquals(ids(["c", "a"], "b"), ["c", "a", "b"]);
+    // Media that was in the draft before has no turn and stays in front.
+    assertEquals(ids(["old", "b"], "a"), ["old", "a", "b"]);
+    assertEquals(ids(["old", "a"], "unknown"), ["old", "a", "unknown"]);
 });

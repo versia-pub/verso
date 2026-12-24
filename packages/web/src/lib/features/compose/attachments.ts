@@ -117,6 +117,22 @@ export const draftMedia = (attachment: MediaAttachment, accountId: string): Draf
     focus: attachment.meta?.focus ?? null,
 });
 
+/**
+ * `items` with `added` after the last media that was picked before it, or else at the start.
+ * `picked` numbers the uploaded media by id in the order their files were picked.
+ */
+export const placed = (
+    items: readonly DraftMedia[],
+    added: DraftMedia,
+    picked: ReadonlyMap<string, number>,
+): DraftMedia[] => {
+    const turn = picked.get(added.id) ?? Infinity;
+    // Media without a turn was in the draft before any upload.
+    const before = items.findLastIndex(({ id }) => (picked.get(id) ?? -1) < turn);
+
+    return items.toSpliced(before + 1, 0, added);
+};
+
 /** A copy of `items` with the one at `from` moved to index `to`, kept within the list. */
 export const moved = <T>(items: readonly T[], from: number, to: number): T[] => {
     const copy = [...items];

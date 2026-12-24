@@ -52,6 +52,36 @@ Deno.test("an uploaded file is added to the draft's media as the account's", asy
     assertEquals(c.messages(), []);
 });
 
+Deno.test("files keep the order they were picked in, whichever upload ends first", async () => {
+    const [first, second, third] = [gate<Reply>(), gate<Reply>(), gate<Reply>()];
+    const answers = [first, second, third].values();
+    using c = await composer({
+        routes: { [upload]: () => answers.next().value?.promise ?? { status: 500 } },
+    });
+
+    const adding = c.state.addFiles([png("0.png"), png("1.png")]);
+    const later = c.state.addFiles([png("2.png")]);
+    third.open({ body: mediaAttachment({ id: "m2" }) });
+    await later;
+    second.open({ body: mediaAttachment({ id: "m1" }) });
+    first.open({ body: mediaAttachment({ id: "m0" }) });
+    await adding;
+
+    assertEquals(c.state.draft.media.map(({ id }) => id), ["m0", "m1", "m2"]);
+});
+
+Deno.test("a file picked after another has uploaded goes after it", async () => {
+    const answers = ["m0", "m1"].values();
+    using c = await composer({
+        routes: { [upload]: () => ({ body: mediaAttachment({ id: answers.next().value }) }) },
+    });
+
+    await c.state.addFiles([png("0.png")]);
+    await c.state.addFiles([png("1.png")]);
+
+    assertEquals(c.state.draft.media.map(({ id }) => id), ["m0", "m1"]);
+});
+
 Deno.test("a file being uploaded is pending until the upload ends", async () => {
     const held = gate<Reply>();
     using c = await composer({ routes: { [upload]: () => held.promise } });

@@ -6,7 +6,7 @@ import type { Client } from "../../api/mod.ts";
 import { deleteDraft, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { otherDrafts } from "./draft-list.ts";
-import { checkFile, draftMedia, emptyPoll, moved, undescribed } from "./attachments.ts";
+import { checkFile, draftMedia, emptyPoll, moved, placed, undescribed } from "./attachments.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { Focus } from "./focus.ts";
 import { Uploads } from "./media.ts";
@@ -49,6 +49,9 @@ export class ComposerState {
     readonly #store: KeyValueStore;
     readonly #account: DraftAccount;
     readonly #uploads = new PendingUploads();
+    /** The turn in which each uploaded media's file was picked, by id, and the next turn. */
+    readonly #picked = new Map<string, number>();
+    #nextTurn = 0;
     #warned = false;
     #askedAlt = false;
     #destroyed = false;
@@ -280,10 +283,16 @@ export class ComposerState {
                 continue;
             }
 
+            const turn = this.#nextTurn++;
             started.push(this.#uploads.add(uploads, file, {
                 onUploaded: (attachment) => {
+                    this.#picked.set(attachment.id, turn);
                     this.change({
-                        media: [...this.draft.media, draftMedia(attachment, accountId)],
+                        media: placed(
+                            this.draft.media,
+                            draftMedia(attachment, accountId),
+                            this.#picked,
+                        ),
                     });
                     this.#askedAlt = false;
                 },
