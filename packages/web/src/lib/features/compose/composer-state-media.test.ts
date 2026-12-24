@@ -103,30 +103,16 @@ Deno.test("a file being uploaded is pending until the upload ends", async () => 
     assertEquals(c.state.draft.media.length, 1);
 });
 
-Deno.test("a failed upload is said so with the reason, and leaves the draft as it was", async () => {
+Deno.test("a failed upload is said so, and leaves the draft as it was", async () => {
     using c = await composer({
         routes: { [upload]: { status: 413, body: { error: "Too large" } } },
     });
 
     await c.state.addFiles([png("cat.png")]);
 
-    assertEquals(c.messages(), ["Couldn't upload cat.png: 413: Too large"]);
+    assertEquals(c.messages(), ["Couldn't upload cat.png: it is too large for this server."]);
     assertEquals(c.state.draft.media, []);
     assertEquals(c.state.pending, []);
-});
-
-Deno.test("a failed upload without a reason says that something went wrong", async () => {
-    using c = await composer({
-        routes: {
-            [upload]: () => {
-                throw new Error("");
-            },
-        },
-    });
-
-    await c.state.addFiles([png("cat.png")]);
-
-    assertEquals(c.messages(), ["Couldn't upload cat.png: something went wrong"]);
 });
 
 Deno.test("an upload stopped by destroy says nothing", async () => {

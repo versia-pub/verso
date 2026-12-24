@@ -2,7 +2,7 @@
  * The rules for a draft's media and poll, apart from uploading and the composer's state.
  * @module
  */
-import type { MediaAttachment } from "../../api/mod.ts";
+import { ApiError, type MediaAttachment } from "../../api/mod.ts";
 import type { Draft } from "./drafts.ts";
 import type { ComposeLimits } from "./limits.ts";
 
@@ -36,6 +36,17 @@ export const checkFile = (
     }
 
     return undefined;
+};
+
+/** What to tell the viewer when uploading the file `name` failed with `thrown`. */
+export const uploadFailure = (name: string, thrown: unknown): string => {
+    const status = thrown instanceof ApiError ? thrown.status : undefined;
+    if (status === 413) return `Couldn't upload ${name}: it is too large for this server.`;
+    if (status === 422) {
+        return `Couldn't upload ${name}: this server can't process it. Try another file.`;
+    }
+
+    return `Couldn't upload ${name}. Try again.`;
 };
 
 const presets = [

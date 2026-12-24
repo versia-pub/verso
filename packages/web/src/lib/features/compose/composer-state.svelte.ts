@@ -6,7 +6,15 @@ import type { Client } from "../../api/mod.ts";
 import { deleteDraft, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { otherDrafts } from "./draft-list.ts";
-import { checkFile, draftMedia, emptyPoll, moved, placed, undescribed } from "./attachments.ts";
+import {
+    checkFile,
+    draftMedia,
+    emptyPoll,
+    moved,
+    placed,
+    undescribed,
+    uploadFailure,
+} from "./attachments.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { Focus } from "./focus.ts";
 import { Uploads } from "./media.ts";
@@ -296,7 +304,8 @@ export class ComposerState {
                     });
                     this.#askedAlt = false;
                 },
-                onError: (message) => this.#app.toasts.show(message, "error"),
+                onError: (thrown) =>
+                    this.#app.toasts.show(uploadFailure(file.name, thrown), "error"),
             }));
         }
 

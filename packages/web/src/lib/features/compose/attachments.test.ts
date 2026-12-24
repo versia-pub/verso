@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import type { MediaAttachment } from "../../api/mod.ts";
+import { ApiError, type MediaAttachment } from "../../api/mod.ts";
 import { mediaAttachment } from "../../api/testing.ts";
 import {
     checkFile,
@@ -11,6 +11,7 @@ import {
     pollDurations,
     rehost,
     undescribed,
+    uploadFailure,
 } from "./attachments.ts";
 import { emptyDraft } from "./drafts.ts";
 import { composeLimits } from "./limits.ts";
@@ -22,6 +23,23 @@ const limits = {
     videoSizeLimit: 10_485_760,
 };
 const png = { name: "cat.png", type: "image/png", size: 1000 };
+
+for (
+    const [failure, message] of [
+        [413, "Couldn't upload cat.png: it is too large for this server."],
+        [422, "Couldn't upload cat.png: this server can't process it. Try another file."],
+        [500, "Couldn't upload cat.png. Try again."],
+        [undefined, "Couldn't upload cat.png. Try again."],
+    ] as const
+) {
+    Deno.test(`an upload that fails with ${failure ?? "no answer"} says what to do, without the server's words`, () => {
+        const thrown = failure === undefined
+            ? new TypeError("Failed to fetch")
+            : new ApiError(failure, "Validation failed", "Bad header", undefined);
+
+        assertEquals(uploadFailure("cat.png", thrown), message);
+    });
+}
 
 Deno.test("a file within every limit is fine", () => {
     assertEquals(checkFile(png, limits, 1), undefined);

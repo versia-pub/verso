@@ -14,7 +14,7 @@ export type PendingUpload = {
 /** What `PendingUploads.add` reports back. */
 export type UploadHandlers = {
     readonly onUploaded: (attachment: MediaAttachment) => void;
-    readonly onError: (message: string) => void;
+    readonly onError: (thrown: unknown) => void;
 };
 
 /** The files being uploaded, and the means to stop them. */
@@ -46,12 +46,7 @@ export class PendingUploads {
 
             handlers.onUploaded(attachment);
         } catch (error) {
-            if (!controller.signal.aborted) {
-                const reason = error instanceof Error && error.message !== ""
-                    ? error.message
-                    : "something went wrong";
-                handlers.onError(`Couldn't upload ${name}: ${reason}`);
-            }
+            if (!controller.signal.aborted) handlers.onError(error);
         } finally {
             this.#aborts.delete(key);
             this.items = this.items.filter((item) => item.key !== key);
