@@ -82,7 +82,16 @@ export class Page<T, B = readonly T[]> implements AsyncIterable<T> {
 
     /** The older page, or `undefined` if this is the oldest. */
     next(options?: CallOptions): Promise<Page<T, B> | undefined> {
-        const url = this.links.get("next");
+        return this.follow("next", options);
+    }
+
+    /** The newer page, or `undefined` if the server links none. */
+    previous(options?: CallOptions): Promise<Page<T, B> | undefined> {
+        return this.follow("prev", options);
+    }
+
+    private follow(rel: string, options?: CallOptions): Promise<Page<T, B> | undefined> {
+        const url = this.links.get(rel);
 
         return url === undefined ? Promise.resolve(undefined) : this.load(url, options);
     }

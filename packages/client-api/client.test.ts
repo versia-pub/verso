@@ -132,6 +132,19 @@ Deno.test("pages follow the instance's Link header, and arrays are sent Rails-st
     ]);
 });
 
+Deno.test("a page follows the prev link to the newer page, if the instance links one", async () => {
+    const link = '<https://social.example/api/v1/bookmarks?min_id=c>; rel="prev"';
+    const { client, sent } = fake((request) =>
+        new URL(request.url).searchParams.has("min_id") ? json([]) : json([], { headers: { link } })
+    );
+
+    const first = await client.bookmarks.list();
+    const newer = await first.previous();
+
+    assertEquals([newer?.items, await newer?.previous()], [[], undefined]);
+    assertEquals(sent.map((request) => new URL(request.url).search), ["", "?min_id=c"]);
+});
+
 Deno.test("a page never sends the token to a link on another host", async () => {
     const { client, sent } = fake(
         () => json([], { headers: { link: '<https://evil.example/steal>; rel="next"' } }),
