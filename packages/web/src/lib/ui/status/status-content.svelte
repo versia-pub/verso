@@ -8,17 +8,20 @@ import { openedWarnings } from "./opened.ts";
 import "./status-html.css";
 
 type Props = {
-    status: Status;
+    status: Pick<Status, "id" | "content" | "spoiler_text" | "emojis" | "language">;
+    /** Shows what is behind the content warning, with no button to hide it. */
+    revealed?: boolean;
     /** What comes after the text, like its media. It is behind the content warning too. */
     children: Snippet;
 };
 
-let { status, children }: Props = $props();
+let { status, revealed = false, children }: Props = $props();
 
 const id = $props.id();
 
-const open = $derived(openedWarnings.has(status.id));
+const open = $derived(revealed || openedWarnings.has(status.id));
 const warned = $derived(status.spoiler_text !== "");
+const lang = $derived(status.language ?? undefined);
 const html = $derived(statusHtml(status));
 </script>
 
@@ -26,32 +29,35 @@ const html = $derived(statusHtml(status));
     {#if warned}
         <div class="status-content__warning">
             <TriangleAlert class="status-content__icon" size={16} aria-hidden="true" />
-            <p class="status-content__spoiler">
+            <span class="visually-hidden">Content warning:</span>
+            <p class="status-content__spoiler" {lang} dir="auto">
                 <EmojiText text={status.spoiler_text} emojis={status.emojis} />
             </p>
-            <button
-                type="button"
-                class="status-content__toggle"
-                aria-expanded={open}
-                aria-controls="status-content-{id}"
-                onclick={() => {
-                    if (open) openedWarnings.delete(status.id);
-                    else openedWarnings.add(status.id);
-                }}
-            >
-                {open ? "Hide post" : "Show post"}
-            </button>
+            {#if !revealed}
+                <button
+                    type="button"
+                    class="status-content__toggle"
+                    aria-expanded={open}
+                    aria-controls="status-content-{id}"
+                    onclick={() => {
+                        if (open) openedWarnings.delete(status.id);
+                        else openedWarnings.add(status.id);
+                    }}
+                >
+                    {open ? "Hide post" : "Show post"}
+                </button>
+            {/if}
         </div>
     {/if}
 
     <div
         id="status-content-{id}"
         class="status-content__body"
-        class:status-content__body--warned={warned}
+        class:status-content__body--warned={warned && !revealed}
         hidden={warned && !open}
     >
         {#if status.content !== ""}
-            <div class="status-content__text status-html" lang={status.language ?? undefined} dir="auto">
+            <div class="status-content__text status-html" {lang} dir="auto">
                 {@html html}
             </div>
         {/if}

@@ -42,6 +42,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     onbookmark?: () => void;
     /** Called when the viewer adds or removes a reaction. The buttons are off without it. */
     onreact?: (reaction: StatusReaction) => void;
+    /** Called to show its edit history. Without it an edit has no button. */
+    onhistory?: () => void;
     /** Called when the viewer votes in its poll. Without it the poll only shows its results. */
     onvote?: (choices: readonly number[]) => Promise<void>;
     /** The signed-in account's id, so the viewer's own boost reads "You boosted". */
@@ -75,6 +77,7 @@ let {
     onquote,
     onbookmark,
     onreact,
+    onhistory,
     onvote,
     viewerId,
     boostLine = true,
@@ -160,6 +163,8 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                 url={page}
                 createdAt={shown.created_at}
                 visibility={shown.visibility}
+                editedAt={shown.edited_at}
+                {onhistory}
                 {nameId}
                 stacked={focal}
             />
@@ -193,7 +198,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
             </StatusContent>
             <StatusReactions reactions={shown.reactions} {onreact} />
             {#if focal}
-                <StatusFocalMeta status={shown} />
+                <StatusFocalMeta status={shown} {onhistory} />
             {/if}
             {#if footer !== undefined}
                 {@render footer()}

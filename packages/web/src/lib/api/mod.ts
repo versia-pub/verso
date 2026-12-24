@@ -33,6 +33,7 @@ export type {
     ShallowQuote,
     Status,
     StatusCreate,
+    StatusEdit,
     StatusMention,
     StatusReaction,
     StatusSource,

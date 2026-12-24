@@ -15,20 +15,32 @@ const visibilities: Record<Visibility, string> = {
 /** Who can see a post, in the words the composer uses. */
 export const visibilityLabel = (visibility: Visibility): string => visibilities[visibility];
 
+/** One part of the line under a post. */
+export type MetaPart = {
+    readonly text: string;
+    /** When the post was edited, on the part that says it was. */
+    readonly editedAt?: string;
+};
+
 /** The parts of the line under a post: its full time, who can see it, its quotes and any edit. */
 export const metaParts = (
     status: Pick<Status, "created_at" | "visibility" | "edited_at" | "quotes_count">,
     fullTime: (iso: string) => string,
     locale?: string,
-): string[] => {
-    const parts = [fullTime(status.created_at), visibilityLabel(status.visibility)];
+): MetaPart[] => {
+    const parts: MetaPart[] = [
+        { text: fullTime(status.created_at) },
+        { text: visibilityLabel(status.visibility) },
+    ];
     const quotes = status.quotes_count;
 
     if (quotes > 0) {
-        parts.push(`${compactCount(quotes, locale)} ${quotes === 1 ? "quote" : "quotes"}`);
+        parts.push({
+            text: `${compactCount(quotes, locale)} ${quotes === 1 ? "quote" : "quotes"}`,
+        });
     }
 
-    if (status.edited_at !== null) parts.push("Edited");
+    if (status.edited_at !== null) parts.push({ text: "Edited", editedAt: status.edited_at });
 
     return parts;
 };

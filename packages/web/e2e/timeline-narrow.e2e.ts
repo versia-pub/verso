@@ -72,3 +72,65 @@ test("at large text a long remote handle leaves the time inside its post and quo
     }
     expect(await article.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
 });
+
+test("on a narrow phone a post with markers and a full date keeps them inside, also at large text", async ({ page }) => {
+    await logIn(page, newUsername("narrow"));
+    const token = await tokenOf(page);
+    await post(page, token, "The marked post");
+    await post(page, token, "The unmarked post");
+    await post(page, token, "The long name");
+    const acct = `${"a".repeat(40)}@${"long-".repeat(6)}domain.example`;
+    await page.route(/\/api\/v1\/timelines\/home/, async (route) => {
+        const response = await route.fetch();
+        const statuses = await response.json();
+        for (const [i, status] of statuses.entries()) {
+            // A full date is the longest a time gets.
+            status.created_at = "2020-09-30T12:00:00.000Z";
+            // The app keeps one account per id, and these differ.
+            status.account.id = `${status.account.id}-${i}`;
+            status.account.display_name = "Name ".repeat(10);
+            if (status.content.includes("The long name")) {
+                // Local, so nothing is left between the name and the pencil.
+                status.edited_at = "2020-10-01T12:00:00.000Z";
+                continue;
+            }
+            status.account.acct = acct;
+            if (status.content.includes("The marked post")) {
+                status.visibility = "private";
+                status.edited_at = "2020-10-01T12:00:00.000Z";
+            }
+        }
+        await route.fulfill({ response, json: statuses });
+    });
+
+    await page.goto("/");
+    const article = (text: string) => page.getByRole("article").filter({ hasText: text });
+    const marked = article("The marked post");
+    const header = marked.locator(".status-header");
+    await expect(header.getByRole("img", { name: "Followers only" })).toBeVisible();
+    await expect(header.getByRole("button", { name: "Edited, show history" })).toBeVisible();
+
+    expect((await timeIn(header)).past).toBeLessThanOrEqual(0.5);
+    const nameWidth = (text: string) =>
+        article(text).locator(".status-header__name").evaluate((name) => name.clientWidth);
+    expect(await nameWidth("The unmarked post"))
+        .toBeGreaterThan(await nameWidth("The marked post"));
+    const onName = await article("The long name").locator(".status-header__name")
+        .evaluate((name) => {
+            name.scrollIntoView({ block: "center" });
+            const { right, top, height } = name.getBoundingClientRect();
+
+            return name.contains(document.elementFromPoint(right - 2, top + height / 2));
+        });
+    expect(onName).toBe(true);
+    for (const one of await page.getByRole("article").all()) {
+        expect(await one.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    }
+
+    await page.addStyleTag({ content: ":root { font-size: 200%; }" });
+
+    expect((await timeIn(header)).past).toBeLessThanOrEqual(0.5);
+    for (const one of await page.getByRole("article").all()) {
+        expect(await one.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    }
+});

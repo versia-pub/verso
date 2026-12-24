@@ -1,5 +1,6 @@
 <script lang="ts">
 import { afterNavigate } from "$app/navigation";
+import type { HistoryTarget } from "../features/history/history.ts";
 import type { ReportTarget } from "../features/report/report.ts";
 import { messageOf } from "../errors.ts";
 import type { ToastsState } from "../ui/toasts.svelte.ts";
@@ -7,10 +8,11 @@ import type { DialogHost } from "./dialog-host.svelte.ts";
 
 type Props = {
     report: DialogHost<ReportTarget>;
+    editHistory: DialogHost<HistoryTarget>;
     toasts: ToastsState;
 };
 
-let { report, toasts }: Props = $props();
+let { report, editHistory, toasts }: Props = $props();
 
 /** A dialog's component, imported the first time `host` has one to show. */
 const lazyDialog = <C>(
@@ -53,11 +55,22 @@ const reportDialog = lazyDialog(
     () => import("../features/report/report-dialog.svelte"),
     "Couldn't open the report form",
 );
+const historyDialog = lazyDialog(
+    () => editHistory,
+    () => import("../features/history/history-dialog.svelte"),
+    "Couldn't open the edit history",
+);
 </script>
 
 {#if report.current !== undefined && reportDialog.component !== undefined}
     {@const { id, target } = report.current}
     {#key id}
         <reportDialog.component {target} onClose={report.close} />
+    {/key}
+{/if}
+{#if editHistory.current !== undefined && historyDialog.component !== undefined}
+    {@const { id, target } = editHistory.current}
+    {#key id}
+        <historyDialog.component {target} onClose={editHistory.close} />
     {/key}
 {/if}

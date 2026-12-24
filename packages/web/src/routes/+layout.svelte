@@ -39,6 +39,7 @@ import {
     restoresScroll,
 } from "../lib/app/tab-scroll.ts";
 import { messageOf } from "../lib/errors.ts";
+import type { HistoryTarget } from "../lib/features/history/history.ts";
 import type { ReportTarget } from "../lib/features/report/report.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { showPosted } from "../lib/features/timeline/posted.ts";
@@ -123,6 +124,7 @@ const reconnect = new Reconnect({
 });
 const composer = new ComposerHost(session);
 const report = new DialogHost<ReportTarget>(session);
+const editHistory = new DialogHost<HistoryTarget>(session);
 const preferences = new Preferences({ session });
 const outbox = new Outbox({
     currentId: () => session.currentId,
@@ -178,6 +180,7 @@ provideApp({
     toasts,
     composer,
     report,
+    history: editHistory,
     outbox,
     preferences,
     topBar: pageTopBar,
@@ -443,7 +446,7 @@ $effect(() => {
             <ComposerDialog {target} {opener} onClose={composer.ended} />
         {/key}
     {/if}
-    <PageDialogs {report} {toasts} />
+    <PageDialogs {report} {editHistory} {toasts} />
     {#if MediaViewer !== undefined && viewerMedia !== undefined}
         <MediaViewer
     items={viewerMedia.items}

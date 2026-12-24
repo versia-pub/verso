@@ -46,6 +46,8 @@ let drag = $state(0);
 let settling = $state(false);
 // The attachment it was opened at, whose tile gets focus back.
 let openedAt: string | undefined;
+// The list of tiles it was opened from.
+let openedFrom: Element | null | undefined;
 // The shapes of the pictures it opened from, which their slides take before they load.
 const tileRatios = $state<Record<string, number>>({});
 
@@ -143,8 +145,9 @@ const show = async (): Promise<void> => {
     if (dialog === null || items.length === 0) return;
 
     const start = Math.min(Math.max(index, 0), items.length - 1);
-    const tile = tileOf(items[start].id)?.picture;
     openedAt = items[start].id;
+    openedFrom = document.activeElement?.closest("[data-media]")?.parentElement;
+    const tile = tileOf(openedAt, openedFrom)?.picture;
     closing = false;
     current = start;
     unzoom();
@@ -166,7 +169,7 @@ const show = async (): Promise<void> => {
 const hide = async (): Promise<void> => {
     if (dialog === null) return;
 
-    const tile = item === undefined ? undefined : tileOf(item.id)?.picture;
+    const tile = item === undefined ? undefined : tileOf(item.id, openedFrom)?.picture;
 
     await zoom(
         "closing",
@@ -179,7 +182,8 @@ const hide = async (): Promise<void> => {
             shown = false;
             unzoom();
 
-            const button = (tileOf(openedAt ?? "") ?? (item && tileOf(item.id)))?.button;
+            const button = (tileOf(openedAt ?? "", openedFrom) ??
+                (item && tileOf(item.id, openedFrom)))?.button;
             if (button?.isConnected) button.focus({ preventScroll: true });
         },
     );

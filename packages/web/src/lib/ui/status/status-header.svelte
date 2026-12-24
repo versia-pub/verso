@@ -1,4 +1,5 @@
 <script lang="ts">
+import Pencil from "@lucide/svelte/icons/pencil";
 import { clock } from "../clock.svelte.ts";
 import type { Account, Visibility } from "../../api/mod.ts";
 import Chip from "../chip.svelte";
@@ -6,7 +7,7 @@ import EmojiText from "./emoji-text.svelte";
 import { splitAcct } from "./handle.ts";
 import { nameOf } from "./name.ts";
 import RelativeTime from "./relative-time.svelte";
-import { postedLabel } from "./time.ts";
+import { fullTime, postedLabel } from "./time.ts";
 import VisibilityMarker from "./visibility-marker.svelte";
 
 type Props = {
@@ -19,18 +20,33 @@ type Props = {
     createdAt: string;
     /** Who can see the status, shown beside the time unless it is public. */
     visibility: Visibility;
+    /** When the status was last edited, or null if never. */
+    editedAt: string | null;
+    /** Shows the status's edit history. Without it an edit has no button. */
+    onhistory?: () => void;
     /** The id of the author's name, for what is named by the author. */
     nameId: string;
     /** Puts the name over the handle and leaves the time to the line under the post. */
     stacked?: boolean;
 };
 
-let { account, domain, url, createdAt, visibility, nameId, stacked = false }: Props = $props();
+let {
+    account,
+    domain,
+    url,
+    createdAt,
+    visibility,
+    editedAt,
+    onhistory,
+    nameId,
+    stacked = false,
+}: Props = $props();
 
 const name = $derived(nameOf(account));
 const handle = $derived(splitAcct(account.acct, domain));
 const remote = $derived(account.acct.includes("@"));
-const marked = $derived(!stacked && visibility !== "public");
+const editShown = $derived(onhistory === undefined ? null : editedAt);
+const marked = $derived(!stacked && (visibility !== "public" || editShown !== null));
 </script>
 
 <header
@@ -55,6 +71,13 @@ const marked = $derived(!stacked && visibility !== "public");
     {#if !stacked}
         <span class="status-header__end">
             <VisibilityMarker {visibility} />
+            {#if editShown !== null}
+                <button type="button" class="status-header__edited"
+                    aria-label="Edited, show history" aria-haspopup="dialog"
+                    title="Edited {fullTime(editShown)}" onclick={onhistory}>
+                    <Pencil size={16} aria-hidden="true" />
+                </button>
+            {/if}
             <svelte:element
                 this={url === undefined ? "span" : "a"}
                 class="status-header__link"
@@ -89,7 +112,8 @@ const marked = $derived(!stacked && visibility !== "public");
             row-gap: 0;
         }
 
-        /* The icon and its gap add 1.5rem, so the name gives way down to 3.5ch (2.4rem). */
+        /* Markers add up to 3rem (two 16px icons and two 8px gaps), so the name gives way down to
+           3.5ch (2.4rem): 2.4 + 1.75 + 1.125 + 3 + 5.25 = 13.53rem, which still fits. */
         &.status-header--marked .status-header__name {
             width: 3.5ch;
         }
@@ -98,6 +122,9 @@ const marked = $derived(!stacked && visibility !== "public");
     /* Shrinks last, after the handle and the domain, but not below 8ch or its own width if that is
        less: the automatic minimum of a clipped item is the smaller of its content and its width. */
     .status-header__name {
+        /* Above the press targets of the time and the pencil, which can reach over its end. */
+        position: relative;
+        z-index: 1;
         flex: 0 1 max-content;
         width: 8ch;
         overflow: clip;
@@ -184,7 +211,7 @@ const marked = $derived(!stacked && visibility !== "public");
         text-overflow: ellipsis;
     }
 
-    /* The icon and the time, which stay together. */
+    /* The markers and the time, which stay together. */
     .status-header__end {
         display: flex;
         flex: none;
@@ -195,6 +222,30 @@ const marked = $derived(!stacked && visibility !== "public");
         /* A date too long to share the line takes the next one, and wraps if wider than the row. */
         @container (width < 13.625rem) {
             max-width: 100%;
+        }
+    }
+
+    .status-header__edited {
+        position: relative;
+        display: flex;
+        flex: none;
+        border-radius: var(--radius-xs);
+        color: var(--muted);
+        transition: color var(--duration-fast) var(--ease-out);
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--text);
+            }
+        }
+
+        /* A 44px target that ends halfway to the time, and has the rest towards the row's start. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block: calc((100% - var(--size-target)) / 2);
+            inset-inline: calc(100% + var(--space-1) - var(--size-target))
+                calc(-1 * var(--space-1));
         }
     }
 
@@ -230,6 +281,16 @@ const marked = $derived(!stacked && visibility !== "public");
                 inset-block-start: 0;
             }
         }
+    }
+
+    /* Starts halfway to the pencil and has the rest towards the row's end, no further than the
+       row's padding, past which the page would scroll. */
+    .status-header__edited + .status-header__link:any-link::after {
+        inset-inline: calc(-1 * var(--space-1))
+            max(
+            calc(-1 * var(--post-inset)),
+            min(0px, calc(100% + var(--space-1) - var(--size-target)))
+        );
     }
 }
 </style>

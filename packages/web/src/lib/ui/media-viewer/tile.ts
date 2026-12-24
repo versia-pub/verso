@@ -5,17 +5,20 @@
 import { onScreen } from "../../app/view-transition-dom.ts";
 
 /**
- * The picture and open button of the tile of attachment `id` that is on screen, if any. The
- * composer's tile wins, since a post being edited has the same attachment behind the dialog.
+ * The picture and open button of the tile of attachment `id` that is on screen, if any. A tile in
+ * an open dialog wins, since the post behind it can have the same attachment, and one in `from`
+ * wins over the rest, since versions of a post can share attachments.
  */
 export const tileOf = (
     id: string,
+    from?: Element | null,
 ): { picture: HTMLElement; button: HTMLElement | null } | undefined => {
     const media = `[data-media="${CSS.escape(id)}"]`;
-    const composing = document.querySelectorAll(`dialog[open] li${media}`);
-    const tiles = composing.length > 0 ? composing : document.querySelectorAll(`main ${media}`);
+    const inDialog = document.querySelectorAll(`dialog[open] li${media}`);
+    const tiles = inDialog.length > 0 ? inDialog : document.querySelectorAll(`main ${media}`);
+    const nearest = [...tiles].filter((tile) => from?.contains(tile));
 
-    for (const tile of tiles) {
+    for (const tile of [...nearest, ...tiles]) {
         const picture = tile.querySelector<HTMLElement>(
             ".status-media__picture, .media-tile__image",
         );

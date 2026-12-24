@@ -6,6 +6,7 @@ import { getContext, setContext } from "svelte";
 import type { Client, Instance } from "../api/mod.ts";
 import type { Outbox } from "../app/outbox.svelte.ts";
 import type { ComposerTarget } from "../features/compose/target.ts";
+import type { HistoryTarget } from "../features/history/history.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { ReportTarget } from "../features/report/report.ts";
 import type { LiveState } from "../live/state.svelte.ts";
@@ -55,6 +56,8 @@ export type App = {
     readonly composer: ComposerOpener;
     /** The dialog that reports an account to the moderators, which the layout shows over the page. */
     readonly report: { open(target: ReportTarget): void };
+    /** The dialog that shows what a post said before each edit, which the layout shows over the page. */
+    readonly history: { open(target: HistoryTarget): void };
     /** The posts being sent or failed. */
     readonly outbox: Outbox;
     /** The viewer's settings, from this device and their account. */

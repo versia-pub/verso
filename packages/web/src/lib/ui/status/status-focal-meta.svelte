@@ -7,9 +7,11 @@ import { fullTime } from "./time.ts";
 
 type Props = {
     status: Status;
+    /** Shows the post's edit history. Without it "Edited" is plain text. */
+    onhistory?: () => void;
 };
 
-let { status }: Props = $props();
+let { status, onhistory }: Props = $props();
 
 const parts = $derived(metaParts(status, fullTime));
 const original = $derived(originalUrl(status.url, location.origin));
@@ -17,11 +19,18 @@ const original = $derived(originalUrl(status.url, location.origin));
 
 <div class="status-focal-meta">
     <p class="status-focal-meta__line">
-        {#each parts as part, i (part)}
+        {#each parts as part, i (part.text)}
             {#if i === 0}
-                <time datetime={status.created_at}>{part}</time>
+                <time datetime={status.created_at}>{part.text}</time>
+            {:else if part.editedAt !== undefined && onhistory !== undefined}
+                <!-- Wrapped, so the dot before it isn't part of the button. -->
+                <span>
+                    <button type="button" class="status-focal-meta__edited"
+                        aria-label="{part.text}, show history" aria-haspopup="dialog"
+                        title={fullTime(part.editedAt)} onclick={onhistory}>{part.text}</button>
+                </span>
             {:else}
-                <span>{part}</span>
+                <span>{part.text}</span>
             {/if}
         {/each}
         {#if original !== undefined}
@@ -55,6 +64,27 @@ const original = $derived(originalUrl(status.url, location.origin));
         & > * + *::before {
             content: "·" / "";
             margin-inline-end: var(--space-1);
+        }
+    }
+
+    .status-focal-meta__edited {
+        position: relative;
+        border-radius: var(--radius-xs);
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+        transition: color var(--duration-fast) var(--ease-out);
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--text);
+            }
+        }
+
+        /* A target as tall as fits between the reactions above and the actions' targets below. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc(-1 * var(--space-2)) 0 calc(-0.5 * var(--space-1));
         }
     }
 

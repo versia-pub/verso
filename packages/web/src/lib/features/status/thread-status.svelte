@@ -99,6 +99,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
             onquote={quoteOf(app, parent)}
             onbookmark={toggle && (() => toggle(parent, "bookmark"))}
             onvote={vote && ((choices) => vote(parent, choices))}
+            onhistory={() => app.history.open(parent.reblog ?? parent)}
             menu={parentMenu}
         />
     </div>
@@ -121,6 +122,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     onquote={pending === undefined ? quoteOf(app, status) : undefined}
     onbookmark={pending === undefined && toggle ? () => toggle(status, "bookmark") : undefined}
     onvote={pending === undefined && vote ? (choices) => vote(status, choices) : undefined}
+    onhistory={pending === undefined ? () => app.history.open(status.reblog ?? status) : undefined}
     footer={pending === undefined ? undefined : pendingFooter}
     menu={pending === undefined ? menu : undefined}
 />
