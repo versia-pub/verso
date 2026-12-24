@@ -6,9 +6,9 @@ import { isEmpty } from "./autosave.ts";
 import type { Draft } from "./drafts.ts";
 import { parseMarkdown } from "./editor/markdown.ts";
 
-/** The drafts with something in them, other than `currentId`, in their order. */
+/** The edits, and the drafts with something in them, other than `currentId`, in their order. */
 export const otherDrafts = (drafts: readonly Draft[], currentId: string): Draft[] =>
-    drafts.filter((draft) => draft.id !== currentId && !isEmpty(draft));
+    drafts.filter((draft) => draft.id !== currentId && (draft.editing !== null || !isEmpty(draft)));
 
 /** What `draft` says in a line of at most `max` characters, or else what it holds. */
 export const draftExcerpt = (draft: Draft, max = 120): string => {
@@ -29,9 +29,13 @@ const draftSummary = (draft: Draft): string => {
         return `${draft.media.length} ${draft.media.length === 1 ? "attachment" : "attachments"}`;
     }
 
-    return draft.poll === null ? "" : "Poll";
+    return draft.poll === null ? "No text" : "Poll";
 };
 
-/** Whether `draft` answers a status, quotes one or stands alone. */
-export const draftKind = (draft: Draft): "reply" | "quote" | "post" =>
-    draft.inReplyToId !== null ? "reply" : draft.quotedStatusId !== null ? "quote" : "post";
+/** Whether `draft` edits a status, answers one, quotes one or stands alone. */
+export const draftKind = (draft: Draft): "edit" | "reply" | "quote" | "post" => {
+    if (draft.editing !== null) return "edit";
+    if (draft.inReplyToId !== null) return "reply";
+
+    return draft.quotedStatusId !== null ? "quote" : "post";
+};

@@ -22,7 +22,7 @@ const app = useApp();
 const id = $props.id();
 const titleId = `${id}-title`;
 
-const kinds = { reply: "Reply", quote: "Quote", post: "Post" } as const;
+const kinds = { edit: "Edit", reply: "Reply", quote: "Quote", post: "Post" } as const;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 let heading = $state<HTMLElement>();

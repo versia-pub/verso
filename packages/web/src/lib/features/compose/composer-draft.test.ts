@@ -1,9 +1,10 @@
 import { assertEquals, assertRejects, assertThrows } from "@std/assert";
-import { ApiError, createClient } from "../../api/mod.ts";
+import { ApiError, createClient, type StatusSource } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
 import { memoryStore } from "../../session/testing.ts";
-import { draftClash, draftTarget, loadDraft, moveDraft } from "./composer-draft.ts";
+import { draftClash, draftTarget, editTarget, loadDraft, moveDraft } from "./composer-draft.ts";
 import { draftIdFor, emptyDraft, listDrafts, saveDraft } from "./drafts.ts";
+import { trackSave } from "./edit.ts";
 
 const saved = (text: string) => ({ ...emptyDraft("unlisted"), id: draftIdFor(), text });
 
@@ -221,7 +222,7 @@ Deno.test("an unknown draft id falls back to the draft for the target", () => {
 });
 
 /** A client whose statuses are `answers` by id, as a status or an HTTP error code. */
-const clientFor = (answers: Record<string, ReturnType<typeof status> | number>) => {
+const clientFor = (answers: Record<string, ReturnType<typeof status> | StatusSource | number>) => {
     const paths: string[] = [];
     const fetch = (input: URL | string | Request): Promise<Response> => {
         const { pathname } = new URL(input instanceof Request ? input.url : input);
@@ -293,4 +294,89 @@ Deno.test("a failure other than a missing status rejects", async () => {
 
 Deno.test("a draft that answers a status can't open without a client", async () => {
     await assertRejects(() => draftTarget(undefined, answering("9", null), "1"));
+});
+
+const edit = () => {
+    const published = status({ id: "10" });
+    const original = {
+        ...emptyDraft("public"),
+        id: "edit-10",
+        text: "Published",
+        editing: { id: "10", base: null },
+    };
+
+    return { status: published, original };
+};
+
+Deno.test("an edit starts from the post, or from a kept edit that differs from it", () => {
+    const store = memoryStore();
+    const target = { edit: edit() };
+
+    const fresh = loadDraft(store, "1", target, "public").draft;
+    // Kept, but it says what the post does.
+    saveDraft(store, "1", target.edit.original);
+    const same = loadDraft(store, "1", target, "public").draft;
+    saveDraft(store, "1", { ...target.edit.original, text: "Kept" });
+    const kept = loadDraft(store, "1", target, "public").draft;
+
+    assertEquals(fresh, target.edit.original);
+    assertEquals(same, target.edit.original);
+    assertEquals(kept.text, "Kept");
+});
+
+Deno.test("a draft that edits a post opens on that edit", async () => {
+    const published = status({ id: "10", in_reply_to_id: "9" });
+    const replyTo = status({ id: "9" });
+    const { client } = clientFor({
+        "10": published,
+        "9": replyTo,
+        "10/source": {
+            id: "10",
+            text: "Published",
+            spoiler_text: "",
+            content_type: "text/markdown",
+        },
+    });
+    const draft = { ...saved("Kept"), id: "edit-10", editing: { id: "10", base: null } };
+
+    const target = await draftTarget(client, draft, "1");
+
+    assertEquals(target.accountId, "1");
+    assertEquals(target.replyTo, replyTo);
+    assertEquals(target.edit?.status, published);
+    assertEquals(target.edit?.original.text, "Published");
+    assertEquals(target.edit?.original.inReplyToId, "9");
+});
+
+Deno.test("an edit of a post that is being saved waits for the server, even if it refuses", async () => {
+    const { client, paths } = clientFor({ "10": 404 });
+    const { promise, reject } = Promise.withResolvers<void>();
+    const save = trackSave("10", promise);
+
+    const target = editTarget(client, "10", "1");
+    await Promise.resolve();
+    const before = paths.length;
+    reject(new Error("refused"));
+
+    await assertRejects(() => save);
+    assertEquals(await target, undefined);
+    assertEquals([before, paths.length], [0, 1]);
+});
+
+Deno.test("an edit of a post that is gone opens as a new post", async () => {
+    const store = memoryStore();
+    const { client } = clientFor({ "10": 404 });
+    const draft = saveDraft(store, "1", {
+        ...saved("Kept"),
+        id: "edit-10",
+        editing: { id: "10", base: null },
+    });
+
+    const gone = await editTarget(client, "10", "1");
+    const target = await draftTarget(client, draft, "1");
+    const opened = loadDraft(store, "1", target, "public").draft;
+
+    assertEquals(gone, undefined);
+    assertEquals(target, { draftId: "edit-10", accountId: "1" });
+    assertEquals([opened.text, opened.editing], ["Kept", null]);
 });

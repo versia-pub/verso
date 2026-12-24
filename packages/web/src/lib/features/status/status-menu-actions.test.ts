@@ -1,14 +1,17 @@
 import { assertEquals } from "@std/assert";
-import { ApiError, type Status } from "../../api/mod.ts";
+import { ApiError, createClient, type Status } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
+import { fakeInstance, type Reply } from "../../session/testing.ts";
 import { type ActionApi, StatusActions } from "../../store/actions.ts";
 import { Store } from "../../store/store.ts";
 import { Toasts } from "../../ui/toasts.ts";
+import type { ComposerTarget } from "../compose/target.ts";
 import { pinnedFeedName } from "../profile/sources.ts";
 import {
     copy,
     copyResponse,
     finishDelete,
+    openEdit,
     setConversationMuted,
     setPinned,
 } from "./status-menu-actions.ts";
@@ -344,4 +347,81 @@ Deno.test("a delete the server refuses says so and stays", async () => {
 
 Deno.test("a repeated delete says nothing and stays, as the first one is still running", async () => {
     assertEquals(await deletion(Promise.resolve(false), true), { messages: [], left: false });
+});
+
+/** Opens the post `10` of account `1` to edit it, on an instance that answers with `replies`. */
+const editing = (replies: Record<string, Reply> = {}) => {
+    const { fetch, seen } = fakeInstance({
+        "GET /api/v1/statuses/10": { body: status() },
+        "GET /api/v1/statuses/10/source": {
+            body: { id: "10", text: "Hello", spoiler_text: "", content_type: "text/markdown" },
+        },
+        ...replies,
+    });
+    const store = new Store();
+    store.addStatus(status());
+    const toasts = new Toasts();
+    const opened: ComposerTarget[] = [];
+    const state = { currentId: "1", isOpen: false };
+    const edit = (): Promise<void> =>
+        openEdit("10", {
+            client: createClient("https://social.example", { fetch }),
+            accountId: "1",
+            currentId: () => state.currentId,
+            store,
+            composer: {
+                get isOpen() {
+                    return state.isOpen;
+                },
+                open: (target = {}) => void opened.push(target),
+            },
+            toasts,
+        });
+
+    return { seen, store, toasts, opened, state, edit };
+};
+
+Deno.test("editing opens the composer on the post, once for a double click", async () => {
+    const { seen, toasts, opened, edit } = editing();
+
+    await Promise.all([edit(), edit()]);
+
+    assertEquals(opened.map(({ accountId, edit }) => [accountId, edit?.status.id]), [["1", "10"]]);
+    assertEquals([seen.length, messagesOf(toasts)], [2, []]);
+});
+
+Deno.test("editing a post that is gone says so and removes it", async () => {
+    const { store, toasts, opened, edit } = editing({
+        "GET /api/v1/statuses/10": { status: 404 },
+    });
+
+    await edit();
+
+    assertEquals([opened, store.status("10")], [[], undefined]);
+    assertEquals(messagesOf(toasts), ["error: This post has been deleted."]);
+});
+
+Deno.test("a post that can't be fetched to edit says so, and can be tried again", async () => {
+    const { seen, store, toasts, opened, edit } = editing({
+        "GET /api/v1/statuses/10/source": { status: 500 },
+    });
+
+    await edit();
+    await edit();
+
+    assertEquals([opened, store.status("10")?.id, seen.length], [[], "10", 4]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't open the post to edit. Try again."]);
+});
+
+Deno.test("editing doesn't open over a newer composer, or for another account", async () => {
+    const busy = editing();
+    busy.state.isOpen = true;
+    const switched = editing();
+
+    await busy.edit();
+    const done = switched.edit();
+    switched.state.currentId = "2";
+    await done;
+
+    assertEquals([busy.opened, switched.opened], [[], []]);
 });

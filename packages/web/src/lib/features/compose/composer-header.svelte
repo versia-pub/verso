@@ -54,11 +54,19 @@ export const focusDrafts = (): void => draftsPill?.focus();
     {/if}
 {/snippet}
 
+{#snippet heading()}
+    <h2 class="composer-header__title">{title}</h2>
+{/snippet}
+
 <header class="composer-header">
     {#if wide}
-        <h2 class="visually-hidden">{title}</h2>
-        {@render picker()}
-        {@render drafts()}
+        {#if composer.edit !== undefined}
+            {@render heading()}
+        {:else}
+            <h2 class="visually-hidden">{title}</h2>
+            {@render picker()}
+            {@render drafts()}
+        {/if}
         <Button
             variant="icon"
             class="composer-header__close"
@@ -76,9 +84,15 @@ export const focusDrafts = (): void => draftsPill?.focus();
         >
             Cancel
         </Button>
-        <div class="composer-header__picker">{@render picker()}</div>
+        {#if composer.edit !== undefined}
+            {@render heading()}
+        {:else}
+            <div class="composer-header__picker">{@render picker()}</div>
+        {/if}
         <div class="composer-header__end">
-            {@render drafts()}
+            {#if composer.edit === undefined}
+                {@render drafts()}
+            {/if}
             {#if !draftsOpen}
                 {@render post()}
             {/if}
@@ -94,6 +108,13 @@ export const focusDrafts = (): void => draftsPill?.focus();
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-3) var(--space-5);
+    }
+
+    .composer-header__title {
+        margin: 0;
+        font-size: var(--text-xl);
+        font-weight: 700;
+        letter-spacing: var(--tracking-heading);
     }
 
     /* The 20px X ends where the Post button does, and its button's box hangs outside. */
@@ -123,11 +144,20 @@ export const focusDrafts = (): void => draftsPill?.focus();
             container-type: inline-size;
         }
 
-        /* Large text leaves no room for the account beside Post, which then takes a second line. */
+        .composer-header__title {
+            text-align: center;
+        }
+
+        /* Large text leaves no room for the account or title beside Post, which takes a second line. */
         @container (width < 15rem) {
             .composer-header__picker {
                 grid-column: 2 / -1;
                 justify-content: flex-end;
+            }
+
+            .composer-header__title {
+                grid-column: 2 / -1;
+                text-align: end;
             }
 
             .composer-header__end {

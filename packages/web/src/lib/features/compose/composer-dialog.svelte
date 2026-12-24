@@ -9,15 +9,12 @@ import { conceal, reveal, transitionsEnded } from "../../ui/motion.ts";
 import ToastList from "../../ui/toasts.svelte";
 import { ComposerState } from "./composer-state.svelte.ts";
 import ComposerBody from "./composer-body.svelte";
+import ComposerFooter from "./composer-footer.svelte";
 import ComposerHeader from "./composer-header.svelte";
 import ComposerNotices from "./composer-notices.svelte";
-import ComposerTools from "./composer-tools.svelte";
-import CountRing from "./count-ring.svelte";
 import DraftsPanel from "./drafts-panel.svelte";
 import type { Insert } from "./inserts.ts";
-import MoreMenu from "./more-menu.svelte";
 import ScheduleChip from "./schedule-chip.svelte";
-import VisibilityMenu from "./visibility-menu.svelte";
 // Global, in its own file to keep this one short.
 import "./composer-dialog.css";
 
@@ -33,8 +30,6 @@ type Props = {
 let { target, opener, onClose }: Props = $props();
 
 const app = useApp();
-const id = $props.id();
-const emojiAnchor = `--emoji-${id.replaceAll(/[^a-z0-9]/gi, "")}`;
 const wide = new MediaQuery("width >= 43.75em");
 
 let dialog = $state<HTMLDialogElement>();
@@ -42,8 +37,7 @@ let ready = $state(false);
 /** Whether it has been opened. `ready` may fall when a body is replaced, which must not close it. */
 let opened = $state(false);
 let body = $state<ReturnType<typeof ComposerBody>>();
-let tools = $state<ReturnType<typeof ComposerTools>>();
-let more = $state<ReturnType<typeof MoreMenu>>();
+let footer = $state<ReturnType<typeof ComposerFooter>>();
 let header = $state<ReturnType<typeof ComposerHeader>>();
 let spoilerOn = $state(false);
 let draftsOpen = $state(false);
@@ -57,7 +51,11 @@ const composer = new ComposerState({
     onSent: () => dialog?.close(),
 });
 
-const title = $derived(composer.draft.inReplyToId === null ? "New post" : "Reply");
+const title = $derived.by(() => {
+    if (composer.edit !== undefined) return "Edit post";
+
+    return composer.draft.inReplyToId === null ? "New post" : "Reply";
+});
 const blocks = $derived(body?.blocks() ?? []);
 const otherDrafts = $derived(composer.otherDrafts());
 const spoilerShown = $derived(spoilerOn || composer.draft.spoiler !== "");
@@ -95,6 +93,14 @@ const pickBlock = (insert: Insert): void => {
 const describe = (): void => {
     composer.dismissAltAsk();
     void body?.describeFirst();
+};
+
+// The button that asked for this goes with its notice, and an empty content warning field closes.
+const startOver = async (): Promise<void> => {
+    composer.startOver();
+    spoilerOn = false;
+    await tick();
+    body?.focus();
 };
 
 // Opens once the editor, or the Markdown field, is there to take focus.
@@ -153,6 +159,30 @@ $effect(() => {
     composer.reload();
 });
 
+// What had focus as saving began, which the inert parts drop and a failed save gives back.
+let held: HTMLElement | undefined;
+$effect.pre(() => {
+    if (composer.saving) {
+        held = document.activeElement as HTMLElement;
+
+        return;
+    }
+
+    const element = held;
+    held = undefined;
+    if (element === undefined) return;
+
+    void tick().then(() => {
+        const active = document.activeElement;
+        // Only if it is still lost, not moved on by the viewer.
+        if (active !== null && active !== document.body && active !== node) return;
+
+        // "Save anyway" is gone with its notice.
+        if (element.isConnected) element.focus();
+        else body?.focus();
+    });
+});
+
 const close = (): void => dialog?.close();
 
 const openDrafts = (): void => {
@@ -173,7 +203,25 @@ const closeDrafts = async (): Promise<void> => {
 
 {#snippet post()}
     <Button aria-disabled={composer.disabled} onclick={() => composer.post()}>
-        {composer.scheduled ? "Schedule" : "Post"}
+        {#if composer.edit !== undefined}
+            <!-- Both labels hold their room, so the width stays. A hidden one isn't read. -->
+            <span class="composer-dialog__save">
+                <span
+                    class={[
+                        "composer-dialog__save-label",
+                        composer.saving && "composer-dialog__save-label--hidden",
+                    ]}
+                >Save</span>
+                <span
+                    class={[
+                        "composer-dialog__save-label",
+                        !composer.saving && "composer-dialog__save-label--hidden",
+                    ]}
+                >Saving…</span>
+            </span>
+        {:else}
+            {composer.scheduled ? "Schedule" : "Post"}
+        {/if}
     </Button>
 {/snippet}
 
@@ -228,7 +276,7 @@ const closeDrafts = async (): Promise<void> => {
             resizable={wide.current}
             onEscape={close}
             onPoll={togglePoll}
-            onMedia={() => tools?.pickMedia()}
+            onMedia={() => footer?.pickMedia()}
         />
 
         {#if composer.draft.scheduledAt !== null}
@@ -238,45 +286,27 @@ const closeDrafts = async (): Promise<void> => {
                     onClear={() => {
                         composer.change({ scheduledAt: null });
                         // The chip's button is gone, which would drop focus to the dialog.
-                        more?.focus();
+                        footer?.focusMore();
                     }}
 />
             </div>
         {/if}
 
-        <ComposerNotices {composer} onDescribe={describe} />
+        <ComposerNotices {composer} onDescribe={describe} onStartOver={() => void startOver()} />
 
-        <footer class="composer-dialog__footer">
-            <ComposerTools
-                bind:this={tools}
-                {composer}
-                anchor={emojiAnchor}
-                {spoilerShown}
-                onSpoiler={() => void toggleSpoiler()}
-                onPoll={togglePoll}
-                onEmoji={(emoji) => body?.insertEmoji(emoji)}
-                {blocks}
-                onBlock={pickBlock}
-                editorFocused={() => body?.hasFocus() ?? false}
-                onEditor={() => body?.focus()}
-            />
-            <MoreMenu
-                bind:this={more}
-                {composer}
-                {emojiAnchor}
-                {blocks}
-                onBlock={pickBlock}
-                onEmoji={() => tools?.openEmoji()}
-            />
-            <VisibilityMenu
-                value={composer.draft.visibility}
-                onChange={(visibility) => composer.change({ visibility })}
-            />
-            <CountRing remaining={composer.left} max={composer.limits.characters} />
-            {#if wide.current}
-                {@render post()}
-            {/if}
-        </footer>
+        <ComposerFooter
+            bind:this={footer}
+            {composer}
+            {spoilerShown}
+            onSpoiler={() => void toggleSpoiler()}
+            onPoll={togglePoll}
+            onEmoji={(emoji) => body?.insertEmoji(emoji)}
+            {blocks}
+            onBlock={pickBlock}
+            editorFocused={() => body?.hasFocus() ?? false}
+            onEditor={() => body?.focus()}
+            post={wide.current ? post : undefined}
+        />
     {/if}
 
     <!-- The page's own list is behind the dialog. -->

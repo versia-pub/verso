@@ -14,6 +14,7 @@ import {
     copy,
     copyResponse,
     finishDelete,
+    openEdit,
     setConversationMuted,
     setPinned,
 } from "./status-menu-actions.ts";
@@ -105,11 +106,31 @@ const changeOnceLoaded = (
     void confirmChoice(load, async () => await change(choice, mute), error, app.toasts);
 };
 
-const report = (): void => {
-    // The dialog returns focus to what had it, and Safari doesn't focus a clicked button.
+// A dialog returns focus to what had it, and Safari doesn't focus a clicked button.
+const closeForDialog = (): void => {
     dropdown.focusTrigger();
     document.getElementById(dropdown.id)?.hidePopover();
+};
+
+const report = (): void => {
+    closeForDialog();
     app.report.open({ account: post.account, post });
+};
+
+const edit = (): void => {
+    const { client, store, composer, toasts, session } = app;
+    const accountId = session.currentId;
+    if (client === undefined || store === undefined || accountId === undefined) return;
+
+    closeForDialog();
+    void openEdit(post.id, {
+        client,
+        accountId,
+        currentId: () => session.currentId,
+        store: store.store,
+        composer,
+        toasts,
+    });
 };
 
 const leave = (): void => {
@@ -180,6 +201,9 @@ const choose = (id: ItemId): void => {
             break;
         case "report":
             report();
+            break;
+        case "edit":
+            edit();
             break;
         case "delete":
             view = "delete";

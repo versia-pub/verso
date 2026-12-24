@@ -31,6 +31,7 @@ export type ItemId =
     | "mute"
     | "block"
     | "report"
+    | "edit"
     | "delete";
 
 /** An item in the menu. */
@@ -156,6 +157,7 @@ export const statusMenu = (
         }
     }
 
+    const editing: MenuEntry[] = own ? [{ id: "edit", label: "Edit" }] : [];
     const copies: MenuEntry[] = [{ id: "link", label: "Copy link" }];
     if (originalLink !== undefined) {
         copies.push({ id: "originalLink", label: "Copy original link" });
@@ -188,7 +190,7 @@ export const statusMenu = (
 
     return {
         post,
-        groups: [about, copies, mine, removal].filter((group) => group.length > 0),
+        groups: [editing, about, copies, mine, removal].filter((group) => group.length > 0),
         link: `${origin}${postPath(post)}`,
         originalLink,
         text,

@@ -13,6 +13,8 @@ export type DraftAccountOptions = {
     readonly id: string;
     /** Called when a draft can't be saved, moved or checked. */
     readonly onError: () => void;
+    /** Which drafts autosave deletes rather than keeps, if not the empty ones. */
+    readonly discards?: (draft: Draft) => boolean;
 };
 
 /** The account a draft is saved under and posted as. */
@@ -20,6 +22,7 @@ export class DraftAccount {
     readonly #app: DraftAccountOptions["app"];
     readonly #store: KeyValueStore;
     readonly #onError: () => void;
+    readonly #discards: DraftAccountOptions["discards"];
     #autosave: Autosave;
 
     /** The account's id. */
@@ -41,6 +44,7 @@ export class DraftAccount {
         this.#app = options.app;
         this.#store = options.store;
         this.#onError = options.onError;
+        this.#discards = options.discards;
         this.id = options.id;
         this.#autosave = this.#autosaveFor(this.id);
     }
@@ -112,6 +116,11 @@ export class DraftAccount {
     }
 
     #autosaveFor(accountId: string): Autosave {
-        return createAutosave({ store: this.#store, accountId, onError: this.#onError });
+        return createAutosave({
+            store: this.#store,
+            accountId,
+            onError: this.#onError,
+            ...(this.#discards && { discards: this.#discards }),
+        });
     }
 }

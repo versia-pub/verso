@@ -18,7 +18,7 @@ const boxOf = async (locator: Locator) => {
 
 test("right-clicking a post's text opens its menu at the pointer, and another right-click moves it", async ({ page }) => {
     // Room below the pointer, so the menu doesn't flip above it.
-    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.setViewportSize({ width: 1280, height: 1200 });
     const username = newUsername("point");
     await logIn(page, username);
     const token = await tokenOf(page);

@@ -7,7 +7,7 @@ import type { KeyValueStore } from "../../session/context.ts";
 import type { ComposerTarget } from "./target.ts";
 import type { App } from "../../ui/app-context.ts";
 import { isEmpty } from "./autosave.ts";
-import { deleteDraft, type Draft, listDrafts, saveDraft } from "./drafts.ts";
+import { deleteDraft, type Draft, saveDraft, storedAt } from "./drafts.ts";
 import type { Emoji } from "./emoji-catalog.ts";
 import type { ComposeLimits } from "./limits.ts";
 import { previewStatus } from "./preview.ts";
@@ -83,15 +83,6 @@ const posterOf = (session: App["session"], accountId: string): Account => {
         background: null,
         audio: null,
     };
-};
-
-/** When the draft `id` was last saved, if it is stored and can be read. */
-const storedAt = (store: KeyValueStore, accountId: string, id: string): string | undefined => {
-    try {
-        return listDrafts(store, accountId).find((draft) => draft.id === id)?.updatedAt;
-    } catch {
-        return undefined;
-    }
 };
 
 /** Saves `draft` under a new id and gives it to the outbox to post or schedule. */

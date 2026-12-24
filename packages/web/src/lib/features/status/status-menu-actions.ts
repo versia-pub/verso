@@ -2,9 +2,10 @@
  * What choosing an item of a post's ⋯ menu does, and what it tells the viewer.
  * @module
  */
-import { ApiError, type Status } from "../../api/mod.ts";
+import { ApiError, type Client, type Status } from "../../api/mod.ts";
 import type { StatusActions } from "../../store/actions.ts";
 import type { Store } from "../../store/store.ts";
+import type { ComposerOpener } from "../../ui/app-context.ts";
 import type { Toasts } from "../../ui/toasts.ts";
 import { pinnedFeedName } from "../profile/sources.ts";
 
@@ -81,6 +82,44 @@ export const copyResponse = async (
         : writeLater(get(id).then((body) => JSON.stringify(body, null, 2)), clipboard);
     await tell("response", copied, toasts);
     fetching.delete(id);
+};
+
+/** The posts being fetched to edit. */
+const opening = new Set<string>();
+
+/**
+ * Opens the composer on the status `id`, which `accountId` posted, to edit it, unless one is
+ * open by then or the account has switched. It does nothing while it already runs for it.
+ */
+export const openEdit = async (
+    id: string,
+    { client, accountId, currentId, store, composer, toasts }: {
+        readonly client: Client;
+        readonly accountId: string;
+        readonly currentId: () => string | undefined;
+        readonly store: Pick<Store, "removeStatus">;
+        readonly composer: Pick<ComposerOpener, "open" | "isOpen">;
+        readonly toasts: Pick<Toasts, "show">;
+    },
+): Promise<void> => {
+    if (opening.has(id)) return;
+    opening.add(id);
+
+    try {
+        // Imported on use, as it brings the editor with it.
+        const { editTarget } = await import("../compose/composer-draft.ts");
+        const target = await editTarget(client, id, accountId);
+        if (target === undefined) {
+            store.removeStatus(id);
+            toasts.show("This post has been deleted.", "error");
+        } else if (!composer.isOpen && currentId() === accountId) {
+            composer.open(target);
+        }
+    } catch {
+        toasts.show("Couldn't open the post to edit. Try again.", "error");
+    } finally {
+        opening.delete(id);
+    }
 };
 
 /** Mutes or unmutes the conversation of the status `id`, and tells the viewer how it went. */

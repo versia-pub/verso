@@ -69,6 +69,8 @@ export type App = {
 export type ComposerOpener = {
     /** Shows the composer for `target`, in place of one that is already open. */
     open(target?: ComposerTarget): void;
+    /** Whether one is open, for a caller that shouldn't replace it. */
+    readonly isOpen: boolean;
     /** How many times it has closed, so a composer that replaced it can read the draft it saved. */
     readonly closes: number;
 };

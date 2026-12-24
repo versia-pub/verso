@@ -25,6 +25,13 @@ Deno.test("other drafts leave out the current one and empty ones, keeping the or
     assertEquals(otherDrafts(drafts, "c").map(({ id }) => id), ["a", "d"]);
 });
 
+Deno.test("other drafts hold an edit that took all the text out", () => {
+    const edit = draft({ id: "edit-1", quotedStatusId: "2", editing: { id: "1", base: null } });
+
+    assertEquals(otherDrafts([edit], "c"), [edit]);
+    assertEquals(draftExcerpt(edit), "No text");
+});
+
 Deno.test("an excerpt is plain words on one line", () => {
     assertEquals(
         draftExcerpt(draft({ text: "**Hello**\n\nthere [friend](https://a.example)" })),
@@ -59,13 +66,19 @@ Deno.test("without text an excerpt is the spoiler, the attachments or the poll",
         "3 attachments",
     );
     assertEquals(draftExcerpt(draft({ poll })), "Poll");
-    assertEquals(draftExcerpt(draft()), "");
 });
 
 Deno.test("a draft that answers and quotes is a reply", () => {
     assertEquals(draftKind(draft({ inReplyToId: "1", quotedStatusId: "2" })), "reply");
     assertEquals(draftKind(draft({ quotedStatusId: "2" })), "quote");
     assertEquals(draftKind(draft()), "post");
+});
+
+Deno.test("a draft of an edit is one, whatever the status answers or quotes", () => {
+    const editing = { id: "3", base: null };
+
+    assertEquals(draftKind(draft({ editing })), "edit");
+    assertEquals(draftKind(draft({ editing, inReplyToId: "1", quotedStatusId: "2" })), "edit");
 });
 
 Deno.test("an excerpt puts line breaks and runs of spaces on one line", () => {

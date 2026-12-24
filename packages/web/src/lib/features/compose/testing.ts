@@ -7,6 +7,7 @@ import { createClient, type Status } from "../../api/mod.ts";
 import { type Draft, emptyDraft, listDrafts, saveDraft } from "./drafts.ts";
 import { addAccount, type StoredAccount, switchTo } from "../../session/accounts.ts";
 import { credentials, memoryStore, type Reply, testContext } from "../../session/testing.ts";
+import { Store } from "../../store/store.ts";
 import type { ComposerTarget } from "./target.ts";
 import { importRunes } from "../../testing/runes.ts";
 import { settle } from "../../live/testing.ts";
@@ -22,6 +23,9 @@ const { ToastsState } = await importRunes<typeof import("../../ui/toasts.svelte.
 );
 const { Outbox } = await importRunes<typeof import("../../app/outbox.svelte.ts")>(
     import.meta.resolve("../../app/outbox.svelte.ts"),
+);
+const { StoreState } = await importRunes<typeof import("../../store/state.svelte.ts")>(
+    import.meta.resolve("../../store/state.svelte.ts"),
 );
 const { inRoot } = await importRunes<typeof import("../../testing/root.svelte.ts")>(
     import.meta.resolve("../../testing/root.svelte.ts"),
@@ -101,6 +105,8 @@ export type TestComposer = Disposable & {
     /** The requests the instance took. */
     readonly seen: readonly Call[];
     readonly outbox: InstanceType<typeof Outbox>;
+    /** What the current account's store holds. */
+    readonly entities: Store;
     readonly session: InstanceType<typeof Session>;
     /** The new statuses the outbox reported. */
     readonly posted: { status: Status; accountId: string }[];
@@ -139,6 +145,7 @@ export const composer = async (options: SetupOptions = {}): Promise<TestComposer
     const server = fakeServer(routes);
     const token = accounts.find(({ id }) => id === current)?.token;
     const toasts = new ToastsState();
+    const entities = new Store();
     const posted: { status: Status; accountId: string }[] = [];
     const left: number[] = [];
     const opened: ComposerTarget[] = [];
@@ -165,6 +172,7 @@ export const composer = async (options: SetupOptions = {}): Promise<TestComposer
             instance: undefined,
             client: createClient("https://social.example", { token, fetch: server.fetch }),
             toasts,
+            store: new StoreState(entities),
             outbox: {
                 send: (post, run) =>
                     outbox.send(post, () => {
@@ -192,6 +200,7 @@ export const composer = async (options: SetupOptions = {}): Promise<TestComposer
         store,
         seen: server.seen,
         outbox,
+        entities,
         session,
         posted,
         left,

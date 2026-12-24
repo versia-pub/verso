@@ -59,6 +59,11 @@ export const submit = async (
     return { kind: "posted", status: await api.post(body, options) };
 };
 
+/** Whether the text and attachments of `draft` fit `limits`. */
+export const withinLimits = (draft: Draft, limits: ComposeLimits): boolean =>
+    countText(draft.text) + countText(draft.spoiler) <= limits.characters &&
+    draft.media.length <= limits.mediaAttachments;
+
 /** Whether `draft` has something to post, within `limits`. */
 export const canSubmit = (draft: Draft, limits: ComposeLimits): boolean => {
     const options = filledOptions(draft);
@@ -67,11 +72,9 @@ export const canSubmit = (draft: Draft, limits: ComposeLimits): boolean => {
     const pollReady = options.length >= 2;
     const hasContent = draft.text.trim() !== "" || hasMedia || pollReady ||
         draft.quotedStatusId !== null;
-    const length = countText(draft.text) + countText(draft.spoiler);
     const pollFits = options.length <= limits.pollOptions &&
         options.every((option) => countText(option) <= limits.pollOptionCharacters);
 
-    return hasContent && length <= limits.characters &&
-        draft.media.length <= limits.mediaAttachments &&
+    return hasContent && withinLimits(draft, limits) &&
         !(hasPoll && (hasMedia || !pollReady || !pollFits));
 };

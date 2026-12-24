@@ -33,16 +33,22 @@ export class ComposerHost implements ComposerOpener {
         return this.#composing;
     }
 
+    get isOpen(): boolean {
+        return this.#composing !== undefined;
+    }
+
     get closes(): number {
         return this.#closes;
     }
 
     // Each opening is its own dialog, and one that replaces another saves its draft as it goes.
     open = (target: ComposerTarget = {}): void => {
+        // The body can't take focus back, so the dialog then gives it to the page's content.
+        const focused = document.activeElement === document.body ? null : document.activeElement;
         this.#composing = {
             id: ++this.#opened,
             target,
-            opener: this.#composing?.opener ?? document.activeElement,
+            opener: this.#composing?.opener ?? focused,
         };
     };
 

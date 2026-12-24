@@ -237,3 +237,23 @@ Deno.test("a saved draft is stamped with the time from the injected clock", () =
         "2026-01-02T03:04:05.000Z",
     ]);
 });
+
+Deno.test("the caller says which drafts aren't worth keeping", () => {
+    const store = memoryStore();
+    const autosave = createAutosave({
+        store,
+        accountId: "1",
+        onError: () => {},
+        discards: ({ text }) => text === "as before",
+    });
+    const texts = (): string[] => listDrafts(store, "1").map(({ text }) => text);
+
+    autosave.schedule(draft(""));
+    autosave.flush();
+    const emptied = texts();
+    autosave.schedule(draft("as before"));
+    autosave.flush();
+
+    assertEquals(emptied, [""]);
+    assertEquals(texts(), []);
+});

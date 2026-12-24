@@ -28,6 +28,25 @@
         padding-inline-end: max(var(--space-5), 24px);
     }
 
+    /* A wrapper to make the tools inert at once, which lays out nothing itself. */
+    .composer-dialog__tools {
+        display: contents;
+    }
+
+    /* The labels of an edit's button, one over the other. */
+    .composer-dialog__save {
+        display: grid;
+        justify-items: center;
+    }
+
+    .composer-dialog__save-label {
+        grid-area: 1 / 1;
+
+        &.composer-dialog__save-label--hidden {
+            visibility: hidden;
+        }
+    }
+
     .composer-dialog__schedule {
         display: flex;
         flex: none;

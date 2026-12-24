@@ -100,6 +100,19 @@ const newestFirst = (list: readonly Draft[]): Draft[] => {
 export const listDrafts = (store: KeyValueStore, accountId: string): Draft[] =>
     newestFirst(drafts(store, accountId).get());
 
+/** When the draft `id` was last saved, if it is stored and can be read. */
+export const storedAt = (
+    store: KeyValueStore,
+    accountId: string,
+    id: string,
+): string | undefined => {
+    try {
+        return listDrafts(store, accountId).find((draft) => draft.id === id)?.updatedAt;
+    } catch {
+        return undefined;
+    }
+};
+
 /**
  * Saves `draft`, replacing the one with the id `replaced`, or else its own, and returns it as saved.
  * Of the others, only the latest are kept, so the draft is never the one dropped. Throws if the

@@ -20,7 +20,10 @@ const alice = { id: "1", acct: "alice", token: "token-a" };
 const element = (id: string): Element => ({ id }) as unknown as Element;
 
 /** The fake `document` the host reads the focused element from. */
-const fakeDocument: { activeElement: Element | null } = { activeElement: null };
+const fakeDocument: { activeElement: Element | null; readonly body: Element } = {
+    activeElement: null,
+    body: element("body"),
+};
 
 /** A host for a visitor signed in as alice. Disposing ends its effect and the fake `document`. */
 const setup = async () => {
@@ -65,6 +68,28 @@ Deno.test("opening shows the composer for the target, with the focused element a
     assertEquals(host.composing?.id, 1);
     assertStrictEquals(host.composing?.target, target);
     assertStrictEquals(host.composing?.opener, opener);
+});
+
+Deno.test("the body isn't an opener, as it can't take focus back", async () => {
+    using app = await setup();
+    const { host } = app;
+    app.focus(fakeDocument.body);
+
+    host.open();
+
+    assertEquals(host.composing?.opener, null);
+});
+
+Deno.test("it is open from opening until it is closed", async () => {
+    using app = await setup();
+    const { host } = app;
+
+    const before = host.isOpen;
+    host.open();
+    const during = host.isOpen;
+    host.ended("closed");
+
+    assertEquals([before, during, host.isOpen], [false, true, false]);
 });
 
 Deno.test("opening with no target opens an empty one", async () => {

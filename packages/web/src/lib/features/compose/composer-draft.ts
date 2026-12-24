@@ -14,6 +14,8 @@ import {
     listDrafts,
     saveDraft,
 } from "./drafts.ts";
+import { sameContent, saveAnswered } from "./edit.ts";
+import { editDraft } from "./post-draft.ts";
 import { replyPrefill } from "./reply.ts";
 
 /** The draft a composer starts with. */
@@ -30,8 +32,8 @@ export const loadDraft = (
     target: ComposerTarget,
     preferred: Visibility,
 ): Loaded => {
-    const { replyTo, quoteOf } = target;
-    const id = draftIdFor({
+    const { edit, replyTo, quoteOf } = target;
+    const id = edit?.original.id ?? draftIdFor({
         ...(replyTo && { replyTo: replyTo.id }),
         ...(quoteOf && { quoteOf: quoteOf.id }),
     });
@@ -44,9 +46,19 @@ export const loadDraft = (
         failed = true;
     }
 
+    if (edit !== undefined) {
+        const kept = drafts.find((draft) => draft.id === id);
+        const changed = kept !== undefined && !sameContent(kept, edit.original);
+
+        return { draft: changed ? kept : edit.original, failed };
+    }
+
     const saved = drafts.find((draft) => draft.id === target.draftId) ?? target.draft ??
         drafts.find((draft) => draft.id === id);
-    if (saved !== undefined) return { draft: saved, failed };
+    if (saved !== undefined) {
+        // An edit whose status is gone can still be posted as a new one.
+        return { draft: saved.editing === null ? saved : { ...saved, editing: null }, failed };
+    }
 
     const prefill = replyPrefill(replyTo, accountId, preferred);
 
@@ -105,6 +117,29 @@ const fetchStatus = async (
     }
 };
 
+/** What opens the status `id`, which `accountId` posted, to edit it. Nothing if it is gone. */
+export const editTarget = async (
+    client: Client,
+    id: string,
+    accountId: string,
+): Promise<ComposerTarget | undefined> => {
+    // Or it would open on what the post says before the save.
+    await saveAnswered(id);
+    const status = await fetchStatus(client, id);
+    if (status === undefined) return undefined;
+
+    const [source, replyTo] = await Promise.all([
+        client.statuses.source(id),
+        fetchStatus(client, status.in_reply_to_id),
+    ]);
+
+    return {
+        accountId,
+        edit: { status, original: editDraft(status, source, accountId) },
+        ...(replyTo && { replyTo }),
+    };
+};
+
 /** What opens `draft`, kept under `accountId`: the statuses it answers and quotes, unless gone. */
 export const draftTarget = async (
     client: Client | undefined,
@@ -112,9 +147,13 @@ export const draftTarget = async (
     accountId: string,
 ): Promise<ComposerTarget> => {
     const target = { draftId: draft.id, accountId };
-    if (draft.inReplyToId === null && draft.quotedStatusId === null) return target;
+    const { editing, inReplyToId, quotedStatusId } = draft;
+    if (editing === null && inReplyToId === null && quotedStatusId === null) return target;
 
     if (client === undefined) throw new Error("No client to fetch the draft's statuses with.");
+
+    const edit = editing && await editTarget(client, editing.id, accountId);
+    if (edit) return edit;
 
     const [replyTo, quoteOf] = await Promise.all([
         fetchStatus(client, draft.inReplyToId),

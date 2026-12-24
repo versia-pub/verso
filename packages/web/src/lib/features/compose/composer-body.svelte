@@ -7,6 +7,7 @@ import { conceal, reveal } from "../../ui/motion.ts";
 import { nameOf } from "../../ui/status/name.ts";
 import BodyResizer from "./body-resizer.svelte";
 import type { ComposerState } from "./composer-state.svelte.ts";
+import FixedPoll from "./fixed-poll.svelte";
 import MarkdownField from "./markdown-field.svelte";
 import MediaList from "./media-list.svelte";
 import PollEditor from "./poll-editor.svelte";
@@ -109,12 +110,13 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     bind:this={element}
     class="composer-body"
     class:composer-body--dragging={dragging}
+    inert={composer.saving}
     ondragover={ (event) => {
         if (!hasFiles(event)) return;
 
         event.preventDefault();
         // A poll can't take media, so there is nothing to drop on.
-        dragging = composer.draft.poll === null;
+        dragging = !composer.hasPoll;
     }}
     ondragleave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) dragging = false;
@@ -179,6 +181,9 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     {/if}
     <MediaList bind:this={mediaList} {composer} onEmpty={() => field?.focus()} />
     <PollEditor bind:this={pollEditor} {composer} />
+    {#if composer.edit?.status.poll}
+        <FixedPoll poll={composer.edit.status.poll} />
+    {/if}
 </div>
 {#if resizable && element !== undefined}
     <BodyResizer body={element} />
@@ -214,7 +219,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
             min-height: 8rem;
         }
 
-        &:has(:global(.media-list__grid, .poll-editor)) :global(.ProseMirror) {
+        &:has(:global(.media-list__grid, .poll-editor, .fixed-poll)) :global(.ProseMirror) {
             min-height: 3rem;
         }
 

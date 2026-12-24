@@ -15,7 +15,7 @@ const replying = (signedIn: boolean) => {
     const opened: (ComposerTarget | undefined)[] = [];
     const reply = replyOf({
         session: { signedIn } as App["session"],
-        composer: { open: (target) => void opened.push(target), closes: 0 },
+        composer: { open: (target) => void opened.push(target), isOpen: false, closes: 0 },
     });
 
     return { reply, opened };

@@ -27,3 +27,25 @@ export const withMedia = async (page: Page, prefix: string): Promise<Locator> =>
 
     return composer;
 };
+
+/** Uploads `red` through the API with a description, and returns its id once it is processed. */
+export const uploadRed = async (
+    page: Page,
+    token: string,
+    description = "A red square",
+): Promise<string> => {
+    const headers = { Authorization: `Bearer ${token}` };
+    const response = await page.request.post("/api/v2/media", {
+        headers,
+        multipart: { file: red, description },
+    });
+    expect(response.ok(), await response.text()).toBe(true);
+
+    const { id } = await response.json();
+    // It answers 206 until the media is processed.
+    await expect.poll(async () =>
+        (await page.request.get(`/api/v1/media/${id}`, { headers })).status()
+    ).toBe(200);
+
+    return id;
+};

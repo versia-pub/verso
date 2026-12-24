@@ -34,6 +34,7 @@ test("a visitor gets the copies, an author their own post's items, and another a
     await author.page.goto(path);
     const own = await openMenu(postWith(author.page, text));
     await expect(items(own)).toHaveText([
+        "Edit",
         "Copy link",
         "Copy text",
         "Copy API response",

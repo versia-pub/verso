@@ -9,6 +9,7 @@ import Flag from "@lucide/svelte/icons/flag";
 import Link from "@lucide/svelte/icons/link";
 import Link2 from "@lucide/svelte/icons/link-2";
 import Pin from "@lucide/svelte/icons/pin";
+import Pencil from "@lucide/svelte/icons/pencil";
 import PinOff from "@lucide/svelte/icons/pin-off";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import UserMinus from "@lucide/svelte/icons/user-minus";
@@ -43,6 +44,7 @@ const ICONS: Record<Exclude<ItemId, "lists">, typeof Link> = {
     mute: VolumeX,
     block: Ban,
     report: Flag,
+    edit: Pencil,
     delete: Trash2,
 };
 const UNDO_ICONS: Partial<Record<ItemId, typeof Link>> = {

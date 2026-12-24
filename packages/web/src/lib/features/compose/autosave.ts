@@ -1,5 +1,5 @@
 /**
- * Saves a draft a moment after the typing stops, or deletes it if there is nothing in it.
+ * Saves a draft a moment after the typing stops, or deletes it if it isn't worth keeping.
  * @module
  */
 import type { KeyValueStore } from "../../session/context.ts";
@@ -16,6 +16,8 @@ export type AutosaveOptions = {
     readonly accountId: string;
     /** Called when saving fails, such as when the storage is full. */
     readonly onError: (error: unknown) => void;
+    /** Whether `draft` isn't worth keeping, which deletes it. Defaults to `isEmpty`. */
+    readonly discards?: (draft: Draft) => boolean;
     readonly delay?: number;
     readonly setTimer?: (run: () => void, ms: number) => Timer;
     readonly clearTimer?: (timer: Timer) => void;
@@ -42,6 +44,7 @@ export const createAutosave = (options: AutosaveOptions): Autosave => {
         store,
         accountId,
         onError,
+        discards = isEmpty,
         delay = AUTOSAVE_DELAY,
         setTimer = (run, ms) => setTimeout(run, ms),
         clearTimer = (timer) => clearTimeout(timer),
@@ -62,7 +65,7 @@ export const createAutosave = (options: AutosaveOptions): Autosave => {
         if (draft === undefined) return;
 
         try {
-            if (isEmpty(draft)) deleteDraft(store, accountId, draft.id);
+            if (discards(draft)) deleteDraft(store, accountId, draft.id);
             else saveDraft(store, accountId, draft, now);
         } catch (error) {
             onError(error);

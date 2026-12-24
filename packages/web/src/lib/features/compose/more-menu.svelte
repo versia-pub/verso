@@ -77,23 +77,25 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
             ontoggle={onToggle}
         >
             <div class="more-menu">
-                <div class="field">
-                    <label class="field__label" for="{id}-schedule">Schedule for</label>
-                    <span class="more-menu__date">
-                        <input
-                            id="{id}-schedule"
-                            class="input more-menu__date-input"
-                            type="datetime-local"
-                            min={earliest}
-                            value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
-                            onchange={(event) =>
-                            composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
-                        />
-                        <span class="more-menu__calendar">
-                            <Calendar size={16} aria-hidden="true" />
+                {#if composer.edit === undefined}
+                    <div class="field">
+                        <label class="field__label" for="{id}-schedule">Schedule for</label>
+                        <span class="more-menu__date">
+                            <input
+                                id="{id}-schedule"
+                                class="input more-menu__date-input"
+                                type="datetime-local"
+                                min={earliest}
+                                value={draft.scheduledAt === null ? "" : toLocalInput(draft.scheduledAt)}
+                                onchange={(event) =>
+                                composer.change({ scheduledAt: fromLocalInput(event.currentTarget.value) })}
+                            />
+                            <span class="more-menu__calendar">
+                                <Calendar size={16} aria-hidden="true" />
+                            </span>
                         </span>
-                    </span>
-                </div>
+                    </div>
+                {/if}
                 <div class="field">
                     <label class="field__label" for="{id}-language">Language</label>
                     <Select
@@ -101,7 +103,10 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                         onchange={(event) =>
                         composer.change({ language: event.currentTarget.value || null })}
                     >
-                        <option value="" selected={current === ""}>{languages.defaultLabel}</option>
+                        <!-- The server keeps a post's language if an edit names none. -->
+                        {#if !composer.edit?.original.language}
+                            <option value="" selected={current === ""}>{languages.defaultLabel}</option>
+                        {/if}
                         {#if languages.choices.suggested.length > 0}
                             <optgroup label="Suggested">
                                 {#each languages.choices.suggested as { code, name } (code)}

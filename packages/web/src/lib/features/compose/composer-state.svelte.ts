@@ -1,5 +1,5 @@
 /**
- * A composer's draft, its autosave and handing it off to be posted.
+ * A composer's draft, its autosave, and posting it or saving it as an edit.
  * @module
  */
 import type { Client } from "../../api/mod.ts";
@@ -11,7 +11,7 @@ import type { KeyValueStore } from "../../session/context.ts";
 import type { Focus } from "./focus.ts";
 import { Uploads } from "./media.ts";
 import type { App } from "../../ui/app-context.ts";
-import type { ComposerTarget } from "./target.ts";
+import type { ComposerTarget, EditTarget } from "./target.ts";
 import { remaining } from "./count.ts";
 import { loadDraft } from "./composer-draft.ts";
 import { DraftAccount } from "./draft-account.svelte.ts";
@@ -24,9 +24,11 @@ import { EmojiState } from "./emoji-state.svelte.ts";
 import type { Emoji } from "./emoji-catalog.ts";
 import { Suggestions } from "./suggestions.ts";
 import { handOff, type HandOffApp } from "./hand-off.ts";
+import { canSave, keptState, sameContent } from "./edit.ts";
+import { saveEdit } from "./save-edit.ts";
 
 /** What a composer reads of the app. */
-export type ComposerApp = HandOffApp & Pick<App, "instance" | "client">;
+export type ComposerApp = HandOffApp & Pick<App, "instance" | "client" | "store">;
 
 export type ComposerOptions = {
     readonly app: ComposerApp;
@@ -34,7 +36,7 @@ export type ComposerOptions = {
     readonly target?: () => ComposerTarget;
     /** Replaces the editor's text. */
     readonly setText: (text: string) => void;
-    /** Called once the draft is handed off to be posted. */
+    /** Called once the draft is handed off to be posted, or the edit is saved. */
     readonly onSent?: () => void;
     /** Where drafts and emoji choices are kept. Defaults to the device's storage. */
     readonly store?: KeyValueStore;
@@ -50,7 +52,7 @@ export class ComposerState {
     #warned = false;
     #askedAlt = false;
     #destroyed = false;
-    /** The outbox has the draft, so nothing may save it again. */
+    /** The draft is handed off or its edit saved, so nothing may save it again. */
     #sent = false;
 
     /** Empty until the constructor loads it. */
@@ -59,25 +61,42 @@ export class ComposerState {
     askAlt = $state(false);
     /** Changes when the saved drafts of the account do, for what `otherDrafts` is derived into. */
     draftsVersion = $state(0);
+    /** The published status being edited, if the composer was opened to edit one. */
+    readonly edit: EditTarget | undefined;
+    /** Whether the edit is on its way to the server, while which the draft stays as it is. */
+    saving = $state(false);
+    /** Whether the draft holds changes to the post that were kept from before. */
+    #restored = $state(false);
 
     readonly #draftId = $derived(this.draft.id);
     readonly limits = $derived.by(() => composeLimits(this.#app.instance));
+    /** Whether the draft, or the post it edits, has a poll, which leaves no room for media. */
+    readonly hasPoll = $derived.by(() => this.draft.poll !== null || !!this.edit?.status.poll);
     /** Whether another file may be attached: no poll and room under the attachment limit. */
     readonly canAddMedia = $derived(
-        this.draft.poll === null &&
+        !this.hasPoll &&
             this.draft.media.length + this.pending.length < this.limits.mediaAttachments,
     );
-    /** Whether a poll may be added: none yet, and no media or uploads. */
-    readonly canStartPoll = $derived(
-        this.draft.poll === null && this.draft.media.length === 0 && this.pending.length === 0,
+    /** Whether a poll may be added: none yet, no media or uploads, and not to a published post. */
+    readonly canStartPoll = $derived.by(() =>
+        !this.edit && !this.draft.poll && this.draft.media.length === 0 && this.pending.length === 0
     );
     readonly left = $derived(
         remaining(this.draft.text, this.draft.spoiler, this.limits.characters),
     );
-    readonly disabled = $derived(
-        this.clashWith !== undefined || this.pending.length > 0 ||
-            !canSubmit(this.draft, this.limits) ||
-            scheduleProblem(this.draft.scheduledAt, new Date()) === "soon",
+    readonly disabled = $derived.by(() => {
+        const busy = this.pending.length > 0 || this.saving;
+        if (this.edit) {
+            return busy || !canSave(this.draft, this.limits) ||
+                sameContent(this.draft, this.edit.original);
+        }
+
+        return busy || this.clashWith !== undefined || !canSubmit(this.draft, this.limits) ||
+            scheduleProblem(this.draft.scheduledAt, new Date()) === "soon";
+    });
+    /** Set if the draft holds kept changes: `outdated` if the post was edited since they began. */
+    readonly keptEdit = $derived.by(() =>
+        this.#restored && this.edit ? keptState(this.draft, this.edit.status) : undefined
     );
     /** Whether the draft is set to post later. */
     readonly scheduled = $derived(this.draft.scheduledAt !== null);
@@ -107,7 +126,8 @@ export class ComposerState {
         });
 
         const { session } = options.app;
-        const wanted = options.target?.().accountId;
+        const { accountId: wanted, edit } = options.target?.() ?? {};
+        this.edit = edit;
         this.#account = new DraftAccount({
             app: options.app,
             store: this.#store,
@@ -115,6 +135,7 @@ export class ComposerState {
                 ? wanted
                 : session.currentId ?? "",
             onError: () => this.#warn(),
+            ...(edit && { discards: (draft: Draft) => sameContent(draft, edit.original) }),
         });
         this.draft = this.#load();
     }
@@ -168,10 +189,18 @@ export class ComposerState {
 
     /** Applies `changes` to the draft and saves it a moment later. */
     change(changes: Partial<Draft>): void {
-        if (this.#sent) return;
+        if (this.#sent || this.saving) return;
 
-        this.draft = { ...this.draft, ...changes };
-        this.#account.schedule(this.draft);
+        const draft = { ...this.draft, ...changes };
+        const original = this.edit?.original;
+        // Back to what the post says, nothing is kept, so a later change starts from the post as it is.
+        if (original !== undefined && sameContent(draft, original)) {
+            draft.editing = original.editing;
+            this.#restored = false;
+        }
+
+        this.draft = draft;
+        this.#account.schedule(draft);
     }
 
     /** Saves the draft now, if a change is waiting. */
@@ -181,12 +210,30 @@ export class ComposerState {
 
     /** Takes the draft saved for the target again, as after another composer changed it. */
     reload(): void {
-        if (this.#destroyed || this.#sent) return;
+        if (this.#destroyed || this.#sent || this.saving) return;
 
         const { text } = this.draft;
 
         this.draft = this.#load();
         if (this.draft.text !== text) this.#options.setText(this.draft.text);
+    }
+
+    /** Drops the changes to the post being edited, along with what is stored of them. */
+    startOver(): void {
+        const original = this.edit?.original;
+        if (original === undefined || this.#sent || this.saving) return;
+
+        for (const { key } of [...this.pending]) this.#uploads.cancel(key);
+        this.#account.cancel();
+        try {
+            deleteDraft(this.#store, this.accountId, original.id);
+        } catch {
+            this.#warn();
+        }
+        this.draft = original;
+        this.#restored = false;
+        this.askAlt = false;
+        this.#options.setText(original.text);
     }
 
     /**
@@ -209,9 +256,14 @@ export class ComposerState {
     /** Uploads the files that fit, and says why the others don't. Refuses with a poll. */
     async addFiles(files: Iterable<File>): Promise<void> {
         const { client } = this;
-        if (client === undefined || this.#sent) return;
-        if (this.draft.poll !== null) {
-            this.#app.toasts.show("Remove the poll to add media.", "error");
+        if (client === undefined || this.#sent || this.saving) return;
+        if (this.hasPoll) {
+            this.#app.toasts.show(
+                this.edit
+                    ? "A post with a poll can't have media."
+                    : "Remove the poll to add media.",
+                "error",
+            );
 
             return;
         }
@@ -295,10 +347,10 @@ export class ComposerState {
         this.askAlt = false;
     }
 
-    /** Hands the draft to the outbox to post or schedule, which leaves the composer spent. */
+    /** Posts or schedules the draft, or saves it over the post it edits, leaving this spent. */
     post(): void {
-        const { client } = this;
-        if (client === undefined || this.#sent) return;
+        const { client, edit } = this;
+        if (client === undefined || this.#sent || this.saving) return;
 
         // Read before `disabled`, which is stale once the clock passes the time, and tells the viewer why.
         if (scheduleProblem(this.draft.scheduledAt, new Date()) === "soon") {
@@ -316,6 +368,8 @@ export class ComposerState {
         }
 
         this.askAlt = false;
+        if (edit) return void this.#save(edit, client);
+
         this.#sent = true;
         // Closing would otherwise save the draft under its old id again.
         this.#account.cancel();
@@ -336,6 +390,24 @@ export class ComposerState {
         this.#destroyed = true;
         this.#uploads.destroy();
         this.#account.flush();
+    }
+
+    async #save(edit: EditTarget, client: Client): Promise<void> {
+        // Saving stores the draft itself, and nothing may write it again while the server has it.
+        this.#account.cancel();
+        this.saving = true;
+
+        this.#sent = await saveEdit(this.draft, {
+            app: this.#app,
+            store: this.#store,
+            accountId: this.accountId,
+            client,
+            statusId: edit.status.id,
+            closed: () => this.#destroyed,
+        });
+        // A saved composer is spent, and goes on showing that it saves while it closes.
+        if (this.#sent) this.#options.onSent?.();
+        else this.saving = false;
     }
 
     /** Shows the draft that moved with its account, if one did. */
@@ -359,8 +431,12 @@ export class ComposerState {
             session.account?.source.privacy ?? "public",
         );
         if (failed) toasts.show("Couldn't open your saved draft.", "error");
-        // A draft that only the target holds would be lost on close.
-        if (draft === target.draft) this.#account.schedule(draft);
+        this.#restored = target.edit !== undefined && draft !== target.edit.original;
+        // A draft that only the target holds would be lost on close. Of an edit that says what the
+        // post does, this deletes the copy on the device.
+        if (draft === target.draft || draft === target.edit?.original) {
+            this.#account.schedule(draft);
+        }
 
         return draft;
     }

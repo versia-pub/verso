@@ -92,17 +92,19 @@ export const pickMedia = (): void => {
     >
         <ImagePlus size={20} aria-hidden="true" />
     </Button>
-    <Button
-        variant="icon"
-        aria-label="Poll"
-        aria-pressed={draft.poll !== null}
-        aria-disabled={draft.poll === null && !composer.canStartPoll}
-        onclick={() => {
-            if (draft.poll !== null || composer.canStartPoll) onPoll();
-        }}
-    >
-        <ChartBar size={20} aria-hidden="true" />
-    </Button>
+    {#if composer.edit === undefined}
+        <Button
+            variant="icon"
+            aria-label="Poll"
+            aria-pressed={draft.poll !== null}
+            aria-disabled={draft.poll === null && !composer.canStartPoll}
+            onclick={() => {
+                if (draft.poll !== null || composer.canStartPoll) onPoll();
+            }}
+        >
+            <ChartBar size={20} aria-hidden="true" />
+        </Button>
+    {/if}
     <Button
         variant="icon"
         aria-label="Content warning"
