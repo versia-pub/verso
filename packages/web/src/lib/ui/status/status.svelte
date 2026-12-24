@@ -36,6 +36,8 @@ type Props = HTMLAttributes<HTMLElement> & {
     onfavourite?: () => void;
     /** Called when the viewer boosts or unboosts it. The button is off without it. */
     onboost?: () => void;
+    /** Called when the viewer quotes it. Without it there is no button. */
+    onquote?: () => void;
     /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
     onbookmark?: () => void;
     /** Called when the viewer adds or removes a reaction. The buttons are off without it. */
@@ -70,6 +72,7 @@ let {
     onreply,
     onfavourite,
     onboost,
+    onquote,
     onbookmark,
     onreact,
     onvote,
@@ -201,6 +204,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     {onreply}
                     {onfavourite}
                     {onboost}
+                    {onquote}
                     {onbookmark}
                 />
             {/if}

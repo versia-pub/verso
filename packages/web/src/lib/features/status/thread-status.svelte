@@ -7,7 +7,7 @@ import { collapse } from "../../ui/motion.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
-import { domainOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
+import { domainOf, quoteOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
 import PendingFooter from "./pending-footer.svelte";
 import StatusMenu from "./status-menu.svelte";
 
@@ -96,6 +96,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
             onreply={reply && (() => reply(parent))}
             onfavourite={toggle && (() => toggle(parent, "favourite"))}
             onboost={toggle && (() => toggle(parent, "boost"))}
+            onquote={quoteOf(app, parent)}
             onbookmark={toggle && (() => toggle(parent, "bookmark"))}
             onvote={vote && ((choices) => vote(parent, choices))}
             menu={parentMenu}
@@ -117,6 +118,7 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     onreply={pending === undefined && reply ? () => reply(status.reblog ?? status) : undefined}
     onfavourite={pending === undefined && toggle ? () => toggle(status, "favourite") : undefined}
     onboost={pending === undefined && toggle ? () => toggle(status, "boost") : undefined}
+    onquote={pending === undefined ? quoteOf(app, status) : undefined}
     onbookmark={pending === undefined && toggle ? () => toggle(status, "bookmark") : undefined}
     onvote={pending === undefined && vote ? (choices) => vote(status, choices) : undefined}
     footer={pending === undefined ? undefined : pendingFooter}

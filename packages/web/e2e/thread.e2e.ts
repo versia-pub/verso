@@ -367,48 +367,81 @@ test.describe("a post from a timeline whose thread fails to load", () => {
     });
 });
 
-test("the actions line up with the text, fit a 1.2K count on a narrow phone and end with the bookmark", async ({ page }) => {
-    const { acct, ids, texts } = await chain(page);
-    await page.setViewportSize({ width: 320, height: 640 });
-    // The opened post shows its counts apart from the actions, so the reply below it gets them.
-    await page.route(
-        (url) => url.pathname === `/api/v1/statuses/${ids[1]}/context`,
-        async (route) => {
-            const context = await (await route.fetch()).json();
-            const counts = { replies_count: 1234, reblogs_count: 1234, favourites_count: 1234 };
-            const descendants = context.descendants.map((status: object) => ({
-                ...status,
-                ...counts,
-            }));
+for (
+    const { count, label, fits } of [
+        { count: 12, label: "12", fits: true },
+        { count: 1234, label: "1.2K", fits: false },
+    ]
+) {
+    const place = fits ? "on one line" : "with the bookmark and menu on a second line";
 
-            await route.fulfill({ json: { ...context, descendants } });
-        },
-    );
+    test(`the actions line up with the text on a narrow phone, and counts of ${label} fit ${place}`, async ({ page }) => {
+        const { acct, ids, texts } = await chain(page);
+        await page.setViewportSize({ width: 320, height: 640 });
+        // The opened post shows its counts apart from the actions, so the reply below it gets them.
+        await page.route(
+            (url) => url.pathname === `/api/v1/statuses/${ids[1]}/context`,
+            async (route) => {
+                const context = await (await route.fetch()).json();
+                const counts = {
+                    replies_count: count,
+                    reblogs_count: count,
+                    favourites_count: count,
+                };
+                const descendants = context.descendants.map((status: object) => ({
+                    ...status,
+                    ...counts,
+                }));
 
-    await page.goto(`/@${acct}/${ids[1]}`);
+                await route.fulfill({ json: { ...context, descendants } });
+            },
+        );
 
-    const row = page.getByRole("article").filter({ hasText: texts[2] });
-    await expect(row.getByRole("button", { name: /^Reply to .*1\.2K replies$/ })).toBeVisible();
-    // Each button's content, from its icon to the end of its count, and the row's edges.
-    const { spans, edge } = await row.locator(".status-actions").evaluate((bar) => ({
-        spans: [...bar.querySelectorAll(".status-actions__action")].map((button) => {
-            const parts = [...button.querySelectorAll("svg, .status-actions__count")]
-                .map((part) => part.getBoundingClientRect());
+        await page.goto(`/@${acct}/${ids[1]}`);
 
-            return { left: parts[0].left, right: Math.max(...parts.map((part) => part.right)) };
-        }),
-        edge: bar.getBoundingClientRect().right,
-    }));
-    const text = await row.getByText(texts[2]).boundingBox();
+        const row = page.getByRole("article").filter({ hasText: texts[2] });
+        const reply = row.getByRole("button", {
+            name: new RegExp(`^Reply to .*${label} replies$`),
+        });
+        await expect(reply).toBeVisible();
+        // Each button's content, from its icon to the end of its count, and the row's edge.
+        const { main, end, edge } = await row.locator(".status-actions").evaluate((bar) => {
+            const spans = (group: string) =>
+                [...bar.querySelectorAll(`${group} .status-actions__action`)].map((button) => {
+                    const parts = [...button.querySelectorAll("svg, .status-actions__count")]
+                        .map((part) => part.getBoundingClientRect());
+                    const { top, bottom } = button.getBoundingClientRect();
 
-    // At least the narrow bar's two 4px bleeds apart, so hover boxes don't overlap.
-    for (const [i, span] of spans.slice(1).entries()) {
-        expect(span.left - spans[i].right).toBeGreaterThanOrEqual(7.5);
-    }
-    // The last button ends at the row's edge.
-    expect(Math.abs((spans.at(-1)?.right ?? 0) - edge)).toBeLessThanOrEqual(1);
-    expect(Math.abs(spans[0].left - (text?.x ?? Infinity))).toBeLessThanOrEqual(1);
-});
+                    return {
+                        left: parts[0].left,
+                        right: Math.max(...parts.map((part) => part.right)),
+                        top,
+                        bottom,
+                    };
+                });
+
+            return {
+                main: spans(".status-actions__main"),
+                end: spans(".status-actions__end"),
+                edge: bar.getBoundingClientRect().right,
+            };
+        });
+        const text = await row.getByText(texts[2]).boundingBox();
+
+        expect([main.length, end.length]).toEqual([4, 2]);
+        // At least the narrow bar's two 4px bleeds apart, so hover boxes don't overlap.
+        for (const line of fits ? [[...main, ...end]] : [main, end]) {
+            for (const [i, span] of line.slice(1).entries()) {
+                expect(span.left - line[i].right).toBeGreaterThanOrEqual(7.5);
+                expect(Math.abs(span.top - line[i].top)).toBeLessThanOrEqual(1);
+            }
+        }
+        if (!fits) expect(end[0].top).toBeGreaterThanOrEqual(main[0].bottom);
+        // The last button ends at the row's edge.
+        expect(Math.abs(end[1].right - edge)).toBeLessThanOrEqual(1);
+        expect(Math.abs(main[0].left - (text?.x ?? Infinity))).toBeLessThanOrEqual(1);
+    });
+}
 
 test("on a phone, tapping a post's text opens it, with a Post title and a Back link that goes back in history", async ({ page }) => {
     const { ids, texts } = await chain(page);

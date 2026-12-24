@@ -2,6 +2,7 @@
 import Bookmark from "@lucide/svelte/icons/bookmark";
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
 import MessageCircle from "@lucide/svelte/icons/message-circle";
+import Quote from "@lucide/svelte/icons/quote";
 import Repeat from "@lucide/svelte/icons/repeat";
 import Heart from "@lucide/svelte/icons/heart";
 import type { Snippet } from "svelte";
@@ -18,13 +19,15 @@ type Props = {
     onfavourite?: () => void;
     /** Called when the viewer boosts or unboosts it. The button is off without it. */
     onboost?: () => void;
+    /** Called when the viewer quotes it. Without it there is no button. */
+    onquote?: () => void;
     /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
     onbookmark?: () => void;
     /** The content of the ⋯ menu. Without it there is no button. */
     menu?: Snippet;
 };
 
-let { status, onreply, onfavourite, onboost, onbookmark, menu }: Props = $props();
+let { status, onreply, onfavourite, onboost, onquote, onbookmark, menu }: Props = $props();
 
 let popup = $state<Menu>();
 
@@ -79,6 +82,16 @@ const turnsOn =
             {/key}
             {@render count(status.reblogs_count)}
         </button>
+        {#if onquote !== undefined}
+            <button
+                type="button"
+                class="status-actions__action"
+                aria-label="Quote post by {author}"
+                onclick={onquote}
+            >
+                <Quote size={20} aria-hidden="true" />
+            </button>
+        {/if}
         <button
             type="button"
             class="status-actions__action status-actions__action--fill"
@@ -160,7 +173,7 @@ const turnsOn =
         /* How far each hover box reaches past its button. */
         --status-actions-bleed: var(--space-2);
 
-        /* Room for three 1.2K counts in a 320px phone's row or the notifications panel. */
+        /* Room for three 2-digit counts in a 320px phone's row or the notifications panel. */
         @container (width < 15rem) {
             --status-actions-bleed: var(--space-1);
         }

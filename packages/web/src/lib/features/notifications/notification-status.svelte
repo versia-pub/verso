@@ -5,7 +5,7 @@ import { keepRowFocus } from "../../ui/keep-focus.ts";
 import StatusActionsBar from "../../ui/status/status-actions.svelte";
 import StatusClip from "../../ui/status/status-clip.svelte";
 import { menuOnRightClick } from "../../ui/status/tap.ts";
-import { replyOf, toggleOf } from "../status/app-status.ts";
+import { quoteOf, replyOf, toggleOf } from "../status/app-status.ts";
 import StatusMenu from "../status/status-menu.svelte";
 import { statusExtra } from "./row.ts";
 
@@ -43,6 +43,7 @@ const openMenu = (x: number, y: number): void => actions?.openAt(x, y);
             status={shown}
             onreply={reply && (() => reply(shown))}
             onboost={toggle && (() => toggle(status, "boost"))}
+            onquote={quoteOf(app, status)}
             onfavourite={toggle && (() => toggle(status, "favourite"))}
             onbookmark={toggle && (() => toggle(status, "bookmark"))}
         />

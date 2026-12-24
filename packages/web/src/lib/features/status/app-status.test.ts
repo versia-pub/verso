@@ -7,19 +7,32 @@ import type { App } from "../../ui/app-context.ts";
 import type { ComposerTarget } from "../compose/target.ts";
 import { Toasts } from "../../ui/toasts.ts";
 import type { ToastsState } from "../../ui/toasts.svelte.ts";
-import { domainOf, instanceIconOf, pendingOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
+import {
+    domainOf,
+    instanceIconOf,
+    pendingOf,
+    quoteOf,
+    replyOf,
+    toggleOf,
+    voteOf,
+} from "./app-status.ts";
 
 const status = (fields: Partial<Status>): Status => ({ reblog: null, ...fields }) as Status;
 
-const replying = (signedIn: boolean) => {
+const composing = (signedIn: boolean) => {
     const opened: (ComposerTarget | undefined)[] = [];
-    const reply = replyOf({
+    const app: Pick<App, "session" | "composer"> = {
         session: { signedIn } as App["session"],
         composer: { open: (target) => void opened.push(target), isOpen: false, closes: 0 },
-    });
+    };
 
-    return { reply, opened };
+    return { app, opened };
 };
+
+type Approval = Status["quote_approval"]["current_user"];
+
+const quotable = (id: string, current_user: Approval): Status =>
+    status({ id, quote_approval: { automatic: [], manual: [], current_user } });
 
 const toggling = (toggle: (id: string, action: string) => Promise<void>) => {
     const shown: string[] = [];
@@ -57,12 +70,32 @@ Deno.test("the page's host is the domain until the instance loads", () => {
 
 Deno.test("replying opens the composer on the status, and is off when signed out", () => {
     const target = status({ id: "1" });
-    const { reply, opened } = replying(true);
+    const { app, opened } = composing(true);
 
-    reply?.(target);
+    replyOf(app)?.(target);
 
     assertEquals(opened, [{ replyTo: target }]);
-    assertEquals(replying(false).reply, undefined);
+    assertEquals(replyOf(composing(false).app), undefined);
+});
+
+Deno.test("quoting opens the composer on the status a boost shows", () => {
+    const boosted = quotable("boosted", "automatic");
+    const boost = { ...quotable("boost", "denied"), reblog: boosted as Status["reblog"] };
+    const { app, opened } = composing(true);
+
+    quoteOf(app, boosted)?.();
+    quoteOf(app, boost)?.();
+
+    assertEquals(opened, [{ quoteOf: boosted }, { quoteOf: boosted }]);
+});
+
+Deno.test("only a signed-in viewer whom the status allows may quote it", () => {
+    const may = (signedIn: boolean, approval: Approval): boolean =>
+        quoteOf(composing(signedIn).app, quotable("1", approval)) !== undefined;
+
+    assertEquals([may(true, "automatic"), may(true, "manual")], [true, true]);
+    assertEquals([may(true, "denied"), may(true, "unknown")], [false, false]);
+    assertEquals(may(false, "automatic"), false);
 });
 
 Deno.test("an action is made on the status a boost shows", () => {

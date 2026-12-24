@@ -35,6 +35,20 @@ export const replyOf = (
 ): ((status: Status) => void) | undefined =>
     app.session.signedIn ? (status) => app.composer.open({ replyTo: status }) : undefined;
 
+/** Opens the composer to quote what `status` shows. Undefined for a viewer who may not quote it. */
+export const quoteOf = (
+    app: Pick<App, "session" | "composer">,
+    status: Status,
+): (() => void) | undefined => {
+    const shown = status.reblog ?? status;
+    const approval = shown.quote_approval.current_user;
+    const allowed = approval === "automatic" || approval === "manual";
+
+    return app.session.signedIn && allowed
+        ? () => app.composer.open({ quoteOf: shown })
+        : undefined;
+};
+
 /**
  * Turns an action on the status a boost shows on or off, and tells the viewer if the server
  * refused. Undefined until the account is checked.
