@@ -28,7 +28,6 @@ instances, but accounts on Mastodon and other ActivityPub servers can't be found
   only the author may quote a private one. `quote_approval_policy` is ignored, and quotes can't be
   revoked (`403`). A quote is never wider than the status it quotes, and a direct quote has to be of
   the sender or of someone it mentions.
-- A status that quotes can't be edited to have no text.
 - `/api/v1/statuses/:id/context` only includes the replies Verso already has.
 
 ## Preview cards
