@@ -17,7 +17,7 @@ type Props = {
     upload?: PendingUpload;
     /** Where `item` is among the draft's media, from 0. */
     index?: number;
-    /** Called when the viewer picks an action from the tile's menu. */
+    /** Called when the viewer picks an action from the tile's menu or presses its X. */
     onChoose?: (action: MediaAction) => void;
     /** Called with -1 or 1 when the viewer asks to move `item` one place earlier or later. */
     onMove?: (by: -1 | 1) => void;
@@ -29,9 +29,8 @@ let { item, upload, index = 0, onChoose, onMove, onCancel }: Props = $props();
 
 const described = $derived(item !== undefined && item.description.trim() !== "");
 const previewable = $derived(item !== undefined && showsPreview(item.type, item.previewUrl));
-const label = $derived(
-    item === undefined ? "" : `${capitalised(mediaNoun(item.type))} ${index + 1}`,
-);
+const name = $derived(item === undefined ? "" : `${mediaNoun(item.type)} ${index + 1}`);
+const label = $derived(capitalised(name));
 
 // Alt and an arrow key move the tile, to the other side in a right-to-left page.
 const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void => {
@@ -85,6 +84,15 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
                 />
             {/snippet}
         </Menu>
+    <button
+        type="button"
+        class="media-tile__corner"
+        aria-label="Remove {name}"
+        data-no-drag
+        onclick={() => onChoose?.("remove")}
+    >
+        <X size={16} />
+    </button>
 </div>
 {:else if upload !== undefined}
     <div class="media-tile media-tile--pending">
@@ -99,7 +107,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         </span>
         <button
             type="button"
-            class="media-tile__cancel"
+            class="media-tile__corner media-tile__cancel"
             aria-label="Cancel upload of {upload.name}"
             onclick={() => onCancel?.()}
         >
@@ -164,6 +172,25 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         touch-action: manipulation;
         user-select: none;
         -webkit-touch-callout: none;
+
+        /* Over the picture, which would hide a background. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            transition: background-color var(--duration-fast) var(--ease-out);
+        }
+
+        @media (hover: hover) {
+            &:hover::after {
+                background: var(--hover);
+            }
+        }
+
+        &:active::after {
+            background: var(--press);
+        }
     }
 
     .media-tile__badge,
@@ -184,7 +211,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         pointer-events: none;
     }
 
-    .media-tile__cancel {
+    .media-tile__corner {
         position: absolute;
         inset-block-start: var(--space-2);
         inset-inline-end: var(--space-2);
@@ -196,7 +223,9 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         border-radius: 50%;
         background: var(--image-label);
         color: var(--on-inverse);
-        transition: scale var(--duration-press) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
 
         /* A 44px target around the smaller button. */
         &::after {
@@ -205,8 +234,21 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
             inset: calc((var(--size-target) - 100%) / -2);
         }
 
+        @media (hover: hover) {
+            &:hover {
+                background: color-mix(in oklab, var(--image-label) 80%, var(--on-image));
+            }
+        }
+
         &:active {
             scale: var(--scale-press);
+        }
+
+        /* White on dark, which shows on any picture. */
+        &:focus-visible {
+            outline: var(--focus-width) solid var(--on-image);
+            outline-offset: 0;
+            box-shadow: 0 0 0 calc(var(--focus-width) + 2px) var(--image-label);
         }
     }
 

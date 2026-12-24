@@ -171,7 +171,32 @@ test("Tab closes the menu and moves on from the tile", async ({ page }) => {
     await page.keyboard.press("Tab");
 
     await expect(menu).toBeHidden();
-    await expect(composer.getByRole("button", { name: "Image 2, no description" })).toBeFocused();
+    await expect(composer.getByRole("button", { name: "Remove image 1" })).toBeFocused();
+});
+
+test("a tile tints its picture under the pointer", async ({ page }) => {
+    const composer = await withMedia(page, "tint");
+    const tile = composer.getByRole("button", { name: "Image 1, no description" });
+    const tint = () =>
+        tile.evaluate((button) => getComputedStyle(button, "::after").backgroundColor);
+    const plain = await tint();
+
+    await tile.hover();
+
+    await expect.poll(tint).not.toBe(plain);
+});
+
+test("a tile's X removes it and moves focus on", async ({ page }) => {
+    const composer = await withMedia(page, "cross");
+    const text = composer.getByRole("textbox", { name: "Write a post" });
+
+    await composer.getByRole("button", { name: "Remove image 1" }).click();
+
+    await expect(composer.getByRole("button", { name: /^Image \d/ })).toHaveCount(1);
+    await expect(composer.getByRole("button", { name: "Image 1, no description" })).toBeFocused();
+    await composer.getByRole("button", { name: "Remove image 1" }).click();
+    await expect(composer.getByRole("button", { name: /^Image \d/ })).toHaveCount(0);
+    await expect(text).toBeFocused();
 });
 
 for (const markdown of [false, true]) {
