@@ -16,6 +16,8 @@ export type EscapeContext = {
 
 // The server turns the same addresses into links, so their characters stay as typed.
 const linkify = new LinkifyIt();
+/** The schemas of those it links. A bare domain has none. */
+const linkedSchemas = ["", "http:", "https:"];
 
 const specials = /[`*_~\\[\]<&]/g;
 const linkLike = /\][([:]/;
@@ -30,7 +32,10 @@ const lineStartRules: [RegExp, string][] = [
 
 /** Escapes the characters of `text` that Markdown would read as markup. */
 export const escapeText = (text: string, context: EscapeContext): string => {
-    const addresses = (linkify.match(text) ?? []).map((match) => [match.index, match.lastIndex]);
+    // Email and other addresses aren't links there, so Markdown is read in them.
+    const addresses = (linkify.match(text) ?? [])
+        .filter((match) => linkedSchemas.includes(match.schema))
+        .map((match) => [match.index, match.lastIndex]);
     const bracketsAreMarkup = context.inLink || linkLike.test(text);
 
     const escaped = text.replace(specials, (character, index: number) => {
@@ -85,8 +90,8 @@ const escapeLineStart = (line: string): string => {
         result = result.replace(pattern, replacement);
     }
 
-    // A row of pipes and dashes would turn the line above it into a table header.
-    if (result.includes("|") && /^[\s|:-]*-[\s|:-]*$/.test(result)) {
+    // A row of dashes with pipes or colons would turn the line above it into a table header.
+    if (/[|:]/.test(result) && /^[\s|:-]*-[\s|:-]*$/.test(result)) {
         result = result.replace(/^(\s*)(\S)/, "$1\\$2");
     }
 

@@ -35,6 +35,8 @@ export type {
     StatusCreate,
     StatusMention,
     StatusReaction,
+    StatusSource,
+    StatusUpdate,
     Stream,
     StreamEvent,
     Subscription,

@@ -31,9 +31,12 @@ export const objectPosition = (focus: Focus | null): string => {
     return `${left} ${top}`;
 };
 
+// The server refuses an exponent, as in `1e-7`, which another client may have left there.
+const plain = (value: number): string => String(Number(value.toFixed(4)));
+
 /** `focus` as the API takes it, or `undefined` when there is none. */
 export const focusParam = (focus: Focus | null): string | undefined =>
-    focus === null ? undefined : `${focus.x},${focus.y}`;
+    focus === null ? undefined : `${plain(focus.x)},${plain(focus.y)}`;
 
 /** `focus`, or the centre, moved by `dx` and `dy` and kept within the box. */
 export const nudgedFocus = (focus: Focus | null, dx: number, dy: number): Focus => ({

@@ -21,6 +21,27 @@ Deno.test("an empty draft has a new id and the given visibility", () => {
     assertNotEquals(first.id, emptyDraft("unlisted").id);
 });
 
+Deno.test("a status has one draft for its edit, whatever else it answers or quotes", () => {
+    assertEquals(draftIdFor({ edit: "3" }), "edit-3");
+    assertEquals(draftIdFor({ edit: "3", replyTo: "1", quoteOf: "2" }), "edit-3");
+});
+
+Deno.test("a draft stored without the edited status still loads", () => {
+    const { editing: _, ...old } = { ...draft("Old"), updatedAt: "2026-02-01T00:00:00.000Z" };
+    const store = memoryStore({ "verso.drafts.1": JSON.stringify([old]) });
+
+    assertEquals(listDrafts(store, "1"), [{ ...old, editing: null }]);
+});
+
+Deno.test("the status a draft edits is kept", () => {
+    const store = memoryStore();
+    const editing = { id: "3", base: "2026-02-01T00:00:00.000Z" };
+    const saved = saveDraft(store, "1", { ...draft("Edited"), editing });
+
+    assertEquals(listDrafts(store, "1"), [saved]);
+    assertEquals(saved.editing, editing);
+});
+
 Deno.test("an account with no drafts has none", () => {
     assertEquals(listDrafts(memoryStore(), "1"), []);
 });

@@ -9,6 +9,7 @@ import { parseMarkdown, serializeMarkdown } from "./markdown.ts";
 
 // The server's renderer, as `app/kernel/markup.ts` sets it up.
 const server = markdownIt("default", { html: false, breaks: true, linkify: true }).disable("image");
+server.validateLink = (url) => /^https?:\/\//i.test(url);
 
 /** The HTML the server renders for `markdown`. */
 export const serverHtml = (markdown: string): string => server.render(markdown);

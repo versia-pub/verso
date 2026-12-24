@@ -41,6 +41,8 @@ Deno.test("the API gets a focus as x,y and nothing when there is none", () => {
     assertEquals(focusParam(null), undefined);
     assertEquals(focusParam({ x: 0.25, y: -0.5 }), "0.25,-0.5");
     assertEquals(focusParam({ x: 0, y: 0 }), "0,0");
+    assertEquals(focusParam({ x: 1e-7, y: -1e-7 }), "0,0");
+    assertEquals(focusParam({ x: 0.1234, y: -1 }), "0.1234,-1");
 });
 
 Deno.test("a nudge moves the focus from the centre when there is none", () => {

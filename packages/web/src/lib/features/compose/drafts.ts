@@ -39,16 +39,23 @@ const Draft = z.object({
         multiple: z.boolean(),
     }).nullable(),
     scheduledAt: z.string().nullable(),
+    /** The published status it edits, and that status's `edited_at` when the edit began. */
+    editing: z.object({ id: z.string(), base: z.string().nullable() }).nullable().default(null),
 });
 
 /** A status being written. */
 export type Draft = z.infer<typeof Draft>;
 
-/** What a draft answers or quotes. */
-export type DraftTarget = { readonly replyTo?: string; readonly quoteOf?: string };
+/** What a draft answers, quotes or edits. */
+export type DraftTarget = {
+    readonly replyTo?: string;
+    readonly quoteOf?: string;
+    readonly edit?: string;
+};
 
 /** The id of the draft kept for `target`, so writing to the same status again restores it. */
-export const draftIdFor = ({ replyTo, quoteOf }: DraftTarget = {}): string => {
+export const draftIdFor = ({ replyTo, quoteOf, edit }: DraftTarget = {}): string => {
+    if (edit !== undefined) return `edit-${edit}`;
     if (replyTo !== undefined && quoteOf !== undefined) return `reply-${replyTo}-quote-${quoteOf}`;
     if (replyTo !== undefined) return `reply-${replyTo}`;
     if (quoteOf !== undefined) return `quote-${quoteOf}`;
@@ -73,6 +80,7 @@ export const emptyDraft = (visibility: Visibility): Draft => ({
     media: [],
     poll: null,
     scheduledAt: null,
+    editing: null,
 });
 
 /** The drafts stored for the account, in their stored order. Whatever isn't a draft is left out. */
