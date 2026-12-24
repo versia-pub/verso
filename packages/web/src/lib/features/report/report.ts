@@ -11,7 +11,6 @@ import {
     type Status,
 } from "../../api/mod.ts";
 import { splitAcct } from "../../ui/status/handle.ts";
-import type { ExcerptSource } from "../compose/reply-excerpt.ts";
 
 /** The account to report, with one of its posts if the report is about one. */
 export type ReportTarget = {
@@ -19,7 +18,7 @@ export type ReportTarget = {
         Account,
         "id" | "acct" | "username" | "display_name" | "emojis" | "avatar_static"
     >;
-    readonly post?: ExcerptSource & Pick<Status, "id">;
+    readonly post?: Status;
 };
 
 /** What has been filled in. */

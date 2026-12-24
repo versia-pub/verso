@@ -9,16 +9,18 @@ type Props = {
     account: Pick<Account, "acct" | "username" | "display_name" | "emojis" | "avatar_static">;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
+    /** Shows the whole handle, with a remote account's domain, on more lines if it needs them. */
+    fullHandle?: boolean;
     /** What is at the end of the row, like the time. */
     end?: Snippet;
 };
 
-let { account, domain, end }: Props = $props();
+let { account, domain, fullHandle = false, end }: Props = $props();
 </script>
 
-<div class="status-compact-head">
+<div class={["status-compact-head", fullHandle && "status-compact-head--full"]}>
     <Avatar name={nameOf(account)} src={account.avatar_static} size={20} />
-    <StatusAuthor {account} {domain} size="compact" />
+    <StatusAuthor {account} {domain} size={fullHandle ? "full" : "compact"} />
     {#if end !== undefined}
         <div class="status-compact-head__end">
             {@render end()}
@@ -38,6 +40,11 @@ let { account, domain, end }: Props = $props();
         /* Less than an avatar (1.25rem), an 8ch name (4.8125), the gaps (1.5) and a time like
            "30 Sept" (4.4375): the handle and time take a second line. */
         @container (width < 12rem) {
+            flex-wrap: wrap;
+            row-gap: 0;
+        }
+
+        &.status-compact-head--full {
             flex-wrap: wrap;
             row-gap: 0;
         }

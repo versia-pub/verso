@@ -98,7 +98,8 @@ test("a warned post shows its warning, set in the warning's own direction, and n
     const dialog = await openReport(page.getByRole("article").first());
 
     await expect(dialog).toHaveAccessibleDescription(new RegExp(`Content warning: ${warning}$`));
-    await expect(dialog.getByText(warning)).toHaveCSS("direction", "rtl");
+    // The hidden sentence has the warning too.
+    await expect(dialog.getByText(warning, { exact: true })).toHaveCSS("direction", "rtl");
     await expect(dialog.getByText(text)).toHaveCount(0);
 });
 
@@ -239,6 +240,32 @@ test("a press on the backdrop closes a report with no comment, and keeps one wit
 test.describe("about a remote account", () => {
     // Its media is at `remote.test`, which the browser can't reach.
     test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
+
+    test("its report shows the author's whole handle under a long name, and the post's text", async ({ page, baseURL }) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await logIn(page, newUsername("near"));
+        const text = newText("remote");
+        const far = await remotePost(page, baseURL, text);
+        await page.route(`**/api/v1/statuses/${far.id}`, async (route) => {
+            const response = await route.fetch();
+            const status = await response.json();
+            status.account.display_name = "Name ".repeat(20).trim();
+            await route.fulfill({ response, json: status });
+        });
+        await page.goto(`/@${far.acct}/${far.id}`);
+
+        const dialog = await openReport(page.getByRole("article"));
+        const subject = dialog.locator(".report-subject");
+        const handle = subject.locator(".status-author__handle");
+        const cut = await handle.evaluate((element) => element.scrollWidth - element.clientWidth);
+
+        expect(cut).toBe(0);
+        await expect(handle).toBeVisible();
+        await expect(subject.getByText("remote.test", { exact: true })).toBeVisible();
+        await expect(subject.locator(".status-content__excerpt")).toHaveText(text);
+        await expect(dialog).toHaveAccessibleDescription(new RegExp(`@${far.acct} ${text}$`));
+    });
 
     test("it can be sent on to that server, and its ends can be scrolled to in a 320 by 256 window", async ({ page, baseURL }) => {
         test.setTimeout(90_000);

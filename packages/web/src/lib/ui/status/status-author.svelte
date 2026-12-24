@@ -9,8 +9,11 @@ type Props = {
     account: Pick<Account, "acct" | "username" | "display_name" | "emojis">;
     /** The instance's domain, for a local account. */
     domain: string;
-    /** A row's and a stacked name link to the profile. A compact one has no link and no domain. */
-    size?: "row" | "stacked" | "compact";
+    /**
+     * A row's and a stacked name link to the profile. A compact author is not a link and has no
+     * domain, and a compact one in `full` has it, and never cuts the handle.
+     */
+    size?: "row" | "stacked" | "compact" | "full";
     /** The id of the name, for what is named by the author. */
     nameId?: string;
 };
@@ -19,7 +22,7 @@ let { account, domain, size = "row", nameId }: Props = $props();
 
 const name = $derived(nameOf(account));
 const handle = $derived(splitAcct(account.acct, domain));
-const linked = $derived(size !== "compact");
+const linked = $derived(size === "row" || size === "stacked");
 </script>
 
 <span class="status-author">
@@ -88,6 +91,11 @@ const linked = $derived(size !== "compact");
             }
         }
 
+        /* The rest of the avatar's line at most, so a long one doesn't wrap below the avatar. */
+        &.status-author__name--full {
+            max-width: calc(100% - 20px - var(--space-2));
+        }
+
         /* The author in full: the name wraps, even where it has no spaces. */
         &.status-author__name--stacked {
             flex-basis: 100%;
@@ -129,7 +137,8 @@ const linked = $derived(size !== "compact");
             }
         }
 
-        &.status-author__handle--stacked {
+        &.status-author__handle--stacked,
+        &.status-author__handle--full {
             overflow-wrap: anywhere;
             white-space: normal;
         }
@@ -151,7 +160,8 @@ const linked = $derived(size !== "compact");
         }
     }
 
-    .status-author :global(.status-author__domain.status-author__domain--stacked) {
+    .status-author :global(.status-author__domain.status-author__domain--stacked),
+    .status-author :global(.status-author__domain.status-author__domain--full) {
         min-width: 0;
         max-width: none;
         overflow-wrap: anywhere;

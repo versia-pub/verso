@@ -8,7 +8,7 @@ import { nameOf } from "../../ui/status/name.ts";
 import { plainText } from "../../ui/status/plain-text.ts";
 
 /** The parts of a status its excerpt reads. */
-export type ExcerptSource = Pick<Status, "content" | "spoiler_text" | "media_attachments">;
+type ExcerptSource = Pick<Status, "content" | "spoiler_text" | "media_attachments">;
 
 /** The post's content warning if it has one, else its text, else a name for its media. */
 export const replyExcerpt = (status: ExcerptSource): { warning?: string; text: string } => {
