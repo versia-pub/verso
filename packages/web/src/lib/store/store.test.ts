@@ -1,5 +1,5 @@
 import { assertEquals, assertNotStrictEquals, assertStrictEquals, assertThrows } from "@std/assert";
-import type { PageQuery } from "../api/mod.ts";
+import type { PageQuery, Status } from "../api/mod.ts";
 import { account as serverAccount } from "../../../../client-api/testing.ts";
 import {
     groupResults,
@@ -855,4 +855,23 @@ Deno.test("hiding an author with no posts changes nothing", async () => {
     store.hideAuthor("3");
 
     assertEquals(seen.count, 0);
+});
+
+Deno.test("a status that comes again keeps its place, unless the feed requeues", async () => {
+    const store = new Store();
+    const answers = (): () => Promise<readonly Status[]> => {
+        const pages = [["1", "2"], ["2"], []];
+
+        return () => Promise.resolve((pages.shift() ?? []).map((id) => status({ id })));
+    };
+    const keeping = store.feed("keeping", answers());
+    const requeuing = store.feed("requeuing", answers(), { requeues: true });
+
+    for (const feed of [keeping, requeuing]) {
+        await feed.loadNewest();
+        await feed.catchUp();
+        feed.showIncoming();
+    }
+
+    assertEquals([keeping.ids, requeuing.ids], [["1", "2"], ["2", "1"]]);
 });

@@ -45,6 +45,8 @@ export type FeedOptions = {
     readonly parents?: boolean;
     /** Whether it keeps the posts of accounts the viewer mutes or blocks, as their profile does. */
     readonly keepsHidden?: boolean;
+    /** Whether a status that comes again moves to the front, as one bookmarked again does. */
+    readonly requeues?: boolean;
 };
 
 /** Whether two stored entities have the same data. */
@@ -386,16 +388,17 @@ export class Store {
     feed(
         name: string,
         load: (query: PageQuery) => Promise<readonly Status[]>,
-        { parents = true, keepsHidden = false }: FeedOptions = {},
+        { parents = true, keepsHidden = false, requeues = false }: FeedOptions = {},
     ): Feed {
-        const feed = this.#feed(name, "status", async (query) => {
+        const loadIds = async (query: PageQuery): Promise<string[]> => {
             const statuses = await load(query);
             const ids = this.addStatuses(statuses);
             if (parents) await awaitParents(statuses, this.#loadStatuses);
 
             // A status deleted during the wait mustn't be listed.
             return ids.filter((id) => !this.#missing.has(id));
-        });
+        };
+        const feed = this.#feed(name, "status", loadIds, undefined, requeues);
         if (keepsHidden) this.#keepingHidden.add(name);
 
         return feed;
@@ -444,6 +447,7 @@ export class Store {
         kind: Feed["kind"],
         load: (query: PageQuery) => Promise<string[]>,
         cursors?: Cursors,
+        requeues?: boolean,
     ): Feed {
         let feed = this.#feeds.get(name);
         if (feed !== undefined && feed.kind !== kind) {
@@ -451,7 +455,7 @@ export class Store {
         }
 
         if (feed === undefined) {
-            feed = new Feed(kind, load, () => this.#emit(feedKey(name)), cursors);
+            feed = new Feed(kind, load, () => this.#emit(feedKey(name)), cursors, requeues);
             this.#feeds.set(name, feed);
         }
 

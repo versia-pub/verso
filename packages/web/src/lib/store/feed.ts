@@ -25,16 +25,6 @@ export type Cursors = {
     readonly newer: (id: string) => string;
 };
 
-type Policy = {
-    /** Whether an id that comes again moves to the front, as a group with a new notification does. */
-    readonly requeues: boolean;
-};
-
-const POLICIES: Record<FeedKind, Policy> = {
-    status: { requeues: false },
-    group: { requeues: true },
-};
-
 const IDENTITY: Cursors = { older: (id) => id, newer: (id) => id };
 
 /** The ids of a feed, with what is loading, incoming or missed. Every change calls `changed`. */
@@ -58,16 +48,15 @@ export class Feed {
     #older: Promise<void> | undefined;
     /** The last id of the last page, which the next older page is asked from while it is shown. */
     #tail: string | undefined;
-    readonly #policy: Policy;
 
     constructor(
         readonly kind: FeedKind,
         private readonly load: LoadIds,
         private readonly changed: () => void,
         private readonly cursors: Cursors = IDENTITY,
-    ) {
-        this.#policy = POLICIES[kind];
-    }
+        /** Whether an id that comes again moves to the front, as a group with a new notification does. */
+        private readonly requeues: boolean = kind === "group",
+    ) {}
 
     /** What is shown, newest first. */
     get ids(): readonly string[] {
@@ -192,14 +181,14 @@ export class Feed {
 
     /** Takes in the newest page, and with `keep` holds on to the older ids if the page meets them. */
     #apply(page: readonly string[], keep: boolean): void {
-        const { requeues } = this.#policy;
+        const { requeues } = this;
         // A list at its top shows what is pushed at once, so it may be in either.
         const held = unique([...this.#incoming, ...this.#ids]);
         const unseen = held.filter((id) =>
             this.#pushed?.has(id) && (requeues ? page[0] !== id : !page.includes(id))
         );
         const last = page.at(-1);
-        // A group's place moves, so a meeting point proves nothing in a group feed.
+        // Where places move, a meeting point proves nothing.
         // A stale feed can have a gap above the meeting point, and one just pushed a gap below it.
         const meets = keep && !requeues && !this.#stale && last !== undefined &&
             this.#ids.includes(last) && !this.#pushed?.has(last);
@@ -254,8 +243,7 @@ export class Feed {
      * is queued too, to move to the front, unless it is there.
      */
     push(id: string): void {
-        const { requeues } = this.#policy;
-        const known = requeues
+        const known = this.requeues
             ? this.#incoming.length === 0 && this.#ids[0] === id
             : this.#ids.includes(id) || this.#incoming.includes(id);
         if (known) return;
@@ -342,8 +330,8 @@ export class Feed {
             return;
         }
 
-        // A group in the missed pages has new notifications, so it is shown again at the front.
-        const listed = new Set(this.#policy.requeues ? [] : [...this.#ids, ...this.#incoming]);
+        // What came again is shown again at the front, like a group with new notifications.
+        const listed = new Set(this.requeues ? [] : [...this.#ids, ...this.#incoming]);
         this.#incoming = unique([
             ...this.#incoming.filter((id) => !before.includes(id)),
             ...missed.filter((id) => !listed.has(id)),
