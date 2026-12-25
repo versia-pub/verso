@@ -1,8 +1,8 @@
 <script lang="ts">
 import Check from "@lucide/svelte/icons/check";
-import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import X from "@lucide/svelte/icons/x";
 import { Menu } from "../../ui/menu/mod.ts";
+import Spinner from "../../ui/spinner.svelte";
 import { capitalised, mediaNoun } from "../../ui/status/labels.ts";
 import type { PendingUpload } from "./composer-uploads.svelte.ts";
 import type { Draft } from "./drafts.ts";
@@ -105,7 +105,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
             <img class="media-tile__image" src={upload.preview} alt="" />
         {/if}
         <span class="media-tile__spinner" aria-hidden="true">
-            <LoaderCircle size={28} />
+            <Spinner size={28} />
         </span>
         <span class="media-tile__labels" aria-hidden="true">
             <span id="{id}-size" class="media-tile__label">{fileSize(upload.size)}</span>
@@ -169,7 +169,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         z-index: 1;
         display: flex;
         color: var(--on-inverse);
-        animation: media-tile-spin 0.9s linear infinite;
     }
 
     .media-tile__button {
@@ -271,12 +270,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
 
     .media-tile__icon {
         display: flex;
-    }
-
-    @keyframes media-tile-spin {
-        to {
-            rotate: 1turn;
-        }
     }
 }
 </style>
