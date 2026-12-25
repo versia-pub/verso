@@ -4,14 +4,12 @@ import type { Snippet } from "svelte";
 type Props = {
     /** Replaces "You're all caught up.". */
     children?: Snippet;
-    /** The element, which code can focus. */
-    element?: HTMLElement;
 };
 
-let { element = $bindable(), children }: Props = $props();
+let { children }: Props = $props();
 </script>
 
-<p class="list-end" tabindex="-1" bind:this={element}>
+<p class="list-end" tabindex="-1">
     {#if children}{@render children()}{:else}You're all caught up.{/if}
 </p>
 

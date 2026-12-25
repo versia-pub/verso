@@ -21,8 +21,6 @@ type Props = {
     watch: boolean;
     /** Replaces "You're all caught up.". */
     end?: Snippet;
-    /** The end text, which code can focus. */
-    endElement?: HTMLElement;
 };
 
 let {
@@ -34,7 +32,6 @@ let {
     label,
     watch,
     end,
-    endElement = $bindable(),
 }: Props = $props();
 
 let footer = $state<HTMLElement>();
@@ -56,7 +53,7 @@ const target = (): HTMLElement | undefined =>
         />
     {:else if done}
         <div {@attach keepFocus(target)}>
-            <ListEnd bind:element={endElement} children={end} />
+            <ListEnd children={end} />
         </div>
     {:else}
         <div {@attach keepFocus(target)}>

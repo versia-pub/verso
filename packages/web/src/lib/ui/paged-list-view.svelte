@@ -129,7 +129,6 @@ $effect(() => {
             label={text.more}
             watch={watch && more}
             {end}
-            bind:endElement={emptyElement}
         />
         </div>
     {/if}

@@ -75,7 +75,6 @@ let {
 const feedWindow = new FeedWindow(() => feed, () => scroller);
 provideFeedWindow(feedWindow);
 
-let loadingElement = $state<HTMLElement>();
 let footer = $state<HTMLElement>();
 let asked = $state(false);
 let scrollY = $state(0);
@@ -156,7 +155,7 @@ afterNavigate(() => feedWindow.update());
 
 // Where focus goes from the part that had it, like Retry, to the part that takes its place.
 const focusTarget = (): HTMLElement | undefined =>
-    list ?? emptyElement ?? loadingElement ?? footer?.querySelector("button") ?? undefined;
+    list ?? emptyElement ?? footer?.querySelector("button") ?? undefined;
 
 const reveal = (): void => {
     onreveal?.(feed.incoming);
@@ -219,7 +218,7 @@ const watchTop = (element: HTMLElement) => {
         <div
             class="feed-list__loading"
             tabindex="-1"
-            bind:this={loadingElement}
+            bind:this={emptyElement}
             {@attach keepFocus(focusTarget)}
         >
             {@render skeleton()}
