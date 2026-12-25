@@ -3,13 +3,11 @@ import type { Account } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
-import LoadState from "../../ui/load-state.svelte";
 import { originalUrl } from "../../ui/original.ts";
-import PagedListView from "../../ui/paged-list-view.svelte";
 import { plainNameOf } from "../../ui/status/name.ts";
 import { SIDE_EMPTY } from "./empty.ts";
 import { FollowList } from "./follow-list.svelte.ts";
-import ProfilePerson from "./profile-person.svelte";
+import PeopleList from "./people-list.svelte";
 import type { FollowSide } from "./tabs.ts";
 
 type Props = {
@@ -45,9 +43,6 @@ const hidden = $derived(account.hide_collections === true && id !== app.session.
 const text = $derived(TEXT[side]);
 const original = $derived(originalUrl(account.url, location.origin));
 
-let people = $state<HTMLElement>();
-let notice = $state<HTMLElement>();
-
 const list = $derived.by(() => {
     const { client, store, session } = app;
     if (client === undefined || store === undefined || hidden) return undefined;
@@ -63,53 +58,11 @@ const list = $derived.by(() => {
         store: store.store,
     });
 });
-
-// Shown from a failure until a load succeeds, so the first load shows no loading text.
-const relationships = $derived(list?.relationships);
-const relating = $derived(
-    relationships === undefined || relationships.error === undefined
-        ? "ready"
-        : relationships.status,
-);
-
-const retryRelationships = async (): Promise<void> => {
-    await relationships?.run();
-
-    // The notice empties once they load, so focus moves on to the rows.
-    if (relationships?.status === "ready" && notice?.contains(document.activeElement)) {
-        people?.focus({ preventScroll: true });
-    }
-};
 </script>
 
 {#snippet originalEnd()}
     {#if original !== undefined}
         <ListOriginal text="Some people may be missing." href={original} />
-    {/if}
-{/snippet}
-
-{#snippet before()}
-    {#if relationships !== undefined}
-        <div
-    class={["profile-people__relationships", relating !== "ready" && "profile-people__relationships--shown"]}
-    bind:this={notice}
->
-    <LoadState
-        status={relating}
-        onretry={() => void retryRelationships()}
-        loading="Loading follow buttons…"
-        failed="Couldn't load follow buttons."
-    />
-</div>
-    {/if}
-{/snippet}
-
-{#snippet row(personId: string)}
-    {@const person = app.store?.account(personId)}
-    {#if person !== undefined}
-        <li class="profile-people__item">
-    <ProfilePerson account={person} />
-</li>
     {/if}
 {/snippet}
 
@@ -120,15 +73,10 @@ const retryRelationships = async (): Promise<void> => {
 {#if hidden}
     <p class="profile-people__message">{plainNameOf(account)} {text.hidden}</p>
 {:else if list !== undefined}
-    <PagedListView
-    state={list}
-    items={list.ids}
+    <PeopleList
+    {list}
     text={{ loading: text.loading, error: text.error, more: "Load more" }}
     label={text.label}
-    autoload
-    bind:list={people}
-    {before}
-    {row}
     {empty}
     end={original === undefined ? undefined : originalEnd}
 />
@@ -136,22 +84,10 @@ const retryRelationships = async (): Promise<void> => {
 
 <style>
 @layer components {
-    .profile-people__item {
-        border-top: 1px solid var(--border);
-    }
-
     .profile-people__message {
         margin: 0;
         padding: var(--space-4) var(--post-inset);
         color: var(--muted);
-    }
-
-    .profile-people__relationships {
-        padding-inline: var(--post-inset);
-
-        &.profile-people__relationships--shown {
-            padding-block: var(--space-2);
-        }
     }
 }
 </style>
