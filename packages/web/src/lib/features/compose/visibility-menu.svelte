@@ -2,6 +2,7 @@
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import type { Visibility } from "../../api/mod.ts";
 import { Menu, MenuContent, MenuItem } from "../../ui/menu/mod.ts";
+import Button from "../../ui/button.svelte";
 import { visibilityLabel } from "../../ui/status/focal.ts";
 import VisibilityIcon from "../../ui/status/visibility-icon.svelte";
 
@@ -24,16 +25,17 @@ const current = $derived(visibilityLabel(value));
 
 <Menu>
     {#snippet children(trigger)}
-        <button
+        <Button
             {...trigger}
-            type="button"
+            variant="ghost"
+            pill
             class="visibility-menu__button"
             aria-label="Visibility: {current}"
         >
             <VisibilityIcon visibility={value} size={20} />
             <span class="visually-hidden-narrow">{current}</span>
             <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
-        </button>
+        </Button>
 
         <MenuContent placement="below" aria-label="Visibility">
             {#each options as option (option.value)}
@@ -54,58 +56,39 @@ const current = $derived(visibilityLabel(value));
 
 <style>
 @layer components {
-    .visibility-menu__button {
+    /* Three classes beat the button's own rules. */
+    :global(.button.button--ghost.visibility-menu__button) {
         position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-height: var(--size-target);
-        padding: 0 var(--space-4) 0 var(--space-3);
         border: 1px solid var(--border);
-        border-radius: var(--radius-pill);
-        background: transparent;
-        color: var(--text);
-        font-weight: 600;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
     }
 
-    .visibility-menu__button :global(.visibility-menu__chevron) {
+    :global(.button.button--ghost.visibility-menu__button[aria-expanded="true"]:not(:active)) {
+        background: var(--hover);
+    }
+
+    :global(.visibility-menu__button .visibility-menu__chevron) {
         display: none;
     }
 
-    @media (width < 43.75em) {
-        .visibility-menu__button {
-            padding-inline: var(--space-3);
+    @media (width >= 43.75em) {
+        :global(.button.button--ghost.visibility-menu__button) {
+            padding-inline-end: var(--space-4);
         }
+    }
 
-        .visibility-menu__button :global(.visibility-menu__chevron) {
+    @media (width < 43.75em) {
+        :global(.visibility-menu__button .visibility-menu__chevron) {
             display: block;
         }
     }
 
     /* Leaves the count's number, up to "-2000", its room in a 320px footer. */
     @media (width < 22.5em) {
-        .visibility-menu__button {
+        :global(.button.button--ghost.visibility-menu__button) {
+            --button-padding: var(--space-2);
+
             gap: var(--space-1);
-            padding-inline: var(--space-2);
         }
-    }
-
-    .visibility-menu__button[aria-expanded="true"] {
-        background-color: var(--hover);
-    }
-
-    @media (hover: hover) {
-        .visibility-menu__button:hover {
-            background-color: var(--hover);
-        }
-    }
-
-    .visibility-menu__button:active {
-        background-color: var(--press);
-        scale: var(--scale-press);
     }
 }
 </style>

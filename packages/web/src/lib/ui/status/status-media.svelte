@@ -5,6 +5,7 @@ import type { MediaAttachment } from "../../api/mod.ts";
 import { prefersReducedMotion } from "svelte/motion";
 import { pushState } from "$app/navigation";
 import { page } from "$app/state";
+import Button from "../button.svelte";
 import { hasPicture, mediaLayout, moreStart, viewerIndex, viewerItems } from "./media.ts";
 import { revealedMedia } from "./opened.ts";
 
@@ -164,14 +165,15 @@ const animate = (video: HTMLVideoElement): void => {
                 </span>
             </button>
         {:else if sensitive}
-            <button
-                type="button"
+            <Button
+                variant="soft"
+                pill
                 class="status-media__hide"
                 onclick={() => revealedMedia.delete(id)}
             >
                 <EyeOff size={20} aria-hidden="true" />
                 Hide media
-            </button>
+            </Button>
         {/if}
     </div>
 {/if}
@@ -319,21 +321,16 @@ const animate = (video: HTMLVideoElement): void => {
         overflow-wrap: anywhere;
     }
 
-    .status-media__cover-label,
-    .status-media__hide {
+    .status-media__cover-label {
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
         min-height: var(--size-target);
         padding: 0 var(--space-4);
-        color: var(--text);
         font-weight: 600;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
+        transition: scale var(--duration-press) var(--ease-out);
     }
 
-    .status-media__hide:active,
     .status-media__cover:active .status-media__cover-label {
         scale: var(--scale-press);
     }
@@ -355,23 +352,14 @@ const animate = (video: HTMLVideoElement): void => {
         }
     }
 
-    .status-media__hide {
-        --status-media-hide-fill: color-mix(in srgb, var(--surface) 85%, transparent);
+    .status-media :global(.status-media__hide) {
+        --button-fill: color-mix(in srgb, var(--surface) 85%, transparent);
+
         position: absolute;
         inset-block-start: var(--space-2);
         inset-inline-start: var(--space-2);
-        border-radius: var(--radius-pill);
-        background: var(--status-media-hide-fill);
-
-        @media (hover: hover) {
-            &:hover {
-                background: color-mix(in oklab, var(--status-media-hide-fill) 92%, var(--text));
-            }
-        }
-
-        &:active {
-            background: color-mix(in oklab, var(--status-media-hide-fill) 88%, var(--text));
-        }
+        max-inline-size: calc(100% - 2 * var(--space-2));
+        border-color: transparent;
     }
 }
 </style>

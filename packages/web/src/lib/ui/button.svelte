@@ -16,6 +16,10 @@ type Props = HTMLButtonAttributes & {
         | "icon"
         | "icon-soft"
         | "icon-inverse";
+    /** `small` is a 36px button with text, which keeps a 44px press area. */
+    size?: "small";
+    /** Rounds its ends fully. */
+    pill?: boolean;
     /** Makes it a link, for something that goes to a page. */
     href?: string;
     /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
@@ -23,7 +27,15 @@ type Props = HTMLButtonAttributes & {
     children: Snippet;
 };
 
-let { variant = "accent", href, children, class: className, ...rest }: Props = $props();
+let {
+    variant = "accent",
+    size,
+    pill = false,
+    href,
+    children,
+    class: className,
+    ...rest
+}: Props = $props();
 </script>
 
 <svelte:element
@@ -31,7 +43,13 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
     {...rest}
     {href}
     type={href === undefined ? rest.type ?? "button" : undefined}
-    class={["button", `button--${variant}`, className]}
+    class={[
+        "button",
+        `button--${variant}`,
+        size === "small" && "button--small hit-area",
+        pill && "button--pill",
+        className,
+    ]}
 >
     {@render children()}
 </svelte:element>
@@ -111,6 +129,17 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
 
         background: transparent;
         color: var(--text);
+    }
+
+    .button--small {
+        --button-padding: var(--space-3);
+
+        min-height: 36px;
+        font-size: var(--text-sm);
+    }
+
+    .button--pill {
+        border-radius: var(--radius-pill);
     }
 
     .button--icon,

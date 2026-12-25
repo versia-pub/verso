@@ -26,7 +26,7 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
 <button
     {...rest}
     type="button"
-    class="scope-chip scope-chip--{scope}"
+    class="scope-chip scope-chip--{scope} hit-area"
     aria-label="{label}: {names[scope]}"
     aria-describedby={hintId}
     onclick={() => onChange(other)}
@@ -40,7 +40,6 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
 <style>
 @layer components {
     .scope-chip {
-        position: relative;
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
@@ -57,14 +56,6 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
             color var(--duration-fast) var(--ease-out),
             border-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        /* The pill is small, so its press area reaches the target size. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset-block: calc((var(--size-target) - 100%) / -2);
-            inset-inline: calc(-1 * var(--space-1));
-        }
 
         &:active {
             scale: var(--scale-press);

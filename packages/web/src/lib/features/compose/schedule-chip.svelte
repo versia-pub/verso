@@ -1,6 +1,7 @@
 <script lang="ts">
 import CalendarClock from "@lucide/svelte/icons/calendar-clock";
 import X from "@lucide/svelte/icons/x";
+import Button from "../../ui/button.svelte";
 import { formatScheduled, SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
 
 type Props = {
@@ -26,14 +27,15 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
         <span class="visually-hidden">Scheduled for</span>
         {time}{#if soon}<span aria-hidden="true">&nbsp;·</span> too soon{/if}
     </span>
-    <button
-        type="button"
+    <Button
+        variant="icon"
+        pill
         class="schedule-chip__clear"
         aria-label="Don't schedule"
         onclick={onClear}
     >
         <X size={16} aria-hidden="true" />
-    </button>
+    </Button>
 </span>
 
 <style>
@@ -62,28 +64,10 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
         flex: none;
     }
 
-    .schedule-chip__clear {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
+    /* Outranks the button's colour on hover and press, so the X keeps the chip's. */
+    .schedule-chip :global(.button.schedule-chip__clear) {
         margin-block: -1px;
-        border-radius: var(--radius-pill);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:active {
-            scale: var(--scale-press);
-        }
-    }
-
-    @media (hover: hover) {
-        .schedule-chip__clear:hover {
-            background: var(--accent-soft);
-        }
+        color: inherit;
     }
 }
 </style>

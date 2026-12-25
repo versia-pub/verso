@@ -19,7 +19,7 @@ let { src, focus, onReset }: Props = $props();
     <div class="crop-previews__header">
         <p class="field__label crop-previews__label">Crops</p>
         {#if onReset !== undefined}
-            <Button variant="ghost" class="crop-previews__reset" onclick={onReset}>
+            <Button variant="ghost" size="small" class="crop-previews__reset" onclick={onReset}>
                 <RotateCcw size={16} aria-hidden="true" />
                 <span>Reset<span class="visually-hidden">{" focus point"}</span></span>
             </Button>
@@ -41,9 +41,10 @@ let { src, focus, onReset }: Props = $props();
 
 <style>
 @layer components {
+    /* The gap clears Reset, which overhangs the header. */
     .crop-previews {
         display: grid;
-        gap: var(--space-2);
+        gap: var(--space-3);
     }
 
     /* As tall as its label, with or without Reset. */
@@ -60,23 +61,10 @@ let { src, focus, onReset }: Props = $props();
         line-height: 1.25rem;
     }
 
-    /* Short enough to clear the crops, and its label ends on the column's edge. */
+    /* Reset's label ends on the column's edge. */
     .crop-previews__header :global(.crop-previews__reset) {
-        --button-padding: var(--space-2);
-
-        position: relative;
-        min-height: 1.75rem;
         margin-inline: auto calc(-1 * var(--button-padding));
-        font-size: var(--text-sm);
-
-        /* A 44px target around the smaller button. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc((var(--size-target) - 1.75rem) / -2) 0;
-        }
     }
-
     /* Each grows by its ratio, so both are as tall and they fill the row. */
     .crop-previews__row {
         display: flex;

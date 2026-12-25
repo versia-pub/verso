@@ -120,7 +120,7 @@ const goBack = (event: MouseEvent): void => {
         {#if searches}
             {@render search?.()}
         {/if}
-        <Button class="top-bar__login" aria-label="Log in" onclick={() => session.login()}>
+        <Button size="small" class="top-bar__login" aria-label="Log in" onclick={() => session.login()}>
             <LogIn size={20} aria-hidden="true" />
             <span class="top-bar__login-text">Log in</span>
         </Button>
@@ -270,25 +270,13 @@ const goBack = (event: MouseEvent): void => {
     }
 
     .top-bar :global(.top-bar__login) {
-        --button-padding: 0.875rem;
-
-        position: relative;
         flex: none;
-        min-height: 36px;
         white-space: nowrap;
-
-        /* A 44px touch area without a taller bar. */
-        &::after {
-            position: absolute;
-            inset: -4px;
-            content: "";
-        }
 
         & :global(svg) {
             display: none;
         }
     }
-
     @container (width < 13rem) {
         .top-bar :global(.top-bar__login) {
             --button-padding: 0;

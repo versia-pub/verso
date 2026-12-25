@@ -3,6 +3,7 @@ import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import EmojiText from "./emoji-text.svelte";
+import Button from "../button.svelte";
 import { statusHtml } from "./html.ts";
 import { openedWarnings } from "./opened.ts";
 import "./status-clamp.css";
@@ -51,8 +52,10 @@ const unfocus = (text: HTMLElement): void => {
             <div class="status-content__warning">
                 {@render warning()}
                 {#if !revealed}
-                    <button
-                        type="button"
+                    <Button
+                        variant="ghost"
+                        size="small"
+                        pill
                         class="status-content__toggle"
                         aria-expanded={open}
                         aria-controls="status-content-{id}"
@@ -62,7 +65,7 @@ const unfocus = (text: HTMLElement): void => {
                         }}
                     >
                         {open ? "Hide post" : "Show post"}
-                    </button>
+                    </Button>
                 {/if}
             </div>
         {/if}
@@ -128,37 +131,8 @@ const unfocus = (text: HTMLElement): void => {
         color: var(--muted);
     }
 
-    .status-content__toggle {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        min-height: 2.25rem;
-        padding: 0 var(--space-3);
+    .status-content__warning :global(.status-content__toggle) {
         border: 1px solid var(--border);
-        border-radius: var(--radius-pill);
-        color: var(--text);
-        font-size: var(--text-sm);
-        font-weight: 600;
-        transition:
-            border-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-        }
-
-        /* Keeps the 44px target around the smaller pill. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc((2.25rem - var(--size-target)) / 2) 0;
-        }
-    }
-
-    @media (hover: hover) {
-        .status-content__toggle:hover {
-            border-color: var(--muted);
-        }
     }
 
     .status-content__body {

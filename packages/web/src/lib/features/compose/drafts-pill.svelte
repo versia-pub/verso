@@ -1,5 +1,6 @@
 <script lang="ts">
 import FileText from "@lucide/svelte/icons/file-text";
+import Button from "../../ui/button.svelte";
 import CountBadge from "../../ui/count-badge.svelte";
 
 type Props = {
@@ -13,15 +14,16 @@ type Props = {
 
 let { count, expanded, onClick }: Props = $props();
 
-let button = $state<HTMLButtonElement>();
+let button = $state<HTMLElement>();
 
 /** Puts focus on the button. */
 export const focus = (): void => button?.focus();
 </script>
 
-<button
-    bind:this={button}
-    type="button"
+<Button
+    variant="soft"
+    pill
+    {@attach (node) => void (button = node as HTMLElement)}
     class="drafts-pill"
     aria-label="Drafts, {count}"
     aria-expanded={expanded}
@@ -32,80 +34,41 @@ export const focus = (): void => button?.focus();
     <span class="drafts-pill__separator" aria-hidden="true">·</span>
     <span class="drafts-pill__count">{count}</span>
     <CountBadge class="drafts-pill__badge" {count} />
-</button>
+</Button>
 
 <style>
 @layer components {
-    .drafts-pill {
-        display: inline-flex;
+    /* Three classes beat the button's own rules. */
+    :global(.button.button--soft.drafts-pill) {
         flex: none;
-        align-items: center;
         gap: var(--space-1);
-        min-height: var(--size-target);
-        padding-inline: var(--space-4);
-        border: 1px solid transparent;
-        border-radius: var(--radius-pill);
-        background: var(--soft);
-        color: var(--text);
-        font-weight: 600;
         white-space: nowrap;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:active {
-            scale: var(--scale-press);
-        }
 
         &[aria-expanded="true"] {
-            background: var(--accent-soft);
+            --button-fill: var(--accent-soft);
 
             /* Forced colors drop the background, so the border shows the state there. */
             @media (forced-colors: active) {
                 border-color: Highlight;
             }
-
-            &:active {
-                background: var(--accent-strong);
-            }
-        }
-    }
-
-    @media (hover: hover) and (width >= 43.75em) {
-        .drafts-pill:not([aria-expanded="true"]):hover {
-            background: color-mix(in oklab, var(--soft) 92%, var(--text));
-        }
-    }
-
-    @media (hover: hover) and (width < 43.75em) {
-        .drafts-pill:not([aria-expanded="true"]):hover {
-            background: var(--hover);
         }
     }
 
     .drafts-pill__icon,
-    .drafts-pill :global(.drafts-pill__badge) {
+    :global(.button.drafts-pill .drafts-pill__badge) {
         display: none;
     }
 
     /* On phones the pill is an icon button with the count as a badge. */
     @media (width < 43.75em) {
-        .drafts-pill {
+        :global(.button.button--soft.drafts-pill) {
+            --button-fill: transparent;
+
             position: relative;
-            justify-content: center;
             width: var(--size-target);
             padding: 0;
             border-color: transparent;
             border-radius: var(--radius-md);
-            background: transparent;
-
-            &:not([aria-expanded="true"]):active {
-                background: var(--press);
-            }
-
-            &[aria-expanded="true"] {
-                background: var(--accent-soft);
-            }
         }
 
         .drafts-pill__icon {
@@ -118,12 +81,12 @@ export const focus = (): void => button?.focus();
             display: none;
         }
 
-        /* Off the top corner of the icon, which is centred in the button. */
-        .drafts-pill :global(.drafts-pill__badge) {
+        /* Off the top corner of the icon, which is centred and doesn't grow with the text. */
+        :global(.button.drafts-pill .drafts-pill__badge) {
             display: inline-flex;
             position: absolute;
             inset-block-start: 2px;
-            inset-inline-start: calc(50% + 0.4375rem);
+            inset-inline-start: calc(50% + 6px);
         }
     }
 }

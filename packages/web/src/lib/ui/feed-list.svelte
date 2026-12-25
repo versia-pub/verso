@@ -18,6 +18,7 @@ import { type Snippet, untrack } from "svelte";
 import { fade } from "svelte/transition";
 import { prefersReducedMotion } from "svelte/motion";
 import type { FeedState } from "../store/state.svelte.ts";
+import Button from "./button.svelte";
 import { FeedWindow, provideFeedWindow } from "./feed-window.svelte.ts";
 import { keepFocus } from "./keep-focus.ts";
 import ListFooter from "./list-footer.svelte";
@@ -190,15 +191,11 @@ const watchTop = (element: HTMLElement) => {
 <div class="feed-list" aria-busy={!firstLoad && (feed.loading || waiting)}>
     <div class="feed-list__incoming" aria-live="polite">
         {#if feed.incoming.length > 0 && !straightIn}
-            <button
-                type="button"
-                class="feed-list__pill"
-                out:fade={{ duration: motionMs(EXIT) }}
-                {@attach keepFocus(() => list)}
-                onclick={showIncoming}
-            >
-                {text.incoming(feed.incoming.length)}
-            </button>
+            <div class="feed-list__pill" out:fade={{ duration: motionMs(EXIT) }}>
+                <Button pill {@attach keepFocus(() => list)} onclick={showIncoming}>
+                    {text.incoming(feed.incoming.length)}
+                </Button>
+            </div>
         {/if}
     </div>
 
@@ -263,23 +260,13 @@ const watchTop = (element: HTMLElement) => {
     }
 
     .feed-list__pill {
-        min-height: var(--size-target);
-        padding: 0 var(--space-4);
-        border-radius: var(--radius-pill);
-        background: var(--accent);
-        box-shadow: var(--shadow-pop);
-        color: var(--on-accent);
-        font-weight: 600;
+        display: flex;
+        /* The row has no height for it to stretch to. */
+        align-self: flex-start;
         transition:
             opacity var(--duration-base) var(--ease-out),
             translate var(--duration-spring) var(--ease-spring),
             scale var(--duration-spring) var(--ease-spring);
-
-        &:not(:disabled):active {
-            scale: var(--scale-press);
-            transition-duration: var(--duration-press);
-            transition-timing-function: var(--ease-out);
-        }
 
         @starting-style {
             opacity: 0;
@@ -288,6 +275,9 @@ const watchTop = (element: HTMLElement) => {
         }
     }
 
+    .feed-list__pill :global(.button) {
+        box-shadow: var(--shadow-pop);
+    }
     /* In a column, an empty list fills it and centres what it says. */
     .feed-list:has(> .feed-list__empty),
     .feed-list__empty {
