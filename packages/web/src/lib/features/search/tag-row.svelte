@@ -39,9 +39,16 @@ let { tag, peak }: Props = $props();
         align-items: center;
         gap: var(--space-2) var(--post-gap);
         padding: var(--row-pad) var(--post-inset);
+        transition: background-color var(--duration-fast) var(--ease-out);
 
-        &:hover .tag-row__name {
-            text-decoration: underline;
+        @media (hover: hover) {
+            &:hover {
+                background: var(--hover);
+            }
+        }
+
+        &:active {
+            background: var(--press);
         }
     }
 
