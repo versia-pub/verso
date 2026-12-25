@@ -5,7 +5,7 @@ import { keepRowFocus } from "../../ui/keep-focus.ts";
 import StatusActionsBar from "../../ui/status/status-actions.svelte";
 import StatusCompact from "../../ui/status/status-compact.svelte";
 import { menuOnRightClick } from "../../ui/status/tap.ts";
-import { domainOf, quoteOf, replyOf, toggleOf } from "../status/app-status.ts";
+import { domainOf, statusHandlers } from "../status/app-status.ts";
 import StatusMenu from "../status/status-menu.svelte";
 
 type Props = {
@@ -17,8 +17,7 @@ let { status }: Props = $props();
 const app = useApp();
 
 const shown = $derived(status.reblog ?? status);
-const reply = $derived(replyOf(app));
-const toggle = $derived(toggleOf(app));
+const handlers = $derived(statusHandlers(app, status));
 
 let actions = $state<StatusActionsBar>();
 
@@ -36,11 +35,7 @@ const openMenu = (x: number, y: number): void => actions?.openAt(x, y);
             bind:this={actions}
             {menu}
             status={shown}
-            onreply={reply && (() => reply(shown))}
-            onboost={toggle && (() => toggle(status, "boost"))}
-            onquote={quoteOf(app, status)}
-            onfavourite={toggle && (() => toggle(status, "favourite"))}
-            onbookmark={toggle && (() => toggle(status, "bookmark"))}
+            {handlers}
         />
     </div>
 </div>

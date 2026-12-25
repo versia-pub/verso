@@ -9,25 +9,35 @@ import type { ComposerTarget } from "../compose/target.ts";
 import { settle } from "../../live/testing.ts";
 import { Toasts } from "../../ui/toasts.ts";
 import type { ToastsState } from "../../ui/toasts.svelte.ts";
-import {
-    domainOf,
-    instanceIconOf,
-    pendingOf,
-    quoteOf,
-    reactOf,
-    replyOf,
-    toggleOf,
-    voteOf,
-} from "./app-status.ts";
+import { domainOf, instanceIconOf, pendingOf, reactOf, statusHandlers } from "./app-status.ts";
 
-const status = (fields: Partial<Status>): Status => ({ reblog: null, ...fields }) as Status;
+const status = (fields: Partial<Status>): Status =>
+    ({
+        reblog: null,
+        quote_approval: { automatic: [], manual: [], current_user: "unknown" },
+        ...fields,
+    }) as Status;
+
+/** A signed-in app whose account isn't checked yet, with `fields` over it. */
+const appWith = (
+    fields: Partial<Parameters<typeof statusHandlers>[0]>,
+): Parameters<typeof statusHandlers>[0] => ({
+    session: { signedIn: true } as App["session"],
+    composer: { open: () => {}, isOpen: false, closes: 0 },
+    actions: undefined,
+    polls: undefined,
+    reactions: undefined,
+    history: {} as App["history"],
+    toasts: undefined as unknown as ToastsState,
+    ...fields,
+});
 
 const composing = (signedIn: boolean) => {
     const opened: (ComposerTarget | undefined)[] = [];
-    const app: Pick<App, "session" | "composer"> = {
+    const app = appWith({
         session: { signedIn } as App["session"],
         composer: { open: (target) => void opened.push(target), isOpen: false, closes: 0 },
-    };
+    });
 
     return { app, opened };
 };
@@ -43,8 +53,9 @@ const toggling = (toggle: (id: string, action: string) => Promise<void>) => {
         act: (done: Promise<unknown>, message: string) =>
             done.catch(() => void shown.push(`error: ${message}`)),
     } as unknown as ToastsState;
+    const app = appWith({ actions: { toggle } as StatusActions, toasts });
 
-    return { run: toggleOf({ actions: { toggle } as StatusActions, toasts }), shown };
+    return { on: (target: Status) => statusHandlers(app, target), shown };
 };
 
 Deno.test("the domain and icon come from the instance", () => {
@@ -75,10 +86,25 @@ Deno.test("replying opens the composer on the status, and is off when signed out
     const target = status({ id: "1" });
     const { app, opened } = composing(true);
 
-    replyOf(app)?.(target);
+    statusHandlers(app, target).onreply?.();
 
     assertEquals(opened, [{ replyTo: target }]);
-    assertEquals(replyOf(composing(false).app), undefined);
+    assertEquals(statusHandlers(composing(false).app, target).onreply, undefined);
+});
+
+Deno.test("on a boost, reply and history get the boosted post", () => {
+    const boosted = status({ id: "boosted" });
+    const boost = status({ id: "boost", reblog: boosted as Status["reblog"] });
+    const { app, opened } = composing(true);
+    const viewed: Status[] = [];
+    const history = { open: (target: Status) => void viewed.push(target) } as App["history"];
+    const handlers = statusHandlers({ ...app, history }, boost);
+
+    handlers.onreply?.();
+    handlers.onhistory?.();
+
+    assertEquals(opened, [{ replyTo: boosted }]);
+    assertEquals(viewed, [boosted]);
 });
 
 Deno.test("quoting opens the composer on the status a boost shows", () => {
@@ -86,15 +112,15 @@ Deno.test("quoting opens the composer on the status a boost shows", () => {
     const boost = { ...quotable("boost", "denied"), reblog: boosted as Status["reblog"] };
     const { app, opened } = composing(true);
 
-    quoteOf(app, boosted)?.();
-    quoteOf(app, boost)?.();
+    statusHandlers(app, boosted).onquote?.();
+    statusHandlers(app, boost).onquote?.();
 
     assertEquals(opened, [{ quoteOf: boosted }, { quoteOf: boosted }]);
 });
 
 Deno.test("only a signed-in viewer whom the status allows may quote it", () => {
     const may = (signedIn: boolean, approval: Approval): boolean =>
-        quoteOf(composing(signedIn).app, quotable("1", approval)) !== undefined;
+        statusHandlers(composing(signedIn).app, quotable("1", approval)).onquote !== undefined;
 
     assertEquals([may(true, "automatic"), may(true, "manual")], [true, true]);
     assertEquals([may(true, "denied"), may(true, "unknown")], [false, false]);
@@ -103,18 +129,18 @@ Deno.test("only a signed-in viewer whom the status allows may quote it", () => {
 
 Deno.test("an action is made on the status a boost shows", () => {
     const made: string[] = [];
-    const { run } = toggling((id, action) => Promise.resolve(void made.push(`${action} ${id}`)));
+    const { on } = toggling((id, action) => Promise.resolve(void made.push(`${action} ${id}`)));
 
-    run?.(status({ id: "boost", reblog: status({ id: "boosted" }) as Status["reblog"] }), "boost");
+    on(status({ id: "boost", reblog: status({ id: "boosted" }) as Status["reblog"] })).onboost?.();
 
     assertEquals(made, ["boost boosted"]);
 });
 
 Deno.test("a refused action says which way it was going", async () => {
-    const { run, shown } = toggling(() => Promise.reject(new Error("no")));
+    const { on, shown } = toggling(() => Promise.reject(new Error("no")));
 
-    run?.(status({ id: "1", favourited: true }), "favourite");
-    run?.(status({ id: "2" }), "bookmark");
+    on(status({ id: "1", favourited: true })).onfavourite?.();
+    on(status({ id: "2" })).onbookmark?.();
     await new Promise((resolve) => setTimeout(resolve));
 
     assertEquals(shown.length, 2);
@@ -123,10 +149,9 @@ Deno.test("a refused action says which way it was going", async () => {
 });
 
 Deno.test("actions are off until the account is checked", () => {
-    assertEquals(
-        toggleOf({ actions: undefined, toasts: undefined as unknown as ToastsState }),
-        undefined,
-    );
+    const { onfavourite, onboost, onbookmark } = statusHandlers(appWith({}), status({ id: "1" }));
+
+    assertEquals([onfavourite, onboost, onbookmark], [undefined, undefined, undefined]);
 });
 
 const unsent = { accountId: "me", status: { account: { id: "me", acct: "stub" } } } as OutboxPost;
@@ -151,23 +176,23 @@ const voting = (vote: PollActions["vote"]) => {
     const toasts = new Toasts();
     toasts.show = (message, kind = "info") => shown.push(`${kind}: ${message}`);
 
-    return {
-        run: voteOf({ polls: { vote } as PollActions, toasts: toasts as unknown as ToastsState }),
-        shown,
-    };
+    const app = appWith({
+        polls: { vote } as PollActions,
+        toasts: toasts as unknown as ToastsState,
+    });
+
+    return { on: (target: Status) => statusHandlers(app, target), shown };
 };
 
 Deno.test("a vote is made on the status a boost shows, with the choices", async () => {
     const made: unknown[] = [];
-    const { run } = voting((id, choices) => {
+    const { on } = voting((id, choices) => {
         made.push([id, choices]);
         return Promise.resolve("voted");
     });
 
-    await run?.(status({ id: "boost", reblog: status({ id: "boosted" }) as Status["reblog"] }), [
-        2,
-        0,
-    ]);
+    await on(status({ id: "boost", reblog: status({ id: "boosted" }) as Status["reblog"] }))
+        .onvote?.([2, 0]);
 
     assertEquals(made, [["boosted", [2, 0]]]);
 });
@@ -180,27 +205,24 @@ const outcomes: [VoteOutcome, string[]][] = [
 
 for (const [outcome, messages] of outcomes) {
     Deno.test(`a vote that comes out as ${outcome} shows ${messages.length} messages`, async () => {
-        const { run, shown } = voting(() => Promise.resolve(outcome));
+        const { on, shown } = voting(() => Promise.resolve(outcome));
 
-        await run?.(status({ id: "1" }), [0]);
+        await on(status({ id: "1" })).onvote?.([0]);
 
         assertEquals(shown, messages);
     });
 }
 
 Deno.test("a failed vote says so as an error, and doesn't reject", async () => {
-    const { run, shown } = voting(() => Promise.reject(new Error("no")));
+    const { on, shown } = voting(() => Promise.reject(new Error("no")));
 
-    await run?.(status({ id: "1" }), [0]);
+    await on(status({ id: "1" })).onvote?.([0]);
 
     assertEquals(shown, ["error: Couldn't vote. Try again."]);
 });
 
 Deno.test("voting is off until the account is checked", () => {
-    assertEquals(
-        voteOf({ polls: undefined, toasts: undefined as unknown as ToastsState }),
-        undefined,
-    );
+    assertEquals(statusHandlers(appWith({}), status({ id: "1" })).onvote, undefined);
 });
 
 const reacting = (set: ReactionActions["set"]) => {

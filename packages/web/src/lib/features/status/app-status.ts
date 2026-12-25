@@ -8,6 +8,7 @@ import { actionTarget, type StatusAction } from "../../store/actions.ts";
 import type { ReactionEmoji } from "../../store/reaction-actions.ts";
 import type { App } from "../../ui/app-context.ts";
 import { brandIcon } from "../../ui/brand.ts";
+import type { StatusHandlers } from "../../ui/status/handlers.ts";
 import { actionError } from "../../ui/status/labels.ts";
 
 /** The instance's domain, for the handle of a local account. */
@@ -30,14 +31,8 @@ export const pendingOf = (app: Pick<App, "outbox" | "session">): readonly Outbox
     return posts.map((post) => ({ ...post, status: { ...post.status, account } }));
 };
 
-/** Opens the composer to answer a status. Undefined for a signed-out visitor, who can't. */
-export const replyOf = (
-    app: Pick<App, "session" | "composer">,
-): ((status: Status) => void) | undefined =>
-    app.session.signedIn ? (status) => app.composer.open({ replyTo: status }) : undefined;
-
 /** Opens the composer to quote what `status` shows. Undefined for a viewer who may not quote it. */
-export const quoteOf = (
+const quoteOf = (
     app: Pick<App, "session" | "composer">,
     status: Status,
 ): (() => void) | undefined => {
@@ -54,7 +49,7 @@ export const quoteOf = (
  * Turns an action on the status a boost shows on or off, and tells the viewer if the server
  * refused. Undefined until the account is checked.
  */
-export const toggleOf = (
+const toggleOf = (
     app: Pick<App, "actions" | "toasts">,
 ): ((status: Status, action: StatusAction) => void) | undefined => {
     const { actions, toasts } = app;
@@ -75,7 +70,7 @@ const refusals = {
  * Votes in the poll of the status a boost shows, and tells the viewer if the vote wasn't counted.
  * The promise never rejects. Undefined until the account is checked.
  */
-export const voteOf = (
+const voteOf = (
     app: Pick<App, "polls" | "toasts">,
 ): ((status: Status, choices: readonly number[]) => Promise<void>) | undefined => {
     const { polls, toasts } = app;
@@ -115,4 +110,29 @@ export const reactOf = (
 
         void toasts.act(react(), failed);
     });
+};
+
+/** The callbacks of a status's controls, without those the viewer can't use. */
+export const statusHandlers = (
+    app: Pick<
+        App,
+        "session" | "composer" | "actions" | "polls" | "reactions" | "history" | "toasts"
+    >,
+    status: Status,
+): StatusHandlers => {
+    const shown = status.reblog ?? status;
+    const toggle = toggleOf(app);
+    const vote = voteOf(app);
+    const react = reactOf(app);
+
+    return {
+        onreply: app.session.signedIn ? () => app.composer.open({ replyTo: shown }) : undefined,
+        onfavourite: toggle && (() => toggle(status, "favourite")),
+        onboost: toggle && (() => toggle(status, "boost")),
+        onquote: quoteOf(app, status),
+        onbookmark: toggle && (() => toggle(status, "bookmark")),
+        onvote: vote && ((choices) => vote(status, choices)),
+        onreact: react && ((reaction) => react(status, reaction, !reaction.me)),
+        onhistory: () => app.history.open(shown),
+    };
 };

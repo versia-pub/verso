@@ -3,9 +3,10 @@ import Pin from "@lucide/svelte/icons/pin";
 import { goto } from "$app/navigation";
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
-import type { Status, StatusReaction } from "../../api/mod.ts";
+import type { Status } from "../../api/mod.ts";
 import Avatar from "../avatar.svelte";
 import { avatarKey } from "../avatar-key.ts";
+import type { StatusHandlers } from "./handlers.ts";
 import { replyLine } from "./labels.ts";
 import { mediaHidden } from "./media.ts";
 import { nameOf } from "./name.ts";
@@ -30,24 +31,9 @@ type Props = HTMLAttributes<HTMLElement> & {
     status: Status;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
-    /** Called when the viewer replies to it. The button is off without it. */
-    onreply?: () => void;
-    /** Called when the viewer favourites or unfavourites it. The button is off without it. */
-    onfavourite?: () => void;
-    /** Called when the viewer boosts or unboosts it. The button is off without it. */
-    onboost?: () => void;
-    /** Called when the viewer quotes it. Without it there is no button. */
-    onquote?: () => void;
-    /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
-    onbookmark?: () => void;
-    /** Called when the viewer adds or removes a reaction. Without it none can be pressed. */
-    onreact?: (reaction: StatusReaction) => void;
+    handlers?: StatusHandlers;
     /** The content of the React button's popover. Without it there is no button. */
     reactionPicker?: Snippet;
-    /** Called to show its edit history. Without it an edit has no button. */
-    onhistory?: () => void;
-    /** Called when the viewer votes in its poll. Without it the poll only shows its results. */
-    onvote?: (choices: readonly number[]) => Promise<void>;
     /** The signed-in account's id, so the viewer's own boost reads "You boosted". */
     viewerId?: string;
     /** Whether the boost line is shown, for a boost. Off when the caller shows it above. */
@@ -73,15 +59,8 @@ type Props = HTMLAttributes<HTMLElement> & {
 let {
     status,
     domain,
-    onreply,
-    onfavourite,
-    onboost,
-    onquote,
-    onbookmark,
-    onreact,
+    handlers = {},
     reactionPicker,
-    onhistory,
-    onvote,
     viewerId,
     boostLine = true,
     pinned = false,
@@ -170,7 +149,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                 createdAt={shown.created_at}
                 visibility={shown.visibility}
                 editedAt={shown.edited_at}
-                {onhistory}
+                onhistory={handlers.onhistory}
                 {nameId}
                 {layout}
             />
@@ -191,7 +170,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     href={page}
                 />
                 {#if shown.poll !== null}
-                    <StatusPoll poll={shown.poll} {onvote} />
+                    <StatusPoll poll={shown.poll} onvote={handlers.onvote} />
                 {/if}
                 {#if notice !== null}
                     <p class="status__quote-notice">{notice}</p>
@@ -204,11 +183,11 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
             </StatusContent>
             <StatusReactions
                 reactions={shown.reactions}
-                {onreact}
+                onreact={handlers.onreact}
                 focusFallback={() => actions?.reactButton()}
             />
             {#if focal}
-                <StatusFocalMeta status={shown} {onhistory} />
+                <StatusFocalMeta status={shown} onhistory={handlers.onhistory} />
             {/if}
             {#if footer !== undefined}
                 {@render footer()}
@@ -217,11 +196,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     bind:this={actions}
                     status={shown}
                     {menu}
-                    {onreply}
-                    {onfavourite}
-                    {onboost}
-                    {onquote}
-                    {onbookmark}
+                    {handlers}
                     {reactionPicker}
                 />
             {/if}

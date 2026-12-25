@@ -7,7 +7,7 @@ import { collapse } from "../../ui/motion.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
-import { domainOf, quoteOf, reactOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
+import { domainOf, statusHandlers } from "./app-status.ts";
 import PendingFooter from "./pending-footer.svelte";
 import ReactionPicker from "./reaction-picker.svelte";
 import StatusMenu from "./status-menu.svelte";
@@ -49,10 +49,8 @@ const parentGone = $derived(parentId !== null && (app.store?.missing(parentId) ?
 const booster = $derived(status.reblog === null ? undefined : status.account);
 const domain = $derived(domainOf(app));
 const viewerId = $derived(app.session.currentId);
-const reply = $derived(replyOf(app));
-const toggle = $derived(toggleOf(app));
-const vote = $derived(voteOf(app));
-const react = $derived(reactOf(app));
+const handlers = $derived(pending === undefined ? statusHandlers(app, status) : undefined);
+const parentHandlers = $derived(parent && statusHandlers(app, parent));
 
 $effect(() => {
     if (parentId !== null) app.lookup?.want(parentId);
@@ -103,15 +101,8 @@ const arrive = (node: HTMLElement): TransitionConfig => {
             {domain}
             {viewerId}
             joinBelow
-            onreply={reply && (() => reply(parent))}
-            onfavourite={toggle && (() => toggle(parent, "favourite"))}
-            onboost={toggle && (() => toggle(parent, "boost"))}
-            onquote={quoteOf(app, parent)}
-            onbookmark={toggle && (() => toggle(parent, "bookmark"))}
-            onvote={vote && ((choices) => vote(parent, choices))}
-            onreact={react && ((reaction) => react(parent, reaction, !reaction.me))}
-            reactionPicker={react && parentPicker}
-            onhistory={() => app.history.open(parent.reblog ?? parent)}
+            handlers={parentHandlers}
+            reactionPicker={parentHandlers?.onreact && parentPicker}
             menu={parentMenu}
         />
     </div>
@@ -128,17 +119,8 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     aria-describedby={parent !== undefined && booster !== undefined ? boostId : undefined}
     joinAbove={joinAbove || parent !== undefined}
     {joinBelow}
-    onreply={pending === undefined && reply ? () => reply(status.reblog ?? status) : undefined}
-    onfavourite={pending === undefined && toggle ? () => toggle(status, "favourite") : undefined}
-    onboost={pending === undefined && toggle ? () => toggle(status, "boost") : undefined}
-    onquote={pending === undefined ? quoteOf(app, status) : undefined}
-    onbookmark={pending === undefined && toggle ? () => toggle(status, "bookmark") : undefined}
-    onvote={pending === undefined && vote ? (choices) => vote(status, choices) : undefined}
-    onreact={pending === undefined && react
-        ? (reaction) => react(status, reaction, !reaction.me)
-        : undefined}
-    reactionPicker={pending === undefined && react ? reactionPicker : undefined}
-    onhistory={pending === undefined ? () => app.history.open(status.reblog ?? status) : undefined}
+    {handlers}
+    reactionPicker={handlers?.onreact && reactionPicker}
     footer={pending === undefined ? undefined : pendingFooter}
     menu={pending === undefined ? menu : undefined}
 />

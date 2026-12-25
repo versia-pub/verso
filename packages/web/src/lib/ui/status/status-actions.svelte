@@ -9,21 +9,13 @@ import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import { Menu } from "../menu/mod.ts";
+import type { StatusHandlers } from "./handlers.ts";
 import { actionLabel, compactCount } from "./labels.ts";
 import { nameOf } from "./name.ts";
 
 type Props = {
     status: Status;
-    /** Called when the viewer replies to it. The button is off without it. */
-    onreply?: () => void;
-    /** Called when the viewer favourites or unfavourites it. The button is off without it. */
-    onfavourite?: () => void;
-    /** Called when the viewer boosts or unboosts it. The button is off without it. */
-    onboost?: () => void;
-    /** Called when the viewer quotes it. Without it there is no button. */
-    onquote?: () => void;
-    /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
-    onbookmark?: () => void;
+    handlers?: StatusHandlers;
     /** The content of the React button's popover. Without it there is no button. */
     reactionPicker?: Snippet;
     /** The content of the ⋯ menu. Without it there is no button. */
@@ -32,11 +24,7 @@ type Props = {
 
 let {
     status,
-    onreply,
-    onfavourite,
-    onboost,
-    onquote,
-    onbookmark,
+    handlers = {},
     reactionPicker,
     menu,
 }: Props = $props();
@@ -77,8 +65,8 @@ const turnsOn =
             type="button"
             class="status-actions__action"
             aria-label={actionLabel(`Reply to ${author}`, status.replies_count, "reply", "replies")}
-            disabled={onreply === undefined}
-            onclick={onreply}
+            disabled={handlers.onreply === undefined}
+            onclick={handlers.onreply}
         >
             <MessageCircle size={20} aria-hidden="true" />
             {@render count(status.replies_count)}
@@ -88,8 +76,8 @@ const turnsOn =
             class="status-actions__action status-actions__action--tint"
             aria-label={actionLabel(`Boost post by ${author}`, status.reblogs_count, "boost", "boosts")}
             aria-pressed={status.reblogged ?? false}
-            disabled={onboost === undefined}
-            onclick={turnsOn(status.reblogged, () => boosted++, onboost)}
+            disabled={handlers.onboost === undefined}
+            onclick={turnsOn(status.reblogged, () => boosted++, handlers.onboost)}
         >
             {#key boosted}
                 <span class="status-actions__icon" class:status-actions__icon--boost={boosted > 0}>
@@ -98,12 +86,12 @@ const turnsOn =
             {/key}
             {@render count(status.reblogs_count)}
         </button>
-        {#if onquote !== undefined}
+        {#if handlers.onquote !== undefined}
             <button
                 type="button"
                 class="status-actions__action"
                 aria-label="Quote post by {author}"
-                onclick={onquote}
+                onclick={handlers.onquote}
             >
                 <Quote size={20} aria-hidden="true" />
             </button>
@@ -113,8 +101,8 @@ const turnsOn =
             class="status-actions__action status-actions__action--fill"
             aria-label={actionLabel(`Like post by ${author}`, status.favourites_count, "like", "likes")}
             aria-pressed={status.favourited ?? false}
-            disabled={onfavourite === undefined}
-            onclick={turnsOn(status.favourited, () => favourited++, onfavourite)}
+            disabled={handlers.onfavourite === undefined}
+            onclick={turnsOn(status.favourited, () => favourited++, handlers.onfavourite)}
         >
             {#key favourited}
                 <span class="status-actions__icon">
@@ -159,8 +147,8 @@ const turnsOn =
             class="status-actions__action status-actions__action--fill"
             aria-label="Bookmark post by {author}"
             aria-pressed={status.bookmarked ?? false}
-            disabled={onbookmark === undefined}
-            onclick={turnsOn(status.bookmarked, () => bookmarked++, onbookmark)}
+            disabled={handlers.onbookmark === undefined}
+            onclick={turnsOn(status.bookmarked, () => bookmarked++, handlers.onbookmark)}
         >
             {#key bookmarked}
                 <span
