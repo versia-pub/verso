@@ -17,6 +17,6 @@ Deno.test("text over the limit is cut by characters, never in the middle of one"
 
 Deno.test("the hint says when a description is as long as it can be", () => {
     assertEquals(descriptionHint(3999, 4000), "A sentence or two is enough.");
-    assertEquals(descriptionHint(4000, 4000), "You've reached the 4,000 character limit.");
+    assertEquals(descriptionHint(4000, 4000, "en"), "You've reached the 4,000 character limit.");
     assertEquals(descriptionHint(9000), "A sentence or two is enough.");
 });

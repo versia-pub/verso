@@ -19,11 +19,11 @@ export const pendingStatus = (
         `${stage === "uploading" ? "Uploading" : "Processing"} ${name}…`
     );
 
-const sizeFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
-
 /** `bytes` for people to read, like "9.4 MB", or in whole KB under 1 MB. */
-export const fileSize = (bytes: number): string => {
+export const fileSize = (bytes: number, locale?: string): string => {
     const kilobytes = Math.max(1, Math.round(bytes / 1024));
 
-    return kilobytes < 1024 ? `${kilobytes} KB` : `${sizeFormat.format(bytes / 1_048_576)} MB`;
+    return kilobytes < 1024
+        ? `${kilobytes} KB`
+        : `${(bytes / 1_048_576).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`;
 };
