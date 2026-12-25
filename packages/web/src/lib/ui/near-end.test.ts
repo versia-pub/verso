@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { nearEnd } from "./near-end.ts";
+import { nearEnd, onceNear } from "./near-end.ts";
 
 /** Runs `test` with an `IntersectionObserver` that records what it is told. */
 const observing = (
@@ -59,5 +59,23 @@ Deno.test(
         (detach as () => void)();
 
         assertEquals(log.at(-1), "disconnected");
+    }),
+);
+
+Deno.test(
+    "something near the screen loads once, however often it is seen",
+    observing((see, log) => {
+        const element = {} as Element;
+        let loads = 0;
+
+        onceNear(() => loads++)(element);
+        see(false);
+        assertEquals(loads, 0);
+
+        see(true);
+        see(true);
+
+        assertEquals(loads, 1);
+        assertEquals(log, ["600px 0px", element, "disconnected"]);
     }),
 );
