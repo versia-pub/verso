@@ -55,7 +55,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
 {/snippet}
 
 {#snippet heading()}
-    <h2 class="composer-header__title">{title}</h2>
+    <h2 class="title composer-header__title">{title}</h2>
 {/snippet}
 
 <header class="composer-header">
@@ -108,13 +108,6 @@ export const focusDrafts = (): void => draftsPill?.focus();
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-3) var(--space-5);
-    }
-
-    .composer-header__title {
-        margin: 0;
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
     }
 
     /* The 20px X ends where the Post button does, and its button's box hangs outside. */

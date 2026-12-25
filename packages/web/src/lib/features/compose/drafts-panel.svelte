@@ -89,7 +89,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         >
             <ArrowLeft size={20} aria-hidden="true" />
         </Button>
-        <h3 bind:this={heading} id={titleId} class="drafts-panel__title" tabindex="-1">Drafts</h3>
+        <h3 bind:this={heading} id={titleId} class="title" tabindex="-1">Drafts</h3>
     </div>
 
     {#if drafts.length === 0}
@@ -145,13 +145,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         flex: none;
         align-items: center;
         gap: var(--space-3);
-    }
-
-    .drafts-panel__title {
-        margin: 0;
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
     }
 
     /* Pulls the icon back to the text edge, so the button's box hangs outside it. */

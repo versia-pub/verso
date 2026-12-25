@@ -86,7 +86,7 @@ const goBack = (event: MouseEvent): void => {
 
 {#snippet heading()}
     {#if content.timeline === undefined}
-        <p class="top-bar__title">{content.title}</p>
+        <p class="title top-bar__title">{content.title}</p>
     {:else}
         <div class="top-bar__switcher">
     <TimelineSwitcher current={content.timeline} />
@@ -207,12 +207,7 @@ const goBack = (event: MouseEvent): void => {
     .top-bar__title {
         flex: 1;
         min-inline-size: 0;
-        margin: 0;
         overflow: hidden;
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        line-height: var(--leading-tight);
         text-align: center;
         text-overflow: ellipsis;
         white-space: nowrap;

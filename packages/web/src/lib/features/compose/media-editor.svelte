@@ -69,7 +69,7 @@ const reset = (mediaId: string): void => {
         {#key media.id}
             <div class="media-editor" class:media-editor--split={src !== null}>
                 <header class="media-editor__header">
-                    <h2 class="media-editor__title" id="{id}-title">
+                    <h2 class="title media-editor__title" id="{id}-title">
                         Edit {mediaNoun(media.type)} {shown.index + 1}
                     </h2>
                     <Button variant="soft" onclick={() => dialog?.close()}>Done</Button>
@@ -151,12 +151,8 @@ const reset = (mediaId: string): void => {
 
     .media-editor__title {
         min-inline-size: 0;
-        margin: 0;
         margin-inline-end: auto;
         overflow-wrap: anywhere;
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
     }
 
     .media-editor__picture {

@@ -67,7 +67,7 @@ const retry = (): void => {
 >
     <div class="history-dialog">
         <header class="history-dialog__header">
-            <h2 class="history-dialog__title" id="{id}-title">Edit history</h2>
+            <h2 class="title history-dialog__title" id="{id}-title">Edit history</h2>
             <Button
                 variant="icon"
                 class="history-dialog__close"
@@ -146,11 +146,6 @@ const retry = (): void => {
     .history-dialog__title {
         flex: 1;
         min-inline-size: 0;
-        margin: 0;
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
         overflow-wrap: anywhere;
     }
 

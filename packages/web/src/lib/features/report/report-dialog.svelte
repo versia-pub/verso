@@ -101,7 +101,7 @@ const send = async (): Promise<void> => {
         }}
     >
         <header class="report-dialog__header">
-            <h2 class="report-dialog__title" id="{id}-title">
+            <h2 class="title" id="{id}-title">
                 Report {target.post === undefined ? "account" : "post"}
             </h2>
             <p class="report-dialog__intro" id="{id}-intro">
@@ -173,14 +173,6 @@ const send = async (): Promise<void> => {
     .report-dialog__header {
         grid-area: header;
         padding: var(--space-4) var(--report-dialog-inset) var(--space-2);
-    }
-
-    .report-dialog__title {
-        margin: 0;
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
     }
 
     .report-dialog__intro {

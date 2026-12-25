@@ -46,7 +46,7 @@ $effect(() => {
             {...rest}
             {...trigger}
             type="button"
-            class={["timeline-switcher", cut && "timeline-switcher--cut", className]}
+            class={["title", "timeline-switcher", cut && "timeline-switcher--cut", className]}
             aria-label="Timeline: {label}"
         >
             <span class="timeline-switcher__label" dir="auto">{label}</span>
@@ -109,10 +109,6 @@ $effect(() => {
         min-height: var(--size-target);
         padding: 0 var(--space-3);
         border-radius: var(--radius-md);
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        line-height: var(--leading-tight);
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);

@@ -19,7 +19,7 @@ const headingId = $props.id();
 <section {...rest} class="settings-section" aria-labelledby={headingId}>
     <header class="settings-section__head">
         <span class="settings-section__tile"><NavIcon {icon} size={20} /></span>
-        <h2 class="settings-section__title" id={headingId}>{title}</h2>
+        <h2 class="title settings-section__title" id={headingId}>{title}</h2>
     </header>
     <div class="settings-section__rows">
         {@render children()}
@@ -58,10 +58,6 @@ const headingId = $props.id();
 
     .settings-section__title {
         min-width: 0;
-        margin: 0;
-        font-size: var(--text-xl);
-        font-weight: 700;
-        letter-spacing: var(--tracking-heading);
     }
 
     .settings-section__rows > :global(* + *) {
