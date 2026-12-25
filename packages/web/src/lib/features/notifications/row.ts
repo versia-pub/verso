@@ -2,15 +2,8 @@
  * How a notification group is drawn as a row: its kind, icon, sentence, accounts and excerpt.
  * @module
  */
-import type {
-    Account,
-    CustomEmoji,
-    NotificationGroup,
-    NotificationType,
-    PartialAccountWithAvatar,
-    Status,
-} from "../../api/mod.ts";
-import { nameOf } from "../../ui/status/name.ts";
+import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
+import type { Person } from "../../ui/person.ts";
 import { replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
 
@@ -102,46 +95,6 @@ export const typeIcon = (type: NotificationType, replied = false): IconKey => {
     const unhandled: never = type;
 
     throw new Error(`Unhandled notification type ${unhandled}`);
-};
-
-/** An account as a row names it, known in full or in part. */
-export type Person = {
-    readonly id: string;
-    /** The display name, or the username without one, or the handle of an account known in part. */
-    readonly name: string;
-    /** The emojis in `name`. */
-    readonly emojis: readonly CustomEmoji[];
-    readonly acct: string;
-    /** The account's page. Not known for an account that isn't in the store. */
-    readonly url: string | undefined;
-    readonly avatar: string | undefined;
-};
-
-/** The account `id`, from the fullest of `full` and `partial` there is. */
-export const personOf = (
-    id: string,
-    full: Account | undefined,
-    partial?: PartialAccountWithAvatar,
-): Person => {
-    if (full !== undefined) {
-        return {
-            id,
-            name: nameOf(full),
-            emojis: full.emojis,
-            acct: full.acct,
-            url: full.url,
-            avatar: full.avatar_static,
-        };
-    }
-
-    return {
-        id,
-        name: partial?.acct ?? "Someone",
-        emojis: [],
-        acct: partial?.acct ?? "",
-        url: partial?.url,
-        avatar: partial?.avatar_static,
-    };
 };
 
 /** `listed` followed by those of `more` it doesn't have, each account once. */

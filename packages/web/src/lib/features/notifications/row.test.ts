@@ -3,6 +3,7 @@ import type { NotificationType } from "../../api/mod.ts";
 import { groupResults, notificationGroup, status } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
 import { wholeStatusesOf } from "../../store/groups.ts";
+import { personOf } from "../../ui/person.ts";
 import {
     accountCount,
     clip,
@@ -15,7 +16,6 @@ import {
     newestShownId,
     newNotificationsLabel,
     othersLabel,
-    personOf,
     type Piece,
     rowKind,
     sentence,
@@ -147,38 +147,6 @@ Deno.test("more accounts remain while some are unlisted, then while the page has
     assertEquals(hasMore(3, 3, false, false), false);
     assertEquals(hasMore(14, 3, true, false), true);
     assertEquals(hasMore(14, 14, true, true), false);
-});
-
-Deno.test("a person is named by display name, then username, then handle, then Someone", () => {
-    const partial = { ...account, acct: "bo@far.example" };
-
-    assertEquals(personOf("1", account).name, "Alice");
-    assertEquals(personOf("1", { ...account, display_name: "" }).name, "alice");
-    assertEquals(personOf("1", undefined, partial).name, "bo@far.example");
-    assertEquals(personOf("1", undefined, partial).url, account.url);
-    assertEquals(personOf("1", undefined).name, "Someone");
-    assertEquals(personOf("1", undefined).url, undefined);
-    assertEquals(personOf("1", { ...account, display_name: "Zoë 🏳️‍🌈" }).name, "Zoë 🏳️‍🌈");
-});
-
-Deno.test("a person shows the account's still avatar and its emojis", () => {
-    const emojis = [{
-        shortcode: "wave",
-        url: "https://social.example/wave.gif",
-        static_url: "https://social.example/wave.png",
-        visible_in_picker: true,
-        category: null,
-    }];
-
-    const person = personOf("1", {
-        ...account,
-        avatar: "https://social.example/a.gif",
-        avatar_static: "https://social.example/a.png",
-        emojis,
-    });
-
-    assertEquals(person.avatar, "https://social.example/a.png");
-    assertEquals(person.emojis, emojis);
 });
 
 Deno.test("merging people keeps the first of each account, in order", () => {

@@ -2,13 +2,14 @@
 import type { Account } from "../../api/mod.ts";
 import type { Page } from "../../load/paged-list.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
+import { type Person, personOf } from "../../ui/person.ts";
 import { domainOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import NotificationRequest from "./notification-request.svelte";
 import NotificationSentence from "./notification-sentence.svelte";
 import NotificationSummary from "./notification-summary.svelte";
 import type { FollowRequests } from "./requests.ts";
-import { type Person, personOf, rowKind, typeIcon } from "./row.ts";
+import { rowKind, typeIcon } from "./row.ts";
 import { repliesToViewer, summary } from "./summary.ts";
 import { isUnread } from "./unread.ts";
 

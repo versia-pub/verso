@@ -1,6 +1,7 @@
 <script lang="ts">
 import AvatarStack from "../../ui/avatar-stack.svelte";
-import { expandLabel, hiddenCount, type Person, stackOf } from "./row.ts";
+import type { Person } from "../../ui/person.ts";
+import { expandLabel, hiddenCount, stackOf } from "./row.ts";
 
 type Props = {
     /** The known accounts of the group other than the newest, which has the avatar beside the row. */

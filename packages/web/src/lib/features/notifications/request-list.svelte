@@ -5,12 +5,12 @@ import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import { collapse } from "../../ui/motion.ts";
 import PagedListView from "../../ui/paged-list-view.svelte";
+import { personOf } from "../../ui/person.ts";
 import { domainOf } from "../status/app-status.ts";
 import { focusAfterAnswer } from "./answered.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
 import NotificationRequest from "./notification-request.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
-import { personOf } from "./row.ts";
 import RequestsSkeleton from "./requests-skeleton.svelte";
 
 type Props = {

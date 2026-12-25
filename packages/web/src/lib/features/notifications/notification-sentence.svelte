@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import Avatar from "../../ui/avatar.svelte";
+import type { Person } from "../../ui/person.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { type Person, sentence } from "./row.ts";
+import { sentence } from "./row.ts";
 import type { Summary } from "./summary.ts";
 
 type Props = {
@@ -30,10 +31,10 @@ let { said, person, unread, above = false, children }: Props = $props();
                     <Avatar name={who.name} src={who.avatar} size={20} />
                 </span>
             {/if}
-            {#if who.url === undefined}
+            {#if who.href === undefined}
                 <b><EmojiText text={who.name} emojis={who.emojis} /></b>
             {:else}
-                <a href={who.url}><EmojiText text={who.name} emojis={who.emojis} /></a>
+                <a href={who.href}><EmojiText text={who.name} emojis={who.emojis} /></a>
             {/if}
         {:else if piece.type === "others"}
             <b>{piece.text}</b>

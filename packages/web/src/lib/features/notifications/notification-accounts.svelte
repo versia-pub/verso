@@ -4,9 +4,10 @@ import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import PagedListView from "../../ui/paged-list-view.svelte";
+import { type Person, personOf } from "../../ui/person.ts";
 import AccountHandle from "../../ui/status/account-handle.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
-import { hasMore, mergePeople, type Person, personOf } from "./row.ts";
+import { hasMore, mergePeople } from "./row.ts";
 
 type Props = {
     /** The accounts of the group that are known, which the list starts with. */
@@ -33,15 +34,15 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
 {#snippet row(person: Person)}
     <li class="notification-accounts__item">
     <Avatar name={person.name} src={person.avatar} size={30}
-        data-avatar={person.url === undefined || person.acct === "" ? undefined : avatarKey(person.acct)} />
+        data-avatar={person.href === undefined ? undefined : avatarKey(person.acct)} />
     <span class="notification-accounts__who">
-            {#if person.url === undefined}
+            {#if person.href === undefined}
                 <span class="notification-accounts__name truncate">
                     <EmojiText text={person.name} emojis={person.emojis} />
                 </span>
             {:else}
                 <a class="notification-accounts__name notification-accounts__link truncate"
-                    href={person.url}><EmojiText text={person.name} emojis={person.emojis} /></a>
+                    href={person.href}><EmojiText text={person.name} emojis={person.emojis} /></a>
             {/if}
             {#if person.acct !== ""}
                 <AccountHandle acct={person.acct} {domain} />

@@ -4,6 +4,7 @@ import type { Page } from "../../load/paged-list.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import { collapse } from "../../ui/motion.ts";
+import type { Person } from "../../ui/person.ts";
 import { postPath } from "../../ui/status/post-path.ts";
 import { domainOf } from "../status/app-status.ts";
 import NotificationAccounts from "./notification-accounts.svelte";
@@ -12,7 +13,7 @@ import NotificationSentence from "./notification-sentence.svelte";
 import NotificationStack from "./notification-stack.svelte";
 import NotificationStatus from "./notification-status.svelte";
 import NotificationTime from "./notification-time.svelte";
-import { accountCount, excerptLabel, type IconKey, type Person } from "./row.ts";
+import { accountCount, excerptLabel, type IconKey } from "./row.ts";
 import type { Summary } from "./summary.ts";
 
 type Props = {

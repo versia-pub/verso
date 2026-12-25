@@ -4,12 +4,13 @@ import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
+import type { Person } from "../../ui/person.ts";
 import AccountHandle from "../../ui/status/account-handle.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import NotificationIcon from "./notification-icon.svelte";
 import NotificationTime from "./notification-time.svelte";
 import type { FollowRequests } from "./requests.ts";
-import type { IconKey, Person } from "./row.ts";
+import type { IconKey } from "./row.ts";
 
 type Props = {
     /** The account asking to follow. */
@@ -70,7 +71,7 @@ const answer = async (accept: boolean): Promise<void> => {
         <div class="notification-request__who">
             <span class="notification-request__avatar">
                 <Avatar name={who.name} src={who.avatar}
-                    data-avatar={who.url === undefined || who.acct === "" ? undefined : avatarKey(who.acct)} />
+                    data-avatar={who.href === undefined ? undefined : avatarKey(who.acct)} />
                 {#if !compact && icon !== undefined}
                     <span class="notification-request__badge">
                         <NotificationIcon {icon} variant="badge" />
@@ -81,10 +82,10 @@ const answer = async (accept: boolean): Promise<void> => {
                 <p class="notification-request__sentence"
                     class:notification-request__sentence--name={compact}>
                     {#if unread}<span class="visually-hidden">Unread: </span>{/if}
-                    {#if who.url === undefined}
+                    {#if who.href === undefined}
                         <b><EmojiText text={who.name} emojis={who.emojis} /></b>
                     {:else}
-                        <a href={who.url}><EmojiText text={who.name} emojis={who.emojis} /></a>
+                        <a href={who.href}><EmojiText text={who.name} emojis={who.emojis} /></a>
                     {/if}
                     {#if !compact}{action}{/if}
                     {#if at !== undefined}{" "}<NotificationTime {at} />{/if}
