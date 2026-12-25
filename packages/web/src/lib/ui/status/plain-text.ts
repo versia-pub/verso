@@ -3,6 +3,9 @@
  * @module
  */
 
+/** The pattern of an HTML tag, whose quoted attribute values may hold a `>`. */
+export const TAG_PATTERN = `<(?:[^>"']|"[^"]*"|'[^']*')*>`;
+
 const ENTITIES: Record<string, string> = {
     amp: "&",
     lt: "<",
@@ -16,10 +19,12 @@ const ENTITIES: Record<string, string> = {
 const isCharacter = (code: number): boolean =>
     code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
 
+const TAGS = new RegExp(TAG_PATTERN, "g");
+
 /** `html` with its tags removed and its entities decoded. */
 const strip = (html: string): string =>
     html
-        .replaceAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, "")
+        .replaceAll(TAGS, "")
         .replaceAll(
             /&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi,
             (match, dec?: string, hex?: string, name?: string) => {

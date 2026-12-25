@@ -68,7 +68,7 @@ Deno.test("media keep their order, with blank descriptions as none", () => {
         focus: { x: 1, y: -1 },
     });
 
-    const shown = preview({ media: [media("b", ""), media("a", "A cat")] });
+    const shown = preview({ media: [media("b", " "), media("a", "A cat")] });
 
     assertEquals(
         shown.media_attachments.map((item) => [item.id, item.type, item.url, item.description]),

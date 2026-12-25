@@ -4,6 +4,7 @@
  */
 import type { ViewerItem } from "../../ui/media-viewer/slide.ts";
 import type { Draft } from "./drafts.ts";
+import { previewMedia } from "./attachments.ts";
 import { showsPreview } from "./media-labels.ts";
 
 /** The draft's pictures and where `id` is among them, or `undefined` when it isn't one of them. */
@@ -16,13 +17,9 @@ export const draftViewer = (
     if (index === -1) return undefined;
 
     const items = pictures.map((picture): ViewerItem => ({
-        id: picture.id,
+        ...previewMedia(picture),
+        // The viewer shows any other preview as a picture.
         type: picture.type === "gifv" ? "gifv" : "image",
-        url: picture.url || null,
-        remote_url: null,
-        preview_url: picture.previewUrl,
-        description: picture.description.trim() === "" ? null : picture.description,
-        meta: null,
     }));
 
     return { items, index };

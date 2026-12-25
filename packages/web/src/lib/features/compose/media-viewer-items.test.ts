@@ -1,4 +1,5 @@
 import { assertEquals } from "@std/assert";
+import type { MediaAttachment } from "../../api/mod.ts";
 import type { Draft } from "./drafts.ts";
 import { draftViewer } from "./media-viewer-items.ts";
 
@@ -16,16 +17,19 @@ const media = (id: string, fields: Partial<DraftMedia> = {}): DraftMedia => ({
 });
 
 Deno.test("a draft's picture is given to the viewer as an attachment", () => {
+    const item: MediaAttachment = {
+        id: "a",
+        type: "image",
+        url: "https://social.example/a.png",
+        remote_url: null,
+        preview_url: "https://social.example/a-small.png",
+        description: "A cat",
+        meta: null,
+        blurhash: null,
+    };
+
     assertEquals(draftViewer([media("a", { description: "A cat" })], "a"), {
-        items: [{
-            id: "a",
-            type: "image",
-            url: "https://social.example/a.png",
-            remote_url: null,
-            preview_url: "https://social.example/a-small.png",
-            description: "A cat",
-            meta: null,
-        }],
+        items: [item],
         index: 0,
     });
 });

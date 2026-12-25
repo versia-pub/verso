@@ -127,3 +127,10 @@ Deno.test("a code block is a named region in the tab order, and its escaped mark
             `<pre tabindex="0" role="region" aria-label="Code" class="x">${code}<p>a <prefix></p>`,
     );
 });
+
+Deno.test("a `>` inside a quoted attribute doesn't end a mention's tag", () => {
+    assertEquals(
+        shown('<p><a title="a > b" class="mention" href="/@b">@b</a> hi</p>'),
+        '<p><a dir="ltr" title="a > b" class="mention mention--lead" href="/@b">@b</a> hi</p>',
+    );
+});

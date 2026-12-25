@@ -102,6 +102,20 @@ export const draftMedia = (
     ...(size === undefined ? {} : { size }),
 });
 
+const mediaTypes = ["image", "gifv", "video", "audio"] as const;
+
+/** A draft's media as an attachment, with no description when it is only spaces. */
+export const previewMedia = (media: DraftMedia): MediaAttachment => ({
+    id: media.id,
+    type: mediaTypes.find((type) => type === media.type) ?? "unknown",
+    url: media.url || null,
+    preview_url: media.previewUrl,
+    remote_url: null,
+    meta: media.focus === null ? null : { focus: media.focus },
+    description: media.description.trim() === "" ? null : media.description,
+    blurhash: null,
+});
+
 /**
  * `items` with `added` after the last media that was picked before it, or else at the start.
  * `picked` numbers the uploaded media by id in the order their files were picked.

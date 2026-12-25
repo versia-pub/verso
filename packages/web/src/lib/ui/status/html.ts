@@ -1,7 +1,8 @@
 import type { Status } from "../../api/mod.ts";
 import { emojifyHtml } from "./emoji.ts";
+import { TAG_PATTERN } from "./plain-text.ts";
 
-const TOKEN = /<[^>]*>|[^<]+/g;
+const TOKEN = new RegExp(`${TAG_PATTERN}|[^<]+`, "g");
 const CLASS_ATTRIBUTE = /(\sclass=")([^"]*)"/;
 
 // What may come before the first words of a post without ending its lead: the paragraph, the

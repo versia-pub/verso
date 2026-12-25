@@ -2,17 +2,12 @@
  * The status to show for a draft while it is sent.
  * @module
  */
-import {
-    type Account,
-    type CustomEmoji,
-    type MediaAttachment,
-    shortcodePattern,
-    type Status,
-} from "../../api/mod.ts";
+import { type Account, type CustomEmoji, shortcodePattern, type Status } from "../../api/mod.ts";
 import type { ComposerTarget } from "./target.ts";
 import type { Draft } from "./drafts.ts";
 import type { Emoji } from "../emoji/emoji-catalog.ts";
 import { previewHtml } from "./preview-html.ts";
+import { previewMedia } from "./attachments.ts";
 import { morePrivate } from "./reply.ts";
 import { filledOptions } from "./submit.ts";
 
@@ -28,8 +23,6 @@ export type PreviewOptions = {
     readonly target: ComposerTarget;
 };
 
-const mediaTypes = ["image", "gifv", "video", "audio"] as const;
-
 /** The custom emoji that any of `texts` names. */
 const usedEmojis = (emojis: readonly Emoji[], texts: readonly string[]): CustomEmoji[] => {
     const code = new RegExp(`:(${shortcodePattern}):`, "g");
@@ -43,17 +36,6 @@ const usedEmojis = (emojis: readonly Emoji[], texts: readonly string[]): CustomE
             : [{ shortcode, url, static_url: url, visible_in_picker: true, category: null }]
     );
 };
-
-const previewMedia = (media: Draft["media"][number]): MediaAttachment => ({
-    id: media.id,
-    type: mediaTypes.find((type) => type === media.type) ?? "unknown",
-    url: media.url || null,
-    preview_url: media.previewUrl,
-    remote_url: null,
-    meta: media.focus === null ? null : { focus: media.focus },
-    description: media.description || null,
-    blurhash: null,
-});
 
 /** Whom the reply line names. A reply to oneself mentions nobody, as on the server. */
 const replyMentions = (parent: Account | undefined, poster: Account): Status["mentions"] => {

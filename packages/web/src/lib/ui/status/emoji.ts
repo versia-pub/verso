@@ -3,6 +3,7 @@
  * @module
  */
 import type { CustomEmoji } from "../../api/mod.ts";
+import { TAG_PATTERN } from "./plain-text.ts";
 
 const SHORTCODE = "[a-zA-Z0-9_]{2,}";
 
@@ -10,8 +11,8 @@ const escape = (text: string): string =>
     text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
-/** A tag, whose quoted attribute values may hold a `>`. */
-const TAG = /(<(?:[^>"']|"[^"]*"|'[^']*')*>)/;
+// The group keeps the tags in a `split`.
+const TAG = new RegExp(`(${TAG_PATTERN})`);
 
 const byShortcode = (emojis: readonly CustomEmoji[]): Map<string, CustomEmoji> =>
     new Map(emojis.map((emoji) => [emoji.shortcode, emoji]));
