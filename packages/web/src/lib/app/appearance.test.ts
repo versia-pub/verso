@@ -139,11 +139,8 @@ Deno.test("the default background is the one in tokens.css and app.html", async 
     const tokens = await read("../ui/tokens.css");
     const html = await read("../../app.html");
 
-    // The light `:root` first, then the two dark blocks.
-    assertEquals(
-        Array.from(tokens.matchAll(/--bg: (#[0-9a-f]+);/g), (match) => match[1]),
-        [defaultBackground.light, defaultBackground.dark, defaultBackground.dark],
-    );
+    const { light, dark } = defaultBackground;
+    assertEquals(tokens.match(/--bg: (.+);/)?.[1], `light-dark(${light}, ${dark})`);
     for (const scheme of ["light", "dark"] as const) {
         const color = defaultBackground[scheme];
         const meta = `media="(prefers-color-scheme: ${scheme})" content="${color}"`;

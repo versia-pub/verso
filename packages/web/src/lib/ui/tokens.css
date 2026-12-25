@@ -16,37 +16,38 @@
         --accent-press: color-mix(in oklab, var(--accent) 85%, var(--on-accent));
         --focus-ring: color-mix(in srgb, var(--accent) 60%, var(--text));
 
-        --bg: #f6f1f9;
-        --surface: #fff;
-        --soft: #f3ecf7;
+        --bg: light-dark(#f6f1f9, #120a17);
+        --surface: light-dark(#fff, #1d1325);
+        --soft: light-dark(#f3ecf7, #2a1e34);
         /* The shapes that stand for what is loading. */
         --skeleton: color-mix(in srgb, var(--text) 10%, transparent);
         /* Laid over any surface by a control with no fill of its own. */
         --hover: color-mix(in srgb, var(--text) 7%, transparent);
         --press: color-mix(in srgb, var(--text) 12%, transparent);
-        --text: #22162b;
-        --muted: #665870;
+        --text: light-dark(#22162b, #f4ecf8);
+        --muted: light-dark(#665870, #b4a6bf);
         /* Muted, but 3:1 from --text, so a reply's opening mentions still read as links. */
-        --mention-lead: #766a80;
-        --border: #e8dfee;
+        --mention-lead: light-dark(#766a80, #8d809a);
+        --border: light-dark(#e8dfee, #34263f);
         /* The edge of what floats over the page: menus, pickers and dialogs. */
-        --pop-border: var(--border);
-        --link: color-mix(in srgb, var(--accent) 45%, var(--text));
-        --danger: #b02a43;
+        --pop-border: light-dark(var(--border), rgb(255 255 255 / 0.14));
+        --link: light-dark(color-mix(in srgb, var(--accent) 45%, var(--text)), var(--text));
+        --danger: light-dark(#b02a43, #ff8fa3);
         /* `--danger` on the inverse surface, which is light in dark mode. */
-        --danger-inverse: #ff8fa3;
+        --danger-inverse: light-dark(#ff8fa3, #b02a43);
         /* The colours of a like and a boost, as in the notification icons. */
-        --like: #c2334d;
-        --boost: #2f7fc0;
-        --image-outline: oklch(0 0 0 / 0.1);
+        --like: light-dark(#c2334d, #ff8fa3);
+        --boost: light-dark(#2f7fc0, #8cc8f5);
+        --image-outline: light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.1));
         /* Behind a label on a picture, with `--on-inverse` text, in both themes. */
         --image-label: rgb(18 10 23 / 0.78);
         /* Over a picture that stands for more, like the last tile of a post with more media. */
         --image-dim: rgb(18 10 23 / 0.6);
-        --shadow-pop: 0 8px 24px rgb(18 10 23 / 0.18);
+        --shadow-pop: 0 8px 24px light-dark(rgb(18 10 23 / 0.18), rgb(0 0 0 / 0.5));
         --shadow-fab: 0 8px 22px rgb(34 22 43 / 0.28);
         /* Dims what is behind a modal dialog. */
-        --scrim-color: rgb(34 22 43);
+        --scrim-color: light-dark(rgb(34 22 43), rgb(0 0 0));
+        /* `light-dark()` takes only colours, so the dark value is in the two blocks below. */
         --scrim-alpha: 55%;
         --scrim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), transparent);
         --opacity-disabled: 0.5;
@@ -141,22 +142,6 @@
 
     @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
-            --bg: #120a17;
-            --surface: #1d1325;
-            --soft: #2a1e34;
-            --text: #f4ecf8;
-            --muted: #b4a6bf;
-            --mention-lead: #8d809a;
-            --border: #34263f;
-            --pop-border: rgb(255 255 255 / 0.14);
-            --link: var(--text);
-            --danger: #ff8fa3;
-            --danger-inverse: #b02a43;
-            --like: #ff8fa3;
-            --boost: #8cc8f5;
-            --image-outline: oklch(1 0 0 / 0.1);
-            --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
-            --scrim-color: rgb(0 0 0);
             --scrim-alpha: 60%;
         }
     }
@@ -164,22 +149,6 @@
     :root[data-theme="dark"] {
         color-scheme: dark;
 
-        --bg: #120a17;
-        --surface: #1d1325;
-        --soft: #2a1e34;
-        --text: #f4ecf8;
-        --muted: #b4a6bf;
-        --mention-lead: #8d809a;
-        --border: #34263f;
-        --pop-border: rgb(255 255 255 / 0.14);
-        --link: var(--text);
-        --danger: #ff8fa3;
-        --danger-inverse: #b02a43;
-        --like: #ff8fa3;
-        --boost: #8cc8f5;
-        --image-outline: oklch(1 0 0 / 0.1);
-        --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
-        --scrim-color: rgb(0 0 0);
         --scrim-alpha: 60%;
     }
 
