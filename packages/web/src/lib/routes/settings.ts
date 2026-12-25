@@ -1,9 +1,7 @@
 /**
- * The sections of the settings, and which of them a viewer sees.
+ * The sections of the settings, their groups and their top bar.
  * @module
  */
-import type { CredentialAccount } from "../api/mod.ts";
-import { can } from "../access/mod.ts";
 
 /** The icon a section is drawn with. */
 export type SettingsIcon = "palette";
@@ -49,16 +47,6 @@ export type CardSectionId = Exclude<
 
 /** A section that is a card on the settings page. */
 export type CardSection = SettingsSection & { readonly id: CardSectionId };
-
-/** The sections the viewer may see, in order; see `visibleEntries` for `anonymous`. */
-export const visibleSections = (
-    sections: readonly SettingsSection[],
-    account: Pick<CredentialAccount, "permissions"> | undefined,
-    anonymous: readonly string[],
-): SettingsSection[] =>
-    sections.filter(({ permission }) =>
-        permission === undefined || can(permission, account, anonymous)
-    );
 
 /** The sections of the table that are cards on the settings page, in order. */
 export const cardSections = (sections: readonly SettingsSection[]): CardSection[] =>

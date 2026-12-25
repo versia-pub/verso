@@ -1,4 +1,5 @@
 import { assertEquals } from "@std/assert";
+import { visibleEntries } from "./nav.ts";
 import {
     cardSections,
     groupSections,
@@ -7,7 +8,6 @@ import {
     type SettingsSection,
     settingsSections,
     settingsTopBar,
-    visibleSections,
 } from "./settings.ts";
 
 /** A card anyone sees, and a link elsewhere that needs a permission. */
@@ -26,21 +26,8 @@ const sections: readonly SettingsSection[] = [
 const ids = (sections: readonly { readonly id: string }[]): string[] =>
     sections.map(({ id }) => id);
 
-Deno.test("a section needing a permission shows only to a viewer who has it", () => {
-    assertEquals(ids(visibleSections(sections, { permissions: ["blocks"] }, [])), [
-        "appearance",
-        "blocks",
-    ]);
-    assertEquals(ids(visibleSections(sections, { permissions: [] }, ["blocks"])), ["appearance"]);
-});
-
-Deno.test("a signed-out visitor has the instance's anonymous permissions", () => {
-    assertEquals(ids(visibleSections(sections, undefined, ["blocks"])), ["appearance", "blocks"]);
-    assertEquals(ids(visibleSections(sections, undefined, [])), ["appearance"]);
-});
-
 Deno.test("groups with no visible section are left out, and the rest keep their order", () => {
-    const visible = visibleSections(sections, { permissions: [] }, []);
+    const visible = visibleEntries(sections, { permissions: [] }, []);
 
     assertEquals(groupSections(visible).map(({ id }) => id), ["you"]);
     assertEquals(groupSections(sections).map(({ id }) => id), ["you", "instance"]);

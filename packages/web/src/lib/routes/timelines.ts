@@ -2,6 +2,7 @@
  * The timelines the switcher lists, and which of them a viewer sees.
  * @module
  */
+import { visibleEntries } from "./nav.ts";
 
 /** The icon a timeline is drawn with. */
 export type TimelineIcon = "home" | "users" | "globe";
@@ -45,4 +46,4 @@ export const timelineLabel = (href: string): string | undefined =>
 
 /** The timelines the viewer may switch to, in order. */
 export const visibleTimelines = (signedIn: boolean): TimelineEntry[] =>
-    timelineEntries.filter((entry) => entry.signedIn !== true || signedIn);
+    visibleEntries(timelineEntries, undefined, [], signedIn);

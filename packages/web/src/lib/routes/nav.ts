@@ -73,12 +73,14 @@ export const youEntry = (acct: string): NavEntry => ({
  * The entries the viewer may see, in order. `anonymous` is what the instance lets anyone do, and
  * `signedIn` is whether an account is stored, even if `account` isn't checked yet.
  */
-export const visibleEntries = (
-    entries: readonly NavEntry[],
+export const visibleEntries = <
+    E extends { readonly signedIn?: boolean; readonly permission?: string },
+>(
+    entries: readonly E[],
     account: Pick<CredentialAccount, "permissions"> | undefined,
     anonymous: readonly string[],
     signedIn: boolean = account !== undefined,
-): NavEntry[] =>
+): E[] =>
     entries.filter((entry) =>
         (entry.signedIn !== true || signedIn) &&
         (entry.permission === undefined || can(entry.permission, account, anonymous))
