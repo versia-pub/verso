@@ -1,13 +1,18 @@
 import { assertEquals } from "@std/assert";
 import { notificationGroup } from "../../api/testing.ts";
 import { settle } from "../../live/testing.ts";
-import { isUnread, Unread, type UnreadContext } from "./unread.ts";
+import { importRunes } from "../../testing/runes.ts";
+import type { UnreadContext } from "./unread.svelte.ts";
+
+const { isUnread, Unread } = await importRunes<typeof import("./unread.svelte.ts")>(
+    import.meta.resolve("./unread.svelte.ts"),
+);
 
 type Marker = { readonly notifications?: { readonly last_read_id: string } };
 
 /** An `Unread` over fakes, with the calls they got, and the answers they give set per test. */
 const setup = (marker?: string, count = 3) => {
-    const calls = { gets: 0, counts: 0, sets: [] as string[], changes: 0 };
+    const calls = { gets: 0, counts: 0, sets: [] as string[] };
     const answers = {
         get: (): Promise<Marker> =>
             Promise.resolve(
@@ -32,7 +37,6 @@ const setup = (marker?: string, count = 3) => {
             assertEquals(query.grouped_types, ["favourite", "follow", "reblog", "reaction"]);
             return answers.count();
         },
-        onChange: () => calls.changes++,
     };
 
     return { unread: new Unread(context), calls, answers };
@@ -47,7 +51,6 @@ Deno.test("load gets the marker and the count, and an absent marker means nothin
 
     assertEquals([withMarker.unread.marker, withMarker.unread.count], ["5", 4]);
     assertEquals([without.unread.marker, without.unread.count], [undefined, 2]);
-    assertEquals(withMarker.calls.changes, 1);
 });
 
 Deno.test("loaded is false before load and true after it succeeds", async () => {
@@ -330,12 +333,11 @@ Deno.test("markRead sets the marker and count at once, then tells the server", a
 Deno.test("markRead with an id that isn't newer does nothing", async () => {
     const { unread, calls } = setup("5", 4);
     await unread.load();
-    const changes = calls.changes;
 
     await unread.markRead("5");
     await unread.markRead("4");
 
-    assertEquals([unread.marker, unread.count, calls.sets, calls.changes], ["5", 4, [], changes]);
+    assertEquals([unread.marker, unread.count, calls.sets], ["5", 4, []]);
 });
 
 Deno.test("markRead with no marker marks any id", async () => {
@@ -412,6 +414,30 @@ Deno.test("when the newer markRead fails after the older one worked, the older o
     assertEquals([unread.marker, unread.count, unread.error], ["5", 0, "refused"]);
 });
 
+Deno.test("a markRead refused after an earlier one worked goes back to the earlier one", async () => {
+    const { unread, answers } = setup("1", 4);
+    await unread.load();
+    await unread.markRead("5");
+    answers.set = () => Promise.reject(new Error("refused"));
+
+    await unread.markRead("7");
+
+    assertEquals([unread.marker, unread.count], ["5", 0]);
+});
+
+Deno.test("a second refused markRead puts back the count refreshed since the first", async () => {
+    const { unread, answers } = setup("1", 4);
+    await unread.load();
+    answers.set = () => Promise.reject(new Error("refused"));
+    await unread.markRead("5");
+    answers.count = () => Promise.resolve(6);
+    await unread.refresh();
+
+    await unread.markRead("7");
+
+    assertEquals([unread.marker, unread.count], ["1", 6]);
+});
+
 Deno.test("when both markReads fail, the state before them comes back", async () => {
     const { unread, answers } = setup("1", 4);
     await unread.load();
@@ -440,18 +466,6 @@ Deno.test("a count asked for before markRead doesn't undo it", async () => {
     await refreshed;
 
     assertEquals(unread.count, 0);
-});
-
-Deno.test("every change calls onChange", async () => {
-    const { unread, calls } = setup("1", 4);
-
-    await unread.load();
-    await unread.refresh();
-    const before = calls.changes;
-    await unread.markRead("9");
-
-    assertEquals(before, 2);
-    assertEquals(calls.changes > before, true);
 });
 
 Deno.test("isUnread compares the newest notification of a group with the marker", () => {

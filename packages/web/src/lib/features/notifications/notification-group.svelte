@@ -8,10 +8,10 @@ import ThreadStatus from "../status/thread-status.svelte";
 import NotificationRequest from "./notification-request.svelte";
 import NotificationSentence from "./notification-sentence.svelte";
 import NotificationSummary from "./notification-summary.svelte";
-import type { FollowRequests } from "./requests.ts";
+import type { FollowRequests } from "./requests.svelte.ts";
 import { rowKind, typeIcon } from "./row.ts";
 import { repliesToViewer, summary } from "./summary.ts";
-import { isUnread } from "./unread.ts";
+import { isUnread } from "./unread.svelte.ts";
 
 type Props = {
     /** The key of the group, which is read from the store so the row updates live. */

@@ -1,51 +1,43 @@
 /**
- * The notification state of an account as the UI reads it: reading the unread count, the follow
- * requests or the mentions updates what read them when they change.
+ * The notification state of an account: what is unread, the follow requests and the mentions.
  * @module
  */
-import { createSubscriber } from "svelte/reactivity";
 import type {
     Account,
     Client,
     GroupedNotificationsResults,
     Notification,
+    NotificationType,
     PageQuery,
 } from "../../api/mod.ts";
 import type { Live } from "../../live/live.svelte.ts";
 import type { Page } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
-import { GROUPED_TYPES } from "../../store/groups.ts";
+import { GROUPED_TYPES, groupKeyOf } from "../../store/groups.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
-import { MENTION_TYPES, Notifications } from "./notifications.ts";
-import type { FollowRequests } from "./requests.ts";
-import type { Unread } from "./unread.ts";
+import { FollowRequests } from "./requests.svelte.ts";
+import { Unread } from "./unread.svelte.ts";
 
 const MENTIONS = "notifications:mentions";
 
-/**
- * A `Notifications` whose unread count and follow requests are reactive. Read them through
- * `unread` and `requests` each time, so the reader tracks their changes.
- */
+/** The types the mentions tab lists. */
+const MENTION_TYPES: readonly NotificationType[] = ["mention", "quote"];
+
+/** The unread count, follow requests and mentions of an account. */
 export class NotificationsState {
     /** Every notification group, newest first. */
     readonly all: FeedState;
     /** The groups of mentions and quotes. */
     readonly mentions: FeedState;
+    /** The marker and the count of unread groups. */
+    readonly unread: Unread;
+    readonly requests: FollowRequests;
 
-    readonly #notifications: Notifications;
     readonly #mentionsFeed: Feed;
-    readonly #track: () => void;
     readonly #client: Client;
 
     /** `feed` holds every notification group; `requestCount` is how many follow requests there are. */
     constructor(client: Client, store: StoreState, feed: Feed, requestCount: number) {
-        let update: (() => void) | undefined;
-        this.#track = createSubscriber((next) => {
-            update = next;
-
-            return () => (update = undefined);
-        });
-
         const load = async (query: PageQuery): Promise<GroupedNotificationsResults> =>
             (await client.groupedNotifications.list({
                 ...query,
@@ -53,38 +45,23 @@ export class NotificationsState {
                 grouped_types: GROUPED_TYPES,
                 expand_accounts: "partial_avatars",
             })).body;
-        const mentions = store.store.groupFeed(MENTIONS, load);
 
         this.#client = client;
-        this.#mentionsFeed = mentions;
+        this.#mentionsFeed = store.store.groupFeed(MENTIONS, load);
         this.all = store.view("notifications", feed);
         this.mentions = store.groupFeed(MENTIONS, load);
-        this.#notifications = new Notifications({
+        this.unread = new Unread({
             markers: client.markers,
             unreadCount: (query) => client.groupedNotifications.unreadCount(query),
-            followRequests: {
-                list: (query) => client.followRequests.list(query),
-                authorize: (id) => client.followRequests.authorize(id),
-                reject: (id) => client.followRequests.reject(id),
-            },
+        });
+        this.requests = new FollowRequests({
+            list: (query) => client.followRequests.list(query),
+            authorize: (id) => client.followRequests.authorize(id),
+            reject: (id) => client.followRequests.reject(id),
             store: store.store,
             feed,
-            mentions,
-            requestCount,
-            onChange: () => update?.(),
+            count: requestCount,
         });
-    }
-
-    get unread(): Unread {
-        this.#track();
-
-        return this.#notifications.unread;
-    }
-
-    get requests(): FollowRequests {
-        this.#track();
-
-        return this.#notifications.requests;
     }
 
     /** Gets the first page of the accounts of a group. */
@@ -94,17 +71,17 @@ export class NotificationsState {
 
     /** Takes in a newer count of follow requests. */
     recountRequests(count: number): void {
-        this.#notifications.requests.recount(count);
+        this.requests.count = count;
     }
 
     /** Gets the marker and the unread count. */
     start(): Promise<void> {
-        return this.#notifications.start();
+        return this.unread.load();
     }
 
     /** Gets the unread count again. A failure lands in `unread.error`. */
     refreshUnread(): void {
-        void this.#notifications.refreshUnread();
+        void this.unread.refresh();
     }
 
     /**
@@ -115,8 +92,13 @@ export class NotificationsState {
         return live.subscribe({ stream: "user" }, { pushed: this.#mentionsFeed });
     }
 
-    /** Takes in a live notification. */
+    /** Takes in a live notification, which the store already has. */
     notified(notification: Notification): void {
-        this.#notifications.notified(notification);
+        this.refreshUnread();
+        this.requests.notified(notification);
+
+        if (MENTION_TYPES.includes(notification.type)) {
+            this.#mentionsFeed.push(groupKeyOf(notification, GROUPED_TYPES));
+        }
     }
 }

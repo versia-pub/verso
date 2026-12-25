@@ -10,7 +10,7 @@ import AccountHandle from "../../ui/status/account-handle.svelte";
 import NotificationIcon from "./notification-icon.svelte";
 import NotificationName from "./notification-name.svelte";
 import NotificationTime from "./notification-time.svelte";
-import type { FollowRequests } from "./requests.ts";
+import type { FollowRequests } from "./requests.svelte.ts";
 import type { IconKey } from "./row.ts";
 
 type Props = {

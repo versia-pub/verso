@@ -14,7 +14,7 @@ import type { NotificationsState } from "./notifications.svelte.ts";
 import RequestsSkeleton from "./requests-skeleton.svelte";
 
 type Props = {
-    /** Where the follow requests are read from, each time, so the list follows their changes. */
+    /** Where the follow requests are read from. */
     notifications: NotificationsState;
     /** Shows only the first `limit` requests, with no way to load older ones. */
     limit?: number;
@@ -59,7 +59,6 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
 
 {#snippet row(id: string)}
     <li data-id={id} out:leave|global={id}>
-    <!-- Read through `notifications`: `requests()` is memoised and hides the outcome. -->
     <NotificationRequest
         who={personOf(id, app.store?.account(id))}
         compact

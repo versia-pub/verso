@@ -1,7 +1,9 @@
 import { assertEquals } from "@std/assert";
+import { FakeTime } from "@std/testing/time";
 import { flushSync } from "svelte";
 import { createClient, type NotificationType } from "../../api/mod.ts";
-import { groupResults, notification, notificationGroup } from "../../api/testing.ts";
+import { groupResults, notification, notificationGroup, relationship } from "../../api/testing.ts";
+import { account } from "../../../../../client-api/testing.ts";
 import { settle, setup as liveSetup } from "../../live/testing.ts";
 import { GROUPED_TYPES } from "../../store/groups.ts";
 import { Store } from "../../store/store.ts";
@@ -57,12 +59,27 @@ const world = () => {
             })));
         }
 
+        if (url.pathname === "/api/v1/follow_requests") {
+            return Promise.resolve(Response.json([account]));
+        }
+
+        if (url.pathname === "/api/v1/follow_requests/1/authorize") {
+            return Promise.resolve(Response.json(relationship({ id: "1" })));
+        }
+
         return Promise.reject(new Error(`Unexpected request: ${url.pathname}`));
     };
 
     const client = createClient(origin, { token: "token", fetch });
     const store = new StoreState(new Store());
-    const all = store.store.groupFeed("notifications", () => Promise.reject(new Error("unused")));
+    const all = store.store.groupFeed("notifications", () =>
+        Promise.resolve(groupResults({
+            notification_groups: [notificationGroup({
+                group_key: "ungrouped-30",
+                type: "follow_request",
+                sample_account_ids: ["1"],
+            })],
+        })));
     const state = new NotificationsState(client, store, all, 1);
 
     /** Runs `read` in an effect, and gives what it read each time it ran. */
@@ -152,6 +169,19 @@ Deno.test("an effect reading the follow request count reruns on a live follow re
     assertEquals(seen, [1, 2]);
 });
 
+Deno.test("an effect reading whether the marker loaded doesn't rerun when the count changes", async () => {
+    using app = world();
+    await app.state.start();
+    const seen = app.watch(() => app.state.unread.loaded);
+
+    app.server.count = 7;
+    app.state.refreshUnread();
+    await settle();
+    flushSync();
+
+    assertEquals(seen, [true]);
+});
+
 Deno.test("a failed refreshUnread lands in unread.error, which an effect sees", async () => {
     using app = world();
     await app.state.start();
@@ -176,6 +206,7 @@ Deno.test("a live mention or quote shows up in the mentions", async () => {
     await settle();
 
     assertEquals(app.state.mentions.incoming, ["ungrouped-6", "ungrouped-5"]);
+    assertEquals(app.state.all.incoming, []);
 });
 
 Deno.test("a live favourite is not in the mentions", async () => {
@@ -185,6 +216,20 @@ Deno.test("a live favourite is not in the mentions", async () => {
     await settle();
 
     assertEquals(app.state.mentions.incoming, []);
+});
+
+Deno.test("accepting a request lists its account from the store and drops its notification", async () => {
+    using time = new FakeTime();
+    using app = world();
+    await app.state.all.loadNewest();
+    await app.state.requests.loadMore();
+    assertEquals(app.store.store.account("1")?.username, "alice");
+    assertEquals(app.state.all.ids, ["ungrouped-30"]);
+
+    await app.state.requests.accept("1");
+    await time.tickAsync(1000);
+
+    assertEquals(app.state.all.ids, []);
 });
 
 Deno.test("the mentions feed loads the mention and quote types, grouped as the app groups", async () => {

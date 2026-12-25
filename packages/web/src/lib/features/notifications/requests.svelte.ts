@@ -2,6 +2,7 @@
  * The accounts asking to follow the viewer, and answering them.
  * @module
  */
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { Account, Notification, PageQuery } from "../../api/mod.ts";
 import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
@@ -17,7 +18,6 @@ export type RequestsContext = {
     readonly feed?: Feed;
     /** How many requests there are, from the account's `source.follow_requests_count`. */
     readonly count: number;
-    readonly onChange: () => void;
     /** Resolves when an answered request has been shown long enough to leave the list. A timer by default. */
     readonly hold?: () => Promise<void>;
 };
@@ -30,21 +30,23 @@ const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, H
 /** How the viewer answered a request. */
 export type Outcome = "accepted" | "declined";
 
-/** The follow requests of the viewer's account. Every change calls `onChange`. */
+/** The follow requests of the viewer's account. */
 export class FollowRequests {
     readonly #context: RequestsContext;
     readonly #list: PagedList<Account>;
-    #count: number;
-    readonly #pending = new Set<string>();
-    readonly #outcomes = new Map<string, Outcome>();
+    readonly #pending = new SvelteSet<string>();
+    readonly #outcomes = new SvelteMap<string, Outcome>();
     /** The answer each held request waits on, which a new request from the account cancels. */
     readonly #holds = new Map<string, symbol>();
     /** The accounts whose request is in `count`, so one is counted once until it is answered. */
     readonly #counted = new Set<string>();
 
+    /** How many requests there are, listed or not. */
+    count = $state(0);
+
     constructor(context: RequestsContext) {
         this.#context = context;
-        this.#count = context.count;
+        this.count = context.count;
         this.#list = new PagedList(() => context.list({}), (accounts) => {
             // A request answered while this page loaded may still be in it.
             const fresh = accounts.filter(({ id }) => !this.#outcomes.has(id));
@@ -76,19 +78,6 @@ export class FollowRequests {
         return this.#list.error;
     }
 
-    /** How many requests there are, listed or not. */
-    get count(): number {
-        return this.#count;
-    }
-
-    /** Takes in a newer `count` of requests from the server. */
-    recount(count: number): void {
-        if (count === this.#count) return;
-
-        this.#count = count;
-        this.#context.onChange();
-    }
-
     /** Whether the server is answering the request of `id`. */
     pending(id: string): boolean {
         return this.#pending.has(id);
@@ -101,12 +90,7 @@ export class FollowRequests {
 
     /** Adds the next page, or the first. A call while one loads joins it. */
     loadMore(): Promise<void> {
-        if (this.#list.done || this.#list.loading) return this.#list.loadMore();
-
-        const loading = this.#list.loadMore().finally(() => this.#context.onChange());
-        this.#context.onChange();
-
-        return loading;
+        return this.#list.loadMore();
     }
 
     /** Accepts the request of `id`. Rejects if the server refuses, leaving `error` alone. */
@@ -127,23 +111,20 @@ export class FollowRequests {
         if (this.#pending.has(id) || this.#outcomes.has(id)) return;
 
         this.#pending.add(id);
-        this.#context.onChange();
 
         try {
             await call(id);
         } catch (error) {
             this.#pending.delete(id);
-            this.#context.onChange();
             throw error;
         }
 
         const hold = Symbol();
         this.#pending.delete(id);
-        this.#count = Math.max(0, this.#count - 1);
+        this.count = Math.max(0, this.count - 1);
         this.#outcomes.set(id, outcome);
         this.#holds.set(id, hold);
         this.#counted.delete(id);
-        this.#context.onChange();
 
         void this.#release(id, hold, this.#notificationsOf(id));
     }
@@ -157,8 +138,6 @@ export class FollowRequests {
             this.#holds.delete(id);
             this.#list.items = this.#list.items.filter((other) => other.id !== id);
         }
-
-        this.#context.onChange();
     }
 
     /** The keys of the follow request groups from `id` in the notifications feed. */
@@ -186,14 +165,12 @@ export class FollowRequests {
         if (this.#counted.has(account.id)) return;
 
         this.#counted.add(account.id);
-        this.#count++;
+        this.count++;
         if (this.#list.started) {
             this.#context.store.addAccount(account);
             if (!this.#list.items.some(({ id }) => id === account.id)) {
                 this.#list.items = [...this.#list.items, account];
             }
         }
-
-        this.#context.onChange();
     }
 }

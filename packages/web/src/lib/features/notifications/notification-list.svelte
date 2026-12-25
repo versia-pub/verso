@@ -14,7 +14,7 @@ import NotificationsSkeleton from "./notifications-skeleton.svelte";
 import { newestShownId, newNotificationsLabel } from "./row.ts";
 
 type Props = {
-    /** Where the feeds, follow requests and read marker are read from, each time, so the list follows changes. */
+    /** Where the feeds, follow requests and read marker are read from. */
     notifications: NotificationsState;
     /** Which feed to show. Only `"all"` marks what the viewer sees as read. */
     feed: "all" | "mentions";

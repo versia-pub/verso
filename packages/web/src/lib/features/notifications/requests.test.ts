@@ -1,4 +1,5 @@
 import { assertEquals, assertRejects } from "@std/assert";
+import { flushSync } from "svelte";
 import type { Account } from "../../api/mod.ts";
 import { groupResults, notification, notificationGroup } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
@@ -6,10 +7,13 @@ import { settle } from "../../live/testing.ts";
 import { Store } from "../../store/store.ts";
 import type { Page } from "../../load/paged-list.svelte.ts";
 import { importRunes } from "../../testing/runes.ts";
-import type { RequestsContext } from "./requests.ts";
+import type { RequestsContext } from "./requests.svelte.ts";
 
-const { FollowRequests } = await importRunes<typeof import("./requests.ts")>(
-    import.meta.resolve("./requests.ts"),
+const { FollowRequests } = await importRunes<typeof import("./requests.svelte.ts")>(
+    import.meta.resolve("./requests.svelte.ts"),
+);
+const { observe } = await importRunes<typeof import("../../testing/root.svelte.ts")>(
+    import.meta.resolve("../../testing/root.svelte.ts"),
 );
 
 const accountOf = (id: string): Account => ({ ...account, id, username: `user${id}` });
@@ -28,7 +32,7 @@ const setup = async (
     { first = pageOf([], undefined), count = 3, withFeed = true }: Options = {},
 ) => {
     const store = new Store();
-    const calls = { lists: 0, authorized: [] as string[], rejected: [] as string[], changes: 0 };
+    const calls = { lists: 0, authorized: [] as string[], rejected: [] as string[] };
     const holds: PromiseWithResolvers<void>[] = [];
     const answers = {
         authorize: (_id: string): Promise<unknown> => Promise.resolve({}),
@@ -80,7 +84,6 @@ const setup = async (
         store,
         ...(withFeed ? { feed } : {}),
         count,
-        onChange: () => calls.changes++,
         hold: () => {
             const hold = Promise.withResolvers<void>();
             holds.push(hold);
@@ -201,23 +204,18 @@ Deno.test("accept works without a feed, and for a request that isn't listed", as
 });
 
 Deno.test("a failed accept rejects, keeps the request and clears pending, with no error", async () => {
-    const { requests, feed, answers, holds, calls } = await setup({
+    const { requests, feed, answers, holds } = await setup({
         first: pageOf(["1"], undefined),
         count: 1,
     });
     await requests.loadMore();
-    let changes = 0;
-    answers.authorize = () => {
-        changes = calls.changes;
-        return Promise.reject(new Error("refused"));
-    };
+    answers.authorize = () => Promise.reject(new Error("refused"));
 
     await assertRejects(() => requests.accept("1"), Error, "refused");
 
     assertEquals(holds.length, 0);
     assertEquals([requests.pending("1"), requests.ids, requests.count], [false, ["1"], 1]);
     assertEquals([requests.outcome("1"), requests.error], [undefined, undefined]);
-    assertEquals(calls.changes, changes + 1);
     assertEquals(feed.ids, ["ungrouped-30", "fav", "ungrouped-28"]);
 });
 
@@ -270,32 +268,30 @@ Deno.test("notified counts a follow request and lists its account at the end if 
 });
 
 Deno.test("notified before the list is loaded only counts, and other types do nothing", async () => {
-    const { requests, store, calls } = await setup({ count: 1 });
+    const { requests, store } = await setup({ count: 1 });
 
     requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
-    const changes = calls.changes;
     requests.notified(notification({ type: "follow", account: accountOf("6") }));
 
-    assertEquals([requests.ids, requests.count, calls.changes], [[], 2, changes]);
+    assertEquals([requests.ids, requests.count], [[], 2]);
     assertEquals(store.account("5"), undefined);
 });
 
-Deno.test("every change calls onChange", async () => {
-    const { requests, calls, release } = await setup({ first: pageOf(["1"], undefined) });
+Deno.test("an effect reading a request's pending and outcome reruns as it is answered", async () => {
+    const { requests, answers } = await setup();
+    const sent = Promise.withResolvers<unknown>();
+    answers.reject = () => sent.promise;
+    const { seen, stop } = observe(() => [requests.pending("1"), requests.outcome("1")]);
+    flushSync();
 
-    await requests.loadMore();
-    await settle();
-    const loaded = calls.changes;
-    const answering = requests.accept("1");
-    const asked = calls.changes;
-    await answering;
-    const answered = calls.changes;
-    await release();
+    const declined = requests.decline("1");
+    flushSync();
+    sent.resolve({});
+    await declined;
+    flushSync();
+    stop();
 
-    assertEquals(loaded > 0, true);
-    assertEquals(asked > loaded, true);
-    assertEquals(answered > asked, true);
-    assertEquals(calls.changes > answered, true);
+    assertEquals(seen, [[false, undefined], [true, undefined], [false, "declined"]]);
 });
 
 Deno.test("a page that loads while a request is answered doesn't list it again", async () => {
@@ -379,15 +375,6 @@ Deno.test("a new request from an answered account is counted again", async () =>
     requests.notified(request);
 
     assertEquals(requests.count, 2);
-});
-
-Deno.test("notified before the list is loaded calls onChange", async () => {
-    const { requests, calls } = await setup({ count: 1 });
-    const changes = calls.changes;
-
-    requests.notified(notification({ type: "follow_request", account: accountOf("5") }));
-
-    assertEquals(calls.changes, changes + 1);
 });
 
 Deno.test("an answered request stays listed through its hold, and the answer does not wait for it", async () => {
