@@ -86,8 +86,7 @@
         inline-size: 100%;
         min-block-size: var(--size-target);
         padding-inline: var(--space-3);
-        /* 3:1 against --surface and --soft in both themes, as a control's edge needs. */
-        border: 1px solid color-mix(in srgb, var(--muted) 70%, var(--border));
+        border: 1px solid var(--control-border);
         border-radius: var(--radius-md);
         background: var(--surface);
         color: var(--text);

@@ -90,7 +90,7 @@ export const blur = (): void => input?.blur();
 
     .search-field.search-field--open {
         inline-size: var(--search-bar-width);
-        border-color: color-mix(in srgb, var(--muted) 70%, var(--border));
+        border-color: var(--control-border);
         background: var(--surface);
         pointer-events: auto;
     }

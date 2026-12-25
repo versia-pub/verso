@@ -209,7 +209,7 @@ const app = useApp();
         justify-content: center;
         width: 30px;
         height: 24px;
-        border: 1px solid color-mix(in srgb, var(--muted) 70%, var(--border));
+        border: 1px solid var(--control-border);
         border-radius: var(--radius-xs);
         background: var(--surface);
     }

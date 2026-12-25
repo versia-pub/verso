@@ -29,6 +29,8 @@
         /* Muted, but 3:1 from --text, so a reply's opening mentions still read as links. */
         --mention-lead: light-dark(#766a80, #8d809a);
         --border: light-dark(#e8dfee, #34263f);
+        /* The edge of a field: 3:1 against --surface and --soft in both themes. */
+        --control-border: color-mix(in srgb, var(--muted) 70%, var(--border));
         /* The edge of what floats over the page: menus, pickers and dialogs. */
         --pop-border: light-dark(var(--border), rgb(255 255 255 / 0.14));
         --link: light-dark(color-mix(in srgb, var(--accent) 45%, var(--text)), var(--text));
