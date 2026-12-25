@@ -122,8 +122,10 @@ test("an account that hides its lists says so to others, and shows them to itsel
     await other.goto(`/@${username}/followers`);
 
     const main = other.getByRole("main");
+    await expect(main.getByText("Followers are hidden")).toBeVisible();
     await expect(main.getByText(`${name} hides who follows them.`)).toBeVisible();
     await other.goto(`/@${username}/following`);
+    await expect(main.getByText("Follows are hidden")).toBeVisible();
     await expect(main.getByText(`${name} hides who they follow.`)).toBeVisible();
 
     await page.goto(`/@${username}/followers`);

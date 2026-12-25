@@ -23,6 +23,7 @@ import { plainNameOf } from "../../ui/status/name.ts";
 import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
 import { backdropOf } from "./backdrop.ts";
+import { SUSPENDED } from "./empty.ts";
 import { acctOf, loadProfile, phaseMessage, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
 import ProfileBackground from "./profile-background.svelte";
 import ProfileChips from "./profile-chips.svelte";
@@ -210,9 +211,7 @@ $effect(() => {
         {#if moved !== undefined}
             <ProfileMoved {account} {moved} />
         {/if}
-        {#if view === "suspended"}
-            <p class="profile-page__suspended">This account is suspended.</p>
-        {:else if view === "limited"}
+        {#if view === "limited"}
             <div class="profile-page__notice" {@attach keepFocus(() => body)}>
                 <ListNotice
                     message="This profile has been hidden by the moderators of {domainOf(app)}."
@@ -220,7 +219,7 @@ $effect(() => {
                     onaction={() => reveal(account.id)}
                 />
             </div>
-        {:else}
+        {:else if view !== "suspended"}
             <div class="profile-page__body" role="region" aria-label="Profile" tabindex="-1"
                 bind:this={body}>
                 {#if account.note.trim() !== ""}
@@ -278,6 +277,8 @@ $effect(() => {
             <EmptyState {...failedEmpty("Couldn't load the profile")} />
         {:else if missing}
             <NotFound icon={UserX} title={pageTitle} restricted />
+        {:else if view === "suspended"}
+            <EmptyState {...SUSPENDED} />
         {/if}
     </PageStatus>
 </Sheet>
@@ -320,13 +321,6 @@ $effect(() => {
         margin: 0;
         padding-inline: var(--post-inset);
         color: var(--muted);
-    }
-
-    .profile-page__suspended {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
-        color: var(--text);
-        font-size: var(--text-lg);
     }
 }
 </style>

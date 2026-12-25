@@ -42,7 +42,7 @@ test("a suspended account shows its header and says so in place of the profile",
     await other.goto(`/@${username}`);
 
     const main = other.getByRole("main");
-    await expect(main.getByText("This account is suspended.")).toBeVisible();
+    await expect(main.getByText("This account is suspended")).toBeVisible();
     await expect(main.locator(".profile-header__name")).toHaveText(name);
     await expect(main.getByText(bio)).toHaveCount(0);
     await expect(main.getByRole("list", { name: "Counts" })).toHaveCount(0);

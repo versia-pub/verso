@@ -5,7 +5,7 @@ import EmptyState from "../../ui/empty-state.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import { originalUrl } from "../../ui/original.ts";
 import { plainNameOf } from "../../ui/status/name.ts";
-import { SIDE_EMPTY } from "./empty.ts";
+import { hiddenEmpty, SIDE_EMPTY } from "./empty.ts";
 import { FollowList } from "./follow-list.svelte.ts";
 import PeopleList from "./people-list.svelte";
 import type { FollowSide } from "./tabs.ts";
@@ -19,20 +19,15 @@ let { account, side }: Props = $props();
 
 const app = useApp();
 
-const TEXT: Record<
-    FollowSide,
-    { label: string; loading: string; hidden: string; error: string }
-> = {
+const TEXT: Record<FollowSide, { label: string; loading: string; error: string }> = {
     followers: {
         label: "Followers",
         loading: "Loading followers…",
-        hidden: "hides who follows them.",
         error: "Couldn't load followers.",
     },
     following: {
         label: "Follows",
         loading: "Loading follows…",
-        hidden: "hides who they follow.",
         error: "Couldn't load follows.",
     },
 };
@@ -71,7 +66,7 @@ const list = $derived.by(() => {
 {/snippet}
 
 {#if hidden}
-    <p class="profile-people__message">{plainNameOf(account)} {text.hidden}</p>
+    <EmptyState class="profile-people__hidden" {...hiddenEmpty(side, plainNameOf(account))} />
 {:else if list !== undefined}
     <PeopleList
     {list}
@@ -84,10 +79,9 @@ const list = $derived.by(() => {
 
 <style>
 @layer components {
-    .profile-people__message {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
-        color: var(--muted);
+    /* Centred in the space left, though the page's status region follows it. */
+    :global(.profile-people__hidden) {
+        margin-block: auto;
     }
 }
 </style>
