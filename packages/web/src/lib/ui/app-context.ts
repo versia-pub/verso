@@ -8,6 +8,7 @@ import type { Outbox } from "../app/outbox.svelte.ts";
 import type { ComposerTarget } from "../features/compose/target.ts";
 import type { EmojiState } from "../features/emoji/emoji-state.svelte.ts";
 import type { HistoryTarget } from "../features/history/history.ts";
+import type { ListsState } from "../features/lists/lists-state.svelte.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { ReportTarget } from "../features/report/report.ts";
 import type { SearchState } from "../features/search/search-state.svelte.ts";
@@ -61,6 +62,8 @@ export type App = {
     readonly live: LiveState | undefined;
     /** The current account's unread count, follow requests and mentions, once it is known. */
     readonly notifications: NotificationsState | undefined;
+    /** The current account's lists, once it is known. None when signed out. */
+    readonly lists: ListsState | undefined;
     /** What the current account may do to a status, once the account is known. */
     readonly actions: StatusActions | undefined;
     /** How the current account votes in polls, once the account is known. */

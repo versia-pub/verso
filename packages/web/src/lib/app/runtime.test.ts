@@ -32,8 +32,8 @@ Deno.test("a signed-out visitor gets a guest, with no connection, actions or not
     assertEquals(current?.client !== undefined && current.store !== undefined, true);
     assertEquals(current?.lookup !== undefined, true);
     assertEquals(
-        [current?.live, current?.actions, current?.notifications],
-        [undefined, undefined, undefined],
+        [current?.live, current?.actions, current?.notifications, current?.lists],
+        [undefined, undefined, undefined, undefined],
     );
 });
 
@@ -50,6 +50,8 @@ Deno.test("an account that is checked runs with its token, streaming URL and fol
     assertEquals(current?.live !== undefined && current.actions !== undefined, true);
     assertStrictEquals(current?.store, app.started[0]?.store);
     assertEquals(app.requested.includes("/api/v1/markers"), true);
+    // Made for the account, but nothing asks for them until something shows them.
+    assertEquals(current?.lists?.task.status, "idle");
 });
 
 Deno.test("an account's connection is given what holds live posts back", async () => {

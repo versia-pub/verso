@@ -5,6 +5,7 @@
  */
 import { untrack } from "svelte";
 import type { Client, Instance } from "../api/mod.ts";
+import { ListsState } from "../features/lists/lists-state.svelte.ts";
 import { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import { feedName } from "../features/timeline/sources.ts";
 import { type LiveAccount, startAccount } from "../live/account.ts";
@@ -20,7 +21,7 @@ import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 import type { SavedHome } from "./launch.ts";
 
-/** What runs for an account. A signed-out visitor has no live, actions or notifications. */
+/** What runs for an account. A signed-out visitor has no live, actions, notifications or lists. */
 export type Services = {
     readonly client: Client;
     readonly store: StoreState;
@@ -31,6 +32,7 @@ export type Services = {
     readonly reactions?: ReactionActions;
     readonly relationships?: RelationshipActions;
     readonly notifications?: NotificationsState;
+    readonly lists?: ListsState;
 };
 
 /** What `Runtime` works with. */
@@ -109,6 +111,7 @@ const runAccount = (
             relationships: account.relationships,
             lookup: account.lookup,
             notifications,
+            lists: new ListsState(account.client, account.store),
         },
         stop: () => {
             keepUpToDate();

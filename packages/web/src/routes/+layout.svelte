@@ -179,6 +179,9 @@ provideApp({
     get notifications() {
         return runtime.current?.notifications;
     },
+    get lists() {
+        return runtime.current?.lists;
+    },
     get actions() {
         return runtime.current?.actions;
     },
