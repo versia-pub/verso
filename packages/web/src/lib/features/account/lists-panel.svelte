@@ -18,6 +18,7 @@ import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import MenuPanel from "../../ui/menu/menu-panel.svelte";
+import ScrollFade from "../../ui/scroll-fade.svelte";
 import { listError } from "../profile/profile-menu.ts";
 
 type Props = {
@@ -55,7 +56,7 @@ const toggle = (list: List): void => {
                     <p class="lists-panel__text">You have no lists yet.</p>
                     <a href="/lists">Make one on the Lists page</a>
                 {:else}
-                    <div class="lists-panel__lists">
+                    <ScrollFade class="lists-panel__lists">
                         {#each membership.lists as list (list.id)}
                             <Checkbox
                                 checked={membership.has(list.id)}
@@ -68,7 +69,7 @@ const toggle = (list: List): void => {
                                 <span class="lists-panel__list-title">{list.title}</span>
                             </Checkbox>
                         {/each}
-                    </div>
+                    </ScrollFade>
                 {/if}
             </div>
         {/if}
@@ -79,13 +80,6 @@ const toggle = (list: List): void => {
 </MenuPanel>
 
 <style>
-/* Registered so the lists' scroll fade can animate it. */
-@property --lists-panel-fade {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
-
 @layer components {
     .lists-panel__text {
         margin: 0;
@@ -98,34 +92,8 @@ const toggle = (list: List): void => {
         gap: var(--space-2);
     }
 
-    .lists-panel__lists {
-        --lists-panel-fade-size: var(--space-6);
-
+    :global(.lists-panel__lists) {
         max-block-size: 16rem;
-        overflow: auto;
-        overscroll-behavior: contain;
-
-        /* Without overflow the timeline is inactive, so the fade stays at 0 and nothing fades. */
-        @supports (animation-timeline: scroll()) {
-            mask-image: linear-gradient(
-                to bottom,
-                #000 calc(100% - var(--lists-panel-fade)),
-                transparent
-            );
-            animation: lists-panel-fade linear both;
-            animation-timeline: scroll(self);
-        }
-    }
-
-    @keyframes lists-panel-fade {
-        from,
-        90% {
-            --lists-panel-fade: var(--lists-panel-fade-size);
-        }
-
-        to {
-            --lists-panel-fade: 0px;
-        }
     }
 
     .lists-panel__list-title {
