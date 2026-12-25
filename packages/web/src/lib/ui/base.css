@@ -102,6 +102,26 @@
         white-space: nowrap;
     }
 
+    /* Stretches a link over its nearest positioned parent, with the focus ring there. */
+    .cover-link {
+        text-decoration: none;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        &:focus-visible {
+            outline: none;
+        }
+
+        &:focus-visible::after {
+            outline: var(--focus-width) solid var(--focus-ring);
+            outline-offset: var(--cover-ring-offset, calc(-1 * var(--focus-width)));
+        }
+    }
+
     /* A target of at least 44px both ways around a smaller control. */
     .hit-area {
         position: relative;

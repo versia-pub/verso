@@ -14,7 +14,7 @@ let { tag, peak }: Props = $props();
 
 <div class="tag-row">
     <div class="tag-row__text">
-        <a class="tag-row__name" href={tagHref(tag.name)}>
+        <a class="tag-row__name cover-link" href={tagHref(tag.name)}>
             <bdi>#{tag.name}</bdi>
         </a>
         <span class="tag-row__uses">{usesText(tag)}</span>
@@ -65,22 +65,6 @@ let { tag, peak }: Props = $props();
         font-size: var(--text-lg);
         font-weight: 600;
         overflow-wrap: anywhere;
-        text-decoration: none;
-
-        &::after {
-            position: absolute;
-            inset: 0;
-            content: "";
-        }
-
-        &:focus-visible {
-            outline: none;
-        }
-
-        &:focus-visible::after {
-            outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: calc(-1 * var(--focus-width));
-        }
     }
 
     .tag-row__uses {

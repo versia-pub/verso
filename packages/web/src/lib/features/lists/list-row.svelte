@@ -42,7 +42,7 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
         {#if list === undefined}
             <div class="list-row__title"><SkeletonBar width="8rem" /></div>
         {:else}
-            <a class="list-row__title list-row__link" href={listHref(list.id)}>
+            <a class="list-row__title cover-link" href={listHref(list.id)}>
                 <bdi>{list.title}</bdi>
             </a>
             {#if list.exclusive}
@@ -115,25 +115,6 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
         font-family: var(--font-display);
         font-size: var(--text-lg);
         overflow-wrap: anywhere;
-    }
-
-    .list-row__link {
-        text-decoration: none;
-
-        &::after {
-            position: absolute;
-            inset: 0;
-            content: "";
-        }
-
-        &:focus-visible {
-            outline: none;
-        }
-
-        &:focus-visible::after {
-            outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: calc(-1 * var(--focus-width));
-        }
     }
 
     .list-row__names {

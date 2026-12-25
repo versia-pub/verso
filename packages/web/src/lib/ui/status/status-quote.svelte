@@ -20,7 +20,7 @@ const name = $derived(nameOf(status.account));
 <div class="status-quote">
     <StatusCompact {status} {domain} lines={6}>
         {#snippet time()}
-            <a class="status-quote__link" href={postPath(status)}>
+            <a class="status-quote__link cover-link" href={postPath(status)}>
                 <span class="visually-hidden">Quoted post by {name}, </span>
                 <RelativeTime at={status.created_at} />
             </a>
@@ -31,6 +31,8 @@ const name = $derived(nameOf(status.account));
 <style>
 @layer components {
     .status-quote {
+        --cover-ring-offset: 2px;
+
         container-type: inline-size;
         position: relative;
         min-width: 0;
@@ -59,24 +61,8 @@ const name = $derived(nameOf(status.account));
     }
 
     /* The link covers the whole card; links in the text stay above it. */
-    .status-quote__link {
-        text-decoration: none;
-
-        &::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: var(--radius-md);
-        }
-
-        &:focus-visible {
-            outline: none;
-        }
-
-        &:focus-visible::after {
-            outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: 2px;
-        }
+    .status-quote__link::after {
+        border-radius: var(--radius-md);
     }
 }
 </style>
