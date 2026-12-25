@@ -16,6 +16,7 @@ import type {
     ShallowQuote,
     Status,
 } from "../api/mod.ts";
+import { Changes } from "./changes.ts";
 import { type Cursors, Feed } from "./feed.ts";
 import { groupCursors, groupKeyOf, joinGroup, wholeStatusesOf } from "./groups.ts";
 import {
@@ -69,14 +70,7 @@ export class Store {
     readonly #groups = new Map<string, NotificationGroup>();
     /** The rebuilt objects, by key, until something they hold changes. */
     readonly #statusObjects = new Map<string, Status>();
-    /** The keys of what holds the entity at a key, which change when it does. */
-    readonly #dependents = new Map<string, Set<string>>();
-    /** The keys of what the entity at a key holds, the other way round from `#dependents`. */
-    readonly #holding = new Map<string, Set<string>>();
-    /** The keys changed during the add in progress, and how many adds are nested in it. */
-    readonly #pending = new Set<string>();
-    #depth = 0;
-    readonly #listeners = new Map<string, Set<() => void>>();
+    readonly #changes = new Changes((key) => this.#statusObjects.delete(key));
     readonly #feeds = new Map<string, Feed>();
     /** The names of the feeds made or asked for with `keepsHidden`, by any caller. */
     readonly #keepingHidden = new Set<string>();
@@ -89,7 +83,7 @@ export class Store {
 
     /** Stores `account`, and tells its listeners if it differs from the stored one. */
     addAccount(account: Account): string {
-        return this.#batch(() => this.#addAccount(account));
+        return this.#changes.batch(() => this.#addAccount(account));
     }
 
     #addAccount(account: Account): string {
@@ -97,8 +91,8 @@ export class Store {
 
         if (stored === undefined || !same(stored, account)) {
             this.#accounts.set(account.id, account);
-            this.#pending.add(accountKey(account.id));
-            if (stored?.acct !== account.acct) this.#pending.add(ACCOUNTS_KEY);
+            this.#changes.mark(accountKey(account.id));
+            if (stored?.acct !== account.acct) this.#changes.mark(ACCOUNTS_KEY);
         }
 
         return account.id;
@@ -106,12 +100,12 @@ export class Store {
 
     /** Stores `relationship`, and tells its listeners if it differs from the stored one. */
     addRelationship(relationship: Relationship): void {
-        this.#batch(() => this.#addRelationship(relationship));
+        this.#changes.batch(() => this.#addRelationship(relationship));
     }
 
     /** Stores each of `relationships`, telling the listeners of those that differ. */
     addRelationships(relationships: readonly Relationship[]): void {
-        this.#batch(() => {
+        this.#changes.batch(() => {
             for (const relationship of relationships) this.#addRelationship(relationship);
         });
     }
@@ -121,29 +115,29 @@ export class Store {
         if (stored !== undefined && same(stored, relationship)) return;
 
         this.#relationships.set(relationship.id, relationship);
-        this.#pending.add(relationshipKey(relationship.id));
+        this.#changes.mark(relationshipKey(relationship.id));
     }
 
     /** Stores `status` with its account, boosted status and quoted status, and gives its id. */
     addStatus(status: Status): string {
-        return this.#batch(() => this.#addStatus(status));
+        return this.#changes.batch(() => this.#addStatus(status));
     }
 
     #addStatus(status: Status): string {
         const { account, reblog, quote, ...rest } = status;
         const key = statusKey(status.id);
         this.#addAccount(account);
-        this.#holds(accountKey(account.id), key);
+        this.#changes.addHolder(accountKey(account.id), key);
 
         const reblogId = reblog === null ? null : this.#addStatus(reblog);
-        if (reblogId !== null) this.#holds(statusKey(reblogId), key);
+        if (reblogId !== null) this.#changes.addHolder(statusKey(reblogId), key);
 
         let storedQuote: StoredStatus["quote"];
         if (quote !== null && "quoted_status" in quote) {
             const quoted = quote.quoted_status === null
                 ? null
                 : this.#addStatus(quote.quoted_status);
-            if (quoted !== null) this.#holds(statusKey(quoted), key);
+            if (quoted !== null) this.#changes.addHolder(statusKey(quoted), key);
             storedQuote = { state: quote.state, quoted_status: quoted };
         } else {
             storedQuote = quote;
@@ -161,7 +155,7 @@ export class Store {
 
         if (before === undefined || !same(before, stored)) {
             this.#statuses.set(status.id, stored);
-            this.#pending.add(key);
+            this.#changes.mark(key);
         }
 
         return status.id;
@@ -169,7 +163,7 @@ export class Store {
 
     /** Stores each of `statuses`, and gives their ids in the same order. */
     addStatuses(statuses: readonly Status[]): string[] {
-        return this.#batch(() => statuses.map((status) => this.#addStatus(status)));
+        return this.#changes.batch(() => statuses.map((status) => this.#addStatus(status)));
     }
 
     /**
@@ -178,7 +172,7 @@ export class Store {
      * only the full ones.
      */
     addGroups(results: GroupedNotificationsResults): string[] {
-        return this.#batch(() => {
+        return this.#changes.batch(() => {
             for (const account of results.accounts) this.#addAccount(account);
             for (const partial of results.partial_accounts ?? []) this.#addPartialAccount(partial);
             for (const status of results.statuses) this.#addStatus(status);
@@ -196,7 +190,7 @@ export class Store {
         notification: Notification,
         grouped: readonly NotificationType[],
     ): { readonly key: string; readonly created: boolean } | undefined {
-        return this.#batch(() => {
+        return this.#changes.batch(() => {
             const { account, status } = notification;
             this.#addAccount(account);
             if (status !== undefined) this.#addStatus(status);
@@ -217,7 +211,7 @@ export class Store {
 
         if (stored === undefined || !same(stored, account)) {
             this.#partialAccounts.set(account.id, account);
-            this.#pending.add(accountKey(account.id));
+            this.#changes.mark(accountKey(account.id));
         }
     }
 
@@ -241,13 +235,13 @@ export class Store {
             return group.group_key;
         }
 
-        this.#release(key);
-        for (const id of group.sample_account_ids) this.#holds(accountKey(id), key);
-        if (group.status_id !== undefined) this.#holds(statusKey(group.status_id), key);
+        this.#changes.release(key);
+        for (const id of group.sample_account_ids) this.#changes.addHolder(accountKey(id), key);
+        if (group.status_id !== undefined) this.#changes.addHolder(statusKey(group.status_id), key);
 
         if (before === undefined || !same(before, group)) {
             this.#groups.set(group.group_key, group);
-            this.#pending.add(key);
+            this.#changes.mark(key);
         }
 
         return group.group_key;
@@ -315,12 +309,12 @@ export class Store {
 
     /** Records that the statuses are gone, and tells their listeners. */
     markMissing(ids: readonly string[]): void {
-        this.#batch(() => {
+        this.#changes.batch(() => {
             for (const id of ids) {
                 if (this.#statuses.has(id)) continue;
 
                 this.#missing.add(id);
-                this.#pending.add(statusKey(id));
+                this.#changes.mark(statusKey(id));
             }
         });
     }
@@ -328,7 +322,7 @@ export class Store {
     /** Drops the status and the statuses that boost it, from the store and from the feeds. */
     removeStatus(id: string): void {
         const key = statusKey(id);
-        const boosts = [...(this.#dependents.get(key) ?? [])]
+        const boosts = this.#changes.holdersOf(key)
             .map(statusIdOf)
             .filter((boost) => boost !== undefined)
             .filter((boost) => this.#statuses.get(boost)?.reblog === id);
@@ -343,11 +337,11 @@ export class Store {
         }
 
         const keys = ids.map(statusKey);
-        this.#changed(keys);
+        this.#changes.changed(keys);
 
         for (const removed of keys) {
-            this.#release(removed);
-            this.#dependents.delete(removed);
+            this.#changes.release(removed);
+            this.#changes.forgetHolders(removed);
         }
     }
 
@@ -372,16 +366,7 @@ export class Store {
 
     /** Calls `fn` when what is at `key` changes, until the function returned is called. */
     listen(key: string, fn: () => void): () => void {
-        const listeners = this.#listeners.get(key) ?? new Set();
-        listeners.add(fn);
-        this.#listeners.set(key, listeners);
-
-        return () => {
-            listeners.delete(fn);
-            if (listeners.size === 0 && this.#listeners.get(key) === listeners) {
-                this.#listeners.delete(key);
-            }
-        };
+        return this.#changes.listen(key, fn);
     }
 
     /** The feed of statuses called `name`, made with `load` if there is none. */
@@ -455,7 +440,7 @@ export class Store {
         }
 
         if (feed === undefined) {
-            feed = new Feed(kind, load, () => this.#emit(feedKey(name)), cursors, requeues);
+            feed = new Feed(kind, load, () => this.#changes.emit(feedKey(name)), cursors, requeues);
             this.#feeds.set(name, feed);
         }
 
@@ -475,61 +460,5 @@ export class Store {
         const quoted = quote.quoted_status === null ? null : this.status(quote.quoted_status);
 
         return { state: quote.state, quoted_status: quoted ?? null };
-    }
-
-    /** Forgets what the entity at `holder` holds, so that changes of it no longer reach `holder`. */
-    #release(holder: string): void {
-        for (const held of this.#holding.get(holder) ?? []) {
-            const holders = this.#dependents.get(held);
-            holders?.delete(holder);
-            if (holders?.size === 0) this.#dependents.delete(held);
-        }
-
-        this.#holding.delete(holder);
-    }
-
-    /** Records that the entity at `key` is part of the one at `holder`. */
-    #holds(key: string, holder: string): void {
-        const holders = this.#dependents.get(key) ?? new Set();
-        holders.add(holder);
-        this.#dependents.set(key, holders);
-
-        const held = this.#holding.get(holder) ?? new Set();
-        held.add(key);
-        this.#holding.set(holder, held);
-    }
-
-    /** Runs an add, then drops and tells once each key it changed, however deeply nested. */
-    #batch<T>(add: () => T): T {
-        this.#depth++;
-
-        try {
-            return add();
-        } finally {
-            if (--this.#depth === 0) {
-                const keys = [...this.#pending];
-                this.#pending.clear();
-                this.#changed(keys);
-            }
-        }
-    }
-
-    /** Drops the rebuilt objects at `keys` and of what holds them, then tells their listeners. */
-    #changed(keys: readonly string[]): void {
-        const seen = new Set<string>();
-        const visit = (key: string): void => {
-            if (seen.has(key)) return;
-            seen.add(key);
-
-            this.#statusObjects.delete(key);
-            for (const holder of this.#dependents.get(key) ?? []) visit(holder);
-        };
-
-        for (const key of keys) visit(key);
-        for (const key of seen) this.#emit(key);
-    }
-
-    #emit(key: string): void {
-        for (const fn of [...(this.#listeners.get(key) ?? [])]) fn();
     }
 }
