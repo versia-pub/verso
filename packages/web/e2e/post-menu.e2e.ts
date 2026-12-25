@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, logIn, newText, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { makeList } from "./lists-fixtures.ts";
 import {
     item,
     items,
@@ -147,11 +148,10 @@ test("following from a post lets its author be added to a list, and unfollowing 
     const text = newText("listed");
     const { id, account } = await post(author.page, author.token, text);
     await logIn(page, newUsername("viewer"));
-    const headers = { Authorization: `Bearer ${await tokenOf(page)}` };
+    const token = await tokenOf(page);
+    const headers = { Authorization: `Bearer ${token}` };
     const title = newText("Friends");
-    const created = await page.request.post("/api/v1/lists", { headers, data: { title } });
-    expect(created.ok(), await created.text()).toBe(true);
-    const list = await created.json() as { id: string };
+    const list = await makeList(page, token, title);
     await page.goto(`/@${author.username}/${id}`);
     const target = postWith(page, text);
 
@@ -165,7 +165,7 @@ test("following from a post lets its author be added to a list, and unfollowing 
     await item(menu, "Add to list…").click();
     await menu.getByRole("checkbox", { name: title, exact: true }).check();
     await expect.poll(async () => {
-        const members = await page.request.get(`/api/v1/lists/${list.id}/accounts`, { headers });
+        const members = await page.request.get(`/api/v1/lists/${list}/accounts`, { headers });
 
         return (await members.json() as { id: string }[]).map((found) => found.id);
     }).toEqual([account.id]);

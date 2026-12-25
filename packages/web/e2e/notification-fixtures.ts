@@ -34,13 +34,3 @@ export const focus = async (page: Page): Promise<void> => {
     await page.bringToFront();
     await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
 };
-
-/** Resolves once the page subscribes to the user stream, so what happens after it arrives live. Call before navigating. */
-export const subscribed = (page: Page): Promise<void> =>
-    new Promise((resolve) => {
-        page.on("websocket", (socket) =>
-            socket.on("framesent", ({ payload }) => {
-                const message = JSON.parse(String(payload));
-                if (message.type === "subscribe" && message.stream === "user") resolve();
-            }));
-    });

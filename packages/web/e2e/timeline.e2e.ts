@@ -9,20 +9,11 @@ import {
     newUsername,
     post,
     recordParent,
+    subscribed,
     test,
     tokenOf,
 } from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
-
-/** Resolves once the page subscribes to `stream`, so posts made after it arrive. Call before navigating. */
-const subscribed = (page: Page, stream: string): Promise<void> =>
-    new Promise((resolve) => {
-        page.on("websocket", (socket) =>
-            socket.on("framesent", ({ payload }) => {
-                const message = JSON.parse(String(payload));
-                if (message.type === "subscribe" && message.stream === stream) resolve();
-            }));
-    });
 
 test("shows a status posted before Home was opened", async ({ page }) => {
     await logIn(page, newUsername("home"));
@@ -38,7 +29,7 @@ test("puts a live post at the top of Home without a reload", async ({ page }) =>
     await logIn(page, newUsername("live"));
     const token = await tokenOf(page);
     await post(page, token, newText("first"));
-    const ready = subscribed(page, "user");
+    const ready = subscribed(page, "stream", "user");
     await page.goto("/");
     await expect(page.getByRole("article")).toHaveCount(1);
     await ready;
@@ -56,7 +47,7 @@ test.describe("when scrolled down", () => {
         await logIn(page, newUsername("pill"));
         const token = await tokenOf(page);
         for (let i = 0; i < 10; i++) await post(page, token, newText(`filler ${i}`));
-        const ready = subscribed(page, "user");
+        const ready = subscribed(page, "stream", "user");
         await page.goto("/");
         await expect(page.locator(".timeline__item")).toHaveCount(10);
         await ready;
@@ -318,7 +309,7 @@ test.describe("explore", () => {
         await page.goto("/explore/federated");
         await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
 
-        const ready = subscribed(page, "public:local");
+        const ready = subscribed(page, "stream", "public:local");
         await page.goto("/explore/local");
         await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
         await ready;
@@ -558,7 +549,7 @@ test("going back holds posts that arrived meanwhile, and the post read stays put
         Array.from({ length: 30 }, (_, i) => post(page, token, newText(`long ${i}`))),
     );
     const meanwhile = newText("meanwhile");
-    const ready = subscribed(page, "user");
+    const ready = subscribed(page, "stream", "user");
     const arrived = updates(page, meanwhile, 3);
     await page.goto("/");
     const rows = page.locator(".timeline__item");

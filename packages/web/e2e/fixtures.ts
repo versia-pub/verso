@@ -39,6 +39,30 @@ export const newText = (prefix: string): string => `${prefix} ${crypto.randomUUI
 export const newUsername = (prefix: string): string =>
     `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
 
+/** The timeline switcher in `scope`: the phone's top bar or the desktop line has the one that shows. */
+export const switcher = (scope: Page | Locator): Locator =>
+    scope.getByRole("button", { name: /^Timeline: / });
+
+/** The switcher's open menu. */
+export const timelineMenu = (page: Page): Locator => page.getByRole("menu", { name: "Timelines" });
+
+/** The menu's item for the timeline `label`. */
+export const timelineItem = (page: Page, label: string): Locator =>
+    timelineMenu(page).getByRole("menuitemradio", { name: new RegExp(`^${label}`) });
+
+/**
+ * Resolves once the page subscribes to the stream `name`, or to the list `name`, so what happens
+ * after it arrives live. Call before navigating.
+ */
+export const subscribed = (page: Page, key: "stream" | "list", name: string): Promise<void> =>
+    new Promise((resolve) => {
+        page.on("websocket", (socket) =>
+            socket.on("framesent", ({ payload }) => {
+                const message = JSON.parse(String(payload));
+                if (message.type === "subscribe" && message[key] === name) resolve();
+            }));
+    });
+
 /** The side nav's account menu button, named after the current account. */
 export const accountMenu = (page: Page, username: string): Locator =>
     page.getByRole("banner").getByRole("button", { name: new RegExp(`@${username}\\b`) });

@@ -6,21 +6,16 @@ import {
     logIn,
     newUsername,
     post,
+    switcher,
     test,
+    timelineItem,
+    timelineMenu,
     tokenOf,
 } from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
 
 const phone = { width: 390, height: 800 };
 const desktop = { width: 1280, height: 800 };
-
-/** The switcher that shows: the phone's top bar or the desktop line has it. */
-const switcher = (page: Page) => page.getByRole("button", { name: /^Timeline: / });
-
-const item = (page: Page, label: string) =>
-    page.getByRole("menu", { name: "Timelines" }).getByRole("menuitemradio", {
-        name: new RegExp(`^${label}`),
-    });
 
 for (
     const [where, viewport, shows, hides] of [
@@ -33,18 +28,18 @@ for (
 
         test("says Home and switches to Local", async ({ page }) => {
             await logIn(page, newUsername("switch"));
-            const shown = page.getByRole(shows).getByRole("button", { name: /^Timeline: / });
+            const shown = switcher(page.getByRole(shows));
             await expect(shown).toHaveAccessibleName("Timeline: Home");
             await expect(shown).toHaveText("Home");
 
             await shown.click();
-            await item(page, "Local").click();
+            await timelineItem(page, "Local").click();
 
             await expect(page).toHaveURL(/\/explore\/local$/);
             await expect(shown).toHaveText("Local");
-            await expect(page.getByRole(hides).getByRole("button", { name: /^Timeline: / }))
+            await expect(switcher(page.getByRole(hides)))
                 .toHaveCount(0);
-            await expect(page.getByRole("menu", { name: "Timelines" })).toBeHidden();
+            await expect(timelineMenu(page)).toBeHidden();
         });
 
         test("only closes the menu on the current timeline, also where its page isn't its own", async ({ page }) => {
@@ -53,12 +48,12 @@ for (
             await expect(switcher(page)).toHaveText("Local");
 
             await switcher(page).click();
-            await item(page, "Local").click();
+            await timelineItem(page, "Local").click();
 
-            await expect(page.getByRole("menu", { name: "Timelines" })).toBeHidden();
+            await expect(timelineMenu(page)).toBeHidden();
             // A navigation to Local would be between `/` and Federated in the history.
             await switcher(page).click();
-            await item(page, "Federated").click();
+            await timelineItem(page, "Federated").click();
             await expect(page).toHaveURL(/\/explore\/federated$/);
             await page.goBack();
             await expect(page).toHaveURL(/:\d+\/$/);
@@ -69,11 +64,11 @@ for (
 
             await switcher(page).click();
 
-            const items = page.getByRole("menu", { name: "Timelines" }).getByRole(
+            const items = timelineMenu(page).getByRole(
                 "menuitemradio",
             );
             await expect(items).toHaveText([/^\s*Local/, /^\s*Federated/]);
-            await expect(item(page, "Federated")).toBeChecked();
+            await expect(timelineItem(page, "Federated")).toBeChecked();
         });
     });
 }
@@ -84,7 +79,7 @@ for (const key of ["Control", "Shift"] as const) {
         await switcher(page).click();
 
         const opened = context.waitForEvent("page");
-        await item(page, "Local").click({ modifiers: [key] });
+        await timelineItem(page, "Local").click({ modifiers: [key] });
 
         await expect(await opened).toHaveURL(/\/explore\/local$/);
         await expect(page).toHaveURL(/:\d+\/$/);
@@ -108,7 +103,7 @@ test("lists Home already while the account is checked", async ({ page }) => {
     await expect(page).toHaveTitle("Home - Verso");
     await expect(switcher(page)).toHaveText("Home");
     await switcher(page).click();
-    await expect(page.getByRole("menu", { name: "Timelines" }).getByRole("menuitemradio"))
+    await expect(timelineMenu(page).getByRole("menuitemradio"))
         .toHaveCount(3);
     await page.keyboard.press("Escape");
 
@@ -144,15 +139,15 @@ test("works from the keyboard", async ({ page }) => {
 
     await page.keyboard.press("Enter");
 
-    await expect(item(page, "Home")).toBeFocused();
+    await expect(timelineItem(page, "Home")).toBeFocused();
 
     await page.keyboard.press("Escape");
 
-    await expect(page.getByRole("menu", { name: "Timelines" })).toBeHidden();
+    await expect(timelineMenu(page)).toBeHidden();
     await expect(switcher(page)).toBeFocused();
 
     await page.keyboard.press("Space");
-    await expect(item(page, "Home")).toBeFocused();
+    await expect(timelineItem(page, "Home")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
 

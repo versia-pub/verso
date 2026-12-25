@@ -6,10 +6,11 @@ import {
     newUsername,
     post,
     recordParent,
+    subscribed,
     test,
     tokenOf,
 } from "./fixtures.ts";
-import { likeAll, subscribed } from "./notification-fixtures.ts";
+import { likeAll } from "./notification-fixtures.ts";
 
 /** Notes each row of the list that animates from now on, and gives their text when called. */
 const recordGrowing = async (page: Page): Promise<() => Promise<string[]>> => {
@@ -41,7 +42,7 @@ const openLiked = async (page: Page, browser: Browser) => {
     const newer = await post(page, token, "Newer");
     const live = await post(page, token, "Live");
     await likeAll(browser, [older.id, newer.id]);
-    const ready = subscribed(page);
+    const ready = subscribed(page, "stream", "user");
     await page.goto("/notifications");
     const rows = page.locator(".notification-list__item");
     await expect(rows).toHaveCount(2);
@@ -71,7 +72,7 @@ test("a live notification grows in at the top, and so does a group it moves ther
 test("a live notification grows into an empty list", async ({ page, browser }) => {
     await logIn(page, newUsername("watcher"));
     const mine = await post(page, await tokenOf(page), "Live");
-    const ready = subscribed(page);
+    const ready = subscribed(page, "stream", "user");
     await page.goto("/notifications");
     await expect(page.locator(".empty-state")).toBeVisible();
     await ready;

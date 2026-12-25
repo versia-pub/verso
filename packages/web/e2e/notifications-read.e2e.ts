@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
-import { focus, likeAll, markerOf, subscribed } from "./notification-fixtures.ts";
+import { expect, logIn, newUsername, post, subscribed, test, tokenOf } from "./fixtures.ts";
+import { focus, likeAll, markerOf } from "./notification-fixtures.ts";
 
 test("opening All marks the notifications read", async ({ page, browser }) => {
     // Below 1100px, so the panel beside the page doesn't mark them read first.
@@ -105,7 +105,7 @@ test("unread bars stay while the viewer looks and clear when they return", async
     const first = await post(page, token, "First");
     const second = await post(page, token, "Second");
     await likeAll(browser, [first.id]);
-    const ready = subscribed(page);
+    const ready = subscribed(page, "stream", "user");
     await page.goto("/notifications");
     await focus(page);
     const rows = page.locator(".notification-list__item");

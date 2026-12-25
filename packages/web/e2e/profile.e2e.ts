@@ -1,5 +1,6 @@
 import type { Response } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { makeList } from "./lists-fixtures.ts";
 import { author, viewer } from "./profile-fixtures.ts";
 
 test("a profile shows the name, handle, bio, chips, a field and counts", async ({ page, browser }) => {
@@ -111,13 +112,8 @@ test("adding to a list from a profile's menu sends at once and is kept", async (
     const { id } = await looked.json() as { id: string };
 
     const title = `Friends ${crypto.randomUUID().slice(0, 8)}`;
-    for (const name of [title, `Work ${title}`]) {
-        const created = await other.request.post("/api/v1/lists", {
-            headers,
-            data: { title: name },
-        });
-        expect(created.ok(), await created.text()).toBe(true);
-    }
+    const token = await tokenOf(other);
+    for (const name of [title, `Work ${title}`]) await makeList(other, token, name);
 
     const menu = other.getByRole("dialog", { name: `More for @${username}` });
     const open = async () => {
@@ -167,11 +163,9 @@ test("adding to a list from a profile's menu sends at once and is kept", async (
 test("a profile's lists panel retries a failed load, and keeps loaded lists when a reload fails", async ({ page, browser }) => {
     const { username } = await author(page);
     const other = await viewer(browser);
-    const headers = { Authorization: `Bearer ${await tokenOf(other)}` };
 
     const title = `Friends ${crypto.randomUUID().slice(0, 8)}`;
-    const created = await other.request.post("/api/v1/lists", { headers, data: { title } });
-    expect(created.ok(), await created.text()).toBe(true);
+    await makeList(other, await tokenOf(other), title);
 
     let failing = true;
     await other.route(
