@@ -142,7 +142,7 @@ export const holdLookups = async (page: Page): Promise<() => void> => {
     return release;
 };
 
-/** Records from now on whether a parent wrapper animates and where the text of the post with `reply` starts at each frame, and where it starts at the first one with a parent. Returns what it saw so far when called. */
+/** Records from now on whether a parent wrapper animates and where the header of the post with `reply` starts at each frame, and where it starts at the first one with a parent. Returns what it saw so far when called. */
 export const recordParent = async (
     page: Page,
     reply: string,
@@ -159,8 +159,8 @@ export const recordParent = async (
             const article = [...document.querySelectorAll("article")].find((element) =>
                 element.textContent?.includes(reply)
             );
-            const main = article?.querySelector(".status__main");
-            const top = main?.getBoundingClientRect().top;
+            const header = article?.querySelector(".status-header");
+            const top = header?.getBoundingClientRect().top;
             if (top !== undefined) seen.tops.push(top);
             if (seen.first === undefined && document.querySelector(".thread-status__parent")) {
                 seen.first = top;

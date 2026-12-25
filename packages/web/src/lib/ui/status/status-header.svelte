@@ -23,8 +23,11 @@ type Props = {
     onhistory?: () => void;
     /** The id of the author's name, for what is named by the author. */
     nameId: string;
-    /** Puts the name over the handle and leaves the time to the line under the post. */
-    stacked?: boolean;
+    /**
+     * One row, or the name over the handle: `stacked` keeps the markers and time beside the name,
+     * and `focal` leaves them to the line under the post.
+     */
+    layout?: "row" | "stacked" | "focal";
 };
 
 let {
@@ -36,20 +39,19 @@ let {
     editedAt,
     onhistory,
     nameId,
-    stacked = false,
+    layout = "row",
 }: Props = $props();
 
 const editShown = $derived(onhistory === undefined ? null : editedAt);
-const marked = $derived(!stacked && (visibility !== "public" || editShown !== null));
+const marked = $derived(layout !== "focal" && (visibility !== "public" || editShown !== null));
 </script>
 
 <header
-    class="status-header"
-    class:status-header--stacked={stacked}
+    class={["status-header", `status-header--${layout}`]}
     class:status-header--marked={marked}
 >
-    <StatusAuthor {account} {domain} {nameId} size={stacked ? "stacked" : "row"} />
-    {#if !stacked}
+    <StatusAuthor {account} {domain} {nameId} size={layout} />
+    {#if layout !== "focal"}
         <span class="status-header__end">
             <VisibilityMarker {visibility} />
             {#if editShown !== null}
@@ -80,14 +82,22 @@ const marked = $derived(!stacked && (visibility !== "public" || editShown !== nu
         color: var(--muted);
         font-size: var(--text-meta);
 
-        /* The name takes a line of its own, with the handle and domain under it. */
-        &.status-header--stacked {
+        /* The handle and domain take a line under the name. */
+        &.status-header--stacked,
+        &.status-header--focal {
             flex-wrap: wrap;
             row-gap: 0;
         }
 
+        /* Two lines centred on the avatar. */
+        &.status-header--stacked {
+            align-content: center;
+            min-height: var(--post-avatar);
+            line-height: 1.35;
+        }
+
         /* Less than an 8ch name (5.5rem), a 3ch domain (1.75), the gaps (1.125) and a date (5.25):
-           the name takes a line of its own. A focal post has no container, so it never matches. */
+           the name takes a line of its own. Only a row's header has a container. */
         @container (width < 13.625rem) {
             flex-wrap: wrap;
             row-gap: 0;
@@ -106,12 +116,9 @@ const marked = $derived(!stacked && (visibility !== "public" || editShown !== nu
         flex: none;
         align-items: center;
         gap: var(--space-2);
-        margin-inline-start: auto;
-
         /* A date too long to share the line takes the next one, and wraps if wider than the row. */
-        @container (width < 13.625rem) {
-            max-width: 100%;
-        }
+        max-width: 100%;
+        margin-inline-start: auto;
     }
 
     .status-header__edited {
@@ -144,14 +151,11 @@ const marked = $derived(!stacked && (visibility !== "public" || editShown !== nu
         /* The underline's colour, and a line no taller than the time's. */
         color: var(--muted);
         font-size: var(--text-sm);
+        text-align: end;
         text-decoration: none;
 
-        @container (width < 13.625rem) {
-            text-align: end;
-
-            & :global(.relative-time) {
-                white-space: normal;
-            }
+        & :global(.relative-time) {
+            white-space: normal;
         }
 
         &:any-link:hover,

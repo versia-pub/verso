@@ -20,25 +20,26 @@ const SHAPES = [
 const shape = $derived(SHAPES[index % SHAPES.length]);
 </script>
 
+<!-- The shape of a post in a list, as `status.svelte` draws it when stacked. -->
 <div class="skeleton-post">
     <SkeletonAvatar />
-    <div class="skeleton-post__main">
-        <div class="skeleton-post__header">
-            <div class="skeleton-post__name">
-                <SkeletonBar width={shape.name} />
-            </div>
-            <div class="skeleton-post__handle">
-                <SkeletonBar width={shape.handle} />
-            </div>
-            <div class="skeleton-post__time">
-                <SkeletonBar width="2rem" />
-            </div>
+    <div class="skeleton-post__header">
+        <div class="skeleton-post__name">
+            <SkeletonBar width={shape.name} />
         </div>
-        <div class="skeleton-post__text">
-            {#each shape.lines as width, i (i)}
-                <SkeletonBar {width} />
-            {/each}
+        <div class="skeleton-post__time">
+            <SkeletonBar width="2rem" />
         </div>
+        <div class="skeleton-post__handle">
+            <SkeletonBar width={shape.handle} />
+        </div>
+    </div>
+    <div class="skeleton-post__text">
+        {#each shape.lines as width, i (i)}
+            <SkeletonBar {width} />
+        {/each}
+    </div>
+    <div class="skeleton-post__actions">
         <SkeletonActions />
     </div>
 </div>
@@ -46,44 +47,48 @@ const shape = $derived(SHAPES[index % SHAPES.length]);
 <style>
 @layer components {
     .skeleton-post {
-        display: flex;
-        gap: var(--post-gap);
-        padding: var(--space-4) var(--post-inset) var(--space-2);
-    }
-
-    .skeleton-post__main {
         display: grid;
-        flex: 1;
-        grid-template-columns: minmax(0, 1fr);
-        align-content: start;
-        gap: var(--space-1);
-        min-width: 0;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        gap: var(--space-1) var(--post-gap);
+        padding: var(--space-4) var(--post-inset) var(--space-2);
     }
 
     .skeleton-post__header {
         display: flex;
+        flex-wrap: wrap;
+        align-content: center;
         align-items: center;
-        gap: 0.375rem;
+        align-self: center;
+        column-gap: 0.375rem;
+        min-height: var(--post-avatar);
         font-size: var(--text-meta);
-    }
-
-    .skeleton-post__name,
-    .skeleton-post__handle {
-        min-width: 0;
+        line-height: 1.35;
     }
 
     .skeleton-post__name {
+        flex: 1 1 0;
+        min-width: 0;
         font-size: var(--text-base);
     }
 
     .skeleton-post__time {
-        flex: none;
         margin-inline-start: auto;
         font-size: var(--text-sm);
     }
 
+    .skeleton-post__handle {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+
+    .skeleton-post__text,
+    .skeleton-post__actions {
+        grid-column: 1 / -1;
+    }
+
     .skeleton-post__text {
-        margin-block-start: var(--space-1);
+        padding-block-start: var(--space-1);
     }
 }
 </style>

@@ -199,7 +199,7 @@ test("a parent that arrives late above a boosted reply grows in and the reply on
     await expect(article).toBeVisible();
     await expect(article.getByText("boosted")).toBeVisible();
     const seen = await recordParent(page, "The reply");
-    const before = await article.locator(".status__main").evaluate((element) =>
+    const before = await article.locator(".status-header").evaluate((element) =>
         element.getBoundingClientRect().top
     );
 
@@ -510,7 +510,7 @@ test("switching tabs keeps where Home was scrolled to", async ({ page }) => {
     await logIn(page, newUsername("tabs"));
     const token = await tokenOf(page);
     for (let i = 0; i < 8; i++) {
-        await post(page, token, newText(`long ${i} ${"words ".repeat(40)}`));
+        await post(page, token, newText(`long ${i} ${"words ".repeat(50)}`));
     }
     await page.goto("/");
     await expect(page.getByRole("article").filter({ hasText: "long 7" })).toBeVisible();

@@ -135,7 +135,7 @@ test("a parent that arrives late grows in above its reply, which stays readable 
     await expect(reply).toBeVisible();
     await expect(page.getByText("The parent")).toHaveCount(0);
     const seen = await recordParent(page, "the reply");
-    const before = await reply.locator(".status__main").evaluate((element) =>
+    const before = await reply.locator(".status-header").evaluate((element) =>
         element.getBoundingClientRect().top
     );
 

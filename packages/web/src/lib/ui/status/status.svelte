@@ -100,6 +100,8 @@ const notice = $derived(quoteNotice(shown.quote));
 const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : status.account);
 const page = $derived(footer === undefined ? postPath(shown) : undefined);
 const tappable = $derived(!focal && page !== undefined);
+// A row the thread line runs on from keeps everything beside its avatar.
+const layout = $derived(focal ? "focal" : joinBelow ? "row" : "stacked");
 const hasMenu = $derived(menu !== undefined && footer === undefined);
 
 let actions = $state<StatusActions>();
@@ -145,6 +147,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         data-post={shown.id}
         class:status__layout--boost={boostedBy !== undefined || pinned}
         class:status__layout--focal={focal}
+        class:status__layout--wide={layout !== "row"}
         class:status__layout--join-above={joinAbove}
         class:status__layout--join-below={joinBelow}
     >
@@ -166,7 +169,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                 editedAt={shown.edited_at}
                 {onhistory}
                 {nameId}
-                stacked={focal}
+                {layout}
             />
             {#if shown.in_reply_to_account_id !== null || parentGone}
                 <!-- The line up to the post it replies to says so already, but only by sight. -->
@@ -274,27 +277,31 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
     }
 
     /* The header sits beside the avatar and everything else spans the full width under them. */
-    .status__layout--focal {
+    .status__layout--wide {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         column-gap: var(--post-gap);
+        row-gap: var(--space-1);
+    }
+
+    .status__layout--focal {
         row-gap: var(--space-2);
         --status-text: var(--post-focal-text);
     }
 
-    .status__layout--focal > .status__main {
+    .status__layout--wide > .status__main {
         display: contents;
     }
 
-    .status__layout--focal > .status__main > :global(:not(.status-header)) {
+    .status__layout--wide > .status__main > :global(:not(.status-header)) {
         grid-column: 1 / -1;
     }
 
-    .status__layout--focal > .status__main > :global(.status-header) {
+    .status__layout--wide > .status__main > :global(.status-header) {
         align-self: center;
     }
 
-    /* The header wraps by this width. A focal post's has no box, so no container. */
+    /* A row's header wraps by this width. A wide layout's has no box, so no container. */
     .status__main {
         container-type: inline-size;
         display: grid;

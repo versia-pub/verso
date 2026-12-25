@@ -10,10 +10,11 @@ type Props = {
     /** The instance's domain, for a local account. */
     domain: string;
     /**
-     * A row's and a stacked name link to the profile. A compact author is not a link and has no
-     * domain, and a compact one in `full` has it, and never cuts the handle.
+     * A row's, a stacked and a focal name link to the profile. Stacked puts the handle and domain
+     * on a line under the name. A compact author is not a link and has no domain, and a compact one
+     * in `full` has it, and never cuts the handle.
      */
-    size?: "row" | "stacked" | "compact" | "full";
+    size?: "row" | "stacked" | "focal" | "compact" | "full";
     /** The id of the name, for what is named by the author. */
     nameId?: string;
 };
@@ -22,7 +23,7 @@ let { account, domain, size = "row", nameId }: Props = $props();
 
 const name = $derived(nameOf(account));
 const handle = $derived(splitAcct(account.acct, domain));
-const linked = $derived(size === "row" || size === "stacked");
+const linked = $derived(size !== "compact" && size !== "full");
 </script>
 
 <span class="status-author">
@@ -32,15 +33,19 @@ const linked = $derived(size === "row" || size === "stacked");
         class={["status-author__name", `status-author__name--${size}`]}
         href={linked ? `/@${account.acct}` : undefined}
         title={name}
-    ><EmojiText text={name} emojis={account.emojis} /></svelte:element>
-    <span class={["status-author__handle", `status-author__handle--${size}`]}
-        title="@{handle.user}@{handle.domain}">@{handle.user}</span>
-    {#if size !== "compact" && account.acct.includes("@")}
-        <Chip class={["status-author__domain", `status-author__domain--${size}`]}
-            title="@{handle.user}@{handle.domain}">
-            <span class="status-author__domain-text">{handle.domain}</span>
-        </Chip>
-    {/if}
+    >
+        <EmojiText text={name} emojis={account.emojis} />
+    </svelte:element>
+    <span class={["status-author__address", `status-author__address--${size}`]}>
+        <span class={["status-author__handle", `status-author__handle--${size}`]}
+            title="@{handle.user}@{handle.domain}">@{handle.user}</span>
+        {#if size !== "compact" && account.acct.includes("@")}
+            <Chip class={["status-author__domain", `status-author__domain--${size}`]}
+                title="@{handle.user}@{handle.domain}">
+                <span class="status-author__domain-text">{handle.domain}</span>
+            </Chip>
+        {/if}
+    </span>
 </span>
 
 <style>
@@ -96,8 +101,16 @@ const linked = $derived(size === "row" || size === "stacked");
             max-width: calc(100% - 20px - var(--space-2));
         }
 
-        /* The author in full: the name wraps, even where it has no spaces. */
+        /* Takes what the time and markers leave from its basis up, but no more than its text, so
+           the space beside it is the row's to tap. */
         &.status-author__name--stacked {
+            flex: 1 1 3.5ch;
+            min-width: 0;
+            max-width: max-content;
+        }
+
+        /* The author in full: the name wraps, even where it has no spaces. */
+        &.status-author__name--focal {
             flex-basis: 100%;
             width: auto;
             min-width: 0;
@@ -106,6 +119,20 @@ const linked = $derived(size === "row" || size === "stacked");
             overflow-wrap: anywhere;
             text-wrap: balance;
             white-space: normal;
+        }
+    }
+
+    /* The handle and domain, on a line of their own under a stacked name, after the time. */
+    .status-author__address {
+        display: contents;
+
+        &.status-author__address--stacked {
+            display: flex;
+            flex-basis: 100%;
+            order: 1;
+            align-items: center;
+            gap: 0.375rem;
+            min-width: 0;
         }
     }
 
@@ -137,7 +164,15 @@ const linked = $derived(size === "row" || size === "stacked");
             }
         }
 
-        &.status-author__handle--stacked,
+        /* A line of its own with the domain, so it keeps room for its ellipsis, as the name does. */
+        &.status-author__handle--stacked {
+            flex: 0 1 max-content;
+            width: 3ch;
+            min-width: auto;
+            overflow: clip;
+        }
+
+        &.status-author__handle--focal,
         &.status-author__handle--full {
             overflow-wrap: anywhere;
             white-space: normal;
@@ -160,7 +195,13 @@ const linked = $derived(size === "row" || size === "stacked");
         }
     }
 
-    .status-author :global(.status-author__domain.status-author__domain--stacked),
+    /* A line with only the handle has room for a long one, and the two shrink together. */
+    .status-author :global(.status-author__domain.status-author__domain--stacked) {
+        flex-shrink: 1;
+        max-width: none;
+    }
+
+    .status-author :global(.status-author__domain.status-author__domain--focal),
     .status-author :global(.status-author__domain.status-author__domain--full) {
         min-width: 0;
         max-width: none;
