@@ -89,6 +89,8 @@ test("every seed runs against the real server, twice, and makes what the menu pr
     expect(post("waits behind the warning").spoiler_text).toBe("Spoilers for a film");
     expect(post("Custom emojis").emojis).toHaveLength(2);
     expect(post("Spring is too wet").in_reply_to_id).not.toBeNull();
+    expect(post("reactions to press").reactions.map(({ name, count, me }) => [name, count, me]))
+        .toEqual([["👍", 3, false], ["❤️", 1, false], ["🎉", 2, true]]);
 
     expect((await cast.member("custom")).account.emojis).toHaveLength(1);
     expect((await cast.member("emoji")).account.display_name).toContain("👩🏽‍💻");

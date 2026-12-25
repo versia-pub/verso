@@ -13,6 +13,8 @@ type Props = {
     label?: string;
     /** Whether it is open. */
     open?: boolean;
+    /** Keys pressed in it or on it. */
+    onkeydown?: (event: KeyboardEvent) => void;
     children: Snippet;
 };
 
@@ -21,6 +23,7 @@ let {
     anchor,
     label = "Emoji",
     open = $bindable(false),
+    onkeydown,
     children,
 }: Props = $props();
 
@@ -36,8 +39,11 @@ export const hide = (): void => panel?.hidePopover();
 export const focus = (): void => panel?.focus();
 </script>
 
+<!-- Its controls take the keys, and it only hears them. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
     bind:this={panel}
+    {onkeydown}
     {id}
     class="popover-surface emoji-panel"
     popover="auto"

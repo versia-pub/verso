@@ -40,8 +40,10 @@ type Props = HTMLAttributes<HTMLElement> & {
     onquote?: () => void;
     /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
     onbookmark?: () => void;
-    /** Called when the viewer adds or removes a reaction. The buttons are off without it. */
+    /** Called when the viewer adds or removes a reaction. Without it none can be pressed. */
     onreact?: (reaction: StatusReaction) => void;
+    /** The content of the React button's popover. Without it there is no button. */
+    reactionPicker?: Snippet;
     /** Called to show its edit history. Without it an edit has no button. */
     onhistory?: () => void;
     /** Called when the viewer votes in its poll. Without it the poll only shows its results. */
@@ -77,6 +79,7 @@ let {
     onquote,
     onbookmark,
     onreact,
+    reactionPicker,
     onhistory,
     onvote,
     viewerId,
@@ -199,7 +202,11 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     <StatusCard card={shown.card} />
                 {/if}
             </StatusContent>
-            <StatusReactions reactions={shown.reactions} {onreact} />
+            <StatusReactions
+                reactions={shown.reactions}
+                {onreact}
+                focusFallback={() => actions?.reactButton()}
+            />
             {#if focal}
                 <StatusFocalMeta status={shown} {onhistory} />
             {/if}
@@ -215,6 +222,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                     {onboost}
                     {onquote}
                     {onbookmark}
+                    {reactionPicker}
                 />
             {/if}
         </div>

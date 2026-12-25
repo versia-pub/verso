@@ -1,5 +1,5 @@
 /**
- * Seeds of posts that people answer: polls, quotes, threads and boosts.
+ * Seeds of posts that people answer: polls, quotes, threads, boosts and reactions.
  * @module
  */
 import type { Status } from "../api/mod.ts";
@@ -146,6 +146,25 @@ export const socialSeeds: readonly Seed[] = [
 
             const mine = await viewerPost(stage, "My own post, which gets boosted.");
             await ada.client.statuses.reblog(mine.id);
+        },
+    },
+    {
+        id: "pressable-reactions",
+        label: "Reactions to press",
+        run: async (stage) => {
+            const ada = await followed(stage, "plain");
+            const [emi, rtl, long] = await Promise.all(
+                (["emoji", "rtl", "long"] as const).map((name) => stage.cast.member(name)),
+            );
+
+            const { id } = await ada.client.statuses.post({
+                status: "A post with reactions to press.",
+                visibility: "public",
+            });
+            for (const member of [emi, rtl, long]) await member.client.statuses.react(id, "👍");
+            await emi.client.statuses.react(id, "❤️");
+            await stage.client.statuses.react(id, "🎉");
+            await rtl.client.statuses.react(id, "🎉");
         },
     },
 ];

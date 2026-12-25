@@ -7,8 +7,9 @@ import { collapse } from "../../ui/motion.ts";
 import Status from "../../ui/status/status.svelte";
 import StatusBoost from "../../ui/status/status-boost.svelte";
 import { parentToShow } from "../../ui/status/thread.ts";
-import { domainOf, quoteOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
+import { domainOf, quoteOf, reactOf, replyOf, toggleOf, voteOf } from "./app-status.ts";
 import PendingFooter from "./pending-footer.svelte";
+import ReactionPicker from "./reaction-picker.svelte";
 import StatusMenu from "./status-menu.svelte";
 
 type Props = {
@@ -51,6 +52,7 @@ const viewerId = $derived(app.session.currentId);
 const reply = $derived(replyOf(app));
 const toggle = $derived(toggleOf(app));
 const vote = $derived(voteOf(app));
+const react = $derived(reactOf(app));
 
 $effect(() => {
     if (parentId !== null) app.lookup?.want(parentId);
@@ -79,10 +81,18 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     <StatusMenu {status} {focal} />
 {/snippet}
 
+{#snippet reactionPicker()}
+    <ReactionPicker {status} />
+{/snippet}
+
 {#if parent !== undefined}
     <div class="thread-status__parent" in:arrive>
         {#snippet parentMenu()}
             <StatusMenu status={parent} />
+        {/snippet}
+
+        {#snippet parentPicker()}
+            <ReactionPicker status={parent} />
         {/snippet}
 
         {#if booster !== undefined}
@@ -99,6 +109,8 @@ const arrive = (node: HTMLElement): TransitionConfig => {
             onquote={quoteOf(app, parent)}
             onbookmark={toggle && (() => toggle(parent, "bookmark"))}
             onvote={vote && ((choices) => vote(parent, choices))}
+            onreact={react && ((reaction) => react(parent, reaction, !reaction.me))}
+            reactionPicker={react && parentPicker}
             onhistory={() => app.history.open(parent.reblog ?? parent)}
             menu={parentMenu}
         />
@@ -122,6 +134,10 @@ const arrive = (node: HTMLElement): TransitionConfig => {
     onquote={pending === undefined ? quoteOf(app, status) : undefined}
     onbookmark={pending === undefined && toggle ? () => toggle(status, "bookmark") : undefined}
     onvote={pending === undefined && vote ? (choices) => vote(status, choices) : undefined}
+    onreact={pending === undefined && react
+        ? (reaction) => react(status, reaction, !reaction.me)
+        : undefined}
+    reactionPicker={pending === undefined && react ? reactionPicker : undefined}
     onhistory={pending === undefined ? () => app.history.open(status.reblog ?? status) : undefined}
     footer={pending === undefined ? undefined : pendingFooter}
     menu={pending === undefined ? menu : undefined}

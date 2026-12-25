@@ -52,6 +52,20 @@ export const grow = (node: HTMLElement): void => {
     ], { duration: SPRING, easing: EASE_OUT });
 };
 
+/**
+ * Springs a pill added to a list on screen in from below. As a local `in:` transition it doesn't
+ * play when the list is first rendered.
+ */
+export const springUp = (node: Element): TransitionConfig => {
+    if (prefersReducedMotion.current) return {};
+
+    const spring = getComputedStyle(node).getPropertyValue("--ease-spring");
+    node.animate({ translate: ["0 8px", "0 0"] }, { duration: SPRING, easing: spring });
+    node.animate({ opacity: [0, 1] }, { duration: BASE, easing: EASE_OUT });
+
+    return {};
+};
+
 /** Resolves once the CSS transitions on `node`, its pseudo-elements and children have ended. */
 export const transitionsEnded = async (node: Element): Promise<void> => {
     const running = node.getAnimations({ subtree: true }).filter((animation) =>

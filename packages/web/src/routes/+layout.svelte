@@ -38,6 +38,7 @@ import {
     rememberScroll,
     restoresScroll,
 } from "../lib/app/tab-scroll.ts";
+import { EmojiState } from "../lib/features/emoji/emoji-state.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
 import type { HistoryTarget } from "../lib/features/history/history.ts";
 import type { ReportTarget } from "../lib/features/report/report.ts";
@@ -126,6 +127,12 @@ const composer = new ComposerHost(session);
 const report = new DialogHost<ReportTarget>(session);
 const editHistory = new DialogHost<HistoryTarget>(session);
 const preferences = new Preferences({ session });
+const emoji = new EmojiState({
+    store: deviceStore(),
+    accountId: () => session.currentId ?? "",
+    client: () => runtime.current?.client,
+    toasts,
+});
 const outbox = new Outbox({
     currentId: () => session.currentId,
     accounts: () => session.accounts,
@@ -171,6 +178,7 @@ provideApp({
     get reactions() {
         return runtime.current?.reactions;
     },
+    emoji,
     get relationships() {
         return runtime.current?.relationships;
     },

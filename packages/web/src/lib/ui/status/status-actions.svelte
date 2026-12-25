@@ -5,6 +5,7 @@ import MessageCircle from "@lucide/svelte/icons/message-circle";
 import Quote from "@lucide/svelte/icons/quote";
 import Repeat from "@lucide/svelte/icons/repeat";
 import Heart from "@lucide/svelte/icons/heart";
+import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import type { Snippet } from "svelte";
 import type { Status } from "../../api/mod.ts";
 import { Menu } from "../menu/mod.ts";
@@ -23,13 +24,28 @@ type Props = {
     onquote?: () => void;
     /** Called when the viewer bookmarks or unbookmarks it. The button is off without it. */
     onbookmark?: () => void;
+    /** The content of the React button's popover. Without it there is no button. */
+    reactionPicker?: Snippet;
     /** The content of the ⋯ menu. Without it there is no button. */
     menu?: Snippet;
 };
 
-let { status, onreply, onfavourite, onboost, onquote, onbookmark, menu }: Props = $props();
+let {
+    status,
+    onreply,
+    onfavourite,
+    onboost,
+    onquote,
+    onbookmark,
+    reactionPicker,
+    menu,
+}: Props = $props();
 
 let popup = $state<Menu>();
+let reactTrigger = $state<HTMLButtonElement>();
+
+/** The React button, if there is one. */
+export const reactButton = (): HTMLElement | undefined => reactTrigger;
 
 /** Opens the ⋯ menu at a point of the viewport. */
 export const openAt = (x: number, y: number): void => popup?.openAt(x, y);
@@ -120,6 +136,22 @@ const turnsOn =
             {/key}
             {@render count(status.favourites_count)}
         </button>
+        {#if reactionPicker !== undefined}
+            <Menu role="dialog">
+                {#snippet children(trigger)}
+                    <button
+                        bind:this={reactTrigger}
+                        type="button"
+                        class="status-actions__action"
+                        aria-label="React to post by {author}"
+                        {...trigger}
+                    >
+                        <SmilePlus size={20} aria-hidden="true" />
+                    </button>
+                    {@render reactionPicker()}
+                {/snippet}
+            </Menu>
+        {/if}
     </div>
     <div class="status-actions__end">
         <button
@@ -173,8 +205,8 @@ const turnsOn =
         /* How far each hover box reaches past its button. */
         --status-actions-bleed: var(--space-2);
 
-        /* Room for three 2-digit counts in a 320px phone's row or the notifications panel. */
-        @container (width < 15rem) {
+        /* Tight up to a 320px phone's row, so three 2-digit counts fit; 390px phones keep 16px. */
+        @container (width < 18.5rem) {
             --status-actions-bleed: var(--space-1);
         }
     }

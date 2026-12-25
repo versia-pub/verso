@@ -437,7 +437,7 @@ for (
         });
         const text = await row.getByText(texts[2]).boundingBox();
 
-        expect([main.length, end.length]).toEqual([4, 2]);
+        expect([main.length, end.length]).toEqual([5, 2]);
         // At least the narrow bar's two 4px bleeds apart, so hover boxes don't overlap.
         for (const line of fits ? [[...main, ...end]] : [main, end]) {
             for (const [i, span] of line.slice(1).entries()) {

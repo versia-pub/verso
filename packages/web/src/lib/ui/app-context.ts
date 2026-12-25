@@ -6,6 +6,7 @@ import { getContext, setContext } from "svelte";
 import type { Client, Instance } from "../api/mod.ts";
 import type { Outbox } from "../app/outbox.svelte.ts";
 import type { ComposerTarget } from "../features/compose/target.ts";
+import type { EmojiState } from "../features/emoji/emoji-state.svelte.ts";
 import type { HistoryTarget } from "../features/history/history.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { ReportTarget } from "../features/report/report.ts";
@@ -47,6 +48,8 @@ export type App = {
     readonly polls: PollActions | undefined;
     /** How the current account reacts to statuses, once the account is known. */
     readonly reactions: ReactionActions | undefined;
+    /** The skin tone, recent emoji and catalog of the current account. */
+    readonly emoji: EmojiState;
     /** What the current account may do to another account's relationship, once it is known. */
     readonly relationships: RelationshipActions | undefined;
     /** Fetches the statuses the store lacks, once the account is known or for a signed-out visitor. */

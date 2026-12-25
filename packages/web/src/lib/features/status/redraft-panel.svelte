@@ -14,7 +14,7 @@ let { opener, oncancel, onredraft }: Props = $props();
 
 <MenuPanel
     title="Delete and redraft this post?"
-    description="Its likes and boosts go with it, but replies stay. The text and media open as a new draft."
+    description="Its likes, boosts and reactions go with it, but replies stay. The text and media open as a new draft."
     {opener}
 >
     {#snippet actions()}

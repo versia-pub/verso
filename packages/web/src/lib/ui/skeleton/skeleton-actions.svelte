@@ -23,7 +23,7 @@
         &:not(:last-child) {
             margin-inline-end: var(--space-4);
 
-            @container (width < 15rem) {
+            @container (width < 18.5rem) {
                 margin-inline-end: var(--space-2);
             }
         }
