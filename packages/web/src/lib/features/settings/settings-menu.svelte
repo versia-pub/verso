@@ -28,7 +28,7 @@ const role = $derived(app.session.account?.role.name ?? "");
     aria-labelledby={group.label === undefined ? undefined : `settings-menu-${group.id}`}
 >
         {#if group.label !== undefined}
-            <h2 class="settings-menu__heading" id="settings-menu-{group.id}">{group.label}</h2>
+            <h2 class="settings-menu__heading group-label" id="settings-menu-{group.id}">{group.label}</h2>
         {/if}
         <ul class="settings-menu__list">
             {#each group.sections as section (section.id)}
@@ -73,12 +73,6 @@ const role = $derived(app.session.account?.role.name ?? "");
     .settings-menu__heading {
         margin: 0 0 var(--space-1);
         padding-inline: var(--side-nav-inset);
-        color: var(--muted);
-        font-family: var(--font-body);
-        font-size: var(--text-xs);
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
     }
 
     .settings-menu__list {

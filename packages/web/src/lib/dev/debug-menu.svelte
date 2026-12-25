@@ -115,7 +115,7 @@ const start = (groups: readonly SeedGroup[]): void => {
                         {/if}
                     {#each seedGroups as group (group.id)}
                         <section class="debug-menu__group" aria-labelledby="debug-menu-{group.id}">
-                            <h3 id="debug-menu-{group.id}" class="debug-menu__heading">{group.label}</h3>
+                            <h3 id="debug-menu-{group.id}" class="group-label">{group.label}</h3>
                             <div class="debug-menu__seeds" data-keep-open>
                                 {#each group.seeds as seed (seed.id)}
                                     <Button
@@ -209,13 +209,6 @@ const start = (groups: readonly SeedGroup[]): void => {
         display: flex;
         flex-direction: column;
         gap: var(--space-2);
-    }
-
-    .debug-menu__heading {
-        margin: 0;
-        color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 700;
     }
 
     .debug-menu__seeds {

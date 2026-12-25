@@ -99,7 +99,7 @@ const keyOf = (item: PickerItem): string =>
     {#snippet children(item, index)}
         {#if item.kind === "heading"}
             <div role="row" aria-rowindex={index + 1}>
-                <div role="columnheader" class="emoji-grid__heading">{item.label}</div>
+                <div role="columnheader" class="emoji-grid__heading group-label">{item.label}</div>
             </div>
         {:else}
             <div
@@ -169,9 +169,6 @@ const keyOf = (item: PickerItem): string =>
         align-items: end;
         block-size: 2rem;
         padding: 0 0.375rem var(--space-1);
-        color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 600;
     }
 
     .emoji-grid__row {

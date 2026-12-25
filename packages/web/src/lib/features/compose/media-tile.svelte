@@ -78,7 +78,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
             {/snippet}
         </Menu>
     <span class="media-tile__labels" aria-hidden="true">
-            <span class="media-tile__label">
+            <span class="media-tile__label image-label">
                 {#if described}
                     ALT <Check size={14} />
                 {:else}
@@ -86,7 +86,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
                 {/if}
             </span>
             {#if item.size !== undefined}
-                <span id="{id}-size" class="media-tile__label">{fileSize(item.size)}</span>
+                <span id="{id}-size" class="media-tile__label image-label">{fileSize(item.size)}</span>
             {/if}
         </span>
     <button
@@ -108,7 +108,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
             <Spinner size={28} />
         </span>
         <span class="media-tile__labels" aria-hidden="true">
-            <span id="{id}-size" class="media-tile__label">{fileSize(upload.size)}</span>
+            <span id="{id}-size" class="media-tile__label image-label">{fileSize(upload.size)}</span>
         </span>
         <button
             type="button"
@@ -218,12 +218,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
-        padding: 0.125rem 0.375rem;
-        border-radius: var(--radius-xs);
-        background: var(--image-label);
-        color: var(--on-inverse);
-        font-size: var(--text-2xs);
-        font-weight: 700;
         white-space: nowrap;
     }
 

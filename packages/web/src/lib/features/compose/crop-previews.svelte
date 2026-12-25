@@ -17,7 +17,7 @@ let { src, focus, onReset }: Props = $props();
 
 <div class="crop-previews">
     <div class="crop-previews__header">
-        <p class="crop-previews__label">Crops</p>
+        <p class="field__label crop-previews__label">Crops</p>
         {#if onReset !== undefined}
             <Button variant="ghost" class="crop-previews__reset" onclick={onReset}>
                 <RotateCcw size={16} aria-hidden="true" />
@@ -57,8 +57,6 @@ let { src, focus, onReset }: Props = $props();
 
     .crop-previews__label {
         margin: 0;
-        font-size: var(--text-meta);
-        font-weight: 600;
         line-height: 1.25rem;
     }
 

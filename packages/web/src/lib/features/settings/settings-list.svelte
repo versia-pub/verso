@@ -21,7 +21,7 @@ let { groups, summary }: Props = $props();
             aria-labelledby={group.label === undefined ? undefined : `settings-list-${group.id}`}
         >
             {#if group.label !== undefined}
-                <h2 class="settings-list__heading" id="settings-list-{group.id}">{group.label}</h2>
+                <h2 class="settings-list__heading group-label" id="settings-list-{group.id}">{group.label}</h2>
             {/if}
             <ul class="settings-list__rows">
                 {#each group.sections as section (section.id)}
@@ -53,12 +53,6 @@ let { groups, summary }: Props = $props();
     .settings-list__heading {
         margin: 0 0 var(--space-2);
         padding-inline: var(--space-3);
-        color: var(--muted);
-        font-family: var(--font-body);
-        font-size: var(--text-xs);
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
     }
 
     .settings-list__rows {
@@ -115,8 +109,8 @@ let { groups, summary }: Props = $props();
         flex: none;
         align-items: center;
         justify-content: center;
-        width: 2rem;
-        height: 2rem;
+        width: 2.25rem;
+        height: 2.25rem;
         border-radius: var(--radius-sm);
         background: var(--accent-soft);
     }

@@ -105,7 +105,7 @@ const removeOption = (index: number): void => {
         {/if}
         <div class="poll-editor__settings">
             <div class="poll-editor__duration">
-                <label class="poll-editor__ends" for="{id}-ends">Ends in</label>
+                <label class="field__label" for="{id}-ends">Ends in</label>
                 <Select
                     id="{id}-ends"
                     value={String(poll.expiresIn)}
@@ -233,10 +233,6 @@ const removeOption = (index: number): void => {
         display: flex;
         align-items: center;
         gap: var(--space-2);
-    }
-
-    .poll-editor__ends {
-        font-size: var(--text-meta);
     }
 
     @media (hover: hover) {

@@ -80,7 +80,7 @@ const reset = (): void => {
 </script>
 
 <section class="states-panel" aria-labelledby="states-panel-title">
-    <h3 id="states-panel-title" class="states-panel__heading">States</h3>
+    <h3 id="states-panel-title" class="group-label">States</h3>
 
     {#if target === undefined || description === undefined}
         <p class="states-panel__note">
@@ -93,7 +93,7 @@ const reset = (): void => {
 
         {#each target.kind === "status" ? STATUS_GROUPS : ACCOUNT_GROUPS as group (group.id)}
             <div class="states-panel__group" role="group" aria-labelledby="states-{group.id}">
-                <h4 id="states-{group.id}" class="states-panel__label">{group.label}</h4>
+                <h4 id="states-{group.id}" class="group-label">{group.label}</h4>
                 <div class="states-panel__toggles" data-keep-open>
                     {#each group.states as state (state.id)}
                         <Button
@@ -134,14 +134,6 @@ const reset = (): void => {
         display: flex;
         flex-direction: column;
         gap: var(--space-2);
-    }
-
-    .states-panel__heading,
-    .states-panel__label {
-        margin: 0;
-        color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 700;
     }
 
     .states-panel__toggles {

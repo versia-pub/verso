@@ -28,7 +28,7 @@ export const focus = (): void => {
 </script>
 
 <div class="alt-field">
-    <label class="alt-field__label" for={id}>Description</label>
+    <label class="field__label alt-field__label" for={id}>Description</label>
     <textarea
         {id}
         bind:this={input}
@@ -57,8 +57,6 @@ export const focus = (): void => {
     }
 
     .alt-field__label {
-        font-size: var(--text-meta);
-        font-weight: 600;
         line-height: 1.25rem;
     }
 

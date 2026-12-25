@@ -118,7 +118,7 @@ const animate = (video: HTMLVideoElement): void => {
                     {/if}
                     {#if item.description && hasPicture(item.type)}
                         <details>
-                            <summary class="status-media__alt">ALT</summary>
+                            <summary class="status-media__alt image-label">ALT</summary>
                             <!-- svelte-ignore a11y_no_noninteractive_tabindex: The keyboard scrolls a long caption, and Safari doesn't focus scrollers. -->
                             <p
                                 class="status-media__caption"
@@ -236,13 +236,6 @@ const animate = (video: HTMLVideoElement): void => {
         inset-block-end: var(--space-2);
         inset-inline-start: var(--space-2);
         z-index: 1;
-        padding: 0.125rem 0.375rem;
-        border-radius: var(--radius-xs);
-        background: var(--image-label);
-        color: var(--on-image);
-        font: inherit;
-        font-size: var(--text-2xs);
-        font-weight: 700;
         list-style: none;
         cursor: pointer;
 

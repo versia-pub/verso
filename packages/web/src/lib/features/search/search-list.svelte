@@ -86,7 +86,7 @@ const app = useApp();
 {#snippet group(label: string, items: readonly SearchRow[])}
     {#if items.length > 0}
         <div role="group" aria-labelledby="{id}-{label}">
-            <div class="search-list__heading" id="{id}-{label}" role="presentation">{label}</div>
+            <div class="search-list__heading group-label" id="{id}-{label}" role="presentation">{label}</div>
             {#each items as item (item.id)}
                 {@render row(item)}
             {/each}
@@ -132,9 +132,6 @@ const app = useApp();
 
     .search-list__heading {
         padding: var(--space-2) var(--space-4) var(--space-1);
-        color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 600;
     }
 
     .search-list__rule {
