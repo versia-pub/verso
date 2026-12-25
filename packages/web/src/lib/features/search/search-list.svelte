@@ -155,10 +155,6 @@ const app = useApp();
         font-weight: 400;
         line-height: 1.3;
         text-decoration: none;
-
-        &:active {
-            background: var(--press);
-        }
     }
 
     .search-list__tile {
@@ -232,6 +228,11 @@ const app = useApp();
         .search-list__key {
             display: flex;
         }
+    }
+
+    /* Below the highlight, so a press shows on that row too. */
+    .search-list__row:active {
+        background: var(--press);
     }
 
     @media (width < 43.75em) {
