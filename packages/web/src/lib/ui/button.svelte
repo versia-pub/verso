@@ -3,8 +3,19 @@ import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 type Props = HTMLButtonAttributes & {
-    /** `icon` and `icon-soft` are a square with just an icon, which needs an `aria-label`. */
-    variant?: "accent" | "strong" | "soft" | "ghost" | "danger" | "icon" | "icon-soft";
+    /**
+     * The `icon` ones are a square with just an icon, which needs an `aria-label`.
+     * `icon-inverse` is for a surface in the text colour, like a toast.
+     */
+    variant?:
+        | "accent"
+        | "strong"
+        | "soft"
+        | "ghost"
+        | "danger"
+        | "icon"
+        | "icon-soft"
+        | "icon-inverse";
     /** Makes it a link, for something that goes to a page. */
     href?: string;
     /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
@@ -103,7 +114,8 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
     }
 
     .button--icon,
-    .button--icon-soft {
+    .button--icon-soft,
+    .button--icon-inverse {
         box-sizing: border-box;
         flex: none;
         width: var(--size-target);
@@ -129,6 +141,31 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         color: var(--muted);
     }
 
+    .button--icon-inverse {
+        --button-hover-tint: color-mix(in srgb, currentcolor 16%, transparent);
+        --button-press-tint: color-mix(in srgb, currentcolor 24%, transparent);
+
+        border: 1px solid transparent;
+        color: inherit;
+
+        /* Inset, as its surface is only a little wider and the page around it has another colour. */
+        &:focus-visible {
+            outline-color: currentcolor;
+            outline-offset: calc(-1 * var(--focus-width));
+        }
+
+        /* The soft accent would hardly show on the inverse surface. */
+        &:is([aria-pressed="true"], [aria-expanded="true"]) {
+            --button-fill: var(--accent);
+            --button-label: var(--on-accent);
+
+            /* The ring is as dark as the surface here, so some of the fill stays around it. */
+            &:focus-visible {
+                outline-offset: calc(-2 * var(--focus-width));
+            }
+        }
+    }
+
     /* `:where` keeps these low enough for a parent's colour on hover to win. */
     .button:where(:not(:disabled, [aria-disabled="true"])) {
         &:active {
@@ -136,8 +173,8 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         }
 
         @media (hover: hover) {
-            &:where(.button--ghost, .button--icon):hover {
-                background: var(--hover);
+            &:where(.button--ghost, .button--icon, .button--icon-inverse):hover {
+                background: var(--button-hover-tint, var(--hover));
             }
 
             &:where(.button--icon):hover {
@@ -145,8 +182,8 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
             }
         }
 
-        &:where(.button--ghost, .button--icon):active {
-            background: var(--press);
+        &:where(.button--ghost, .button--icon, .button--icon-inverse):active {
+            background: var(--button-press-tint, var(--press));
         }
 
         &:where(.button--icon):active {
@@ -154,7 +191,7 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         }
 
         /* A fill moves toward its label: `--text` over the accent hardly shows in dark. */
-        &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft, .button--icon:is([aria-pressed="true"], [aria-expanded="true"])) {
+        &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft, :is(.button--icon, .button--icon-inverse):is([aria-pressed="true"], [aria-expanded="true"])) {
             @media (hover: hover) {
                 &:hover {
                     background: color-mix(in oklab, var(--button-fill) var(--button-hover-mix, 92%),

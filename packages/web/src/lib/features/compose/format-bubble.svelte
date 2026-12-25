@@ -5,6 +5,7 @@ import { setLink } from "./editor/commands.ts";
 import { makeFormats } from "./formats.ts";
 import LinkField from "./link-field.svelte";
 import { type Anchor, floatNear } from "./placement.ts";
+import Button from "../../ui/button.svelte";
 import { rove } from "../../ui/roving.ts";
 
 type Props = {
@@ -113,8 +114,8 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         {@attach rove(".format-bubble__button", "horizontal")}
     >
         {#each formats as format, index (format.label)}
-            <button
-                type="button"
+            <Button
+                variant="icon-inverse"
                 class="format-bubble__button"
                 aria-label={format.label}
                 aria-pressed={editorState !== undefined && format.pressed(editorState)}
@@ -123,7 +124,7 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
                 onclick={format.run}
             >
                 <format.icon size={20} aria-hidden="true" />
-            </button>
+            </Button>
         {/each}
     </div>
 
@@ -155,49 +156,6 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
     .format-bubble__toolbar {
         display: flex;
         gap: var(--space-1);
-    }
-
-    .format-bubble__button {
-        display: grid;
-        place-items: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        border-radius: var(--radius-md);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &[aria-pressed="true"] {
-            background: var(--accent);
-            color: var(--on-accent);
-        }
-
-        &:focus-visible {
-            outline-color: var(--bubble-text);
-            outline-offset: calc(-1 * var(--focus-width));
-        }
-
-        &:active {
-            scale: var(--scale-press);
-        }
-    }
-
-    @media (hover: hover) {
-        .format-bubble__button:not([aria-pressed="true"]):hover {
-            background: color-mix(in srgb, var(--bubble-text) 16%, transparent);
-        }
-
-        .format-bubble__button[aria-pressed="true"]:hover {
-            background: var(--accent-hover);
-        }
-    }
-
-    .format-bubble__button:not([aria-pressed="true"]):active {
-        background: color-mix(in srgb, var(--bubble-text) 24%, transparent);
-    }
-
-    .format-bubble__button[aria-pressed="true"]:active {
-        background: var(--accent-press);
     }
 }
 </style>

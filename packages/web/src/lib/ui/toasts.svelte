@@ -3,6 +3,7 @@ import CircleAlert from "@lucide/svelte/icons/circle-alert";
 import X from "@lucide/svelte/icons/x";
 import { flip } from "svelte/animate";
 import { fade } from "svelte/transition";
+import Button from "./button.svelte";
 import { BASE, EXIT, motionMs } from "./motion.ts";
 import type { ToastKind } from "./toasts.ts";
 import type { ToastsState } from "./toasts.svelte.ts";
@@ -73,14 +74,13 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         <CircleAlert size={20} aria-hidden="true" class="toasts__icon" />
     {/if}
     <p class="toasts__message">{toast.message}</p>
-    <button
-        type="button"
-        class="toasts__dismiss"
+    <Button
+        variant="icon-inverse"
         aria-label="Dismiss"
         onclick={(event) => dismiss(event, toast.id)}
     >
         <X size={20} aria-hidden="true" />
-    </button>
+    </Button>
 </div>
     {/each}
 {/snippet}
@@ -135,34 +135,6 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         margin: 0;
         padding-block: var(--space-2);
         overflow-wrap: anywhere;
-    }
-
-    .toasts__dismiss {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
-        border-radius: var(--radius-md);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-
-        &:focus-visible {
-            outline-color: currentcolor;
-        }
-
-        @media (hover: hover) {
-            &:hover {
-                background: color-mix(in srgb, currentcolor 16%, transparent);
-            }
-        }
-
-        &:not(:disabled):active {
-            background: color-mix(in srgb, currentcolor 24%, transparent);
-            scale: var(--scale-press);
-        }
     }
 
     @keyframes toasts-fade-in {
