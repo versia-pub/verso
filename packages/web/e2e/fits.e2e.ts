@@ -306,6 +306,13 @@ test("the composer keeps Cancel, the account and Post apart", async ({ page }) =
         composer.getByRole("button", { name: "Post", exact: true }),
     ]);
     await expectFits(page, composer, "the composer");
+
+    await page.keyboard.type("Some words");
+    await page.keyboard.press("ControlOrMeta+a");
+    const toolbar = page.getByRole("toolbar", { name: "Format selection" });
+    await expect(toolbar).toBeVisible();
+    await settled(page);
+    await expectFits(page, toolbar, "the format bubble");
 });
 
 test.describe("when the server can't be reached", () => {

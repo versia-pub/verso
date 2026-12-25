@@ -145,6 +145,9 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         --bubble-bg: var(--on-accent);
         --bubble-text: var(--on-inverse);
 
+        /* Its width doesn't depend on where it was last, and leaves 8px at both sides. */
+        inline-size: max-content;
+        max-inline-size: calc(100% - 16px);
         padding: var(--space-1);
         border: 1px solid color-mix(in srgb, var(--bubble-text) 14%, transparent);
         border-radius: var(--radius-lg);
@@ -155,6 +158,7 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
 
     .format-bubble__toolbar {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--space-1);
     }
 }
