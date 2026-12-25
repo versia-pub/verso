@@ -7,8 +7,8 @@ import { keepFocus } from "../../ui/keep-focus.ts";
 import PersonRow from "../../ui/person.svelte";
 import type { Person } from "../../ui/person.ts";
 import AccountHandle from "../../ui/status/account-handle.svelte";
-import EmojiText from "../../ui/status/emoji-text.svelte";
 import NotificationIcon from "./notification-icon.svelte";
+import NotificationName from "./notification-name.svelte";
 import NotificationTime from "./notification-time.svelte";
 import type { FollowRequests } from "./requests.ts";
 import type { IconKey } from "./row.ts";
@@ -77,19 +77,13 @@ const answer = async (accept: boolean): Promise<void> => {
                     <Avatar name={who.name} src={who.avatar}
                         data-avatar={who.href === undefined ? undefined : avatarKey(who.acct)} />
                     {#if icon !== undefined}
-                        <span class="notification-request__badge">
-                            <NotificationIcon {icon} variant="badge" />
-                        </span>
+                        <NotificationIcon {icon} variant="badge" />
                     {/if}
                 </span>
                 <div class="notification-request__text">
                     <p class="notification-request__sentence">
                         {#if unread}<span class="visually-hidden">Unread: </span>{/if}
-                        {#if who.href === undefined}
-                            <b><EmojiText text={who.name} emojis={who.emojis} /></b>
-                        {:else}
-                            <a href={who.href}><EmojiText text={who.name} emojis={who.emojis} /></a>
-                        {/if}
+                        <NotificationName {who} />
                         {action}
                         {#if at !== undefined}{" "}<NotificationTime {at} />{/if}
                     </p>
@@ -146,13 +140,6 @@ const answer = async (accept: boolean): Promise<void> => {
         height: fit-content;
     }
 
-    .notification-request__badge {
-        position: absolute;
-        inset-block-end: -6px;
-        inset-inline-end: -6px;
-        display: flex;
-    }
-
     .notification-request__body {
         display: grid;
         flex: 1;
@@ -187,20 +174,6 @@ const answer = async (accept: boolean): Promise<void> => {
     .notification-request__sentence {
         margin: 0;
         overflow-wrap: anywhere;
-    }
-
-    .notification-request__sentence a {
-        color: var(--text);
-        text-decoration: none;
-
-        &:hover,
-        &:focus-visible {
-            text-decoration: underline;
-        }
-    }
-
-    .notification-request__sentence b {
-        font-weight: 600;
     }
 
     .notification-request__actions {

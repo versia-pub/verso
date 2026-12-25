@@ -56,7 +56,7 @@ type Props = {
     icon: IconKey;
     /** A reaction's emoji, shown in place of the icon: a custom one's picture, or Unicode text. */
     emoji?: { readonly emoji: string; readonly emoji_url: string | null };
-    /** A "tile" stands alone; a "badge" is a small round mark over an avatar and is decorative. */
+    /** A "tile" stands alone. A "badge" is decorative and sits on a positioned parent's corner. */
     variant?: "tile" | "badge";
 };
 
@@ -117,6 +117,9 @@ const Glyph = $derived(glyphs[icon]);
 
     /* A border, not a box-shadow ring, which lets the avatar show through where they meet. */
     .notification-icon.notification-icon--badge {
+        position: absolute;
+        inset-block-end: -6px;
+        inset-inline-end: -6px;
         width: 24px;
         height: 24px;
         border: 2px solid var(--surface);

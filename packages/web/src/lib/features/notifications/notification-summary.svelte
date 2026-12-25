@@ -50,9 +50,7 @@ const lead = $derived(people.at(0));
         class:notification-summary__lead--tile={lead === undefined}>
         {#if lead !== undefined}
             <Avatar name={lead.name} src={lead.avatar} />
-            <span class="notification-summary__badge">
-                <NotificationIcon {icon} {emoji} variant="badge" />
-            </span>
+            <NotificationIcon {icon} {emoji} variant="badge" />
         {:else}
             <NotificationIcon {icon} {emoji} />
         {/if}
@@ -125,13 +123,6 @@ const lead = $derived(people.at(0));
         &.notification-summary__lead--tile {
             justify-content: flex-end;
         }
-    }
-
-    .notification-summary__badge {
-        position: absolute;
-        inset-block-end: -6px;
-        inset-inline-end: -6px;
-        display: flex;
     }
 
     .notification-summary__body {
