@@ -26,8 +26,16 @@ import {
     type ReactionEmoji,
 } from "./reaction_queries.ts";
 
+/** An emoji newer than V8's Unicode data: a character reserved for emoji, with any skin tone. */
+const NEW_EMOJI = /^[\p{Extended_Pictographic}&&\p{Unassigned}]\p{Emoji_Modifier}?$/v;
+
+/** Emoji 17's combinations of older emoji: ballet dancers, and skin tones for pairs of people. */
+const NEW_SEQUENCE =
+    /^(?:🧑\p{Emoji_Modifier}?\u{200D}🩰|[👯🤼]\p{Emoji_Modifier}(?:\u{200D}[♀♂]\u{FE0F})?|([👨👩🧑])\p{Emoji_Modifier}\u{200D}[🐰\u{1FAEF}]\u{200D}\1\p{Emoji_Modifier})$/u;
+
 /** Whether `text` is one emoji Unicode recommends for general interchange, with any skin tone. */
-export const isUnicodeEmoji = (text: string): boolean => /^\p{RGI_Emoji}$/v.test(text);
+export const isUnicodeEmoji = (text: string): boolean =>
+    /^\p{RGI_Emoji}$/v.test(text) || NEW_EMOJI.test(text) || NEW_SEQUENCE.test(text);
 
 /**
  * The emoji a local user names to react with: a Unicode emoji, or one of the local instance's

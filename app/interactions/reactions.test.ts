@@ -9,7 +9,7 @@ import { renderStatuses } from "../notes/render.ts";
 import { createNote, createShare } from "../notes/testing.ts";
 import { createTestContext } from "../testing/context.ts";
 import { reactionsOf } from "./reaction_render_queries.ts";
-import { react, reactionEmoji, unreact } from "./reactions.ts";
+import { isUnicodeEmoji, react, reactionEmoji, unreact } from "./reactions.ts";
 
 /** alice, bob, who follows her, and dave; the local instance's blob, and b.example's dog. */
 const open = async () => {
@@ -115,6 +115,33 @@ Deno.test("a shortcode has letters, digits, underscores and dashes, and a keycap
     for (const name of ["blob:x", "blob@b.example", "blob cat", "1"]) {
         assertEquals(await reactionEmoji(test.ctx, name), undefined, name);
     }
+});
+
+Deno.test("emoji newer than V8's Unicode data are Unicode emoji, one at a time", () => {
+    const newer = [
+        "\u{1FAEB}",
+        "\u{1FAF9}\u{1F3FD}",
+        "🧑\u{200D}🩰",
+        "🧑🏽\u{200D}🩰",
+        "👯🏽",
+        "🤼🏽\u{200D}♀\u{FE0F}",
+        "👩🏻\u{200D}🐰\u{200D}👩🏿",
+        "🧑🏻\u{200D}\u{1FAEF}\u{200D}🧑🏿",
+    ];
+    for (const emoji of newer) assertEquals(isUnicodeEmoji(emoji), true, emoji);
+
+    const others = [
+        "\u{1FAEB}\u{1FAEB}",
+        "\u{1FAEB}a",
+        "a\u{1FAEB}",
+        "©",
+        "\u{378}",
+        "🧑\u{200D}🐰",
+        "👩🏻\u{200D}🐰\u{200D}👨🏿",
+        "🧑\u{200D}🩰👍",
+        "x👯🏽",
+    ];
+    for (const text of others) assertEquals(isUnicodeEmoji(text), false, text);
 });
 
 Deno.test("reacting to a share reacts to what it shares, and undoing it undoes that", async () => {
