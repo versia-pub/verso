@@ -11,10 +11,7 @@ import { seenOf } from "../notes/feed_access.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { publicPage } from "../notes/timeline_queries.ts";
 import type { View } from "../http/views.tsx";
-import { StatusEntry } from "./status.tsx";
-
-/** How many of the latest local posts the front page shows. */
-const postsShown = 20;
+import { Posts, postsShown } from "./status.tsx";
 
 /** The tags that describe the front page to link previews and search engines. */
 const FrontHead = (props: { ctx: Context; title: string; description: string }) => {
@@ -69,13 +66,7 @@ export const frontView = async (ctx: Context): Promise<View> => {
                         ))}
                     </ol>
                 )}
-                {posts.length > 0 && (
-                    <section class="posts">
-                        {posts.map((status) => (
-                            <StatusEntry key={status.id} ctx={ctx} status={status} />
-                        ))}
-                    </section>
-                )}
+                <Posts ctx={ctx} posts={posts} />
             </>
         ),
     };

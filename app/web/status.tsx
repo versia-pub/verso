@@ -204,7 +204,7 @@ export const StatusCard = (
 };
 
 /** A status as a list of them shows it: a boost says who boosted it above the status it boosts. */
-export const StatusEntry = (
+const StatusEntry = (
     props: { ctx: Context; status: Status },
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
     const { ctx, status } = props;
@@ -222,6 +222,19 @@ export const StatusEntry = (
         </div>
     );
 };
+
+/** How many of the latest posts a page lists. */
+export const postsShown = 20;
+
+/** The section of a page that lists `posts`, or nothing if there are none. */
+export const Posts = (
+    { ctx, posts }: { ctx: Context; posts: readonly Status[] },
+): HtmlEscapedString | Promise<HtmlEscapedString> | null =>
+    posts.length === 0 ? null : (
+        <section class="posts">
+            {posts.map((status) => <StatusEntry key={status.id} ctx={ctx} status={status} />)}
+        </section>
+    );
 
 /**
  * The page of the status `id` by the account `acct`, such as `@alice` or `@bob@b.example`, with the

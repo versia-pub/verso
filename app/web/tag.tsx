@@ -10,10 +10,7 @@ import { renderStatuses } from "../notes/render.ts";
 import { hashtagPage, type Origin } from "../notes/timeline_queries.ts";
 import { displayNamesOf } from "../tags/tag_queries.ts";
 import type { View } from "../http/views.tsx";
-import { StatusEntry } from "./status.tsx";
-
-/** How many of a hashtag's latest posts its page shows. */
-const postsShown = 20;
+import { Posts, postsShown } from "./status.tsx";
 
 /** Which statuses of `feeds` anyone who isn't logged in may see, if any. */
 const anonymousOrigin = async (feeds: Feeds): Promise<Origin | undefined> => {
@@ -65,13 +62,7 @@ export const tagView = async (ctx: Context, name: string): Promise<View | undefi
         body: (
             <>
                 <h1>#{shown}</h1>
-                {posts.length > 0 && (
-                    <section class="posts">
-                        {posts.map((status) => (
-                            <StatusEntry key={status.id} ctx={ctx} status={status} />
-                        ))}
-                    </section>
-                )}
+                <Posts ctx={ctx} posts={posts} />
             </>
         ),
     };

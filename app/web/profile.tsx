@@ -15,14 +15,11 @@ import { notePageBy } from "../notes/note_queries.ts";
 import { pinnedNotes } from "../notes/pin_queries.ts";
 import { renderStatuses } from "../notes/render.ts";
 import type { View } from "../http/views.tsx";
-import { StatusEntry } from "./status.tsx";
+import { Posts, postsShown } from "./status.tsx";
 import { emojify, escape, fullAcct, nameOf, noindex, oneLine, truncate } from "./text.ts";
 
 /** The most of an account's bio a link preview shows, in characters, as on Mastodon. */
 const descriptionLength = 160;
-
-/** How many of an account's latest posts its page shows, besides those it pinned. */
-const postsShown = 20;
 
 /** The tags that describe the account's page to link previews and search engines. */
 const ProfileHead = (props: { ctx: Context; account: Account }) => {
@@ -120,13 +117,7 @@ export const profileView = async (ctx: Context, acct: string): Promise<View | un
         body: (
             <>
                 <Profile ctx={ctx} account={account} />
-                {posts.length > 0 && (
-                    <section class="posts">
-                        {posts.map((status) => (
-                            <StatusEntry key={status.id} ctx={ctx} status={status} />
-                        ))}
-                    </section>
-                )}
+                <Posts ctx={ctx} posts={posts} />
             </>
         ),
     };
