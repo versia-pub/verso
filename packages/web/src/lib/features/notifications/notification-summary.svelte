@@ -97,7 +97,7 @@ const lead = $derived(people.at(0));
             <NotificationStatus {status} />
         {:else if status !== undefined}
             <a class="notification-summary__excerpt" href={postPath(status.reblog ?? status)}>
-                <span class="notification-summary__excerpt-text">{excerptLabel(status)}</span>
+                <span class="notification-summary__excerpt-text truncate">{excerptLabel(status)}</span>
             </a>
         {/if}
     </div>
@@ -174,9 +174,6 @@ const lead = $derived(people.at(0));
 
     .notification-summary__excerpt-text {
         display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 }
 </style>

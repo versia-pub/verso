@@ -36,11 +36,11 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         data-avatar={person.url === undefined || person.acct === "" ? undefined : avatarKey(person.acct)} />
     <span class="notification-accounts__who">
             {#if person.url === undefined}
-                <span class="notification-accounts__name">
+                <span class="notification-accounts__name truncate">
                     <EmojiText text={person.name} emojis={person.emojis} />
                 </span>
             {:else}
-                <a class="notification-accounts__name notification-accounts__link"
+                <a class="notification-accounts__name notification-accounts__link truncate"
                     href={person.url}><EmojiText text={person.name} emojis={person.emojis} /></a>
             {/if}
             {#if person.acct !== ""}
@@ -98,12 +98,9 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
     }
 
     .notification-accounts__name {
-        overflow: hidden;
         color: var(--text);
         font-family: var(--font-display);
         font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     /* Stretches the link over the whole row, so it is at least as tall as a target. */

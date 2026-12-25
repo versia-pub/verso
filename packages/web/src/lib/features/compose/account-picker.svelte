@@ -34,7 +34,7 @@ const avatarOf = (accountId: string): string | undefined =>
                 {disabled}
             >
                 <Avatar name={acct} src={avatarOf(value)} size={32} />
-                <span class="account-picker__acct visually-hidden-narrow">@{acct}</span>
+                <span class="truncate visually-hidden-narrow">@{acct}</span>
                 <ChevronDown size={16} aria-hidden="true" />
             </button>
 
@@ -42,7 +42,7 @@ const avatarOf = (accountId: string): string | undefined =>
                 {#each session.accounts as account (account.id)}
                     <MenuItem checked={account.id === value} onclick={() => onChange(account.id)}>
                         <Avatar name={account.acct} src={avatarOf(account.id)} size={28} />
-                        <span class="account-picker__name">@{account.acct}</span>
+                        <span class="truncate">@{account.acct}</span>
                     </MenuItem>
                 {/each}
             </MenuContent>
@@ -52,7 +52,7 @@ const avatarOf = (accountId: string): string | undefined =>
     <span class="account-picker__static">
     <Avatar name={acct} src={avatarOf(value)} size={32} />
     <span
-        class="account-picker__acct"><span class="visually-hidden">Posting as </span>@{acct}</span>
+        class="truncate"><span class="visually-hidden">Posting as </span>@{acct}</span>
 </span>
 {/if}
 
@@ -81,14 +81,6 @@ const avatarOf = (accountId: string): string | undefined =>
 
     .account-picker__static {
         color: var(--muted);
-    }
-
-    .account-picker__acct,
-    .account-picker__name {
-        min-width: 0;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
     }
 
     @media (hover: hover) {

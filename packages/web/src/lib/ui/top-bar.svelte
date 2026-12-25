@@ -86,7 +86,7 @@ const goBack = (event: MouseEvent): void => {
 
 {#snippet heading()}
     {#if content.timeline === undefined}
-        <p class="title top-bar__title">{content.title}</p>
+        <p class="title top-bar__title truncate">{content.title}</p>
     {:else}
         <div class="top-bar__switcher">
     <TimelineSwitcher current={content.timeline} />
@@ -120,7 +120,7 @@ const goBack = (event: MouseEvent): void => {
         {#if searches}
             {@render search?.()}
         {/if}
-        <Button class="top-bar__login" onclick={() => session.login()}>
+        <Button class="top-bar__login" aria-label="Log in" onclick={() => session.login()}>
             <LogIn size={20} aria-hidden="true" />
             <span class="top-bar__login-text">Log in</span>
         </Button>
@@ -207,10 +207,7 @@ const goBack = (event: MouseEvent): void => {
     .top-bar__title {
         flex: 1;
         min-inline-size: 0;
-        overflow: hidden;
         text-align: center;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .top-bar__switcher {
@@ -304,14 +301,8 @@ const goBack = (event: MouseEvent): void => {
             }
         }
 
-        /* Hidden from sight only, so it still names the button. */
         .top-bar__login-text {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
+            display: none;
         }
     }
 

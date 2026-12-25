@@ -27,8 +27,8 @@ const detail = $derived(
                 <button {...trigger} type="button" class="account-menu__button">
                     <Avatar {name} src={account?.avatar_static} />
                     <span class="account-menu__text">
-                        <span class="account-menu__name">{name}</span>
-                        <span class="account-menu__acct">{detail}</span>
+                        <span class="account-menu__name truncate">{name}</span>
+                        <span class="account-menu__acct truncate">{detail}</span>
                     </span>
                     <NavIcon icon="chevrons" size={16} />
                 </button>
@@ -89,19 +89,13 @@ const detail = $derived(
 
     .account-menu__name {
         display: block;
-        overflow: hidden;
         font-family: var(--font-display);
-        white-space: nowrap;
-        text-overflow: ellipsis;
         font-weight: 600;
     }
 
     .account-menu__acct {
         display: block;
-        overflow: hidden;
         color: var(--muted);
-        white-space: nowrap;
-        text-overflow: ellipsis;
         font-size: var(--text-sm);
     }
 

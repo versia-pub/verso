@@ -25,7 +25,7 @@ const failed = new SvelteSet<string>();
     {:else}
         {@const src = reaction.static_url ?? reaction.url}
         {#if failed.has(src)}
-            <span class="status-reactions__name" aria-hidden="true">
+            <span class="truncate" aria-hidden="true">
                 :{reaction.name.split("@")[0]}:
             </span>
         {:else}
@@ -165,12 +165,6 @@ const failed = new SvelteSet<string>();
         width: 1.125rem;
         height: 1.125rem;
         object-fit: contain;
-    }
-
-    .status-reactions__name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 }
 </style>

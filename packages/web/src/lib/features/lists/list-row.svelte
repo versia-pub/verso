@@ -27,7 +27,7 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
 </script>
 
 {#snippet placeholders()}
-    <div class="list-row__names">
+    <div class="list-row__names truncate">
     <SkeletonBar width="10rem" />
 </div>
     <div class="list-row__faces">
@@ -63,7 +63,7 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
         <!-- Not asked for yet. A skeleton left mounted far off screen never ends the app's run. -->
         <div class="list-row__waiting">{@render placeholders()}</div>
     {:else}
-        <p class="list-row__names">
+        <p class="list-row__names truncate">
             {#if accounts === undefined}
                 Couldn't load members
             {:else}
@@ -138,11 +138,8 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
 
     .list-row__names {
         margin: var(--space-1) 0 0;
-        overflow: hidden;
         color: var(--muted);
         font-size: var(--text-sm);
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .list-row__loading {

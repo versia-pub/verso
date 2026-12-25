@@ -33,11 +33,11 @@ const faces = $derived(
                 <AvatarStack people={faces} size={FACE} />
             </span>
         {/if}
-        <p class="members-line__names">
+        <p class="members-line__names truncate">
             <MemberNames {accounts} more={members?.more ?? false} />
         </p>
     {:else if members?.task.status === "failed"}
-        <p class="members-line__names">Couldn't load members</p>
+        <p class="members-line__names truncate">Couldn't load members</p>
     {:else}
         <Skeleton>
             <div class="members-line__placeholder">
@@ -81,11 +81,7 @@ const faces = $derived(
     /* Not as wide as its names, as `MemberNames` cuts them to fit the width it is given. */
     .members-line__names {
         flex: 1;
-        min-width: 0;
         margin: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .members-line__placeholder {

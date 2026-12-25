@@ -91,7 +91,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         </span>
     <button
         type="button"
-        class="media-tile__corner"
+        class="media-tile__corner hit-area"
         aria-label="Remove {name}"
         data-no-drag
         onclick={() => onChoose?.("remove")}
@@ -112,7 +112,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         </span>
         <button
             type="button"
-            class="media-tile__corner media-tile__cancel"
+            class="media-tile__corner media-tile__cancel hit-area"
             aria-label="Cancel upload of {upload.name}"
             aria-describedby="{id}-size"
             onclick={() => onCancel?.()}
@@ -236,13 +236,6 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
-
-        /* A 44px target around the smaller button. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc((var(--size-target) - 100%) / -2);
-        }
 
         @media (hover: hover) {
             &:hover {

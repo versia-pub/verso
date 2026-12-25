@@ -35,7 +35,7 @@ const bio = $derived(plainText(account.note));
         </a>
         <AccountHandle acct={account.acct} domain={domainOf(app)} />
         {#if bio !== ""}
-            <span class="profile-person__bio" dir="auto">
+            <span class="profile-person__bio truncate" dir="auto">
                 <EmojiText text={bio} emojis={account.emojis} />
             </span>
         {/if}
@@ -96,11 +96,8 @@ const bio = $derived(plainText(account.note));
     }
 
     .profile-person__bio {
-        overflow: hidden;
         color: var(--muted);
         font-size: var(--text-meta);
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .profile-person__action {

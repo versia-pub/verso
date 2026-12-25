@@ -118,7 +118,7 @@ const animate = (video: HTMLVideoElement): void => {
                     {/if}
                     {#if item.description && hasPicture(item.type)}
                         <details>
-                            <summary class="status-media__alt image-label">ALT</summary>
+                            <summary class="status-media__alt image-label hit-area">ALT</summary>
                             <!-- svelte-ignore a11y_no_noninteractive_tabindex: The keyboard scrolls a long caption, and Safari doesn't focus scrollers. -->
                             <p
                                 class="status-media__caption"
@@ -241,13 +241,6 @@ const animate = (video: HTMLVideoElement): void => {
 
         &::-webkit-details-marker {
             display: none;
-        }
-
-        /* A 44px target around the smaller badge. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc((var(--size-target) - 100%) / -2);
         }
 
         details[open] > & {

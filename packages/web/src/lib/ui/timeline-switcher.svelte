@@ -49,7 +49,7 @@ $effect(() => {
             class={["title", "timeline-switcher", cut && "timeline-switcher--cut", className]}
             aria-label="Timeline: {label}"
         >
-            <span class="timeline-switcher__label" dir="auto">{label}</span>
+            <span class={{ truncate: cut }} dir="auto">{label}</span>
             <NavIcon icon="chevron-down" />
         </button>
 
@@ -129,12 +129,6 @@ $effect(() => {
         &.timeline-switcher--cut {
             min-inline-size: 0;
             max-inline-size: 100%;
-
-            & .timeline-switcher__label {
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
         }
     }
 

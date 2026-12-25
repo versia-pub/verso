@@ -27,9 +27,9 @@ let { emoji, tone, onTone }: Props = $props();
             {/if}
             <span class="emoji-preview__text" title={emoji.label}>
                 {#if emoji.label !== emoji.shortcode}
-                    <span class="emoji-preview__label">{emoji.label}</span>
+                    <span class="emoji-preview__label truncate">{emoji.label}</span>
                 {/if}
-                <span class="emoji-preview__code">:{emoji.shortcode}:</span>
+                <span class="emoji-preview__code truncate">:{emoji.shortcode}:</span>
             </span>
         {/if}
     </div>
@@ -122,13 +122,6 @@ let { emoji, tone, onTone }: Props = $props();
         min-inline-size: 0;
         font-size: var(--text-meta);
         line-height: var(--leading-tight);
-    }
-
-    .emoji-preview__label,
-    .emoji-preview__code {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .emoji-preview__label {

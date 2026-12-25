@@ -63,7 +63,7 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
             {/if}
             <svelte:element
                 this={url === undefined ? "span" : "a"}
-                class="status-header__link"
+                class={["status-header__link", url !== undefined && "hit-area"]}
                 href={url}
                 aria-label={url === undefined ? undefined : postedLabel(createdAt, clock.now)}
             >
@@ -146,7 +146,6 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
     }
 
     .status-header__link {
-        position: relative;
         min-width: 0;
         /* The underline's colour, and a line no taller than the time's. */
         color: var(--muted);
@@ -163,12 +162,7 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
             text-decoration: underline;
         }
 
-        /* A 44px target around the short time. */
         &:any-link::after {
-            content: "";
-            position: absolute;
-            inset: calc((var(--size-target) - 100%) / -2);
-
             /* Not over the end of the name, which is on the line above. */
             @container (width < 13.625rem) {
                 inset-block-start: 0;

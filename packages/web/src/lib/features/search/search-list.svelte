@@ -59,21 +59,21 @@ const app = useApp();
 
         <span class="search-list__text">
             {#if item.kind === "person"}
-                <span class="search-list__title search-list__title--name">
+                <span class="search-list__title search-list__title--name truncate">
                     <EmojiText text={nameOf(item.account)} emojis={item.account.emojis} />
                 </span>
                 <AccountHandle acct={item.account.acct} domain={domainOf(app)} />
             {:else if item.kind === "tag"}
-                <span class="search-list__title">#{item.tag.name}</span>
-                <span class="search-list__sub">{usesText(item.tag)}</span>
+                <span class="search-list__title truncate">#{item.tag.name}</span>
+                <span class="search-list__sub truncate">{usesText(item.tag)}</span>
             {:else if item.kind === "lookup"}
-                <span class="search-list__title">Look up on {item.host}</span>
-                <span class="search-list__sub">{item.q}</span>
+                <span class="search-list__title truncate">Look up on {item.host}</span>
+                <span class="search-list__sub truncate">{item.q}</span>
             {:else if item.kind === "page"}
-                <span class="search-list__title">Open this page</span>
-                <span class="search-list__sub">{item.path}</span>
+                <span class="search-list__title truncate">Open this page</span>
+                <span class="search-list__sub truncate">{item.path}</span>
             {:else}
-                <span class="search-list__title">{item.label}</span>
+                <span class="search-list__title truncate">{item.label}</span>
             {/if}
         </span>
 
@@ -172,13 +172,6 @@ const app = useApp();
         flex: 1;
         grid-template-columns: minmax(0, 1fr);
         min-width: 0;
-    }
-
-    .search-list__title,
-    .search-list__sub {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .search-list__title {

@@ -22,19 +22,19 @@ const app = useApp();
             src={suggestion.account.avatar_static}
             size={28}
         />
-        <span class="suggestion-row__name suggestion-row__name--account">
+        <span class="suggestion-row__name suggestion-row__name--account truncate">
             {nameOf(suggestion.account)}
         </span>
         <AccountHandle acct={suggestion.account.acct} domain={domainOf(app)} />
     {:else if suggestion.kind === "hashtag"}
-        <span class="suggestion-row__name">#{suggestion.name}</span>
+        <span class="suggestion-row__name truncate">#{suggestion.name}</span>
     {:else}
         {#if suggestion.url !== undefined}
             <img class="suggestion-row__emoji" src={suggestion.url} alt="" />
         {:else}
             <span class="suggestion-row__emoji" aria-hidden="true">{suggestion.text}</span>
         {/if}
-        <span class="suggestion-row__name">:{suggestion.shortcode}:</span>
+        <span class="suggestion-row__name truncate">:{suggestion.shortcode}:</span>
     {/if}
 </div>
 
@@ -49,10 +49,7 @@ const app = useApp();
     }
 
     .suggestion-row__name {
-        overflow: hidden;
         font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .suggestion-row__name--account {

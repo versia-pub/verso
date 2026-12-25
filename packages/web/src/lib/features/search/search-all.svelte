@@ -152,7 +152,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
                     {#each tags as tag (tag.id)}
                         <li class="search-all__tag">
                             <Chip href={tagHref(tag.name)} size="medium">
-                                <bdi class="search-all__tag-name">#{tag.name}</bdi>
+                                <bdi class="truncate">#{tag.name}</bdi>
                             </Chip>
                         </li>
                     {/each}
@@ -238,12 +238,6 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
             border-radius: var(--radius-pill);
             font-weight: 600;
         }
-    }
-
-    .search-all__tag-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .search-all__no-posts {

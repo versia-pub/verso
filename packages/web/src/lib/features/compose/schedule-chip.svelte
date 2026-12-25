@@ -20,7 +20,7 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
 <span class="schedule-chip" class:schedule-chip--soon={soon}>
     <CalendarClock class="schedule-chip__icon" size={16} aria-hidden="true" />
     <span
-        class="schedule-chip__text"
+        class="truncate"
         title="Scheduled for {time}{soon ? `, but it must be ${SCHEDULE_LEAD_TEXT}` : ''}"
     >
         <span class="visually-hidden">Scheduled for</span>
@@ -60,13 +60,6 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
 
     .schedule-chip :global(.schedule-chip__icon) {
         flex: none;
-    }
-
-    .schedule-chip__text {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .schedule-chip__clear {

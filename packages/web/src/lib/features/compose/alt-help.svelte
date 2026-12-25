@@ -36,7 +36,7 @@ $effect(() => {
     {/if}
     <button
         type="button"
-        class="alt-help__tips"
+        class="alt-help__tips hit-area"
         popovertarget="{id}-tips"
         style="anchor-name: {anchor}"
     >
@@ -88,20 +88,12 @@ $effect(() => {
     }
 
     .alt-help__tips {
-        position: relative;
         flex: none;
         margin-inline-start: auto;
         font-weight: 600;
         line-height: inherit;
         text-decoration: underline;
         text-underline-offset: 0.15em;
-
-        /* A 44px target that leaves the row as tall as its text. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc((var(--size-target) - 100%) / -2);
-        }
     }
 
     .alt-help__list {

@@ -25,7 +25,7 @@ let { at, href, visibility }: Props = $props();
     {#if href === undefined}
         <RelativeTime {at} />
     {:else}
-        <a class="notification-time__link" {href} aria-label={postedLabel(at, clock.now)}>
+        <a class="notification-time__link hit-area" {href} aria-label={postedLabel(at, clock.now)}>
             <RelativeTime {at} />
         </a>
     {/if}
@@ -41,18 +41,10 @@ let { at, href, visibility }: Props = $props();
         white-space: nowrap;
     }
 
-    /* A 44px target around the short time, which takes no room. */
     .notification-time__link {
-        position: relative;
         color: inherit;
         font-weight: inherit;
         text-decoration: none;
-
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc((100% - var(--size-target)) / 2);
-        }
 
         &:hover {
             text-decoration: underline;
