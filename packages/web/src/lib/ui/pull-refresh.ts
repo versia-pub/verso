@@ -59,7 +59,10 @@ export const listenForPull = ({ ready, move, release }: PullOptions): () => void
         const { target } = event;
         const touch = event.touches[0];
         if (event.touches.length > 1 || touch === undefined) return;
-        if (!(target instanceof Element) || target.closest("dialog, [popover]") !== null) return;
+        if (
+            !(target instanceof Element) ||
+            target.closest("dialog, [popover], [data-no-pull]") !== null
+        ) return;
         const area = target.closest("main, header.top-bar");
         const zoomed = (globalThis.visualViewport?.scale ?? 1) > 1;
         if (area === null || globalThis.scrollY > 0 || zoomed || !ready()) return;

@@ -10,8 +10,8 @@ import { type Move, type Travel, travelling } from "./view-transition.ts";
 // The bars that the travelling element passes under are named too, so they paint over it.
 const BARS = { ".top-bar": "top-bar", ".tab-bar": "tab-bar", ".app-shell__fab": "new-post" };
 
-// A link to your profile in these isn't in a row, so no avatar on the page travels from it.
-const NAVS = ".tab-bar, .account-menu";
+// A link to a profile in these isn't in a row, so no avatar on the page travels from it.
+const NAVS = ".tab-bar, .account-menu, .search-bar";
 
 /** Takes the names off the elements of the transition in progress. */
 let clearNames: (() => void) | undefined;

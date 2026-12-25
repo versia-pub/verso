@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HTMLButtonAttributes } from "svelte/elements";
-import { timelineEntries, visibleTimelines } from "../routes/timelines.ts";
+import { timelineLabel, visibleTimelines } from "../routes/timelines.ts";
 import { useApp } from "./app-context.ts";
 import { Menu, MenuContent, MenuItem } from "./menu/mod.ts";
 import NavIcon from "./nav-icon.svelte";
@@ -15,7 +15,7 @@ let { current, class: className, ...rest }: Props = $props();
 const app = useApp();
 
 const entries = $derived(visibleTimelines(app.session.expectsSignedIn));
-const label = $derived(timelineEntries.find(({ href }) => href === current)?.label);
+const label = $derived(timelineLabel(current));
 
 // A link to the timeline on screen only closes the menu, as `/` shows Local to a signed-out visitor.
 const stay = (event: MouseEvent): void => {

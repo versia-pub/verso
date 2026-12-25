@@ -23,12 +23,30 @@ import type { StoreState } from "../store/state.svelte.ts";
 import type { ToastsState } from "./toasts.svelte.ts";
 
 /**
- * What a page asks the phone top bar to show: a title, with the href to go to when there is no
- * history to go back in if it has a Back button, or the href of the timeline on the page.
+ * What a page asks the phone top bar to show: a titled bar, the timeline on the page, or the search
+ * field.
  */
 export type PageTopBarContent =
-    | { readonly title: string; readonly back?: string; readonly timeline?: never }
-    | { readonly timeline: string; readonly title?: never; readonly back?: never };
+    | {
+        readonly title: string;
+        readonly back?: string;
+        readonly timeline?: never;
+        readonly results?: never;
+    }
+    | {
+        readonly timeline: string;
+        /** Whether the viewer may search from it. */
+        readonly search?: boolean;
+        readonly title?: never;
+        readonly back?: never;
+        readonly results?: never;
+    }
+    | {
+        readonly results: true;
+        readonly title?: never;
+        readonly back?: never;
+        readonly timeline?: never;
+    };
 
 /** The session, the instance, the store and the live connection, which are read as they change. */
 export type App = {

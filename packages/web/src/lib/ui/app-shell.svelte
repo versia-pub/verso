@@ -42,6 +42,8 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     sideMenuLabel?: string;
     /** What the phone's top bar shows in place of the instance's title. */
     topBar?: TopBarContent;
+    /** The search button and field of the phone's top bar, for content that has them. */
+    topBarSearch?: Snippet;
     /** Lets the main column run on under the side column's track, for a page with no side column. */
     wide?: boolean;
     /** Whether a signed-in viewer's phone has the floating New post button. */
@@ -64,6 +66,7 @@ let {
     sideMenu,
     sideMenuLabel,
     topBar,
+    topBarSearch,
     wide = false,
     fab = true,
     badges,
@@ -139,6 +142,7 @@ afterNavigate(() => {
         entries={menu}
         content={topBar ?? { title }}
         {pathname}
+        search={topBarSearch}
     />
 
     <main id="main" class="app-shell__main" tabindex="-1" bind:this={main}>

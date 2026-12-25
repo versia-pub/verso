@@ -1,5 +1,5 @@
 /**
- * The phone top bar a page asks for: a title and a way back, or the timeline switcher.
+ * The phone top bar a page asks for: a title and a way back, the timeline switcher or the search.
  * @module
  */
 import { type PageTopBarContent, useApp } from "../ui/app-context.ts";
@@ -16,16 +16,16 @@ export class PageTopBar {
  */
 export const usePageTopBar = (
     get: () =>
-        | { title: string; back?: string | null; timeline?: never }
-        | { timeline: string; title?: never; back?: never },
+        | { title: string; back?: string | null; timeline?: never; results?: never }
+        | Exclude<PageTopBarContent, { readonly title: string }>,
 ): void => {
     const bar = useApp().topBar;
 
     $effect(() => {
         const asked = get();
-        const mine: PageTopBarContent = asked.timeline === undefined
-            ? { title: asked.title, back: asked.back === null ? undefined : asked.back ?? "/" }
-            : { timeline: asked.timeline };
+        const mine: PageTopBarContent = asked.title === undefined
+            ? asked
+            : { title: asked.title, back: asked.back === null ? undefined : asked.back ?? "/" };
         bar.current = mine;
 
         return () => {

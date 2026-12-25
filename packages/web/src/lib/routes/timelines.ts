@@ -39,6 +39,10 @@ export const timelineEntries: readonly TimelineEntry[] = [
     },
 ];
 
+/** The label of the timeline at `href`, or undefined if there is none. */
+export const timelineLabel = (href: string): string | undefined =>
+    timelineEntries.find((entry) => entry.href === href)?.label;
+
 /** The timelines the viewer may switch to, in order. */
 export const visibleTimelines = (signedIn: boolean): TimelineEntry[] =>
     timelineEntries.filter((entry) => entry.signedIn !== true || signedIn);

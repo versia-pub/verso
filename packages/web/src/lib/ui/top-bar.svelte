@@ -1,5 +1,8 @@
 <script lang="ts" module>
-/** What the bar shows: a title, with a link back for a page that belongs to another, or a switcher. */
+/**
+ * What the bar shows: a title, with a link back for a page that belongs to another, a switcher, or
+ * the search field of the results.
+ */
 export type TopBarContent =
     | {
         readonly title: string;
@@ -10,17 +13,31 @@ export type TopBarContent =
             readonly history?: boolean;
         };
         readonly timeline?: never;
+        readonly search?: never;
+        readonly results?: never;
     }
     | {
         /** The href of the timeline the switcher says. */
         readonly timeline: string;
+        /** Puts the search button at the end. */
+        readonly search?: boolean;
         readonly title?: never;
         readonly back?: never;
+        readonly results?: never;
+    }
+    | {
+        /** The search field takes the whole bar. */
+        readonly results: true;
+        readonly title?: never;
+        readonly back?: never;
+        readonly timeline?: never;
+        readonly search?: never;
     };
 </script>
 
 <script lang="ts">
 import LogIn from "@lucide/svelte/icons/log-in";
+import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import { backTakesHistory } from "../app/back.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
@@ -39,12 +56,15 @@ type Props = HTMLAttributes<HTMLElement> & {
     entries: readonly NavEntry[];
     content: TopBarContent;
     pathname: string;
+    /** The search button and its field, for content that has them. */
+    search?: Snippet;
 };
 
-let { session, entries, content, pathname, ...rest }: Props = $props();
+let { session, entries, content, pathname, search, ...rest }: Props = $props();
 
 const back = $derived(content.back);
 const visitor = $derived(!session.expectsSignedIn);
+const searches = $derived(content.search === true || content.results === true);
 
 const name = $derived(
     session.account === undefined ? session.current?.acct : nameOf(session.account),
@@ -80,6 +100,7 @@ const goBack = (event: MouseEvent): void => {
         "top-bar",
         content.timeline !== undefined && "top-bar--switcher",
         visitor && "top-bar--visitor",
+        searches && "top-bar--search",
         back !== undefined && "top-bar--back",
     ]}
 >
@@ -96,6 +117,9 @@ const goBack = (event: MouseEvent): void => {
     {/if}
     {#if visitor}
         {@render heading()}
+        {#if searches}
+            {@render search?.()}
+        {/if}
         <Button class="top-bar__login" onclick={() => session.login()}>
             <LogIn size={20} aria-hidden="true" />
             <span class="top-bar__login-text">Log in</span>
@@ -131,6 +155,10 @@ const goBack = (event: MouseEvent): void => {
                 {/if}
             </MenuContent>
         </Menu>
+        <!-- One place for the timeline and the results, so that the field stays between them. -->
+        {#if searches}
+            {@render search?.()}
+        {/if}
     {/if}
 </header>
 
@@ -290,6 +318,26 @@ const goBack = (event: MouseEvent): void => {
             clip-path: inset(50%);
             white-space: nowrap;
         }
+    }
+
+    /* The search button is what balances the menu button. */
+    .top-bar.top-bar--search::after {
+        content: none;
+    }
+
+    /* The open field covers the rest of the bar. */
+    .top-bar:has(:global(.search-bar--open)) > :global(:not(.search-bar, [popover])) {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    /* Replaces the transitions of the buttons, so theirs are listed too. */
+    .top-bar:has(:global(.search-bar--moves)) > :global(:not(.search-bar, [popover])) {
+        transition:
+            opacity var(--duration-travel) var(--ease-out),
+            visibility var(--duration-travel),
+            background-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-press) var(--ease-out);
     }
 
     @media (width >= 43.75em) {

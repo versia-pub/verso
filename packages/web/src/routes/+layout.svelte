@@ -42,6 +42,7 @@ import { EmojiState } from "../lib/features/emoji/emoji-state.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
 import type { HistoryTarget } from "../lib/features/history/history.ts";
 import type { ReportTarget } from "../lib/features/report/report.ts";
+import SearchBar from "../lib/features/search/search-bar.svelte";
 import { SearchState } from "../lib/features/search/search-state.svelte.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { showPosted } from "../lib/features/timeline/posted.ts";
@@ -310,7 +311,7 @@ const askedTopBar = $derived.by((): TopBarContent | undefined => {
     if (onSettings) return settingsTopBar(page.url.pathname);
 
     const asked = pageTopBar.current;
-    if (asked === undefined || asked.timeline !== undefined) return asked;
+    if (asked === undefined || asked.title === undefined) return asked;
 
     const { title, back } = asked;
 
@@ -321,7 +322,7 @@ const askedTopBar = $derived.by((): TopBarContent | undefined => {
 });
 // A visitor's phone has no menu and often no tabs, so a page without Back would be a dead end.
 const topBar = $derived(
-    askedTopBar === undefined || askedTopBar.timeline !== undefined ||
+    askedTopBar === undefined || askedTopBar.title === undefined ||
         askedTopBar.back !== undefined || session.expectsSignedIn
         ? askedTopBar
         : { ...askedTopBar, back: { href: "/", label: "Back to Home" } },
@@ -352,6 +353,7 @@ const shell = $derived({
     sideMenu: onSettings ? settingsMenu : undefined,
     sideMenuLabel: "Settings",
     topBar,
+    topBarSearch: searchBar,
     wide: onSettings,
     fab: !onSettings,
     badges: { "/notifications": runtime.current?.notifications?.unread.count ?? 0 },
@@ -455,6 +457,10 @@ $effect(() => {
     {:catch thrown}
         <p role="alert">Couldn't load notifications: {messageOf(thrown)}</p>
     {/await}
+{/snippet}
+
+{#snippet searchBar()}
+    <SearchBar />
 {/snippet}
 
 {#snippet settingsMenu()}
