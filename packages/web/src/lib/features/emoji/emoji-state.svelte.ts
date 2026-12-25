@@ -1,11 +1,11 @@
 /**
- * What the composer's emoji picker reads and writes: the skin tone, the recent emoji and the
- * catalog.
+ * What an emoji picker reads and writes: the skin tone, the recent emoji and the catalog.
  * @module
  */
 import type { Client } from "../../api/mod.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import { StoredState } from "../../session/stored.svelte.ts";
+import type { ToastsState } from "../../ui/toasts.svelte.ts";
 import { type Emoji, EmojiCatalog } from "./emoji-catalog.ts";
 import { recentEmoji, withRecent } from "./recent-emoji.ts";
 import { type SkinTone, skinTone } from "./skin-tone.ts";
@@ -14,11 +14,11 @@ type Options = {
     store: KeyValueStore;
     accountId: () => string;
     client: () => Client | undefined;
-    /** Called once, the first time the device refuses what is kept. */
-    onError: () => void;
+    /** Told once, the first time the device refuses what is kept. */
+    toasts: Pick<ToastsState, "show">;
 };
 
-/** The emoji picker's state for one composer. */
+/** The kept emoji choices and the catalog, which a picker reads. */
 export class EmojiState {
     readonly #options: Options;
     readonly #tone: StoredState<SkinTone>;
@@ -76,7 +76,10 @@ export class EmojiState {
             if (this.#warned) return;
 
             this.#warned = true;
-            this.#options.onError();
+            this.#options.toasts.show(
+                "Couldn't keep your emoji choices on this device.",
+                "error",
+            );
         }
     }
 }

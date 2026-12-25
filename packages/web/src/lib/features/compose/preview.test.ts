@@ -3,7 +3,7 @@ import { account } from "../../../../../client-api/testing.ts";
 import { status } from "../../api/testing.ts";
 import type { ComposerTarget } from "./target.ts";
 import { type Draft, emptyDraft } from "./drafts.ts";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import { previewStatus } from "./preview.ts";
 
 const emoji = (shortcode: string, url?: string): Emoji => ({

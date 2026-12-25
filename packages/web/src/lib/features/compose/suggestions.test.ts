@@ -1,8 +1,8 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import type { Account, CustomEmoji } from "../../api/mod.ts";
 import { account } from "../../../../../client-api/testing.ts";
-import { type CompactEmoji, type Emoji, EmojiCatalog } from "./emoji-catalog.ts";
-import type { SkinTone } from "./skin-tone.ts";
+import { type CompactEmoji, type Emoji, EmojiCatalog } from "../emoji/emoji-catalog.ts";
+import type { SkinTone } from "../emoji/skin-tone.ts";
 import { Suggestions, type SuggestionsApi } from "./suggestions.ts";
 
 const customEmoji = (shortcode: string, fields: Partial<CustomEmoji> = {}): CustomEmoji => ({

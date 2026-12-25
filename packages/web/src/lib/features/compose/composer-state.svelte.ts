@@ -28,8 +28,8 @@ import { composeLimits } from "./limits.ts";
 import { SCHEDULE_LEAD_TEXT, scheduleProblem } from "./schedule.ts";
 import { pickSplash } from "./splash.ts";
 import { canSubmit } from "./submit.ts";
-import { EmojiState } from "./emoji-state.svelte.ts";
-import type { Emoji } from "./emoji-catalog.ts";
+import { EmojiState } from "../emoji/emoji-state.svelte.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import { Suggestions } from "./suggestions.ts";
 import { handOff, type HandOffApp } from "./hand-off.ts";
 import { canSave, keptState, sameContent } from "./edit.ts";
@@ -132,8 +132,7 @@ export class ComposerState {
             store: this.#store,
             accountId: () => this.accountId,
             client: () => this.client,
-            onError: () =>
-                this.#app.toasts.show("Couldn't keep your emoji choices on this device.", "error"),
+            toasts: options.app.toasts,
         });
 
         const { session } = options.app;

@@ -5,9 +5,9 @@
  */
 import type { Account, Client } from "../../api/mod.ts";
 import { wait } from "../../session/context.ts";
-import type { Emoji, EmojiCatalog } from "./emoji-catalog.ts";
-import { pickedEmoji } from "./emoji-pick.ts";
-import type { SkinTone } from "./skin-tone.ts";
+import type { Emoji, EmojiCatalog } from "../emoji/emoji-catalog.ts";
+import { pickedEmoji } from "../emoji/emoji-pick.ts";
+import type { SkinTone } from "../emoji/skin-tone.ts";
 import type { SearchKind, SuggestionMatch } from "./editor/suggest.ts";
 
 /** One thing to complete the typed text to. `text` is what replaces it in the post. */

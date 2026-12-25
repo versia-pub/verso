@@ -7,7 +7,7 @@ import EditorPopup from "./editor-popup.svelte";
 import { nextIndex } from "../../ui/roving.ts";
 import { type Found, keyOf, suggestionsFor } from "./suggestion-results.ts";
 import SuggestionRow from "./suggestion-row.svelte";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import type { Suggestion, Suggestions } from "./suggestions.ts";
 
 type Props = {

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { emojiInsertion } from "./emoji-insertion.ts";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import type { Insert } from "./inserts.ts";
 
 type Props = {

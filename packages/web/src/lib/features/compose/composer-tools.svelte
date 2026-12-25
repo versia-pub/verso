@@ -7,8 +7,9 @@ import Type from "@lucide/svelte/icons/type";
 import Button from "../../ui/button.svelte";
 import { Menu, MenuContent, MenuItem } from "../../ui/menu/mod.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
-import EmojiPicker from "./emoji-picker.svelte";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
+import EmojiPanel from "../emoji/emoji-panel.svelte";
+import EmojiPicker from "../emoji/emoji-picker.svelte";
 import { insertIcons } from "./insert-icons.ts";
 import type { Insert } from "./inserts.ts";
 
@@ -54,7 +55,7 @@ const { limits } = $derived(composer);
 const draft = $derived(composer.draft);
 
 let input = $state<HTMLInputElement>();
-let picker = $state<ReturnType<typeof EmojiPicker>>();
+let panel = $state<ReturnType<typeof EmojiPanel>>();
 let emojiOpen = $state(false);
 // Whether the cursor was in the field when the Text style menu opened, which Escape returns it to.
 let fromEditor = false;
@@ -63,7 +64,7 @@ const emojiOff = $derived(composer.emoji.catalog === undefined);
 
 /** Opens the emoji picker, unless it can't be used now. */
 export const openEmoji = (): void => {
-    if (!emojiOff) picker?.show();
+    if (!emojiOff) panel?.show();
 };
 
 /** Opens the file picker, unless media can't be added now. */
@@ -158,8 +159,16 @@ export const pickMedia = (): void => {
     >
         <SmilePlus size={20} aria-hidden="true" />
     </Button>
-    <EmojiPicker bind:this={picker} {composer} id={pickerId} {anchor} bind:open={emojiOpen}
-        onPick={onEmoji} />
+    <EmojiPanel bind:this={panel} id={pickerId} {anchor} bind:open={emojiOpen}>
+        <EmojiPicker
+            emoji={composer.emoji}
+            id={pickerId}
+            open={emojiOpen}
+            onPick={onEmoji}
+            onClose={() => panel?.hide()}
+            focusPanel={() => panel?.focus()}
+        />
+    </EmojiPanel>
 </div>
 
 <style>

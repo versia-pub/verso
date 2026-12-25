@@ -8,7 +8,7 @@ import type { ComposerTarget } from "./target.ts";
 import type { App } from "../../ui/app-context.ts";
 import { isEmpty } from "./autosave.ts";
 import { deleteDraft, type Draft, saveDraft, storedAt } from "./drafts.ts";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import type { ComposeLimits } from "./limits.ts";
 import { previewStatus } from "./preview.ts";
 import { droppedMessage, sender } from "./send.ts";

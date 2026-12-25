@@ -1,4 +1,4 @@
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import type { Insert } from "./inserts.ts";
 
 /** The field a post is written in: the rich editor or the Markdown textarea. */

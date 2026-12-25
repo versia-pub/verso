@@ -11,7 +11,7 @@ import {
 } from "../../api/mod.ts";
 import type { ComposerTarget } from "./target.ts";
 import type { Draft } from "./drafts.ts";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import { previewHtml } from "./preview-html.ts";
 import { morePrivate } from "./reply.ts";
 import { filledOptions } from "./submit.ts";

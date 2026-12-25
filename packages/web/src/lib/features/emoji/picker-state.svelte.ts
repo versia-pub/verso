@@ -21,7 +21,7 @@ export type ActiveCell = {
     readonly emoji: Emoji;
 };
 
-/** The emoji picker's state for one composer. */
+/** The state of one emoji picker. */
 export class PickerState {
     readonly #emoji: () => EmojiState;
     readonly #loader = new PickerLoader((state) => (this.#loaded = state));

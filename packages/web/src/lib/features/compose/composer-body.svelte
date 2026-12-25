@@ -17,7 +17,7 @@ import PostReference from "./post-reference.svelte";
 import SpoilerField from "./spoiler-field.svelte";
 import type { PostField } from "./post-field.ts";
 import RichField from "./rich-field.svelte";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 import type { Insert } from "./inserts.ts";
 
 type Props = {

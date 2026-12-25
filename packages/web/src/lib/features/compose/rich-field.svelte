@@ -9,7 +9,7 @@ import { emojiInsertion } from "./emoji-insertion.ts";
 import FormatBubble from "./format-bubble.svelte";
 import { type Insert, makeInserts } from "./inserts.ts";
 import SuggestionList from "./suggestion-list.svelte";
-import type { Emoji } from "./emoji-catalog.ts";
+import type { Emoji } from "../emoji/emoji-catalog.ts";
 
 type Props = {
     composer: ComposerState;
