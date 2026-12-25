@@ -36,6 +36,7 @@ Deno.test("an empty or invalid input value has no date", () => {
 Deno.test("a scheduled time shows its day and time", () => {
     const text = formatScheduled(new Date(2026, 11, 9, 14, 30).toISOString(), "en-GB");
 
+    assert(text.includes("Wed"), text);
     assert(text.includes("9 Dec"), text);
     assert(text.includes("14:30"), text);
 });
@@ -43,10 +44,4 @@ Deno.test("a scheduled time shows its day and time", () => {
 Deno.test("the lead is five minutes", () => {
     assertEquals(scheduleProblem(at(299_999), now), "soon");
     assertEquals(scheduleProblem(at(300_000), now), undefined);
-});
-
-Deno.test("a scheduled time shows its weekday", () => {
-    const text = formatScheduled(new Date(2026, 11, 9, 14, 30).toISOString(), "en-GB");
-
-    assert(text.includes("Wed"), text);
 });

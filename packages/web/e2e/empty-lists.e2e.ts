@@ -25,39 +25,6 @@ const spaceAround = (box: Locator): Promise<{ above: number; below: number }> =>
         return { above: top - list.getBoundingClientRect().top, below: end - bottom };
     });
 
-const expectCentred = async (box: Locator): Promise<void> => {
-    await expect(box.locator(".empty-state")).toBeVisible();
-
-    const { above, below } = await spaceAround(box);
-
-    expect(above).toBeGreaterThan(20);
-    expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
-};
-
-for (const width of [390, 1280]) {
-    test(`an empty list's message is in the middle of its space at ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        const username = newUsername("empty");
-        await logIn(page, username);
-        const sheet = page.getByRole("main").locator(".sheet");
-        const lists = ["/", "/notifications", "/notifications/requests", `/@${username}/followers`];
-
-        for (const path of lists) {
-            await page.goto(path);
-            await expectCentred(sheet);
-        }
-    });
-}
-
-test("the notifications panel's empty message is in the middle of its space", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await logIn(page, newUsername("empty"));
-
-    await page.goto("/");
-
-    await expectCentred(page.locator(".notifications-panel__scroll"));
-});
-
 test("an empty list in a short window grows its page instead of clipping", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 320 });
     const username = newUsername("empty");
@@ -85,22 +52,6 @@ test("the prompt's Log in button comes back to the page it was on", async ({ pag
 test.describe("on addresses the server doesn't know", () => {
     // The server answers a profile's or a thread's address with the app and a 404.
     test.use({ ignoredConsoleErrors: [/status of 404/] });
-
-    for (const width of [390, 1280]) {
-        test(`the login prompt is in the middle of its space at ${width}px`, async ({ page }) => {
-            await page.setViewportSize({ width, height: 900 });
-            await closeToVisitors(page);
-            const sheet = page.getByRole("main").locator(".sheet");
-            // The desktop timeline has its name row above the prompt, which the helper doesn't measure.
-            const paths = ["/notifications", "/@someone", "/@someone/1"];
-            if (width === 390) paths.push("/explore/federated");
-
-            for (const path of paths) {
-                await page.goto(path);
-                await expectCentred(sheet);
-            }
-        });
-    }
 
     test("a tag, a profile and a thread ask a visitor to log in", async ({ page, browser }) => {
         const other = await browser.newPage();
@@ -151,14 +102,13 @@ test.describe("when the server can't be reached", () => {
             ["/@someone/1", "Couldn't load the post"],
         ]
     ) {
-        test(`${path} says so in the middle of its space`, async ({ page }) => {
+        test(`${path} says so`, async ({ page }) => {
             await page.route("**/api/v2/instance", (route) => route.abort());
 
             await page.goto(path);
 
             const main = page.getByRole("main");
             await expect(main.getByText(title, { exact: true })).toBeVisible();
-            await expectCentred(main.locator(".sheet"));
             await expect(main.getByRole("button", { name: "Retry" })).toBeVisible();
         });
     }

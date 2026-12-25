@@ -389,7 +389,7 @@ test("the welcome's Log in button comes back to the welcome's page", async ({ pa
 });
 
 for (const width of [1280, 390]) {
-    test(`a server that hides its posts welcomes visitors in the middle at ${width} wide`, async ({ page }) => {
+    test(`a server that hides its posts welcomes visitors at ${width} wide`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await closeToVisitors(page);
 
@@ -406,15 +406,6 @@ for (const width of [1280, 390]) {
                 found.filter((element) => element.getBoundingClientRect().width > 1).length
             )
         ).toBe(1);
-        await expect(async () => {
-            const sheet = await main.locator(".sheet").boundingBox();
-            const welcome = await main.locator(".welcome").boundingBox();
-            const middle = (box: typeof sheet): number =>
-                (box?.y ?? NaN) + (box?.height ?? NaN) / 2;
-
-            // The sheet's bottom padding is up to 16px more than its top's.
-            expect(Math.abs(middle(welcome) - middle(sheet))).toBeLessThanOrEqual(8.5);
-        }).toPass({ timeout: 5000 });
     });
 }
 

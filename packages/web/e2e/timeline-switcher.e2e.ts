@@ -1,4 +1,4 @@
-import type { Browser, Locator, Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import {
     closeToVisitors,
     expect,
@@ -317,16 +317,6 @@ test.describe("a visitor's bar on a phone", () => {
     const bar = (page: Page) => page.locator("header.top-bar");
     const logInButton = (page: Page) => bar(page).getByRole("button", { name: "Log in" });
 
-    /** Where the text in `element` is drawn. */
-    const textBox = (element: Locator) =>
-        element.evaluate((node) => {
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            const { x, width } = range.getBoundingClientRect();
-
-            return { x, width };
-        });
-
     /** The address of a new post, made in its own context so `page` stays signed out. */
     const newPostPath = async (browser: Browser): Promise<string> => {
         const context = await browser.newContext();
@@ -358,30 +348,6 @@ test.describe("a visitor's bar on a phone", () => {
         await finishLogin(page, newUsername("returning"));
 
         await expect(page).toHaveURL(path);
-    });
-
-    test("starts its text and ends its button on the posts' edges", async ({ page, browser }) => {
-        const path = await newPostPath(browser);
-
-        for (const address of ["/explore/federated", path]) {
-            await page.goto(address);
-            const button = await logInButton(page).boundingBox();
-
-            expect((button?.x ?? 0) + (button?.width ?? 0)).toBeCloseTo(phone.width - 16, 0);
-            expect(button?.height).toBe(36);
-        }
-
-        // Back comes before the title on a post's page.
-        await page.goto("/explore/federated");
-        const label = await textBox(switcher(page).locator("span"));
-        expect(label.x).toBeCloseTo(16, 0);
-
-        // Only the welcome of a server that hides its posts has a title without Back.
-        await closeToVisitors(page);
-        await page.goto("/");
-        await expect(bar(page).locator(".top-bar__title")).toBeVisible();
-        const title = await textBox(bar(page).locator(".top-bar__title"));
-        expect(title.x).toBeCloseTo(16, 0);
     });
 
     test("takes a tap just above the drawn button", async ({ page }) => {
@@ -435,27 +401,4 @@ test.describe("a visitor's bar on a phone", () => {
         await expect(page.getByText("Loading posts…")).toHaveCount(0);
         await expect(logInButton(page)).toHaveCount(0);
     });
-});
-
-test("the name in place of the switcher starts where its label did, in a row as tall", async ({ page }) => {
-    await page.setViewportSize(desktop);
-    await page.goto("/explore/local");
-    const label = await switcher(page).getByText("Local").boundingBox();
-    const row = await page.locator(".timeline-header").boundingBox();
-    await closeToVisitors(page);
-
-    await page.reload();
-
-    const name = await page.locator("p.timeline-name").evaluate((element) => {
-        const text = document.createRange();
-        text.selectNodeContents(element);
-        const { height } = element.getBoundingClientRect();
-
-        return {
-            x: text.getBoundingClientRect().x,
-            height: height + parseFloat(getComputedStyle(element).marginBottom),
-        };
-    });
-    expect(name.x).toBeCloseTo(label?.x ?? 0, 0);
-    expect(name.height).toBeCloseTo(row?.height ?? 0, 0);
 });

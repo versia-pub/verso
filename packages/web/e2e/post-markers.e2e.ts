@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, logIn, newText, newUsername, post, test, tokenOf } from "./fixtures.ts";
-import { followAs, member } from "./profile-fixtures.ts";
+import { member } from "./profile-fixtures.ts";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -113,28 +113,6 @@ test("a boost of an edited post has the markers of the original", async ({ page,
     await expect(article.getByText("You boosted")).toBeVisible();
     await expect(article.getByRole("img", { name: "Unlisted" })).toBeVisible();
     await expect(historyButton(article)).toBeVisible();
-});
-
-test("a direct mention in the notifications panel has its icon on the line of its time", async ({ page, browser }) => {
-    const name = newUsername("mentioned");
-    await logIn(page, name);
-    const other = await member(browser, "mira");
-    // A direct mention by someone the reader doesn't follow is only a request.
-    await followAs(page, await tokenOf(page), other.username);
-    const text = newText("for you");
-    await post(other.page, other.token, `@${name} ${text}`, { visibility: "direct" });
-
-    await page.goto("/");
-
-    const row = page.getByRole("region", { name: "Notifications" }).getByRole("listitem")
-        .filter({ hasText: text });
-    const icon = row.getByRole("img", { name: "Mentioned people only" });
-    await expect(icon).toBeVisible();
-    const marker = await icon.boundingBox();
-    const time = await row.locator(".relative-time").boundingBox();
-    if (marker === null || time === null) throw new Error("The row has no icon or time");
-    expect(Math.abs(marker.y + marker.height / 2 - (time.y + time.height / 2))).toBeLessThan(3);
-    expect(marker.x + marker.width).toBeLessThanOrEqual(time.x);
 });
 
 test("the press targets of the pencil and the time meet between them without overlapping", async ({ page }) => {

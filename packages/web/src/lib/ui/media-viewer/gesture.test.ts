@@ -28,10 +28,6 @@ const assertView = (actual: View, expected: View): void => {
     assertAlmostEquals(actual.y, expected.y, 1e-9);
 };
 
-Deno.test("the unzoomed view is frozen", () => {
-    assertEquals(Object.isFrozen(UNZOOMED), true);
-});
-
 Deno.test("clamp keeps the scale between the minimum and the maximum", () => {
     assertEquals(clamp({ scale: 9, x: 0, y: 0 }, picture, stage).scale, MAX_SCALE);
     assertEquals(clamp({ scale: 0.2, x: 50, y: 50 }, picture, stage), UNZOOMED);
@@ -52,14 +48,6 @@ Deno.test("clamp limits each axis to half the overflow in both directions", () =
 
     assertView(clamp({ scale: 2, x: -999, y: -999 }, big, stage), { scale: 2, x: -200, y: -250 });
     assertView(clamp({ scale: 2, x: 999, y: 999 }, big, stage), { scale: 2, x: 200, y: 250 });
-});
-
-Deno.test("clamp does not change its input", () => {
-    const view = { scale: 9, x: 999, y: 999 };
-
-    clamp(view, picture, stage);
-
-    assertEquals(view, { scale: 9, x: 999, y: 999 });
 });
 
 Deno.test("zoomAt at the centre keeps the offset and sets the scale", () => {

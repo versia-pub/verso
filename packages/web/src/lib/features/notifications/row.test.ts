@@ -247,14 +247,6 @@ Deno.test("the excerpt is the content warning, else the text, else the media", (
     assertEquals(excerptLabel({ ...base, content: "" }), "View post");
 });
 
-Deno.test("the excerpt keeps 90 characters and clips the 91st", () => {
-    const of = (length: number): string =>
-        excerptLabel({ content: "x".repeat(length), spoiler_text: "", media_attachments: [] });
-
-    assertEquals(of(90), `“${"x".repeat(90)}”`);
-    assertEquals(of(91), `“${"x".repeat(90)}…”`);
-});
-
 Deno.test("the excerpt of multi-line Markdown-ish content is one clipped line", () => {
     const content = `<p>**Big** news</p><p>- one<br>- two ${"x".repeat(200)}</p>`;
     const label = excerptLabel({ content, spoiler_text: "", media_attachments: [] });

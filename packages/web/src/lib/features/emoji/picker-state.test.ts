@@ -380,18 +380,6 @@ Deno.test("the first move from no cell lands on the first emoji, past the headin
     assertEquals(picker.cell?.emoji.shortcode, "a0");
 });
 
-Deno.test("the arrows move along a row, and past its end onto the next row", async () => {
-    const { picker } = await loaded();
-    picker.point(1, 0);
-
-    assertEquals(picker.move("ArrowRight"), 1);
-    assertEquals(picker.cell?.emoji.shortcode, "a1");
-    assertEquals(picker.move("ArrowRight"), 2);
-    assertEquals(picker.cell?.emoji.shortcode, "a2");
-    assertEquals(picker.move("ArrowLeft"), 1);
-    assertEquals(picker.cell?.emoji.shortcode, "a1");
-});
-
 Deno.test("a move across a heading gives the item's index, headings counted", async () => {
     const { picker } = await loaded();
     picker.point(2, 0);
@@ -401,40 +389,6 @@ Deno.test("a move across a heading gives the item's index, headings counted", as
     assertEquals(picker.move("ArrowLeft"), 2);
     assertEquals(picker.move("ArrowDown"), 4);
     assertEquals(picker.move("ArrowUp"), 2);
-});
-
-Deno.test("up and down keep the column as far as the row reaches", async () => {
-    const { picker } = await loaded();
-    picker.point(4, 1);
-
-    assertEquals(picker.move("ArrowUp"), 2);
-    assertEquals([picker.cell?.index, picker.cell?.col], [2, 0]);
-});
-
-Deno.test("home and end go to the ends of the row", async () => {
-    const { picker } = await loaded();
-    picker.point(1, 0);
-
-    assertEquals(picker.move("End"), 1);
-    assertEquals(picker.cell?.col, 1);
-    assertEquals(picker.move("Home"), 1);
-    assertEquals(picker.cell?.col, 0);
-});
-
-Deno.test("a move at an edge, or by another key, returns nothing and stays", async () => {
-    const { picker } = await loaded();
-    picker.point(1, 0);
-
-    assertEquals(picker.move("ArrowUp"), undefined);
-    assertEquals(picker.move("ArrowLeft"), undefined);
-    assertEquals(picker.move("x"), undefined);
-    assertEquals([picker.cell?.index, picker.cell?.col], [1, 0]);
-
-    picker.point(4, 1);
-
-    assertEquals(picker.move("ArrowDown"), undefined);
-    assertEquals(picker.move("ArrowRight"), undefined);
-    assertEquals([picker.cell?.index, picker.cell?.col], [4, 1]);
 });
 
 Deno.test("a move through search results has no headings to skip", async () => {

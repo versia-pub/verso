@@ -164,6 +164,11 @@ test.describe("when the server can't be reached", () => {
     test("shows one notice in place of the errors, over the saved posts", async ({ page }) => {
         const text = newText("saved");
         await saveHome(page, text);
+        let older = 0;
+        page.on("request", (request) => {
+            const { pathname, searchParams } = new URL(request.url());
+            if (pathname === HOME && searchParams.has("max_id")) older++;
+        });
 
         await reloadUnreached(page);
 
@@ -172,6 +177,7 @@ test.describe("when the server can't be reached", () => {
         await expect(retryButton(page)).toHaveCount(1);
         await expect(page.getByText(/Couldn't load/)).toHaveCount(0);
         await expect(article(page, text)).toBeVisible();
+        expect(older).toBe(0);
     });
 
     test("shows only the notice over a saved Home without posts", async ({ page }) => {
@@ -209,21 +215,6 @@ test.describe("when the server can't be reached", () => {
         });
     }
 
-    test("asks for no older posts by itself", async ({ page }) => {
-        const text = newText("saved");
-        await saveHome(page, text);
-        let older = 0;
-        page.on("request", (request) => {
-            const { pathname, searchParams } = new URL(request.url());
-            if (pathname === HOME && searchParams.has("max_id")) older++;
-        });
-
-        await reloadUnreached(page);
-
-        await expect(article(page, text)).toBeVisible();
-        expect(older).toBe(0);
-    });
-
     test("removes the notice once the browser is online again", async ({ page }) => {
         const text = newText("saved");
         await saveHome(page, text);
@@ -251,19 +242,7 @@ test.describe("when the server can't be reached", () => {
         await expect(alerts(page)).toHaveCount(0, { timeout: 15_000 });
     });
 
-    test("checks again with Retry", async ({ page }) => {
-        const text = newText("saved");
-        await saveHome(page, text);
-        const restore = await reloadUnreached(page);
-        await restore();
-
-        await retryButton(page).click();
-
-        await expect(alerts(page)).toHaveCount(0);
-        await expect(article(page, text)).toBeVisible();
-    });
-
-    test("stays one calm notice until the instance answers too, then says so", async ({ page }) => {
+    test("Retry keeps one calm notice until the instance answers too, then says so and moves focus", async ({ page }) => {
         await saveHome(page, newText("saved"));
         const restore = await reloadUnreached(page);
         await restore();
@@ -272,7 +251,8 @@ test.describe("when the server can't be reached", () => {
             new URL(response.url()).pathname === VERIFY
         );
 
-        await retryButton(page).click();
+        await retryButton(page).focus();
+        await page.keyboard.press("Enter");
         await checked;
 
         await expect(alerts(page).getByRole("button")).toHaveText("Retrying…");
@@ -283,17 +263,6 @@ test.describe("when the server can't be reached", () => {
 
         await expect(alerts(page)).toHaveCount(0);
         await expect(page.getByRole("status").filter({ hasText: "Connected." })).toHaveCount(1);
-    });
-
-    test("moves focus from Retry to the main content when the notice goes", async ({ page }) => {
-        await saveHome(page, newText("saved"));
-        const restore = await reloadUnreached(page);
-        await restore();
-        await retryButton(page).focus();
-
-        await page.keyboard.press("Enter");
-
-        await expect(notice(page)).toHaveCount(0);
         await expect(page.locator("#main")).toBeFocused();
     });
 });

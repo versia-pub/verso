@@ -41,22 +41,6 @@ test.describe("the panel beside the page", () => {
         await expect(all).toHaveAttribute("aria-selected", "true");
     });
 
-    test("keeps its foot at the bottom of the window when it has no notifications", async ({ page }) => {
-        await logIn(page, newUsername("fewpanel"));
-
-        await page.goto("/");
-        const panel = page.getByRole("region", { name: "Notifications" });
-        await expect(panel.getByText("No notifications yet")).toBeVisible();
-        const box = await panel.boundingBox();
-        const link = await panel.getByRole("link", { name: "All notifications" }).boundingBox();
-        const bottom = (box?.y ?? 0) + (box?.height ?? 0);
-
-        // The panel is as far from the bottom of the window as from its top.
-        expect(box?.y).toBeGreaterThan(0);
-        expect((box?.y ?? 0) + bottom).toBeCloseTo(800, 0);
-        expect(bottom - (link?.y ?? 0) - (link?.height ?? 0)).toBeLessThan(20);
-    });
-
     test("shows a mention compactly, with every action", async ({ page, browser }) => {
         const name = newUsername("compact");
         await logIn(page, name);

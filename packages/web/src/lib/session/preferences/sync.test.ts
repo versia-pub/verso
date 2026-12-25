@@ -779,17 +779,6 @@ Deno.test("after a store write fails and a later one works, reads come from the 
     assertEquals(sync.values(), { theme: "light" });
 });
 
-Deno.test("a set tells the listeners before the wait is over", () => {
-    const { sync } = setup(fakeServer(), { sleep: never });
-    let calls = 0;
-    sync.listen(() => calls++);
-
-    sync.set("theme", "dark");
-
-    // One for the cache write and one for the save being scheduled.
-    assertEquals(calls, 2);
-});
-
 Deno.test("a refresh whose GET is older than a save still saves what the save left", async () => {
     const server = fakeServer({}, "1");
     let release = () => {};

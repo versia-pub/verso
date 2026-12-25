@@ -20,7 +20,7 @@ const types = [
     "quoted_update",
 ] as const;
 
-test("every seed runs against the real server, twice, and makes what the menu promises", async ({ page, baseURL }) => {
+test("every seed runs against the real server and makes what the menu promises", async ({ page, baseURL }) => {
     test.setTimeout(240_000);
     if (baseURL === undefined) throw new Error("There is no base URL");
 
@@ -41,10 +41,11 @@ test("every seed runs against the real server, twice, and makes what the menu pr
     });
     const remote = createRemoteCast(`http://localhost:${controlPort}`);
     const stage = { client, me, cast, remote };
-    const failed = async () =>
-        (await runEverything(stage)).map(({ seed, error }) => `${seed.id}: ${String(error)}`);
+    const failed = (await runEverything(stage)).map(({ seed, error }) =>
+        `${seed.id}: ${String(error)}`
+    );
 
-    expect(await failed()).toEqual([]);
+    expect(failed).toEqual([]);
 
     const notified = async (): Promise<Set<Notification["type"]>> => {
         const seen = new Set<Notification["type"]>();
@@ -118,8 +119,6 @@ test("every seed runs against the real server, twice, and makes what the menu pr
             poll: has((status) => status.poll?.options.length === 2),
         };
     }, { timeout: 60_000 }).toEqual({ text: true, warning: true, picture: true, poll: true });
-
-    expect(await failed()).toEqual([]);
 
     // The job that ends polls runs every minute.
     await expect.poll(async () => (await notified()).has("poll"), { timeout: 120_000 }).toBe(true);

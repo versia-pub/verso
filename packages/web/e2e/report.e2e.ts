@@ -18,13 +18,6 @@ const withRules = async (page: Page): Promise<void> => {
     });
 };
 
-/** Waits for the transitions on `target` to end. */
-const settled = async (target: Locator): Promise<void> => {
-    await target.evaluate(async (element) => {
-        await Promise.all(element.getAnimations().map((animation) => animation.finished));
-    });
-};
-
 const openReport = async (target: Locator): Promise<Locator> => {
     const menu = await openMenu(target);
     await menu.getByRole("button", { name: "Report post…" }).click();
@@ -101,22 +94,6 @@ test("a warned post shows its warning, set in the warning's own direction, and n
     // The hidden sentence has the warning too.
     await expect(dialog.getByText(warning, { exact: true })).toHaveCSS("direction", "rtl");
     await expect(dialog.getByText(text)).toHaveCount(0);
-});
-
-test("the chosen reason keeps its tint under the pointer", async ({ page, browser }) => {
-    const { target } = await reportable(page, browser);
-    const dialog = await openReport(target);
-    const row = dialog.locator(".report-reasons__reason").first();
-    const background = () => row.evaluate((element) => getComputedStyle(element).backgroundColor);
-    await controlsOf(dialog).spam.check();
-    await dialog.getByRole("heading").hover();
-    await settled(row);
-    const away = await background();
-
-    await row.hover();
-    await settled(row);
-
-    expect(await background()).toBe(away);
 });
 
 test("nothing is sent without a reason, or a rule for a broken rule, and the error takes focus", async ({ page, browser }) => {

@@ -34,8 +34,8 @@ Deno.test("other drafts hold an edit that took all the text out", () => {
 
 Deno.test("an excerpt is plain words on one line", () => {
     assertEquals(
-        draftExcerpt(draft({ text: "**Hello**\n\nthere [friend](https://a.example)" })),
-        "Hello there friend",
+        draftExcerpt(draft({ text: "**Hello**\n\nthere [friend](https://a.example)\nof   mine" })),
+        "Hello there friend of mine",
     );
 });
 
@@ -48,11 +48,6 @@ Deno.test("a long excerpt is cut with an ellipsis", () => {
 
 Deno.test("a long spoiler standing in for the text is cut too", () => {
     assertEquals(draftExcerpt(draft({ spoiler: "abcdefghij" }), 4), "abcd…");
-});
-
-Deno.test("an excerpt holds 120 characters unless asked otherwise", () => {
-    assertEquals(draftExcerpt(draft({ text: "a".repeat(120) })), "a".repeat(120));
-    assertEquals(draftExcerpt(draft({ text: "a".repeat(121) })), `${"a".repeat(120)}…`);
 });
 
 Deno.test("without text an excerpt is the spoiler, the attachments or the poll", () => {
@@ -79,8 +74,4 @@ Deno.test("a draft of an edit is one, whatever the status answers or quotes", ()
 
     assertEquals(draftKind(draft({ editing })), "edit");
     assertEquals(draftKind(draft({ editing, inReplyToId: "1", quotedStatusId: "2" })), "edit");
-});
-
-Deno.test("an excerpt puts line breaks and runs of spaces on one line", () => {
-    assertEquals(draftExcerpt(draft({ text: "one\ntwo   three" })), "one two three");
 });

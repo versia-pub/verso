@@ -13,14 +13,6 @@ const at = (time: string) => () => new Date(time);
 
 const draft = (text: string): Draft => ({ ...emptyDraft("public"), text });
 
-Deno.test("an empty draft has a new id and the given visibility", () => {
-    const first = emptyDraft("unlisted");
-
-    assertEquals(first.visibility, "unlisted");
-    assertEquals(first.text, "");
-    assertNotEquals(first.id, emptyDraft("unlisted").id);
-});
-
 Deno.test("a status has one draft for its edit, whatever else it answers or quotes", () => {
     assertEquals(draftIdFor({ edit: "3" }), "edit-3");
     assertEquals(draftIdFor({ edit: "3", replyTo: "1", quoteOf: "2" }), "edit-3");
@@ -143,9 +135,10 @@ Deno.test("saving the same draft twice stores one entry", () => {
     assertEquals(Array.isArray(raw) ? raw.length : -1, 1);
 });
 
-Deno.test("an empty draft has no content and takes the visibility it is given", () => {
+Deno.test("an empty draft has a new id, no content and the visibility it is given", () => {
     const empty = emptyDraft("public");
 
+    assertNotEquals(empty.id, emptyDraft("public").id);
     assertEquals(empty.visibility, "public");
     assertEquals(empty.markdownMode, false);
     assertEquals(empty.sensitive, false);

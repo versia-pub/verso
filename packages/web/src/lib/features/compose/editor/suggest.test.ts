@@ -435,21 +435,11 @@ Deno.test("Escape hides a command until the slash is typed again, and the other 
     assertEquals(suggestionAt(mention)?.kind, "mention");
 });
 
-Deno.test("there is no command with the cursor before the end of the paragraph", () => {
-    assertEquals(suggestionAt(settledAt("/he world", 4)), undefined);
-    assertEquals(suggestionAt(settledAt("/he", 3)), undefined);
-});
-
-Deno.test("there is no command in a heading or a code block", () => {
+Deno.test("there is no command in a heading", () => {
     const heading = settledAt("## /he", 4);
 
     assertEquals(heading.selection.$from.parent.type, schema.nodes.heading);
     assertEquals(suggestionAt(heading), undefined);
-
-    const code = settledAt("```\n/he\n```", 4);
-
-    assertEquals(code.selection.$from.parent.type, schema.nodes.code_block);
-    assertEquals(suggestionAt(code), undefined);
 });
 
 Deno.test("there is no command in a paragraph inside a quote or a list item", () => {

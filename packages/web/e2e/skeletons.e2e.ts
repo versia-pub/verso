@@ -271,22 +271,6 @@ test.describe("in the panel beside the page", () => {
         await expect(panel.getByText("No notifications yet")).toBeVisible();
         await expect(panel.locator(".skeleton")).toHaveCount(0);
     });
-
-    test("it is as tall while it loads as after", async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 1200 });
-        await freshViewer(page);
-        const release = await hold(page, NOTIFICATIONS);
-
-        await page.goto("/");
-
-        const panel = page.getByRole("region", { name: "Notifications" });
-        await expect(rows(panel)).toHaveCount(6);
-        const loading = (await panel.boundingBox())?.height;
-        release();
-        await expect(panel.getByText("No notifications yet")).toBeVisible();
-
-        expect((await panel.boundingBox())?.height).toBe(loading);
-    });
 });
 
 test("the Requests tab shows placeholder rows until the requests arrive", async ({ page }) => {

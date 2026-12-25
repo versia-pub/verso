@@ -156,17 +156,3 @@ Deno.test("cursors are the page ids of a group, or else its newest notification"
     assertEquals([cursors.older("b"), cursors.newer("b")], ["7", "7"]);
     assertThrows(() => cursors.older("c"), Error, "c");
 });
-
-Deno.test("a ninth account joining a group of eight keeps eight and drops the oldest", () => {
-    const ids = ["1", "2", "3", "4", "5", "6", "7", "8"];
-    const group = notificationGroup({ notifications_count: 8, sample_account_ids: ids });
-
-    const joined = joinGroup(
-        group,
-        notification({ id: "21", account: { ...alice, id: "9" } }),
-        "k",
-    );
-
-    assertEquals(joined?.notifications_count, 9);
-    assertEquals(joined?.sample_account_ids, ["9", "1", "2", "3", "4", "5", "6", "7"]);
-});

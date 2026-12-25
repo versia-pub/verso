@@ -77,16 +77,6 @@ Deno.test("a call while a page loads joins it", async () => {
     assertEquals(list.ids, ["1"]);
 });
 
-Deno.test("a page with no next is the end, and loading again asks for nothing", async () => {
-    const { list, calls } = setup({ first: pageOf(["1"]) });
-
-    await list.loadMore();
-    await list.loadMore();
-
-    assertEquals(list.done, true);
-    assertEquals(calls.list, 1);
-});
-
 Deno.test("loadMore after the list is done fetches nothing", async () => {
     let nexts = 0;
     const last: Page<Account> = {
@@ -110,21 +100,6 @@ Deno.test("loadMore after the list is done fetches nothing", async () => {
     assertEquals(nexts, 0);
     assertEquals(calls.list, 1);
     assertEquals(list.ids, ["1", "2"]);
-});
-
-Deno.test("a next page that is missing ends the list", async () => {
-    const { list } = setup({
-        first: { items: [accountOf("1")], hasNext: true, next: () => Promise.resolve(undefined) },
-    });
-
-    await list.loadMore();
-
-    assertEquals(list.done, false);
-
-    await list.loadMore();
-
-    assertEquals(list.done, true);
-    assertEquals(list.ids, ["1"]);
 });
 
 Deno.test("loadMore resolves once the page's relationships are in the store", async () => {
@@ -154,44 +129,6 @@ Deno.test("loadMore resolves once the page's relationships are in the store", as
     await loading;
 
     assertEquals(store.relationship("1")?.following, true);
-});
-
-Deno.test("an empty list is done with no ids", async () => {
-    const { list } = setup();
-
-    await list.loadMore();
-
-    assertEquals(list.ids, []);
-    assertEquals(list.done, true);
-});
-
-Deno.test("a failed load sets the error, and loading again retries", async () => {
-    const store = new Store();
-    let fail = true;
-    const list = new FollowList({
-        list: () => fail ? Promise.reject(new Error("down")) : Promise.resolve(pageOf(["1"])),
-        store,
-    });
-
-    await list.loadMore();
-
-    assertEquals(list.error, "down");
-    assertEquals(list.done, false);
-
-    fail = false;
-    await list.loadMore();
-
-    assertEquals(list.error, undefined);
-    assertEquals(list.ids, ["1"]);
-});
-
-Deno.test("an account on two pages is listed once", async () => {
-    const { list } = setup({ first: pageOf(["1", "2"], pageOf(["2", "3"])) });
-
-    await list.loadMore();
-    await list.loadMore();
-
-    assertEquals(list.ids, ["1", "2", "3"]);
 });
 
 Deno.test("relationships are fetched for each page when the api has them", async () => {

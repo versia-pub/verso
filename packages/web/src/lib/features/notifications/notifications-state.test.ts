@@ -168,13 +168,14 @@ Deno.test("a failed refreshUnread lands in unread.error, which an effect sees", 
     assertEquals(app.state.unread.count, 2);
 });
 
-Deno.test("a live mention shows up in the mentions", async () => {
+Deno.test("a live mention or quote shows up in the mentions", async () => {
     using app = world();
 
     app.state.notified(notification({ id: "5", type: "mention", group_key: "x" }));
+    app.state.notified(notification({ id: "6", type: "quote", group_key: "y" }));
     await settle();
 
-    assertEquals(app.state.mentions.incoming, ["ungrouped-5"]);
+    assertEquals(app.state.mentions.incoming, ["ungrouped-6", "ungrouped-5"]);
 });
 
 Deno.test("a live favourite is not in the mentions", async () => {

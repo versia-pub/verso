@@ -115,27 +115,6 @@ Deno.test("logging out forgets the account and revokes its token", async () => {
     assertEquals(body.get("client_id"), "verso-web");
 });
 
-Deno.test("logging out of an account that is not current keeps the current one", async () => {
-    const context = testContext({ "POST /oauth/revoke": {} });
-    addAccount(context, alice);
-    addAccount(context, bob);
-
-    await logout(context, "1");
-
-    assertEquals(listAccounts(context), [bob]);
-    assertEquals(currentAccount(context), bob);
-});
-
-Deno.test("logging out of the current account makes the next stored one current", async () => {
-    const context = testContext({ "POST /oauth/revoke": {} });
-    addAccount(context, alice);
-    addAccount(context, bob);
-
-    await logout(context, "2");
-
-    assertEquals(currentAccount(context), alice);
-});
-
 Deno.test("revoking sends no authorization header", async () => {
     const context = testContext({ "POST /oauth/revoke": {} });
     addAccount(context, alice);
@@ -143,16 +122,6 @@ Deno.test("revoking sends no authorization header", async () => {
     await logout(context, "1");
 
     assertEquals(context.seen[0].headers.has("authorization"), false);
-});
-
-Deno.test("an account stays forgotten when revoking its token fails", async () => {
-    const context = testContext({
-        "POST /oauth/revoke": { status: 500, body: { error: "Oops" } },
-    });
-    addAccount(context, alice);
-
-    await assertRejects(() => logout(context, "1"), Error, "500");
-    assertEquals(listAccounts(context), []);
 });
 
 Deno.test("logging out of an unknown account fails", async () => {

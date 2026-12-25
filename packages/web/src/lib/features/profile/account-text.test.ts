@@ -18,14 +18,9 @@ Deno.test("the header the server draws for an account without one is not its own
 Deno.test("counts are in full up to 9,999 and shortened after", () => {
     assertEquals(formatCount(0, "en-US"), "0");
     assertEquals(formatCount(9_999, "en-US"), "9,999");
-    assertEquals(formatCount(12_345, "en-US"), "12K");
+    assertEquals(formatCount(10_000, "en-US"), "10K");
     assertEquals(formatCount(1_500_000, "en-US"), "1.5M");
     assertEquals(formatCount(1_234, "de-DE"), "1.234");
-});
-
-Deno.test("the count switches to shortened from exactly 10,000", () => {
-    assertEquals(formatCount(9_999, "en"), "9,999");
-    assertEquals(formatCount(10_000, "en"), "10K");
 });
 
 Deno.test("the join date is the month and year in UTC, whatever the viewer's zone", () => {

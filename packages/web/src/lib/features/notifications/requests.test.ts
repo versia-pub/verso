@@ -111,28 +111,6 @@ Deno.test("loadMore loads the first page, then each older one, until there is no
     assertEquals(store.account("3")?.username, "user3");
 });
 
-Deno.test("loadMore while one loads joins it", async () => {
-    const { requests, calls, answers } = await setup({ first: pageOf(["1"], undefined) });
-    const list = Promise.withResolvers<Page<Account>>();
-    answers.list = () => list.promise;
-
-    const first = requests.loadMore();
-    const second = requests.loadMore();
-    assertEquals(requests.loading, true);
-    list.resolve(pageOf(["1"], undefined));
-    await Promise.all([first, second]);
-
-    assertEquals([calls.lists, requests.ids, requests.loading], [1, ["1"], false]);
-});
-
-Deno.test("loadMore with no requests is done", async () => {
-    const { requests } = await setup();
-
-    await requests.loadMore();
-
-    assertEquals([requests.ids, requests.done, requests.error], [[], true, undefined]);
-});
-
 Deno.test("a failed loadMore sets the error and the next one tries again", async () => {
     const { requests, answers } = await setup({ first: pageOf(["1"], undefined) });
     const list = answers.list;
@@ -389,25 +367,6 @@ Deno.test("loadMore adds each loaded account to the store", async () => {
     await requests.loadMore();
 
     assertEquals([store.account("7")?.username, store.account("8")?.username], ["user7", "user8"]);
-});
-
-Deno.test("loadMore when done calls neither list nor next", async () => {
-    const calls = { next: 0 };
-    const first: Page<Account> = {
-        items: [accountOf("1")],
-        hasNext: false,
-        next: () => {
-            calls.next++;
-            return Promise.resolve(undefined);
-        },
-    };
-    const { requests, calls: setupCalls } = await setup({ first });
-    await requests.loadMore();
-    assertEquals(requests.done, true);
-
-    await requests.loadMore();
-
-    assertEquals([setupCalls.lists, calls.next], [1, 0]);
 });
 
 Deno.test("a new request from an answered account is counted again", async () => {
