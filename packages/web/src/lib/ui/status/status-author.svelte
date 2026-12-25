@@ -32,6 +32,7 @@ const linked = $derived(size !== "compact" && size !== "full");
         id={nameId}
         class={["status-author__name", "truncate", `status-author__name--${size}`]}
         href={linked ? `/@${account.acct}` : undefined}
+        dir="auto"
         title={name}
     >
         <EmojiText text={name} emojis={account.emojis} />
@@ -115,6 +116,7 @@ const linked = $derived(size !== "compact" && size !== "full");
             overflow: visible;
             font-size: var(--text-xl);
             overflow-wrap: anywhere;
+            text-align: left;
             text-wrap: balance;
             white-space: normal;
         }

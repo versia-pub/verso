@@ -23,7 +23,7 @@ const app = useApp();
             src={suggestion.account.avatar_static}
             size={28}
         />
-        <span class="suggestion-row__name suggestion-row__name--account truncate">
+        <span class="suggestion-row__name suggestion-row__name--account truncate" dir="auto">
             <EmojiText
                 text={nameOf(suggestion.account)}
                 emojis={suggestion.account.emojis}
