@@ -47,6 +47,7 @@ export const blur = (): void => input?.blur();
         bind:this={input}
         class="search-field__input"
         type="search"
+        dir="auto"
         {value}
         inert={!open}
         aria-label="Search"

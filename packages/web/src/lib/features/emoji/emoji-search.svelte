@@ -23,6 +23,7 @@ let { value, controls, activeId, field = $bindable(), onInput, onKeyDown }: Prop
         bind:this={field}
         class="input emoji-search__field"
         type="search"
+        dir="auto"
         placeholder="Search emoji"
         aria-label="Search emoji"
         aria-controls={controls}
