@@ -3,6 +3,7 @@
  * @module
  */
 import { ApiError, type Client, type Status } from "../../api/mod.ts";
+import { oncePerId } from "../../once-per-id.ts";
 import type { StatusActions } from "../../store/actions.ts";
 import type { Store } from "../../store/store.ts";
 import type { ComposerOpener } from "../../ui/app-context.ts";
@@ -21,9 +22,6 @@ const COPIES = {
         failed: "Couldn't copy the API response. Try again.",
     },
 };
-
-/** The posts whose response is being fetched to copy. */
-const fetching = new Set<string>();
 
 type CopyToasts = Pick<Toasts, "act" | "show">;
 
@@ -68,32 +66,26 @@ const writeLater = (
  * Fetches the status `id` with `get` and copies it as formatted JSON. Call it straight from the
  * click. It does nothing while it already runs for that status.
  */
-export const copyResponse = async (
+export const copyResponse: (
     id: string,
     get: (id: string) => Promise<unknown>,
     clipboard: Pick<Clipboard, "write" | "writeText"> | undefined,
     toasts: CopyToasts,
-): Promise<void> => {
-    if (fetching.has(id)) return;
-    fetching.add(id);
-
+) => Promise<void> = oncePerId((id, get, clipboard, toasts) => {
     const copied = clipboard === undefined
         ? noClipboard()
         : writeLater(get(id).then((body) => JSON.stringify(body, null, 2)), clipboard);
-    await tell("response", copied, toasts);
-    fetching.delete(id);
-};
 
-/** The posts being fetched to edit. */
-const opening = new Set<string>();
+    return tell("response", copied, toasts);
+});
 
 /**
  * Opens the composer on the status `id`, which `accountId` posted, to edit it, unless one is
  * open by then or the account has switched. It does nothing while it already runs for it.
  */
-export const openEdit = async (
+export const openEdit: (
     id: string,
-    { client, accountId, currentId, store, composer, toasts }: {
+    context: {
         readonly client: Client;
         readonly accountId: string;
         readonly currentId: () => string | undefined;
@@ -101,10 +93,10 @@ export const openEdit = async (
         readonly composer: Pick<ComposerOpener, "open" | "isOpen">;
         readonly toasts: Pick<Toasts, "show">;
     },
-): Promise<void> => {
-    if (opening.has(id)) return;
-    opening.add(id);
-
+) => Promise<void> = oncePerId(async (
+    id,
+    { client, accountId, currentId, store, composer, toasts },
+) => {
     try {
         // Imported on use, as it brings the editor with it.
         const { editTarget } = await import("../compose/composer-draft.ts");
@@ -117,10 +109,8 @@ export const openEdit = async (
         }
     } catch {
         toasts.show("Couldn't open the post to edit. Try again.", "error");
-    } finally {
-        opening.delete(id);
     }
-};
+});
 
 /** Mutes or unmutes the conversation of the status `id`, and tells the viewer how it went. */
 export const setConversationMuted = async (

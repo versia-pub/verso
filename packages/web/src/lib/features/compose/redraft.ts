@@ -3,6 +3,7 @@
  * @module
  */
 import { ApiError, type Client } from "../../api/mod.ts";
+import { oncePerId } from "../../once-per-id.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { StatusActions } from "../../store/actions.ts";
 import type { Store } from "../../store/store.ts";
@@ -123,17 +124,5 @@ const run = async (id: string, context: Redrafting): Promise<void> => {
     else open();
 };
 
-/** The posts being redrafted. */
-const running = new Set<string>();
-
 /** Deletes the status `id` and opens a draft of it. Does nothing while it already runs for it. */
-export const deleteAndRedraft = async (id: string, context: Redrafting): Promise<void> => {
-    if (running.has(id)) return;
-    running.add(id);
-
-    try {
-        await run(id, context);
-    } finally {
-        running.delete(id);
-    }
-};
+export const deleteAndRedraft: (id: string, context: Redrafting) => Promise<void> = oncePerId(run);

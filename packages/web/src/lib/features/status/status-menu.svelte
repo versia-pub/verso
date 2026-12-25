@@ -27,7 +27,6 @@ import StatusMenuItems from "./status-menu-items.svelte";
 import {
     changeRelationship,
     confirmChoice,
-    loadForMenu,
     type RelationshipChoice,
     relationshipLoad,
 } from "./status-menu-relationship.ts";
@@ -86,7 +85,8 @@ const onBeforeToggle = (event: ToggleEvent): void => {
     failed = false;
     if (menu.others === undefined || load === undefined) return;
 
-    void loadForMenu(load, handle, app.toasts).then((loaded) => failed = !loaded);
+    const error = `Couldn't load your relationship with ${handle}. Try again.`;
+    void app.toasts.act(load(), error).then((loaded) => failed = !loaded);
 };
 
 const back = (): void => {

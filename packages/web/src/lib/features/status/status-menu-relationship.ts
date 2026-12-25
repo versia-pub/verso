@@ -65,25 +65,6 @@ export const changeRelationship = async (
 };
 
 /**
- * Loads the relationship with `handle` for a menu that is opening. If that fails it says so, and
- * gives false.
- */
-export const loadForMenu = async (
-    load: () => Promise<void>,
-    handle: string,
-    toasts: Pick<Toasts, "show">,
-): Promise<boolean> => {
-    try {
-        await load();
-    } catch {
-        toasts.show(`Couldn't load your relationship with ${handle}. Try again.`, "error");
-        return false;
-    }
-
-    return true;
-};
-
-/**
  * Gives a function that resolves once the store has the relationship with the account `id`,
  * fetching it if need be. It rejects if the fetch fails, and the next call fetches again.
  */

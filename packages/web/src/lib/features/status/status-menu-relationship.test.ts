@@ -7,7 +7,6 @@ import { Toasts } from "../../ui/toasts.ts";
 import {
     changeRelationship,
     confirmChoice,
-    loadForMenu,
     type RelationshipChoice,
     relationshipDone,
     relationshipLoad,
@@ -122,19 +121,6 @@ Deno.test("a mute sends how long it lasts and whether it hides notifications", a
 
     assertEquals(sent, [["2", { duration: 60, notifications: false }]]);
     assertEquals(messagesOf(toasts), ["info: Muted @bob."]);
-});
-
-Deno.test("a relationship that can't be loaded for the menu says so", async () => {
-    const toasts = new Toasts();
-
-    const loaded = await loadForMenu(() => Promise.resolve(), "@bob", toasts);
-    const quiet = messagesOf(toasts);
-    const failed = await loadForMenu(() => Promise.reject(new Error("offline")), "@bob", toasts);
-
-    assertEquals([loaded, quiet, failed], [true, [], false]);
-    assertEquals(messagesOf(toasts), [
-        "error: Couldn't load your relationship with @bob. Try again.",
-    ]);
 });
 
 /** A menu's load and mute, with fetches and calls that stay open until the test settles them. */
