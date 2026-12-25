@@ -7,7 +7,7 @@ import SkeletonBar from "../../ui/skeleton/skeleton-bar.svelte";
 <!-- The shape of the post a thread is about, as `status.svelte` draws it when `focal`. -->
 <div class="skeleton-focal">
     <SkeletonAvatar />
-    <div>
+    <div class="skeleton-focal__header">
         <div class="skeleton-focal__name">
             <SkeletonBar width="10rem" />
         </div>
@@ -33,9 +33,13 @@ import SkeletonBar from "../../ui/skeleton/skeleton-bar.svelte";
     .skeleton-focal {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
+        align-items: start;
         gap: var(--space-2) var(--post-gap);
         padding: var(--space-4) var(--post-inset) var(--space-2);
+    }
+
+    .skeleton-focal__header {
+        align-self: center;
     }
 
     .skeleton-focal__name {

@@ -36,6 +36,15 @@ test("a post's page shows what it replies to above it and the replies below, fro
     await expect(rows.nth(2)).toContainText(texts[2]);
     // Right under the post it answers, so it names its parent only to a screen reader.
     await expect(rows.nth(2).locator(".status__reply")).toHaveClass(/visually-hidden/);
+    // The line from above ends at the row's padding, so the avatar starts there.
+    const above = await rows.nth(1).locator(".status__layout").evaluate((layout) => {
+        const avatar = layout.querySelector(".status__avatar");
+        if (avatar === null) throw new Error("The post has no avatar");
+
+        return avatar.getBoundingClientRect().top - layout.getBoundingClientRect().top -
+            parseFloat(getComputedStyle(layout).paddingTop);
+    });
+    expect(Math.abs(above)).toBeLessThan(0.5);
 });
 
 test("a link to a post opens its page", async ({ page }) => {

@@ -266,13 +266,14 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         }
     }
 
-    /* The header sits beside the avatar and everything else spans the full width under them. */
+    /* At the top of the row even beside a taller header, as the line from above ends there. */
     .status__avatar {
         display: flex;
         flex: none;
         align-self: flex-start;
     }
 
+    /* The header sits beside the avatar and everything else spans the full width under them. */
     .status__layout--focal {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
@@ -289,8 +290,6 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         grid-column: 1 / -1;
     }
 
-    /* The stacked name and handle can be taller than the avatar, so both centre on the row. */
-    .status__layout--focal > .status__avatar,
     .status__layout--focal > .status__main > :global(.status-header) {
         align-self: center;
     }
