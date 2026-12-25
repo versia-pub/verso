@@ -186,6 +186,10 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         .format-bubble__button:not([aria-pressed="true"]):hover {
             background: color-mix(in srgb, var(--bubble-text) 16%, transparent);
         }
+
+        .format-bubble__button[aria-pressed="true"]:hover {
+            background: var(--accent-hover);
+        }
     }
 
     .format-bubble__button:not([aria-pressed="true"]):active {
@@ -193,7 +197,7 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
     }
 
     .format-bubble__button[aria-pressed="true"]:active {
-        background: color-mix(in oklab, var(--accent) 88%, var(--on-accent));
+        background: var(--accent-press);
     }
 }
 </style>

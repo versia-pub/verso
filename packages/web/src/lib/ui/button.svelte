@@ -60,6 +60,7 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         --button-fill: var(--text);
         --button-label: var(--surface);
         --button-hover-mix: 85%;
+        --button-press-mix: 75%;
     }
 
     .button--soft,
@@ -148,6 +149,11 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
             &:where(.button--icon):hover {
                 color: var(--text);
             }
+        }
+
+        &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft):active {
+            background: color-mix(in oklab, var(--button-fill) var(--button-press-mix, 85%),
+                var(--button-label));
         }
 
         &:where(.button--ghost, .button--icon):active {

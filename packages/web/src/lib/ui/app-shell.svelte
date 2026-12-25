@@ -372,12 +372,12 @@ afterNavigate(() => {
 
     @media (hover: hover) {
         .app-shell__fab:hover {
-            background: color-mix(in oklab, var(--accent) 92%, var(--on-accent));
+            background: var(--accent-hover);
         }
     }
 
     .app-shell__fab:active {
-        background: color-mix(in oklab, var(--accent) 88%, var(--on-accent));
+        background: var(--accent-press);
         scale: var(--scale-press);
     }
 
