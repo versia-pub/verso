@@ -5,10 +5,8 @@ import Globe from "@lucide/svelte/icons/globe";
 import Hash from "@lucide/svelte/icons/hash";
 import Search from "@lucide/svelte/icons/search";
 import { useApp } from "../../ui/app-context.ts";
-import Avatar from "../../ui/avatar.svelte";
-import AccountHandle from "../../ui/status/account-handle.svelte";
-import EmojiText from "../../ui/status/emoji-text.svelte";
-import { nameOf } from "../../ui/status/name.ts";
+import PersonRow from "../../ui/person.svelte";
+import { personOf } from "../../ui/person.ts";
 import { domainOf } from "../status/app-status.ts";
 import type { SearchList, SearchRow } from "./search-rows.ts";
 import { usesText } from "./tag-week.ts";
@@ -42,7 +40,7 @@ const app = useApp();
     onclick={onPick}
 >
         {#if item.kind === "person"}
-            <Avatar name={nameOf(item.account)} src={item.account.avatar_static} />
+            <PersonRow who={personOf(item.account.id, item.account)} domain={domainOf(app)} />
         {:else}
             <span class="search-list__tile" aria-hidden="true">
                 {#if item.kind === "tag"}
@@ -55,27 +53,22 @@ const app = useApp();
                     <Search size={20} />
                 {/if}
             </span>
-        {/if}
 
-        <span class="search-list__text">
-            {#if item.kind === "person"}
-                <span class="search-list__title search-list__title--name truncate">
-                    <EmojiText text={nameOf(item.account)} emojis={item.account.emojis} />
-                </span>
-                <AccountHandle acct={item.account.acct} domain={domainOf(app)} />
-            {:else if item.kind === "tag"}
-                <span class="search-list__title truncate">#{item.tag.name}</span>
-                <span class="search-list__sub truncate">{usesText(item.tag)}</span>
-            {:else if item.kind === "lookup"}
-                <span class="search-list__title truncate">Look up on {item.host}</span>
-                <span class="search-list__sub truncate">{item.q}</span>
-            {:else if item.kind === "page"}
-                <span class="search-list__title truncate">Open this page</span>
-                <span class="search-list__sub truncate">{item.path}</span>
-            {:else}
-                <span class="search-list__title truncate">{item.label}</span>
-            {/if}
-        </span>
+            <span class="search-list__text">
+                {#if item.kind === "tag"}
+                    <span class="search-list__title truncate">#{item.tag.name}</span>
+                    <span class="search-list__sub truncate">{usesText(item.tag)}</span>
+                {:else if item.kind === "lookup"}
+                    <span class="search-list__title truncate">Look up on {item.host}</span>
+                    <span class="search-list__sub truncate">{item.q}</span>
+                {:else if item.kind === "page"}
+                    <span class="search-list__title truncate">Open this page</span>
+                    <span class="search-list__sub truncate">{item.path}</span>
+                {:else}
+                    <span class="search-list__title truncate">{item.label}</span>
+                {/if}
+            </span>
+        {/if}
 
         {#if item.id === highlighted}
             <span class="search-list__key" aria-hidden="true"><CornerDownLeft size={16} /></span>
@@ -176,10 +169,6 @@ const app = useApp();
 
     .search-list__title {
         font-weight: 600;
-    }
-
-    .search-list__title--name {
-        font-family: var(--font-display);
     }
 
     .search-list__sub {

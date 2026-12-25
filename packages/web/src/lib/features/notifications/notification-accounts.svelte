@@ -1,12 +1,9 @@
 <script lang="ts">
 import type { Account } from "../../api/mod.ts";
 import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
-import Avatar from "../../ui/avatar.svelte";
-import { avatarKey } from "../../ui/avatar-key.ts";
 import PagedListView from "../../ui/paged-list-view.svelte";
+import PersonRow from "../../ui/person.svelte";
 import { type Person, personOf } from "../../ui/person.ts";
-import AccountHandle from "../../ui/status/account-handle.svelte";
-import EmojiText from "../../ui/status/emoji-text.svelte";
 import { hasMore, mergePeople } from "./row.ts";
 
 type Props = {
@@ -33,21 +30,7 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
 
 {#snippet row(person: Person)}
     <li class="notification-accounts__item">
-    <Avatar name={person.name} src={person.avatar} size={30}
-        data-avatar={person.href === undefined ? undefined : avatarKey(person.acct)} />
-    <span class="notification-accounts__who">
-            {#if person.href === undefined}
-                <span class="notification-accounts__name truncate">
-                    <EmojiText text={person.name} emojis={person.emojis} />
-                </span>
-            {:else}
-                <a class="notification-accounts__name notification-accounts__link truncate"
-                    href={person.href}><EmojiText text={person.name} emojis={person.emojis} /></a>
-            {/if}
-            {#if person.acct !== ""}
-                <AccountHandle acct={person.acct} {domain} />
-            {/if}
-        </span>
+    <PersonRow who={person} {domain} link />
 </li>
 {/snippet}
 
@@ -71,6 +54,8 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
 
     .notification-accounts :global(.paged-list-view__list) {
         display: grid;
+        /* Room for a focus ring between two people. */
+        gap: var(--space-2);
         margin: 0 0 var(--space-2);
     }
 
@@ -85,39 +70,16 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         border-top: 0;
     }
 
+    /* The name's link covers the item, so it is at least as tall as a target. */
     .notification-accounts__item {
+        --avatar-size: 30px;
+        --cover-ring-offset: 2px;
+
         position: relative;
         display: flex;
         align-items: center;
         gap: var(--space-3);
         min-height: var(--size-target);
-    }
-
-    .notification-accounts__who {
-        display: grid;
-        min-width: 0;
-    }
-
-    .notification-accounts__name {
-        color: var(--text);
-        font-family: var(--font-display);
-        font-weight: 600;
-    }
-
-    /* Stretches the link over the whole row, so it is at least as tall as a target. */
-    .notification-accounts__link {
-        text-decoration: none;
-
-        &:hover,
-        &:focus-visible {
-            text-decoration: underline;
-        }
-
-        &::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-        }
     }
 }
 </style>

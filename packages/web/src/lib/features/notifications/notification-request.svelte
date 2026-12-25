@@ -4,6 +4,7 @@ import Avatar from "../../ui/avatar.svelte";
 import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
+import PersonRow from "../../ui/person.svelte";
 import type { Person } from "../../ui/person.ts";
 import AccountHandle from "../../ui/status/account-handle.svelte";
 import EmojiText from "../../ui/status/emoji-text.svelte";
@@ -18,7 +19,7 @@ type Props = {
     /** What they did, like "asked to follow you". Not shown in the compact form. */
     action?: string;
     icon?: IconKey;
-    /** Shows only the account and the buttons, without the badge or the sentence. */
+    /** Shows only the account, as a link, and the buttons. `unread` and `at` aren't shown. */
     compact?: boolean;
     /** Whether the row is unread, which a screen reader is told. */
     unread: boolean;
@@ -69,31 +70,34 @@ const answer = async (accept: boolean): Promise<void> => {
 <div class="notification-request">
     <div class="notification-request__body">
         <div class="notification-request__who">
-            <span class="notification-request__avatar">
-                <Avatar name={who.name} src={who.avatar}
-                    data-avatar={who.href === undefined ? undefined : avatarKey(who.acct)} />
-                {#if !compact && icon !== undefined}
-                    <span class="notification-request__badge">
-                        <NotificationIcon {icon} variant="badge" />
-                    </span>
-                {/if}
-            </span>
-            <div class="notification-request__text">
-                <p class="notification-request__sentence"
-                    class:notification-request__sentence--name={compact}>
-                    {#if unread}<span class="visually-hidden">Unread: </span>{/if}
-                    {#if who.href === undefined}
-                        <b><EmojiText text={who.name} emojis={who.emojis} /></b>
-                    {:else}
-                        <a href={who.href}><EmojiText text={who.name} emojis={who.emojis} /></a>
+            {#if compact}
+                <PersonRow {who} {domain} link />
+            {:else}
+                <span class="notification-request__avatar">
+                    <Avatar name={who.name} src={who.avatar}
+                        data-avatar={who.href === undefined ? undefined : avatarKey(who.acct)} />
+                    {#if icon !== undefined}
+                        <span class="notification-request__badge">
+                            <NotificationIcon {icon} variant="badge" />
+                        </span>
                     {/if}
-                    {#if !compact}{action}{/if}
-                    {#if at !== undefined}{" "}<NotificationTime {at} />{/if}
-                </p>
-                {#if who.acct !== ""}
-                    <AccountHandle acct={who.acct} {domain} />
-                {/if}
-            </div>
+                </span>
+                <div class="notification-request__text">
+                    <p class="notification-request__sentence">
+                        {#if unread}<span class="visually-hidden">Unread: </span>{/if}
+                        {#if who.href === undefined}
+                            <b><EmojiText text={who.name} emojis={who.emojis} /></b>
+                        {:else}
+                            <a href={who.href}><EmojiText text={who.name} emojis={who.emojis} /></a>
+                        {/if}
+                        {action}
+                        {#if at !== undefined}{" "}<NotificationTime {at} />{/if}
+                    </p>
+                    {#if who.acct !== ""}
+                        <AccountHandle acct={who.acct} {domain} />
+                    {/if}
+                </div>
+            {/if}
         </div>
         {#if outcome === undefined}
             <div
@@ -136,8 +140,6 @@ const answer = async (accept: boolean): Promise<void> => {
     }
 
     .notification-request__avatar {
-        --size-avatar: var(--post-avatar);
-
         position: relative;
         display: flex;
         flex: none;
@@ -167,9 +169,13 @@ const answer = async (accept: boolean): Promise<void> => {
     }
 
     .notification-request__who {
+        --size-avatar: var(--post-avatar);
+        --cover-ring-offset: 2px;
+
+        /* Keeps the compact name's link off the buttons. */
+        position: relative;
         display: flex;
         gap: var(--post-gap);
-        flex: 1;
         min-width: 0;
     }
 
@@ -194,13 +200,6 @@ const answer = async (accept: boolean): Promise<void> => {
     }
 
     .notification-request__sentence b {
-        font-weight: 600;
-    }
-
-    /* Only a name that stands alone takes the display font, not one in a sentence. */
-    .notification-request__sentence--name :is(a, b) {
-        color: var(--text);
-        font-family: var(--font-display);
         font-weight: 600;
     }
 

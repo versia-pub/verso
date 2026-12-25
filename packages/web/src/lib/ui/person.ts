@@ -1,7 +1,7 @@
 import type { Account, CustomEmoji, PartialAccountWithAvatar } from "../api/mod.ts";
 import { nameOf } from "./status/name.ts";
 
-/** An account as a row names it, known in full or in part. */
+/** An account as a row names it, known in full or in part, which `person.svelte` draws. */
 export type Person = {
     readonly id: string;
     /** The display name, or the username without one, or the handle of an account known in part. */
