@@ -36,13 +36,14 @@ const media = $derived(compactMedia(status));
     .status-thumbs {
         --status-thumbs-size: 4rem;
         display: flex;
-        flex-wrap: wrap;
+        align-items: flex-start;
         gap: var(--space-1);
     }
 
     .status-thumbs__item {
-        width: var(--status-thumbs-size);
-        height: var(--status-thumbs-size);
+        flex: 0 1 var(--status-thumbs-size);
+        min-width: 0;
+        aspect-ratio: 1;
     }
 
     .status-thumbs__picture {
