@@ -386,6 +386,28 @@ test("inserts an emoji from the picker at the cursor", async ({ page }) => {
     await expect(editor).toHaveText("a👍b");
 });
 
+test("clears the emoji search from the keyboard", async ({ page }) => {
+    await start(page, "emojiclear");
+    const composer = await openComposer(page);
+    await composer.getByRole("button", { name: "Emoji" }).click();
+    const picker = page.getByRole("dialog", { name: "Emoji" });
+    const search = picker.getByRole("searchbox", { name: "Search emoji" });
+    await expect(search).toBeFocused();
+    const cell = picker.getByRole("gridcell").first();
+    await expect(cell).toHaveAccessibleName(/./);
+    const unsearched = await cell.getAttribute("aria-label") ?? "";
+    await search.fill("thumbs up");
+    await expect(cell).toHaveAccessibleName(/thumbs up/i);
+
+    await page.keyboard.press("Tab");
+    await expect(picker.getByRole("button", { name: "Clear" })).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
+    await expect(cell).toHaveAccessibleName(unsearched);
+});
+
 test("the text style menu focuses its first item, returns focus to the editor and makes a heading", async ({ page }) => {
     await start(page, "style");
     const composer = await openComposer(page);

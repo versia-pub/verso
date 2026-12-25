@@ -2,6 +2,7 @@
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick } from "svelte";
+import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
 import Select from "../../ui/select.svelte";
@@ -86,22 +87,21 @@ const removeOption = (index: number): void => {
                     {/if}
                 </div>
                 {#if removable}
-                    <button
-                        type="button"
-                        class="poll-editor__remove"
+                    <Button
+                        variant="icon"
                         aria-label="Remove option {index + 1}"
                         onclick={() => removeOption(index)}
                     >
                         <X size={20} aria-hidden="true" />
-                    </button>
+                    </Button>
                 {/if}
             </div>
         {/each}
         {#if !full}
-            <button type="button" class="poll-editor__add" onclick={addOption}>
+            <Button variant="ghost" class="poll-editor__add" onclick={addOption}>
                 <Plus size={20} aria-hidden="true" />
                 Add option
-            </button>
+            </Button>
         {/if}
         <div class="poll-editor__settings">
             <div class="poll-editor__duration">
@@ -188,36 +188,9 @@ const removeOption = (index: number): void => {
         color: var(--danger);
     }
 
-    .poll-editor__remove {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        inline-size: var(--size-target);
-        block-size: var(--size-target);
-        border-radius: var(--radius-md);
-        color: var(--muted);
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
-    }
-
-    .poll-editor__add {
-        display: inline-flex;
-        align-items: center;
+    .poll-editor :global(.poll-editor__add) {
         justify-self: start;
-        gap: var(--space-2);
-        min-block-size: var(--size-target);
-        padding: 0 var(--space-3);
-        border: 1px solid transparent;
-        border-radius: var(--radius-md);
-        color: var(--text);
         font-size: var(--text-meta);
-        font-weight: 600;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            scale var(--duration-press) var(--ease-out);
     }
 
     .poll-editor__settings {
@@ -232,28 +205,6 @@ const removeOption = (index: number): void => {
         display: flex;
         align-items: center;
         gap: var(--space-2);
-    }
-
-    @media (hover: hover) {
-        .poll-editor__remove:hover {
-            background: var(--hover);
-            color: var(--text);
-        }
-
-        .poll-editor__add:hover {
-            background: var(--hover);
-        }
-    }
-
-    .poll-editor__remove:active {
-        background: var(--press);
-        color: var(--text);
-        scale: var(--scale-press);
-    }
-
-    .poll-editor__add:active {
-        background: var(--press);
-        scale: var(--scale-press);
     }
 }
 </style>

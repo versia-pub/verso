@@ -146,6 +146,11 @@
         }
     }
 
+    /* Search fields draw their own Clear button, which Firefox lacks. */
+    [type="search"]::-webkit-search-cancel-button {
+        appearance: none;
+    }
+
     button {
         padding: 0;
         border: 0;

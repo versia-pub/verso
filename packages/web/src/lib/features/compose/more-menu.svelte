@@ -140,8 +140,8 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                         </div>
                     </div>
                 {/if}
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
                     class="more-menu__emoji"
                     aria-disabled={composer.emoji.catalog === undefined}
                     onclick={() => {
@@ -150,7 +150,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                 >
                     <SmilePlus size={20} aria-hidden="true" />
                     Emoji
-                </button>
+                </Button>
                 {#if draft.media.length > 0 && draft.spoiler === ""}
                     <Checkbox
                         checked={draft.sensitive}
@@ -228,29 +228,12 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         gap: var(--space-1);
     }
 
-    .more-menu__emoji {
+    .more-menu :global(.more-menu__emoji) {
         display: none;
-        align-items: center;
-        gap: var(--space-2);
-        min-block-size: var(--size-target);
-        padding-inline: var(--space-3);
-        border-radius: var(--radius-md);
-        color: var(--text);
-        font: inherit;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        justify-content: flex-start;
 
         @media (width < 22.5em) {
             display: flex;
-        }
-
-        @media (hover: hover) {
-            &:not([aria-disabled="true"]):hover {
-                background: var(--hover);
-            }
-        }
-
-        &:not([aria-disabled="true"]):active {
-            background: var(--press);
         }
     }
 

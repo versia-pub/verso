@@ -1,5 +1,7 @@
 <script lang="ts">
 import Search from "@lucide/svelte/icons/search";
+import X from "@lucide/svelte/icons/x";
+import Button from "../../ui/button.svelte";
 
 type Props = {
     value: string;
@@ -31,6 +33,21 @@ let { value, controls, activeId, field = $bindable(), onInput, onKeyDown }: Prop
         oninput={(event) => onInput(event.currentTarget.value)}
         onkeydown={onKeyDown}
     />
+    {#if value !== ""}
+        <Button
+            variant="icon"
+            class="emoji-search__clear"
+            aria-label="Clear"
+            onmousedown={(event) => event.preventDefault()}
+            onclick={() => {
+                onInput("");
+                // A keyboard press would otherwise lose focus with the button.
+                field?.focus();
+            }}
+        >
+            <X size={20} aria-hidden="true" />
+        </Button>
+    {/if}
 </div>
 
 <style>
@@ -51,26 +68,17 @@ let { value, controls, activeId, field = $bindable(), onInput, onKeyDown }: Prop
     }
 
     .emoji-search__field {
-        padding-inline: calc(var(--space-3) + 20px + var(--space-2)) var(--space-3);
+        padding-inline: calc(var(--space-3) + 20px + var(--space-2)) var(--size-target);
+    }
 
-        /* An X like Lucide's, drawn with gradients as the CSP blocks `data:` images. */
-        &::-webkit-search-cancel-button {
-            --emoji-search-stroke:
-                transparent calc(50% - 1px), #000 calc(50% - 0.5px) calc(50% + 0.5px),
-                transparent calc(50% + 1px);
-            appearance: none;
-            inline-size: 24px;
-            block-size: 24px;
-            background: var(--muted);
-            mask:
-                linear-gradient(45deg, var(--emoji-search-stroke)) center / 12px 12px no-repeat,
-                linear-gradient(-45deg, var(--emoji-search-stroke)) center / 12px 12px no-repeat;
-            cursor: pointer;
+    .emoji-search > :global(.emoji-search__clear) {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: var(--emoji-box-inset);
+        margin-block: auto;
 
-            @media (forced-colors: active) {
-                background: ButtonText;
-                forced-color-adjust: none;
-            }
+        &:focus-visible {
+            outline-offset: calc(-1 * var(--focus-width));
         }
     }
 }

@@ -2,6 +2,7 @@
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import type { HTMLInputAttributes } from "svelte/elements";
+import Button from "../../ui/button.svelte";
 
 type Props = HTMLInputAttributes & {
     value: string;
@@ -57,15 +58,15 @@ export const blur = (): void => input?.blur();
         maxlength="500"
     />
     {#if open && value !== ""}
-        <button
-            type="button"
+        <Button
+            variant="icon"
             class="search-field__clear"
             aria-label="Clear"
             onmousedown={(event) => event.preventDefault()}
             onclick={onClear}
         >
             <X size={20} aria-hidden="true" />
-        </button>
+        </Button>
     {/if}
 </form>
 
@@ -152,7 +153,6 @@ export const blur = (): void => input?.blur();
             color: var(--muted);
         }
 
-        &::-webkit-search-cancel-button,
         &::-webkit-search-decoration {
             appearance: none;
         }
@@ -166,31 +166,14 @@ export const blur = (): void => input?.blur();
         transition: opacity var(--duration-travel) var(--ease-out);
     }
 
-    .search-field__clear {
+    .search-field :global(.search-field__clear) {
         position: absolute;
         inset-block: 0;
         inset-inline-end: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--size-target);
-        height: var(--size-target);
         margin-block: auto;
-        border-radius: var(--radius-md);
-        color: var(--muted);
 
         &:focus-visible {
             outline-offset: calc(-1 * var(--focus-width));
-        }
-
-        &:active {
-            background: var(--press);
-        }
-
-        @media (hover: hover) {
-            &:hover {
-                color: var(--text);
-            }
         }
     }
 
