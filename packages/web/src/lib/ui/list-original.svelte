@@ -9,5 +9,5 @@ type Props = {
 let { text, href }: Props = $props();
 </script>
 
-{text}
+{text}<br />
 <a {href} target="_blank" rel="noopener noreferrer">Browse the original</a>
