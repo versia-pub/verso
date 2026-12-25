@@ -4,6 +4,7 @@ import type { EditorView } from "prosemirror-view";
 import { untrack } from "svelte";
 import { acceptSuggestion, suggestionAt, type SuggestionKeyEvent } from "./editor/suggest.ts";
 import EditorPopup from "./editor-popup.svelte";
+import { hasModifier } from "../../ui/modifiers.ts";
 import { nextIndex } from "../../ui/roving.ts";
 import { type Found, keyOf, suggestionsFor } from "./suggestion-results.ts";
 import SuggestionRow from "./suggestion-row.svelte";
@@ -67,7 +68,7 @@ const accept = (suggestion: Suggestion): void => {
 
 /** Takes the keys that move through or pick a suggestion. Returns whether it took the key. */
 export const handleKey = (event: SuggestionKeyEvent): boolean => {
-    if (!open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+    if (!open || hasModifier(event)) return false;
 
     const next = nextIndex(active, results.length, event.key, "vertical");
 

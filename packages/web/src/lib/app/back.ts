@@ -2,6 +2,7 @@
  * Whether a back link should go back in the history, which keeps the page behind it as it was.
  * @module
  */
+import { hasModifier } from "../ui/modifiers.ts";
 
 /** Whether this app has an entry before the current one, whose place is `index`. */
 export const hasEarlierEntry = (index: number | undefined): boolean =>
@@ -17,4 +18,4 @@ export const backTakesHistory = (
     index: number | undefined,
 ): boolean =>
     hasEarlierEntry(index) && event.button === 0 &&
-    !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+    !hasModifier(event);

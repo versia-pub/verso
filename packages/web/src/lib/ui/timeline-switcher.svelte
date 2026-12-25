@@ -6,6 +6,7 @@ import { listHref, timelineName } from "../features/lists/names.ts";
 import { timelineLabel, visibleTimelines } from "../routes/timelines.ts";
 import { useApp } from "./app-context.ts";
 import { Menu, MenuContent, MenuItem, MenuSeparator } from "./menu/mod.ts";
+import { hasModifier } from "./modifiers.ts";
 import NavIcon from "./nav-icon.svelte";
 import ScrollFade from "./scroll-fade.svelte";
 
@@ -27,7 +28,7 @@ const lists = $derived(myLists?.lists ?? []);
 
 // A link to the timeline on screen only closes the menu, as `/` shows Local to a signed-out visitor.
 const stay = (event: MouseEvent): void => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (hasModifier(event)) return;
 
     event.preventDefault();
 };

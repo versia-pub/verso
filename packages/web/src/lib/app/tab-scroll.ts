@@ -3,6 +3,7 @@
  * @module
  */
 import { currentEntry, navEntries, type NavEntry, youEntry } from "../routes/nav.ts";
+import { hasModifier } from "../ui/modifiers.ts";
 
 /**
  * The entries whose pages keep their scroll, with the profile of `acct` if signed in. The follow
@@ -66,5 +67,5 @@ export const staysOnPage = (
         currentEntry([entry], pathname) !== undefined;
 
     return (entry.href === pathname || onSubpage) && event.button === 0 &&
-        !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+        !hasModifier(event);
 };

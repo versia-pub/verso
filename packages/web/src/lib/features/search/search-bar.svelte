@@ -4,6 +4,7 @@ import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
 import { announce } from "../../ui/announce.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
+import { hasModifier } from "../../ui/modifiers.ts";
 import Button from "../../ui/button.svelte";
 import NavIcon from "../../ui/nav-icon.svelte";
 import { backLabel } from "../lists/names.ts";
@@ -104,7 +105,7 @@ const submit = (): void => {
 
 const onPick = (event: MouseEvent): void => {
     // With a modifier the link opens elsewhere, and this page stays as it is.
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (hasModifier(event)) return;
 
     leave();
 };

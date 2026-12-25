@@ -4,6 +4,7 @@
  */
 
 import type { Attachment } from "svelte/attachments";
+import { hasModifier } from "./modifiers.ts";
 
 /** Which arrow keys move through a set, by the way the set is laid out. */
 export type Orientation = "horizontal" | "vertical";
@@ -48,12 +49,7 @@ export const rove = (
 ): Attachment<HTMLElement> =>
 (container) => {
     const onkeydown = (event: KeyboardEvent): void => {
-        if (
-            event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
-            event.shiftKey
-        ) {
-            return;
-        }
+        if (event.defaultPrevented || hasModifier(event)) return;
 
         const items = [...container.querySelectorAll<HTMLElement>(selector)];
         const current = items.findIndex((item) => item === event.target);

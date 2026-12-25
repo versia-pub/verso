@@ -6,6 +6,7 @@ import { suggestionAt, type SuggestionKeyEvent } from "./editor/suggest.ts";
 import EditorPopup from "./editor-popup.svelte";
 import { insertIcons } from "./insert-icons.ts";
 import { filterInserts, type Insert } from "./inserts.ts";
+import { hasModifier } from "../../ui/modifiers.ts";
 import { nextIndex } from "../../ui/roving.ts";
 
 type Props = {
@@ -48,7 +49,7 @@ const run = (insert: Insert): void => {
 
 /** Takes the keys that move through or pick a command. Returns whether it took the key. */
 export const handleKey = (event: SuggestionKeyEvent): boolean => {
-    if (!open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+    if (!open || hasModifier(event)) return false;
 
     const next = nextIndex(active, results.length, event.key, "vertical");
 
