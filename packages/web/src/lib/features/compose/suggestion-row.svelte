@@ -2,6 +2,7 @@
 import { useApp } from "../../ui/app-context.ts";
 import Avatar from "../../ui/avatar.svelte";
 import AccountHandle from "../../ui/status/account-handle.svelte";
+import EmojiText from "../../ui/status/emoji-text.svelte";
 import { nameOf } from "../../ui/status/name.ts";
 import { domainOf } from "../status/app-status.ts";
 import type { Suggestion } from "./suggestions.ts";
@@ -23,7 +24,10 @@ const app = useApp();
             size={28}
         />
         <span class="suggestion-row__name suggestion-row__name--account truncate">
-            {nameOf(suggestion.account)}
+            <EmojiText
+                text={nameOf(suggestion.account)}
+                emojis={suggestion.account.emojis}
+            />
         </span>
         <AccountHandle acct={suggestion.account.acct} domain={domainOf(app)} />
     {:else if suggestion.kind === "hashtag"}
