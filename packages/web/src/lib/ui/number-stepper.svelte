@@ -98,6 +98,7 @@ const commit = (input: HTMLInputElement): void => {
         display: inline-flex;
         align-items: stretch;
         block-size: var(--size-target);
+        max-inline-size: 100%;
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius-md);
@@ -163,6 +164,7 @@ const commit = (input: HTMLInputElement): void => {
         align-items: center;
         justify-content: center;
         gap: var(--space-1);
+        min-inline-size: 0;
         box-sizing: content-box;
         inline-size: calc((var(--digits) + var(--unit-chars) + 1) * 1ch);
         padding-inline: var(--space-3);

@@ -35,6 +35,7 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
 @layer components {
     .segmented-control {
         display: flex;
+        flex-wrap: wrap;
         padding: var(--space-1);
         border-radius: var(--radius-md);
         background: var(--soft);
@@ -88,13 +89,6 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         margin: 0;
         opacity: 0;
         cursor: inherit;
-    }
-
-    @media (width < 43.75em) {
-        .segmented-control {
-            display: grid;
-            grid-auto-flow: column;
-        }
     }
 }
 </style>

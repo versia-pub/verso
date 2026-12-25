@@ -87,6 +87,7 @@ const scopeOf = (key: PreferenceKey): { scope?: Scope; onScopeChange?: (scope: S
 <SettingsRow
     label="Text size"
     description="Scales posts and menus together."
+    stacked="narrow"
     {...scopeOf("textSize")}
 >
     {#snippet children(labelId, descriptionId)}

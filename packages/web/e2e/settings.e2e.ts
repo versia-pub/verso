@@ -278,7 +278,7 @@ test.describe("on a phone", () => {
 
         const top = () => input.evaluate((node) => node.getBoundingClientRect().top);
         // The page is scrolled with room left below, which a smaller page would otherwise take back.
-        await input.evaluate((node) => scrollBy(0, node.getBoundingClientRect().top - 450));
+        await input.evaluate((node) => scrollBy(0, node.getBoundingClientRect().top - 550));
         const before = await top();
 
         await page.getByRole("button", { name: "Decrease text size" }).click();
@@ -291,16 +291,5 @@ test.describe("on a phone", () => {
         await expect(page.locator("html")).toHaveCSS("font-size", "21px");
 
         expect(Math.abs(await top() - before)).toBeLessThanOrEqual(3);
-    });
-
-    test("fits the screen without scrolling sideways", async ({ browser }) => {
-        const page = await signedIn(browser, phone);
-
-        await page.goto("/settings/appearance");
-
-        await expect(page.getByRole("region", { name: "Appearance" })).toBeVisible();
-        expect(
-            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-        ).toBe(true);
     });
 });

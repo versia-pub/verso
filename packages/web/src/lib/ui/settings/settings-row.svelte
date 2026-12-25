@@ -48,11 +48,17 @@ const descriptionId = $derived(`${id}-description`);
 <style>
 @layer components {
     .settings-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: var(--space-3) var(--space-5);
         padding-block: var(--space-4);
+    }
+
+    /* The control drops below the text when large text leaves this less than 6rem. */
+    .settings-row__text {
+        flex: 1 1 6rem;
+        min-width: 0;
     }
 
     .settings-row__head {
@@ -79,6 +85,7 @@ const descriptionId = $derived(`${id}-description`);
     }
 
     .settings-row--stacked {
+        display: grid;
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -93,6 +100,7 @@ const descriptionId = $derived(`${id}-description`);
         }
 
         .settings-row--stacked-narrow {
+            display: grid;
             grid-template-columns: minmax(0, 1fr);
         }
     }

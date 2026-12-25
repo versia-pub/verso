@@ -128,6 +128,7 @@ $effect(() => {
 @layer components {
     .settings {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-4);
     }
 
@@ -139,6 +140,7 @@ $effect(() => {
 
     .settings__cards {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-5);
     }
 
