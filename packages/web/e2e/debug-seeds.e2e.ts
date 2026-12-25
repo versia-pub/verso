@@ -3,6 +3,9 @@ import { createClient } from "../src/lib/api/mod.ts";
 import { expect, logIn, newUsername, test, tokenOf } from "./fixtures.ts";
 import { controlPort } from "./ports.ts";
 
+// Home can ask for a remote avatar the server hasn't cached, and `remote.test` can't be reached.
+test.use({ ignoredConsoleErrors: [/net::ERR_/] });
+
 /** What the seeds make notifications of, besides the ones a poll's end waits for. */
 const types = [
     "favourite",
