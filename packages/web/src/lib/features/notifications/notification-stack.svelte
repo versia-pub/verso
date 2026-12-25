@@ -1,5 +1,5 @@
 <script lang="ts">
-import Avatar from "../../ui/avatar.svelte";
+import AvatarStack from "../../ui/avatar-stack.svelte";
 import { expandLabel, hiddenCount, type Person, stackOf } from "./row.ts";
 
 type Props = {
@@ -29,16 +29,7 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
     aria-controls={controls}
     onclick={ontoggle}
 >
-    {#each shown as person (person.id)}
-        <span class="notification-stack__item">
-            <Avatar name={person.name} src={person.avatar} size={avatarSize} />
-        </span>
-    {/each}
-    {#if hidden > 0}
-        <span class="notification-stack__item">
-            <span class="notification-stack__more">+{hidden}</span>
-        </span>
-    {/if}
+    <AvatarStack people={shown} size={avatarSize} more={hidden} />
     <span class="visually-hidden">{expandLabel(count)}</span>
 </button>
 
@@ -46,8 +37,6 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
 @layer components {
     .notification-stack {
         --stack-border: 2px;
-        --stack-ring: var(--surface);
-        --stack-more-bg: var(--soft);
         --stack-tint: color-mix(in srgb, var(--accent) 24%, var(--surface));
 
         position: relative;
@@ -79,33 +68,6 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
                 --stack-more-bg: var(--stack-tint);
             }
         }
-    }
-
-    .notification-stack__item {
-        display: inline-flex;
-        border: var(--stack-border) solid var(--stack-ring);
-        border-radius: calc(var(--stack-avatar) * var(--avatar-round) + var(--stack-border));
-        background: var(--stack-ring);
-        transition: border-color var(--duration-fast) var(--ease-out),
-            background-color var(--duration-fast) var(--ease-out);
-
-        &:not(:first-child) {
-            margin-inline-start: -0.5rem;
-        }
-    }
-
-    .notification-stack__more {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: var(--stack-avatar);
-        height: var(--stack-avatar);
-        padding-inline: var(--space-2);
-        border-radius: calc(var(--stack-avatar) * var(--avatar-round));
-        background: var(--stack-more-bg);
-        font-size: var(--text-sm);
-        font-weight: 600;
-        transition: background-color var(--duration-fast) var(--ease-out);
     }
 }
 </style>
