@@ -37,6 +37,7 @@ import {
     recalledScroll,
     rememberScroll,
     restoresScroll,
+    scrollEntries,
 } from "../lib/app/tab-scroll.ts";
 import { EmojiState } from "../lib/features/emoji/emoji-state.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
@@ -46,7 +47,7 @@ import SearchBar from "../lib/features/search/search-bar.svelte";
 import { SearchState } from "../lib/features/search/search-state.svelte.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { showPosted } from "../lib/features/timeline/posted.ts";
-import { navEntries, type NavEntry, visibleEntries, youEntry } from "../lib/routes/nav.ts";
+import { navEntries, visibleEntries } from "../lib/routes/nav.ts";
 import { settingsTopBar } from "../lib/routes/settings.ts";
 import { currentAccount } from "../lib/session/accounts.ts";
 import { browserContext } from "../lib/session/browser.ts";
@@ -66,16 +67,10 @@ const launch = untrack(() => data.launch);
 
 onNavigate(transitionNavigation);
 
-// The pages whose scroll is kept. The follow lists load again each time, so theirs isn't.
-const scrollEntries = (): readonly NavEntry[] =>
-    session.current === undefined ? navEntries : [
-        ...navEntries,
-        { ...youEntry(session.current.acct), below: ["with_replies", "media"] },
-    ];
-
 beforeNavigate(({ from }) => {
     const store = runtime.current?.store;
-    if (store === undefined || from === null || !keepsScroll(scrollEntries(), from.url.pathname)) {
+    const entries = scrollEntries(session.current?.acct);
+    if (store === undefined || from === null || !keepsScroll(entries, from.url.pathname)) {
         return;
     }
 
@@ -86,8 +81,9 @@ beforeNavigate(({ from }) => {
 afterNavigate(({ type, from, to }) => {
     const store = runtime.current?.store;
     if (store === undefined || type === undefined || to === null) return;
+    const entries = scrollEntries(session.current?.acct);
     // Kit's types say otherwise, but `url` is null on the first load.
-    if (!restoresScroll(scrollEntries(), type, from?.url?.pathname, to.url.pathname)) return;
+    if (!restoresScroll(entries, type, from?.url?.pathname, to.url.pathname)) return;
 
     const y = recalledScroll(store, to.url.pathname);
     if (y !== undefined) globalThis.scrollTo({ top: y, behavior: "instant" });

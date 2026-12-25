@@ -2,7 +2,22 @@
  * Keeping the scroll position of the pages in the nav, so coming back to one by a link finds it again.
  * @module
  */
-import { currentEntry, type NavEntry } from "../routes/nav.ts";
+import { currentEntry, navEntries, type NavEntry, youEntry } from "../routes/nav.ts";
+
+/**
+ * The entries whose pages keep their scroll, with the profile of `acct` if signed in. The follow
+ * lists load again each time, so theirs isn't kept.
+ */
+export const scrollEntries = (acct: string | undefined): readonly NavEntry[] => {
+    // Only Explore's timelines, or a new search would open where the last one was scrolled.
+    const entries = navEntries.map((entry) =>
+        entry.href === "/explore" ? { ...entry, below: ["local", "federated"] } : entry
+    );
+
+    return acct === undefined
+        ? entries
+        : [...entries, { ...youEntry(acct), below: ["with_replies", "media"] }];
+};
 
 /** How a navigation started, as Kit names it. */
 export type NavigationKind = "enter" | "form" | "leave" | "link" | "goto" | "popstate";

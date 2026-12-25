@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { prefersReducedMotion } from "svelte/motion";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
@@ -26,6 +27,8 @@ type Props = {
     original?: string;
     /** Unsent posts, shown above the feed's. */
     pending?: readonly OutboxPost[];
+    /** What ends the feed, in place of "You're all caught up.", when `original` doesn't. */
+    end?: Snippet;
 };
 
 const TEXT: FeedListText = {
@@ -41,6 +44,7 @@ let {
     pinned,
     original,
     pending = [],
+    end,
 }: Props = $props();
 
 const app = useApp();
@@ -108,7 +112,7 @@ const retryPinned = async (): Promise<void> => {
     extraRows={pending.length > 0}
     text={TEXT}
     onreveal={reveal}
-    end={original === undefined ? undefined : originalEnd}
+    end={original === undefined ? end : originalEnd}
 >
     {#snippet skeleton()}
         <TimelineSkeleton />

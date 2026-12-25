@@ -5,8 +5,24 @@ import {
     recalledScroll,
     rememberScroll,
     restoresScroll,
+    scrollEntries,
     staysOnPage,
 } from "./tab-scroll.ts";
+
+Deno.test("Explore keeps the scroll of its timelines and not of search results", () => {
+    const entries = scrollEntries(undefined);
+
+    for (const path of ["/explore", "/explore/local", "/explore/federated"]) {
+        assertEquals(keepsScroll(entries, path), true, path);
+    }
+    assertEquals(keepsScroll(entries, "/explore/search"), false);
+});
+
+Deno.test("a signed-in viewer's profile keeps its scroll, but not its follow lists", () => {
+    assertEquals(keepsScroll(scrollEntries(undefined), "/@alice"), false);
+    assertEquals(keepsScroll(scrollEntries("alice"), "/@alice/media"), true);
+    assertEquals(keepsScroll(scrollEntries("alice"), "/@alice/followers"), false);
+});
 
 const click = (init: Partial<MouseEvent> = {}): MouseEvent =>
     ({
