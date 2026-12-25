@@ -1,5 +1,6 @@
 @layer components {
     .composer-dialog {
+        --composer-inset: var(--space-5);
         /* Toasts clear the footer: its controls and block padding, and a gap. */
         --app-shell-bottom: calc(var(--size-target) + 2 * var(--space-3) + var(--space-2));
         /* The gap above and below the panel, which a taller editor can't take. */
@@ -23,9 +24,9 @@
         flex: none;
         align-items: center;
         gap: var(--space-3);
-        padding: var(--space-3) var(--space-5);
+        padding: var(--space-3) var(--composer-inset);
         /* The body's 24px resize grip sits in this padding, at any text size. */
-        padding-inline-end: max(var(--space-5), 24px);
+        padding-inline-end: max(var(--composer-inset), 24px);
     }
 
     /* A wrapper to make the tools inert at once, which lays out nothing itself. */
@@ -50,16 +51,16 @@
     .composer-dialog__schedule {
         display: flex;
         flex: none;
-        padding-inline: var(--space-5);
+        padding-inline: var(--composer-inset);
     }
 
     @media (width < 43.75em) {
-        .composer-dialog__schedule {
-            padding-inline: var(--space-4);
+        .composer-dialog {
+            --composer-inset: var(--space-4);
         }
 
         .composer-dialog__footer {
-            padding-inline: var(--space-4);
+            padding-inline-end: var(--composer-inset);
             /* Only large text needs a second line. */
             flex-wrap: wrap;
             gap: var(--space-2);

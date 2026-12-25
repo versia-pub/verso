@@ -107,7 +107,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
         flex: none;
         align-items: center;
         gap: var(--space-3);
-        padding: var(--space-3) var(--space-5);
+        padding: var(--space-3) var(--composer-inset);
     }
 
     /* The 20px X ends where the Post button does, and its button's box hangs outside. */
@@ -133,7 +133,6 @@ export const focusDrafts = (): void => draftsPill?.focus();
             /* The account is centred unless one side's buttons need more than an equal share. */
             grid-template-columns: 1fr minmax(0, auto) 1fr;
             gap: var(--space-2);
-            padding-inline: var(--space-4);
             container-type: inline-size;
         }
 

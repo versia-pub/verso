@@ -135,7 +135,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         flex-direction: column;
         gap: var(--space-2);
         min-height: 12rem;
-        padding: var(--space-2) var(--space-5) var(--space-4);
+        padding: var(--space-2) var(--composer-inset) var(--space-4);
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -234,12 +234,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
     .drafts-panel__pick:not([aria-disabled="true"]):active {
         background: var(--press);
         scale: var(--scale-press);
-    }
-
-    @media (width < 43.75em) {
-        .drafts-panel {
-            padding-inline: var(--space-4);
-        }
     }
 }
 </style>

@@ -209,7 +209,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         flex-direction: column;
         gap: var(--space-3);
         min-height: var(--composer-body-min);
-        padding: var(--space-2) var(--space-5);
+        padding: var(--space-2) var(--composer-inset);
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -249,8 +249,8 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
             position: relative;
             min-height: 3rem;
             /* The scrollbar sits at the dialog's edge. */
-            margin-inline: calc(-1 * var(--space-5));
-            padding-inline: var(--space-5);
+            margin-inline: calc(-1 * var(--composer-inset));
+            padding-inline: var(--composer-inset);
             overflow: hidden auto;
             overscroll-behavior: contain;
         }
@@ -274,7 +274,6 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
 
     @media (width < 43.75em) {
         .composer-body {
-            padding-inline: var(--space-4);
             /* iOS zooms into a field under 16px when it takes focus. */
             font-size: var(--text-base);
         }

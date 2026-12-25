@@ -52,13 +52,7 @@ const clashAcct = $derived(
 <style>
 @layer components {
     .composer-notices {
-        padding-inline: var(--space-5);
-    }
-
-    @media (width < 43.75em) {
-        .composer-notices {
-            padding-inline: var(--space-4);
-        }
+        padding-inline: var(--composer-inset);
     }
 }
 </style>
