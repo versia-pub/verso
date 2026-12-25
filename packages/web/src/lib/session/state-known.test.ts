@@ -1,8 +1,12 @@
 import { assertEquals } from "@std/assert";
 import { credentialAccount } from "../api/testing.ts";
+import { importRunes } from "../testing/runes.ts";
 import { addAccount, listAccounts, switchTo } from "./accounts.ts";
-import { SessionController, type SessionSnapshot } from "./controller.ts";
 import { credentials, type Reply, testContext } from "./testing.ts";
+
+const { Session } = await importRunes<typeof import("./state.svelte.ts")>(
+    import.meta.resolve("./state.svelte.ts"),
+);
 
 const alice = { id: "1", acct: "alice", token: "token-a" };
 const bob = { id: "2", acct: "bob", token: "token-b" };
@@ -11,7 +15,7 @@ const down: Reply = { status: 500, body: { error: "down" } };
 const refused: Reply = { status: 401, body: { error: "no" } };
 
 /**
- * A controller with `stored` accounts, whose checks wait until `answer` is called for them.
+ * A session with `stored` accounts, whose checks wait until `answer` is called for them.
  * Revoking a token answers with the status `revoked`, and going to the login page throws.
  */
 const gated = (stored: readonly (typeof alice)[] = [alice], revoked = 200) => {
@@ -38,20 +42,14 @@ const gated = (stored: readonly (typeof alice)[] = [alice], revoked = 200) => {
     for (const account of stored) addAccount(context, account);
     if (stored[0] !== undefined) switchTo(context, stored[0].id);
 
-    const snapshots: SessionSnapshot[] = [];
-    const controller = new SessionController(
-        context,
-        () => {
-            throw new Error("blocked");
-        },
-        (s) => snapshots.push(s),
-    );
+    const session = new Session(context, () => {
+        throw new Error("blocked");
+    });
     const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
     return {
         context,
-        controller,
-        snapshots,
+        session,
         flush,
         waiting: () => waiting.length,
         /** Answers the oldest waiting check that was made with `token`. */
@@ -67,104 +65,104 @@ const gated = (stored: readonly (typeof alice)[] = [alice], revoked = 200) => {
     };
 };
 
-/** What a snapshot says of the account. */
-const view = ({ account, confirmed, currentId }: SessionSnapshot) => [
+/** What a session says of the account. */
+const view = ({ account, confirmed, currentId }: InstanceType<typeof Session>) => [
     account?.id,
     confirmed,
     currentId,
 ];
 
 Deno.test("a known current account is reported before it is checked", async () => {
-    const { controller, snapshots, answer } = gated();
+    const { session, answer } = gated();
 
-    const started = controller.start(known);
+    const started = session.start(known);
 
-    const [first] = snapshots;
-    assertEquals(first?.account, known);
-    assertEquals(first?.accounts, [alice]);
-    assertEquals([first?.loading, first?.confirmed, first?.currentId], [false, false, "1"]);
+    assertEquals(session.account, known);
+    assertEquals(session.accounts, [alice]);
+    assertEquals([session.loading, session.confirmed, session.currentId], [false, false, "1"]);
 
     await answer("token-a", credentials("1", "alice"));
     await started;
 
-    assertEquals(view(controller.snapshot), ["1", true, "1"]);
+    assertEquals(view(session), ["1", true, "1"]);
 });
 
 Deno.test("a known account that isn't the current one is ignored", async () => {
-    const { controller, snapshots, answer } = gated([bob, alice]);
+    const { session, answer } = gated([bob, alice]);
 
-    const started = controller.start(known);
+    const started = session.start(known);
 
-    assertEquals(snapshots.map(({ account, loading }) => [account, loading]), [[undefined, true]]);
+    assertEquals([session.account, session.loading], [undefined, true]);
     await answer("token-b", credentials("2", "bob"));
     await started;
 });
 
 Deno.test("a known account with nothing stored is ignored", async () => {
-    const { controller, snapshots } = gated([]);
+    const { session } = gated([]);
 
-    await controller.start(known);
+    const started = session.start(known);
 
-    assertEquals(snapshots.map(({ account }) => account), [undefined, undefined]);
-    assertEquals(view(controller.snapshot), [undefined, false, undefined]);
+    assertEquals([session.account, session.loading], [undefined, true]);
+    await started;
+    assertEquals(view(session), [undefined, false, undefined]);
 });
 
 Deno.test("a failed check keeps the known account, unconfirmed, until a retry", async () => {
-    const { controller, answer } = gated();
-    const started = controller.start(known);
+    const { session, answer } = gated();
+    const started = session.start(known);
     for (let attempt = 0; attempt < 3; attempt++) await answer("token-a", down);
     await started;
 
-    assertEquals(view(controller.snapshot), ["1", false, "1"]);
-    assertEquals(controller.snapshot.error !== undefined, true);
+    assertEquals(view(session), ["1", false, "1"]);
+    assertEquals(session.error !== undefined, true);
 
-    const retried = controller.retry();
+    const retried = session.retry();
     await answer("token-a", credentials("1", "alice"));
     await retried;
 
-    assertEquals(view(controller.snapshot), ["1", true, "1"]);
-    assertEquals(controller.snapshot.error, undefined);
+    assertEquals(view(session), ["1", true, "1"]);
+    assertEquals(session.error, undefined);
 });
 
 Deno.test("a login that fails after an unreached check has its own error", async () => {
-    const { controller, answer } = gated();
-    const started = controller.start(known);
+    const { session, answer } = gated();
+    const started = session.start(known);
     for (let attempt = 0; attempt < 3; attempt++) await answer("token-a", down);
     await started;
 
-    await controller.login("/");
+    await session.login("/");
 
-    assertEquals([controller.snapshot.error, controller.snapshot.unreached], ["blocked", false]);
+    assertEquals([session.error, session.unreached], ["blocked", false]);
 });
 
 Deno.test("a refused known account falls to the next account", async () => {
-    const { context, controller, answer } = gated([alice, bob]);
+    const { context, session, answer } = gated([alice, bob]);
 
-    const started = controller.start(known);
+    const started = session.start(known);
     await answer("token-a", refused);
     await answer("token-b", credentials("2", "bob"));
     await started;
 
-    assertEquals(view(controller.snapshot), ["2", true, "2"]);
+    assertEquals(view(session), ["2", true, "2"]);
     assertEquals(listAccounts(context), [bob]);
 });
 
 Deno.test("a refused known account with no other leaves nobody signed in", async () => {
-    const { controller, answer } = gated();
+    const { session, answer } = gated();
 
-    const started = controller.start(known);
+    const started = session.start(known);
     await answer("token-a", refused);
     await started;
 
-    assertEquals(view(controller.snapshot), [undefined, false, undefined]);
+    assertEquals(view(session), [undefined, false, undefined]);
 });
 
 Deno.test("signing out of another account during the check checks the current one again", async () => {
-    const { controller, answer, flush, waiting } = gated([alice, bob]);
-    const started = controller.start(known);
+    const { session, answer, flush, waiting } = gated([alice, bob]);
+    const started = session.start(known);
     await flush();
 
-    const signedOut = controller.logout(bob.id);
+    const signedOut = session.logout(bob.id);
     await flush();
     await flush();
     const checks = waiting();
@@ -173,75 +171,75 @@ Deno.test("signing out of another account during the check checks the current on
     await Promise.all([started, signedOut]);
 
     assertEquals(checks, 2);
-    assertEquals(view(controller.snapshot), ["1", true, "1"]);
+    assertEquals(view(session), ["1", true, "1"]);
 });
 
 Deno.test("a failed revoke is reported over the check that fails after it", async () => {
-    const { controller, answer } = gated([alice, bob], 403);
-    const started = controller.start(known);
+    const { session, answer } = gated([alice, bob], 403);
+    const started = session.start(known);
     for (let attempt = 0; attempt < 3; attempt++) await answer("token-a", down);
     await started;
-    const unreached = [controller.snapshot.unreached];
+    const unreached = [session.unreached];
 
-    const signedOut = controller.logout(bob.id);
+    const signedOut = session.logout(bob.id);
     for (let attempt = 0; attempt < 3; attempt++) await answer("token-a", down);
     await signedOut;
-    unreached.push(controller.snapshot.unreached);
+    unreached.push(session.unreached);
 
     assertEquals(unreached, [true, false]);
-    assertEquals(controller.snapshot.error?.includes("403"), true);
-    assertEquals(view(controller.snapshot), ["1", false, "1"]);
+    assertEquals(session.error?.includes("403"), true);
+    assertEquals(view(session), ["1", false, "1"]);
 });
 
 Deno.test("switching during the check gives the account switched to", async () => {
-    const { controller, answer, flush } = gated([alice, bob]);
-    const started = controller.start(known);
+    const { session, answer, flush } = gated([alice, bob]);
+    const started = session.start(known);
     await flush();
 
-    const switched = controller.switchTo(bob.id);
+    const switched = session.switchTo(bob.id);
     await answer("token-b", credentials("2", "bob"));
     await answer("token-a", credentials("1", "alice"));
     await Promise.all([started, switched]);
 
-    assertEquals(view(controller.snapshot), ["2", true, "2"]);
+    assertEquals(view(session), ["2", true, "2"]);
 });
 
 Deno.test("an account that another tab replaces during its check isn't confirmed", async () => {
-    const { context, controller, answer, flush } = gated([alice, bob]);
-    const started = controller.start(known);
+    const { context, session, answer, flush } = gated([alice, bob]);
+    const started = session.start(known);
     await flush();
 
     switchTo(context, bob.id);
     await answer("token-a", credentials("1", "alice"));
     await started;
 
-    assertEquals(view(controller.snapshot), [undefined, false, "2"]);
+    assertEquals(view(session), [undefined, false, "2"]);
 });
 
-Deno.test("a refused account is dropped from the snapshot while the next one is checked", async () => {
-    const { controller, answer, waiting } = gated([alice, bob]);
-    const started = controller.start(known);
+Deno.test("a refused account is dropped while the next one is checked", async () => {
+    const { session, answer, waiting } = gated([alice, bob]);
+    const started = session.start(known);
 
     await answer("token-a", refused);
 
     assertEquals(waiting(), 1);
-    assertEquals(view(controller.snapshot), [undefined, false, "2"]);
-    assertEquals(controller.snapshot.accounts, [bob]);
+    assertEquals(view(session), [undefined, false, "2"]);
+    assertEquals(session.accounts, [bob]);
 
     await answer("token-b", credentials("2", "bob"));
     await started;
 });
 
 Deno.test("a replaced action's refusal reports only what is stored", async () => {
-    const { controller, answer, flush } = gated([alice, bob]);
-    const started = controller.start(known);
+    const { session, answer, flush } = gated([alice, bob]);
+    const started = session.start(known);
     await flush();
-    const retried = controller.retry();
+    const retried = session.retry();
 
     await answer("token-a", refused);
 
-    assertEquals(view(controller.snapshot), ["1", false, "2"]);
-    assertEquals(controller.snapshot.accounts, [bob]);
+    assertEquals(view(session), ["1", false, "2"]);
+    assertEquals(session.accounts, [bob]);
 
     await answer("token-a", refused);
     await answer("token-b", credentials("2", "bob"));
