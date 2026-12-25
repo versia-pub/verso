@@ -112,10 +112,10 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
 
         &:is([aria-pressed="true"], [aria-expanded="true"]) {
             --button-fill: var(--accent-soft);
-            --button-hover-mix: 100%;
+            --button-label: var(--text);
 
             background: var(--button-fill);
-            color: var(--text);
+            color: var(--button-label);
 
             /* Forced colors drop the background, so the border shows the state there. */
             @media (forced-colors: active) {
@@ -136,24 +136,13 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
         }
 
         @media (hover: hover) {
-            /* A fill moves toward its label: `--text` over the accent hardly shows in dark. */
-            &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft):hover {
-                background: color-mix(in oklab, var(--button-fill) var(--button-hover-mix, 92%),
-                    var(--button-label));
-            }
-
-            &:where(.button--ghost, .button--icon:not([aria-pressed="true"], [aria-expanded="true"])):hover {
+            &:where(.button--ghost, .button--icon):hover {
                 background: var(--hover);
             }
 
             &:where(.button--icon):hover {
                 color: var(--text);
             }
-        }
-
-        &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft):active {
-            background: color-mix(in oklab, var(--button-fill) var(--button-press-mix, 85%),
-                var(--button-label));
         }
 
         &:where(.button--ghost, .button--icon):active {
@@ -164,8 +153,19 @@ let { variant = "accent", href, children, class: className, ...rest }: Props = $
             color: var(--text);
         }
 
-        &:where(.button--icon, .button--icon-soft):is([aria-pressed="true"], [aria-expanded="true"]):active {
-            background: var(--accent-strong);
+        /* A fill moves toward its label: `--text` over the accent hardly shows in dark. */
+        &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft, .button--icon:is([aria-pressed="true"], [aria-expanded="true"])) {
+            @media (hover: hover) {
+                &:hover {
+                    background: color-mix(in oklab, var(--button-fill) var(--button-hover-mix, 92%),
+                        var(--button-label));
+                }
+            }
+
+            &:active {
+                background: color-mix(in oklab, var(--button-fill) var(--button-press-mix, 85%),
+                    var(--button-label));
+            }
         }
     }
 }
