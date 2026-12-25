@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { AccountMute } from "../../api/mod.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import MenuPanel from "../../ui/menu/menu-panel.svelte";
@@ -8,26 +9,19 @@ import { MUTE_DURATIONS } from "../profile/profile-menu.ts";
 type Props = {
     /** Like `@bob`. */
     handle: string;
-    /** Whether to hide their notifications too. */
-    notifications: boolean;
-    /** How long it lasts, where 0 is until it is undone. */
-    seconds: number;
     /** The "Mute…" item. */
     opener: () => HTMLElement | undefined;
     oncancel: () => void;
-    onmute: () => void;
+    onmute: (mute: AccountMute) => void;
 };
 
-let {
-    handle,
-    notifications = $bindable(),
-    seconds = $bindable(),
-    opener,
-    oncancel,
-    onmute,
-}: Props = $props();
+let { handle, opener, oncancel, onmute }: Props = $props();
 
 const id = $props.id();
+
+let notifications = $state(true);
+// 0 lasts until it is undone.
+let seconds = $state(0);
 </script>
 
 <MenuPanel title="Mute {handle}?" description="You won't see their posts. They won't know."
@@ -49,6 +43,8 @@ const id = $props.id();
     </div>
     {#snippet actions()}
         <Button variant="ghost" data-keep-open onclick={oncancel}>Cancel</Button>
-        <Button variant="strong" onclick={onmute}>Mute</Button>
+        <Button variant="strong" onclick={() => onmute({ notifications, duration: seconds })}>
+            Mute
+        </Button>
     {/snippet}
 </MenuPanel>

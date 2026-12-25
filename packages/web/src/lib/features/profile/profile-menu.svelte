@@ -8,10 +8,9 @@ import type { Account, Relationship } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu/mod.ts";
 import { originalUrl } from "../../ui/original.ts";
-import BlockPanel from "../account/block-panel.svelte";
+import AccountPanels from "../account/account-panels.svelte";
 import ListsItem from "../account/lists-item.svelte";
-import ListsPanel, { listsOf } from "../account/lists-panel.svelte";
-import MutePanel from "../account/mute-panel.svelte";
+import { listsOf } from "../account/lists-panel.svelte";
 import { profileMenu } from "./profile-menu.ts";
 
 type Props = {
@@ -30,8 +29,6 @@ const relationships = $derived(app.relationships);
 
 const rows: { lists?: HTMLElement; mute?: HTMLElement; block?: HTMLElement } = {};
 let view = $state<"menu" | "lists" | "mute" | "block">("menu");
-let notifications = $state(true);
-let seconds = $state(0);
 
 const membership = $derived(
     app.client === undefined ? undefined : listsOf(app.client, account.id),
@@ -43,11 +40,7 @@ const items = $derived(profileMenu(relationship, name));
 
 // It runs before the popover shows, so it never changes what is on screen as it fades out.
 const onBeforeToggle = (event: ToggleEvent): void => {
-    if (event.newState !== "open") return;
-
-    view = "menu";
-    notifications = true;
-    seconds = 0;
+    if (event.newState === "open") view = "menu";
 };
 
 const openLists = (): void => {
@@ -127,28 +120,15 @@ const back = (): void => {
                 <Ban size={20} aria-hidden="true" />
                 {items.block.label}
             </MenuItem>
-        {:else if view === "lists"}
-            {#if membership !== undefined}
-                <ListsPanel {membership} handle={name} opener={() => rows.lists} onback={back} />
-            {/if}
-        {:else if view === "mute"}
-            <MutePanel
-                handle={name}
-                bind:notifications
-                bind:seconds
-                opener={() => rows.mute}
-                oncancel={back}
-                onmute={() =>
-                void app.toasts.act(
-                    relationships?.mute(account.id, { notifications, duration: seconds }),
-                    items.mute.error,
-                )}
-            />
         {:else}
-            <BlockPanel
+            <AccountPanels
+                panel={view}
+                {membership}
                 handle={name}
-                opener={() => rows.block}
-                oncancel={back}
+                {rows}
+                onback={back}
+                onmute={(mute) =>
+                void app.toasts.act(relationships?.mute(account.id, mute), items.mute.error)}
                 onblock={() =>
                 void app.toasts.act(relationships?.block(account.id), items.block.error)}
             />

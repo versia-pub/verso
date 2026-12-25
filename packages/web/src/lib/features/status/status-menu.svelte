@@ -5,16 +5,13 @@ import type { AccountMute, Status } from "../../api/mod.ts";
 import { hasEarlierEntry } from "../../app/back.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { useApp } from "../../ui/app-context.ts";
-import Button from "../../ui/button.svelte";
 import { useMenu } from "../../ui/menu/menu-context.ts";
-import { MenuContent, MenuPanel } from "../../ui/menu/mod.ts";
+import { ConfirmPanel, MenuContent } from "../../ui/menu/mod.ts";
 import { nameOf } from "../../ui/status/name.ts";
-import BlockPanel from "../account/block-panel.svelte";
-import ListsPanel, { listsOf } from "../account/lists-panel.svelte";
-import MutePanel from "../account/mute-panel.svelte";
+import AccountPanels from "../account/account-panels.svelte";
+import { listsOf } from "../account/lists-panel.svelte";
 import { composeLimits } from "../compose/limits.ts";
 import { deleteAndRedraft } from "../compose/redraft.ts";
-import RedraftPanel from "./redraft-panel.svelte";
 import {
     copy,
     copyResponse,
@@ -50,8 +47,6 @@ let view = $state<"unopened" | "menu" | "lists" | "mute" | "block" | "delete" | 
 );
 // Whether fetching the relationship failed on the last opening.
 let failed = $state(false);
-let notifications = $state(true);
-let seconds = $state(0);
 
 const post = $derived(status.reblog ?? status);
 const authorId = $derived(post.account.id);
@@ -80,8 +75,6 @@ const onBeforeToggle = (event: ToggleEvent): void => {
     if (event.newState !== "open") return;
 
     view = "menu";
-    notifications = true;
-    seconds = 0;
     failed = false;
     if (menu.others === undefined || load === undefined) return;
 
@@ -273,42 +266,33 @@ const choose = (id: ItemId): void => {
 >
     {#if view === "menu"}
         <StatusMenuItems groups={menu.groups} lists={menu.others?.lists} {rows} onchoose={choose} />
-    {:else if view === "lists"}
-        {#if membership !== undefined}
-            <ListsPanel {membership} {handle} opener={() => rows.lists} onback={back} />
-        {/if}
-    {:else if view === "mute"}
-        <MutePanel
-            {handle}
-            bind:notifications
-            bind:seconds
-            opener={() => rows.mute}
-            oncancel={back}
-            onmute={() =>
-            changeOnceLoaded("mute", strangerMenu(handle).mute.error, {
-                notifications,
-                duration: seconds,
-            })}
-        />
-    {:else if view === "block"}
-        <BlockPanel
-            {handle}
-            opener={() => rows.block}
-            oncancel={back}
-            onblock={() => changeOnceLoaded("block", strangerMenu(handle).block.error)}
-        />
     {:else if view === "delete"}
-        <MenuPanel
+        <ConfirmPanel
             title="Delete this post?"
             description="You can't undo this, and other servers may keep a copy."
+            label="Delete"
             opener={() => rows.delete}
-        >
-            {#snippet actions()}
-                <Button variant="ghost" data-keep-open onclick={back}>Cancel</Button>
-                <Button variant="danger" onclick={remove}>Delete</Button>
-            {/snippet}
-        </MenuPanel>
+            oncancel={back}
+            onconfirm={remove}
+        />
     {:else if view === "redraft"}
-        <RedraftPanel opener={() => rows.redraft} oncancel={back} onredraft={redraft} />
+        <ConfirmPanel
+            title="Delete and redraft this post?"
+            description="Its likes, boosts and reactions go with it, but replies stay. The text and media open as a new draft."
+            label="Delete and redraft"
+            opener={() => rows.redraft}
+            oncancel={back}
+            onconfirm={redraft}
+        />
+    {:else if view !== "unopened"}
+        <AccountPanels
+            panel={view}
+            {membership}
+            {handle}
+            {rows}
+            onback={back}
+            onmute={(mute) => changeOnceLoaded("mute", strangerMenu(handle).mute.error, mute)}
+            onblock={() => changeOnceLoaded("block", strangerMenu(handle).block.error)}
+        />
     {/if}
 </MenuContent>
