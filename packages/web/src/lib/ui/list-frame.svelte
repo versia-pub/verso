@@ -1,0 +1,163 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import { keepFocus } from "./keep-focus.ts";
+import ListMore from "./list-more.svelte";
+import ListNotice from "./list-notice.svelte";
+
+type Props = {
+    /** Whether to show `loadingContent` while the first page loads. */
+    firstLoad: boolean;
+    /** A line of text, or a skeleton with its own label. */
+    loadingContent?: string | Snippet;
+    /** Whether the list shows. */
+    showList: boolean;
+    /** Whether the end text or Load more shows. An error always does. */
+    showFooter: boolean;
+    loading: boolean;
+    /** Says a page couldn't be loaded, or is `undefined` when none failed. */
+    error: string | undefined;
+    onretry: () => void;
+    done: boolean;
+    /** Gets the next page. */
+    onload: () => void;
+    /** The label of the Load more button. */
+    label: string;
+    /** Whether coming near the end loads the next page by itself. */
+    watch: boolean;
+    /** What ends the list, in place of "You're all caught up.", and shows under an empty list. */
+    end?: Snippet;
+    /** What an empty list says. */
+    empty?: Snippet;
+    above?: Snippet;
+    /** The list. */
+    children: Snippet;
+    /** The element of `children`, for focus. */
+    list: HTMLElement | undefined;
+    /** The empty or loading part, whichever shows, for focus. */
+    emptyElement?: HTMLElement;
+};
+
+let {
+    firstLoad,
+    loadingContent,
+    showList,
+    showFooter,
+    loading,
+    error,
+    onretry,
+    done,
+    onload,
+    label,
+    watch,
+    end,
+    empty,
+    above,
+    children,
+    list,
+    emptyElement = $bindable(),
+}: Props = $props();
+
+let footer = $state<HTMLElement>();
+
+// Where focus goes from the part that had it, like Retry, to the part that takes its place.
+const focusTarget = (): HTMLElement | undefined =>
+    list ?? emptyElement ?? footer?.querySelector("button") ?? undefined;
+
+// From one part of the footer to the next, focus stays in the footer, even with a list.
+const footerTarget = (): HTMLElement | undefined =>
+    footer?.querySelector<HTMLElement>("button, a, .list-frame__end") ?? undefined;
+</script>
+
+<!-- Not busy on the first load, which would hold back the skeleton's announcement. -->
+<div class="list-frame" aria-busy={!firstLoad && loading}>
+    {@render above?.()}
+
+    {#if showList}
+        {@render children()}
+    {:else if !firstLoad && error === undefined}
+        <div class="list-frame__empty" tabindex="-1" bind:this={emptyElement}>
+            {@render empty?.()}
+            {#if end}
+                <p class="list-frame__message list-frame__message--end">{@render end()}</p>
+            {/if}
+        </div>
+    {/if}
+    {#if firstLoad}
+        <div
+            class="list-frame__loading"
+            tabindex="-1"
+            bind:this={emptyElement}
+            {@attach keepFocus(focusTarget)}
+        >
+            {#if typeof loadingContent === "string"}
+                <p class="list-frame__message">{loadingContent}</p>
+            {:else}
+                {@render loadingContent?.()}
+            {/if}
+        </div>
+    {/if}
+
+    {#if error !== undefined || showFooter}
+        <div bind:this={footer} {@attach keepFocus(focusTarget)}>
+            {#if error !== undefined}
+                <ListNotice
+                    message={error}
+                    action="Retry"
+                    onaction={onretry}
+                    alert
+                    inset
+                    {@attach keepFocus(footerTarget)}
+                />
+            {:else if done}
+                <p class="list-frame__end" tabindex="-1" {@attach keepFocus(footerTarget)}>
+                    {#if end}{@render end()}{:else}You're all caught up.{/if}
+                </p>
+            {:else}
+                <div {@attach keepFocus(footerTarget)}>
+                    <ListMore {onload} {loading} {label} {watch} />
+                </div>
+            {/if}
+        </div>
+    {/if}
+</div>
+
+<style>
+@layer components {
+    /* In a column, an empty list fills it and centres what it says. */
+    .list-frame:has(> .list-frame__empty),
+    .list-frame__empty {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
+    .list-frame__empty {
+        justify-content: center;
+    }
+
+    /* Inset, as the panel's scroll box or a phone's edges would clip the ring. */
+    .list-frame > :global([tabindex="-1"]:focus-visible),
+    .list-frame__end:focus-visible {
+        outline-offset: calc(-1 * var(--focus-width));
+    }
+
+    .list-frame__message {
+        margin: 0;
+        padding: var(--space-4) var(--post-inset);
+        color: var(--muted);
+    }
+
+    .list-frame__message--end {
+        padding-block-start: 0;
+        text-align: center;
+    }
+
+    .list-frame__end {
+        margin: 0;
+        padding: var(--space-5) var(--post-inset) var(--space-2);
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        text-align: center;
+    }
+}
+</style>

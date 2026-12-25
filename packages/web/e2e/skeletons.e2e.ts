@@ -168,10 +168,10 @@ test.describe("when Home fails to load", () => {
         await page.getByRole("button", { name: "Retry" }).click();
 
         await expect(rows(main(page))).toHaveCount(6);
-        await expect(main(page).locator(".feed-list__loading")).toBeFocused();
+        await expect(main(page).locator(".list-frame__loading")).toBeFocused();
         release();
         await expect(page.getByText("Nothing here yet")).toBeVisible();
-        await expect(main(page).locator(".feed-list__empty")).toBeFocused();
+        await expect(main(page).locator(".list-frame__empty")).toBeFocused();
     });
 
     test("Retry has focus again after it fails", async ({ page }) => {
@@ -287,7 +287,7 @@ test.describe("when notifications fail to load", () => {
         await page.getByRole("button", { name: "Retry" }).click();
 
         await expect(rows(page)).toHaveCount(6);
-        await expect(main(page).locator(".feed-list__loading")).toBeFocused();
+        await expect(main(page).locator(".list-frame__loading")).toBeFocused();
         release();
         await expect(page.getByText("No notifications yet")).toBeVisible();
     });

@@ -21,7 +21,7 @@ import type { FeedState } from "../store/state.svelte.ts";
 import Button from "./button.svelte";
 import { FeedWindow, provideFeedWindow } from "./feed-window.svelte.ts";
 import { keepFocus } from "./keep-focus.ts";
-import ListFooter from "./list-footer.svelte";
+import ListFrame from "./list-frame.svelte";
 import ListNotice from "./list-notice.svelte";
 import { EXIT, motionMs } from "./motion.ts";
 import { TOP } from "./scrollers.ts";
@@ -75,7 +75,6 @@ let {
 const feedWindow = new FeedWindow(() => feed, () => scroller);
 provideFeedWindow(feedWindow);
 
-let footer = $state<HTMLElement>();
 let asked = $state(false);
 let scrollY = $state(0);
 let scrollTop = $state(0);
@@ -153,10 +152,6 @@ $effect(() => {
 // Kit restores the scroll position before this, and the travel transition looks up its post after.
 afterNavigate(() => feedWindow.update());
 
-// Where focus goes from the part that had it, like Retry, to the part that takes its place.
-const focusTarget = (): HTMLElement | undefined =>
-    list ?? emptyElement ?? footer?.querySelector("button") ?? undefined;
-
 const reveal = (): void => {
     onreveal?.(feed.incoming);
     feed.showIncoming();
@@ -186,74 +181,59 @@ const watchTop = (element: HTMLElement) => {
 
 <svelte:window bind:scrollY />
 
-<!-- Not busy on the first load, which would hold back the skeleton's announcement. -->
-<div class="feed-list" aria-busy={!firstLoad && (feed.loading || waiting)}>
-    <div class="feed-list__incoming" aria-live="polite">
-        {#if feed.incoming.length > 0 && !straightIn}
-            <div class="feed-list__pill" out:fade={{ duration: motionMs(EXIT) }}>
-                <Button pill {@attach keepFocus(() => list)} onclick={showIncoming}>
-                    {text.incoming(feed.incoming.length)}
-                </Button>
-            </div>
+<ListFrame
+    {firstLoad}
+    loadingContent={skeleton}
+    showList={extraRows || (!isEmpty && !firstLoad)}
+    showFooter={!isEmpty && paged && !firstLoad}
+    loading={feed.loading || waiting}
+    error={feed.error === undefined ? undefined : text.error}
+    onretry={retry}
+    done={feed.done}
+    onload={() => void feed.loadOlder()}
+    label={text.more}
+    watch={more}
+    {end}
+    empty={emptyContent}
+    {list}
+    bind:emptyElement
+>
+    {#snippet above()}
+        <div class="feed-list__incoming" aria-live="polite">
+            {#if feed.incoming.length > 0 && !straightIn}
+                <div class="feed-list__pill" out:fade={{ duration: motionMs(EXIT) }}>
+                    <Button pill {@attach keepFocus(() => list)} onclick={showIncoming}>
+                        {text.incoming(feed.incoming.length)}
+                    </Button>
+                </div>
+            {/if}
+        </div>
+
+        {#if feed.stale}
+            <ListNotice message={text.stale} action="Reload" onaction={() => feed.loadNewest()} inset />
         {/if}
-    </div>
 
-    {#if feed.stale}
-        <ListNotice message={text.stale} action="Reload" onaction={() => feed.loadNewest()} inset />
-    {/if}
+        <div class="feed-list__top" {@attach watchTop}></div>
+    {/snippet}
 
-    <div class="feed-list__top" {@attach watchTop}></div>
-
-    {#if extraRows || (!isEmpty && !firstLoad)}
-        <ol class="feed-list__list rows" tabindex="-1" bind:this={list}>
-            {@render children()}
-        </ol>
-    {:else if !firstLoad && feed.error === undefined}
-        <div class="feed-list__empty" tabindex="-1" bind:this={emptyElement}>
-            {@render emptyContent()}
-            {#if end}<p class="feed-list__message feed-list__message--end">{@render end()}</p>{/if}
-        </div>
-    {/if}
-    {#if firstLoad}
-        <div
-            class="feed-list__loading"
-            tabindex="-1"
-            bind:this={emptyElement}
-            {@attach keepFocus(focusTarget)}
-        >
-            {@render skeleton()}
-        </div>
-    {/if}
-
-    {#if feed.error !== undefined || (!isEmpty && paged && !firstLoad)}
-        <div bind:this={footer} {@attach keepFocus(focusTarget)}>
-        <ListFooter
-            error={feed.error === undefined ? undefined : text.error}
-            onretry={retry}
-            done={feed.done}
-            loading={feed.loading}
-            onload={() => void feed.loadOlder()}
-            label={text.more}
-            watch={more}
-            {end}
-        />
-        </div>
-    {/if}
-</div>
+    <ol class="feed-list__list rows" tabindex="-1" bind:this={list}>
+        {@render children()}
+    </ol>
+</ListFrame>
 
 <style>
 @layer components {
-    .feed-list {
-        --feed-list-top: var(--space-4);
-    }
-
     .feed-list__incoming {
         position: sticky;
-        top: var(--feed-list-top);
+        top: var(--space-4);
         z-index: 2;
         display: flex;
         justify-content: center;
         height: 0;
+
+        @media (width < 43.75em) {
+            top: calc(var(--size-top-bar) + var(--space-2));
+        }
     }
 
     .feed-list__pill {
@@ -275,26 +255,9 @@ const watchTop = (element: HTMLElement) => {
     .feed-list__pill :global(.button) {
         box-shadow: var(--shadow-pop);
     }
-    /* In a column, an empty list fills it and centres what it says. */
-    .feed-list:has(> .feed-list__empty),
-    .feed-list__empty {
-        display: flex;
-        flex: 1 0 auto;
-        flex-direction: column;
-    }
-
-    .feed-list__empty {
-        justify-content: center;
-    }
 
     .feed-list__top {
         height: 0;
-    }
-
-    /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
-    .feed-list__empty:focus-visible,
-    .feed-list__loading:focus-visible {
-        outline-offset: calc(-1 * var(--focus-width));
     }
 
     .feed-list__list {
@@ -302,23 +265,6 @@ const watchTop = (element: HTMLElement) => {
 
         @starting-style {
             opacity: 0;
-        }
-    }
-
-    .feed-list__message {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
-        color: var(--muted);
-    }
-
-    .feed-list__message--end {
-        padding-block-start: 0;
-        text-align: center;
-    }
-
-    @media (width < 43.75em) {
-        .feed-list {
-            --feed-list-top: calc(var(--size-top-bar) + var(--space-2));
         }
     }
 }

@@ -22,8 +22,7 @@ export type PagedListState = {
 
 <script lang="ts" generics="T extends string | { readonly id: string }">
 import { type Snippet, untrack } from "svelte";
-import { keepFocus } from "./keep-focus.ts";
-import ListFooter from "./list-footer.svelte";
+import ListFrame from "./list-frame.svelte";
 
 /** What shows while the first page loads: the text's line, or a skeleton with its own label. */
 type Loading =
@@ -73,96 +72,39 @@ let {
     end,
 }: Props = $props();
 
-let footer = $state<HTMLElement>();
-
 const isEmpty = $derived(items.length === 0);
 const firstLoad = $derived(isEmpty && !source.done && source.error === undefined);
 const more = $derived(!source.done && !source.loading && source.error === undefined);
 
-// Where focus goes from the part that had it, like Retry, to the part that takes its place.
-const focusTarget = (): HTMLElement | undefined =>
-    list ?? emptyElement ?? footer?.querySelector("button") ?? undefined;
+const loadMore = (): void => void source.loadMore();
 
 // An error stops it until Retry.
 $effect(() => {
-    if (autoload && isEmpty && more) untrack(() => void source.loadMore());
+    if (autoload && isEmpty && more) untrack(loadMore);
 });
 </script>
 
-<!-- Not busy on the first load, which would hold back the skeleton's announcement. -->
-<div class="paged-list-view" aria-busy={!firstLoad && source.loading}>
-    {#if firstLoad}
-        <div
-            class="paged-list-view__loading"
-            tabindex="-1"
-            bind:this={emptyElement}
-            {@attach keepFocus(focusTarget)}
-        >
-            {#if skeleton}
-                {@render skeleton()}
-            {:else}
-                <p class="paged-list-view__message">{text.loading}</p>
-            {/if}
-        </div>
-    {:else if isEmpty && source.error === undefined}
-        <div class="paged-list-view__empty" tabindex="-1" bind:this={emptyElement}>
-            {@render emptyContent?.()}
-            {#if end}<p class="paged-list-view__message paged-list-view__message--end">{@render end()}</p>{/if}
-        </div>
-    {:else if !isEmpty}
-        {@render before?.()}
-        <ul class="paged-list-view__list rows" aria-label={label} tabindex="-1" bind:this={list}>
-            {#each items as item (typeof item === "string" ? item : item.id)}
-                {@render row(item)}
-            {/each}
-        </ul>
-    {/if}
-
-    {#if source.error !== undefined || (!isEmpty && paged)}
-        <div bind:this={footer} {@attach keepFocus(focusTarget)}>
-        <ListFooter
-            error={source.error === undefined ? undefined : text.error}
-            onretry={() => void source.loadMore()}
-            done={source.done}
-            loading={source.loading}
-            onload={() => void source.loadMore()}
-            label={text.more}
-            watch={watch && more}
-            {end}
-        />
-        </div>
-    {/if}
-</div>
-
-<style>
-@layer components {
-    /* In a column, an empty list fills it and centres what it says. */
-    .paged-list-view:has(> .paged-list-view__empty),
-    .paged-list-view__empty {
-        display: flex;
-        flex: 1 0 auto;
-        flex-direction: column;
-    }
-
-    .paged-list-view__empty {
-        justify-content: center;
-    }
-
-    /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */
-    .paged-list-view__list:focus-visible,
-    .paged-list-view__empty:focus-visible,
-    .paged-list-view__loading:focus-visible {
-        outline-offset: calc(-1 * var(--focus-width));
-    }
-
-    .paged-list-view__message {
-        margin: 0;
-        padding: var(--space-4) var(--post-inset);
-        color: var(--muted);
-    }
-
-    .paged-list-view__message--end {
-        padding-block-start: 0;
-    }
-}
-</style>
+<ListFrame
+    {firstLoad}
+    loadingContent={skeleton ?? text.loading}
+    showList={!isEmpty}
+    showFooter={!isEmpty && paged}
+    loading={source.loading}
+    error={source.error === undefined ? undefined : text.error}
+    onretry={loadMore}
+    done={source.done}
+    onload={loadMore}
+    label={text.more}
+    watch={watch && more}
+    {end}
+    empty={emptyContent}
+    {list}
+    bind:emptyElement
+>
+    {@render before?.()}
+    <ul class="paged-list-view__list rows" aria-label={label} tabindex="-1" bind:this={list}>
+        {#each items as item (typeof item === "string" ? item : item.id)}
+            {@render row(item)}
+        {/each}
+    </ul>
+</ListFrame>

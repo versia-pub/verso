@@ -14,7 +14,7 @@ import {
 const spaceAround = (box: Locator): Promise<{ above: number; below: number }> =>
     box.evaluate((element) => {
         const message = element.querySelector(".empty-state");
-        const list = message?.closest(".feed-list, .paged-list-view, .page-status, .sheet__body");
+        const list = message?.closest(".list-frame, .page-status, .sheet__body");
         if (!message || !list) throw new Error("no empty state in the box");
 
         const { top, bottom } = message.getBoundingClientRect();

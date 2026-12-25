@@ -62,7 +62,7 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         margin: 0 0 var(--space-2);
     }
 
-    .notification-accounts :global(.paged-list-view__message) {
+    .notification-accounts :global(.list-frame__message) {
         padding-block: 0;
     }
 
