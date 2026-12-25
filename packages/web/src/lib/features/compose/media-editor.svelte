@@ -1,5 +1,6 @@
 <script lang="ts">
 import Button from "../../ui/button.svelte";
+import DialogFrame from "../../ui/dialog-frame.svelte";
 import Modal from "../../ui/modal.svelte";
 import { mediaNoun } from "../../ui/status/labels.ts";
 import AltField from "./alt-field.svelte";
@@ -67,52 +68,54 @@ const reset = (mediaId: string): void => {
         {@const media = shown.item}
         {@const help = mediaHelp(media.type)}
         {#key media.id}
-            <div class="media-editor" class:media-editor--split={src !== null}>
-                <header class="media-editor__header">
-                    <h2 class="title media-editor__title" id="{id}-title">
-                        Edit {mediaNoun(media.type)} {shown.index + 1}
-                    </h2>
+            <DialogFrame
+                {id}
+                title="Edit {mediaNoun(media.type)} {shown.index + 1}"
+            >
+                {#snippet actions()}
                     <Button variant="soft" onclick={() => dialog?.close()}>Done</Button>
-                </header>
-                {#if src !== null}
-                    <div class="media-editor__picture">
-                        <FocusPicker
-                            bind:this={picker}
-                            {src}
-                            focus={media.focus}
-                            hint={centred}
-                            bind:width
-                            bind:height
-                            onChange={(focus) => composer.focusMedia(media.id, focus)}
-                        />
-                    </div>
-                {/if}
-                <div class="media-editor__body">
-                    <AltField
-                        bind:this={field}
-                        value={media.description}
-                        placeholder={help.placeholder}
-                        describedBy="{id}-hint"
-                        limit={composer.limits.descriptionCharacters}
-                        onChange={(description) => composer.describeMedia(media.id, description)}
-                    />
-                    <AltHelp
-                        hintId="{id}-hint"
-                        tips={help.tips}
-                        value={media.description}
-                        limit={composer.limits.descriptionCharacters}
-                    />
+                {/snippet}
+
+                {#snippet picture()}
                     {#if src !== null}
-                        <div class="media-editor__crops">
-                            <CropPreviews
+                        <div class="media-editor__picture">
+                            <FocusPicker
+                                bind:this={picker}
                                 {src}
                                 focus={media.focus}
-                                onReset={centred ? undefined : () => reset(media.id)}
+                                hint={centred}
+                                bind:width
+                                bind:height
+                                onChange={(focus) => composer.focusMedia(media.id, focus)}
                             />
                         </div>
                     {/if}
-                </div>
-            </div>
+                {/snippet}
+
+                <AltField
+                    bind:this={field}
+                    value={media.description}
+                    placeholder={help.placeholder}
+                    describedBy="{id}-hint"
+                    limit={composer.limits.descriptionCharacters}
+                    onChange={(description) => composer.describeMedia(media.id, description)}
+                />
+                <AltHelp
+                    hintId="{id}-hint"
+                    tips={help.tips}
+                    value={media.description}
+                    limit={composer.limits.descriptionCharacters}
+                />
+                {#if src !== null}
+                    <div class="media-editor__crops">
+                        <CropPreviews
+                            {src}
+                            focus={media.focus}
+                            onReset={centred ? undefined : () => reset(media.id)}
+                        />
+                    </div>
+                {/if}
+            </DialogFrame>
         {/key}
     {/if}
 </Modal>
@@ -121,58 +124,21 @@ const reset = (mediaId: string): void => {
 @layer components {
     :global(.media-editor-modal) {
         --modal-width: 34rem;
-    }
-
-    .media-editor {
-        --media-editor-inset: 1.25rem;
-
-        display: grid;
-        grid-template: "header" auto "body" minmax(0, 1fr) / minmax(0, 1fr);
-        /* It shrinks to the dialog's height, and the body scrolls. */
-        min-block-size: 0;
+        --dialog-gap: var(--space-2);
     }
 
     /* Without a picture the column has no height to take, so the field starts taller. */
-    .media-editor:not(.media-editor--split) {
+    :global(.media-editor-modal:not(.media-editor-modal--split)) {
         --alt-field-rows: 8;
         --alt-field-max-rows: 12;
     }
 
-    .media-editor__header {
-        grid-area: header;
-        display: flex;
-        /* With large text, Done moves to its own line rather than break a word. */
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: var(--space-3);
-        padding: var(--space-4) var(--media-editor-inset) var(--space-2);
-    }
-
-    .media-editor__title {
-        min-inline-size: 0;
-        margin-inline-end: auto;
-        overflow-wrap: anywhere;
-    }
-
     .media-editor__picture {
-        grid-area: media;
+        grid-area: picture;
         display: grid;
         grid-template: minmax(0, 1fr) / minmax(0, 1fr);
         min-inline-size: 0;
         background: var(--soft);
-    }
-
-    .media-editor__body {
-        grid-area: body;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2);
-        min-block-size: 0;
-        /* Room at the top for the focus ring of what scrolls to it. */
-        padding: var(--space-1) var(--media-editor-inset) var(--media-editor-inset);
-        overflow-y: auto;
-        overscroll-behavior: contain;
     }
 
     /* Further from the field's help than the help is from the field. */
@@ -181,30 +147,18 @@ const reset = (mediaId: string): void => {
     }
 
     @media (width < 43.75em) {
-        .media-editor {
-            --media-editor-inset: var(--space-4);
+        :global(.modal.media-editor-modal--split .dialog-frame) {
+            grid-template: "header" auto "picture" auto "body" 1fr / minmax(0, 1fr);
         }
 
-        .media-editor--split {
-            grid-template:
-                "header" auto
-                "media" auto
-                "body" minmax(0, 1fr)
-                / minmax(0, 1fr);
+        :global(.modal.media-editor-modal--split .dialog-frame__body) {
+            padding-block-start: var(--space-4);
         }
 
         .media-editor__picture {
             inline-size: 100%;
             aspect-ratio: var(--ratio);
             max-block-size: 42dvh;
-        }
-
-        .media-editor--split .media-editor__body {
-            padding-block-start: var(--space-4);
-        }
-
-        .media-editor__body {
-            padding-block-end: calc(var(--media-editor-inset) + env(safe-area-inset-bottom));
         }
     }
 
@@ -229,12 +183,21 @@ const reset = (mediaId: string): void => {
             );
         }
 
-        .media-editor--split {
+        :global(.modal.media-editor-modal--split .dialog-frame) {
             grid-template:
-                "media header" auto
-                "media body" minmax(0, 1fr)
+                "picture header" auto
+                "picture body" 1fr
                 / minmax(0, 1fr) var(--media-editor-column);
             min-block-size: var(--media-editor-pane-height);
+        }
+    }
+
+    /* The title scrolls with the text here, and the picture stays beside them. */
+    @media (width >= 43.75em) and (height < 30em) {
+        .media-editor__picture {
+            position: sticky;
+            inset-block-start: 0;
+            block-size: var(--media-editor-pane-height);
         }
     }
 }
