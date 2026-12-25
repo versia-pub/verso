@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { LoadStatus, LoadTask } from "../load/task.svelte.ts";
 import ListNotice from "./list-notice.svelte";
@@ -10,13 +11,15 @@ type Props =
         loading: string;
         /** The message when loading failed. */
         failed: string;
+        /** Shown in the region once ready. */
+        children?: Snippet;
     }
     & (
         | { task: LoadTask; status?: never; onretry?: never }
         | { status: LoadStatus; onretry: () => void; task?: never }
     );
 
-let { loading, failed, task, status, onretry, ...rest }: Props = $props();
+let { loading, failed, task, status, onretry, children, ...rest }: Props = $props();
 
 let region = $state<HTMLElement>();
 let mounted = $state(false);
@@ -41,6 +44,8 @@ const retry = (): void => {
         <ListNotice message={failed} action="Retry" onaction={retry} />
     {:else if mounted && (current === "loading" || current === "idle")}
         <p class="load-state__text">{loading}</p>
+    {:else if current === "ready"}
+        {@render children?.()}
     {/if}
 </div>
 

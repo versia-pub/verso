@@ -5,6 +5,7 @@ import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
+import DialogFrame from "../../ui/dialog-frame.svelte";
 import Modal from "../../ui/modal.svelte";
 import ReportReasons from "./report-reasons.svelte";
 import ReportSubject from "./report-subject.svelte";
@@ -85,7 +86,7 @@ const send = async (): Promise<void> => {
     kind="sheet"
     bind:element={dialog}
     open
-    style="--modal-width: 30rem"
+    style="--modal-width: 30rem; --dialog-gap: var(--space-4)"
     aria-labelledby="{id}-title"
     aria-describedby="{id}-intro {id}-subject"
     onOpen={() => reasons?.focusFirst()}
@@ -100,16 +101,11 @@ const send = async (): Promise<void> => {
             void send();
         }}
     >
-        <header class="report-dialog__header">
-            <h2 class="title" id="{id}-title">
-                Report {target.post === undefined ? "account" : "post"}
-            </h2>
-            <p class="report-dialog__intro" id="{id}-intro">
-                Your server's moderators get this. The person isn't told.
-            </p>
-        </header>
-
-        <div class="report-dialog__body">
+        <DialogFrame
+            {id}
+            title={target.post === undefined ? "Report account" : "Report post"}
+            intro="Your server's moderators get this. The person isn't told."
+        >
             <ReportSubject {target} id="{id}-subject" />
 
             <ReportReasons
@@ -143,52 +139,23 @@ const send = async (): Promise<void> => {
                     Also send to <bdi>{domain}</bdi>
                 </Checkbox>
             {/if}
-        </div>
 
-        <footer class="report-dialog__footer">
-            <p class="report-dialog__failure" role="alert">{failure}</p>
-            <div class="report-dialog__actions">
-                <Button variant="ghost" onclick={close}>Cancel</Button>
-                <Button variant="danger" type="submit" aria-disabled={sending}>Report</Button>
-            </div>
-        </footer>
+            {#snippet footer()}
+                <p class="report-dialog__failure" role="alert">{failure}</p>
+                <div class="report-dialog__actions">
+                    <Button variant="ghost" onclick={close}>Cancel</Button>
+                    <Button variant="danger" type="submit" aria-disabled={sending}>Report</Button>
+                </div>
+            {/snippet}
+        </DialogFrame>
     </form>
 </Modal>
 
 <style>
 @layer components {
+    /* The frame has to be the dialog's own flex item to shrink and scroll. */
     .report-dialog {
-        --report-dialog-inset: var(--space-5);
-
-        display: grid;
-        grid-template: "header" auto "body" minmax(10rem, 1fr) "footer" auto / minmax(0, 1fr);
-        /* The body scrolls. All of it does when large text leaves the body less than its minimum. */
-        min-block-size: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    .report-dialog__header {
-        grid-area: header;
-        padding: var(--space-4) var(--report-dialog-inset) var(--space-2);
-    }
-
-    .report-dialog__intro {
-        margin: var(--space-1) 0 0;
-        color: var(--muted);
-        font-size: var(--text-meta);
-    }
-
-    .report-dialog__body {
-        grid-area: body;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-4);
-        align-content: start;
-        min-block-size: 0;
-        padding: var(--space-2) var(--report-dialog-inset);
-        overflow-y: auto;
-        overscroll-behavior: contain;
+        display: contents;
     }
 
     .report-dialog__comment {
@@ -201,11 +168,6 @@ const send = async (): Promise<void> => {
             field-sizing: content;
             resize: none;
         }
-    }
-
-    .report-dialog__footer {
-        grid-area: footer;
-        padding: var(--space-3) var(--report-dialog-inset) var(--space-4);
     }
 
     .report-dialog__failure {
@@ -223,27 +185,6 @@ const send = async (): Promise<void> => {
         flex-wrap: wrap;
         justify-content: flex-end;
         gap: var(--space-2);
-    }
-
-    @media (width < 43.75em) {
-        .report-dialog {
-            --report-dialog-inset: var(--space-4);
-        }
-
-        .report-dialog__footer {
-            padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
-        }
-    }
-
-    /* Too short to pin the header and footer, so they scroll with the body as one. */
-    @media (height < 30em) {
-        .report-dialog {
-            grid-template-rows: repeat(3, max-content);
-        }
-
-        .report-dialog__body {
-            overflow-y: visible;
-        }
     }
 }
 </style>

@@ -3,10 +3,12 @@ import X from "@lucide/svelte/icons/x";
 import { afterNavigate } from "$app/navigation";
 import { ApiError } from "../../api/mod.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
+import type { LoadStatus } from "../../load/task.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
-import ListNotice from "../../ui/list-notice.svelte";
+import DialogFrame from "../../ui/dialog-frame.svelte";
+import LoadState from "../../ui/load-state.svelte";
 import Modal from "../../ui/modal.svelte";
 import HistoryVersion from "./history-version.svelte";
 import { historyRows, type HistoryTarget, onlyLatest } from "./history.ts";
@@ -42,32 +44,30 @@ const load = new PageLoad({
         }
     },
 });
+// The status region comes once the dialog shows, so a screen reader announces what arrives in it.
+let opened = $state(false);
+
 const versions = $derived(load.loaded?.value);
 const rows = $derived(historyRows(versions ?? []));
+const status = $derived.by((): LoadStatus => {
+    if (load.problem?.kind === "failed") return "failed";
 
-// The status region is empty as the dialog opens, so a screen reader announces what arrives.
-let opened = $state(false);
-let status = $state<HTMLElement>();
-
-// The button goes away with the problem, so focus moves to what says it is loading.
-const retry = (): void => {
-    status?.focus();
-    load.retry();
-};
+    return versions !== undefined || load.problem?.kind === "missing" ? "ready" : "loading";
+});
 </script>
 
+<!-- The body's minimum keeps the height from jumping as the versions arrive. -->
 <Modal
     kind="sheet"
     bind:element={dialog}
     open
-    style="--modal-width: 34rem"
+    style="--modal-width: 34rem; --dialog-body-min: 12rem"
     aria-labelledby="{id}-title"
     onOpen={() => (opened = true)}
     onclose={closed}
 >
-    <div class="history-dialog">
-        <header class="history-dialog__header">
-            <h2 class="title history-dialog__title" id="{id}-title">Edit history</h2>
+    <DialogFrame {id} title="Edit history" bodyLabel="Versions">
+        {#snippet actions()}
             <Button
                 variant="icon"
                 class="history-dialog__close"
@@ -76,100 +76,55 @@ const retry = (): void => {
             >
                 <X size={20} aria-hidden="true" />
             </Button>
-        </header>
+        {/snippet}
 
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex: The keyboard scrolls the list, and Safari doesn't focus scrollers. -->
-        <div
-            class="history-dialog__body"
-            role="region"
-            aria-label="Versions"
-            tabindex="0"
-        >
-            <div class="history-dialog__status" role="status" tabindex="-1" bind:this={status}>
-                {#if load.problem?.kind === "failed"}
-                    <ListNotice
-                        message="Couldn't load the edit history."
-                        action="Try again"
-                        onaction={retry}
-                    />
-                {:else if load.problem?.kind === "missing"}
-                    <p class="history-dialog__message">This post is no longer available.</p>
-                {:else if versions !== undefined}
-                    <p class="visually-hidden">
-                        {rows.length} {rows.length === 1 ? "version" : "versions"}
-                    </p>
-                {:else if opened}
-                    <p class="history-dialog__message">Loading…</p>
-                {/if}
+        {#if opened}
+            <div class="history-dialog__status">
+                <LoadState
+                    {status}
+                    onretry={() => load.retry()}
+                    loading="Loading…"
+                    failed="Couldn't load the edit history."
+                >
+                    {#if load.problem?.kind === "missing"}
+                        <p class="history-dialog__message">This post is no longer available.</p>
+                    {:else}
+                        <p class="visually-hidden">
+                            {rows.length} {rows.length === 1 ? "version" : "versions"}
+                        </p>
+                    {/if}
+                </LoadState>
             </div>
+        {/if}
 
-            {#if versions !== undefined}
-                <ol class="history-dialog__versions" role="list">
-                    {#each rows as row}
-                        <li class="history-dialog__version">
-                            <HistoryVersion {...row} {target} />
-                        </li>
-                    {/each}
-                </ol>
-                {#if onlyLatest(target, versions)}
-                    <p class="history-dialog__message">
-                        This server only has the latest version.
-                    </p>
-                {/if}
+        <!-- Outside the status region, so a screen reader announces only the count. -->
+        {#if versions !== undefined}
+            <ol class="history-dialog__versions" role="list">
+                {#each rows as row}
+                    <li class="history-dialog__version">
+                        <HistoryVersion {...row} {target} />
+                    </li>
+                {/each}
+            </ol>
+            {#if onlyLatest(target, versions)}
+                <p class="history-dialog__message">
+                    This server only has the latest version.
+                </p>
             {/if}
-        </div>
-    </div>
+        {/if}
+    </DialogFrame>
 </Modal>
 
 <style>
 @layer components {
-    .history-dialog {
-        --history-dialog-inset: var(--space-5);
-
-        display: grid;
-        /* The minimum keeps the height from jumping as the versions arrive. */
-        grid-template: "header" auto "body" minmax(12rem, 1fr) / minmax(0, 1fr);
-        /* The body scrolls. All of it does when large text leaves the body less than its minimum. */
-        min-block-size: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    .history-dialog__header {
-        grid-area: header;
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        padding: var(--space-3) var(--history-dialog-inset) var(--space-2);
-    }
-
-    .history-dialog__title {
-        flex: 1;
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
-    }
-
     /* The 20px X ends on the inset, and its button's box hangs outside. */
-    .history-dialog__header :global(.history-dialog__close) {
+    :global(.button.history-dialog__close) {
         margin-inline-end: calc((20px - var(--size-target)) / 2);
     }
 
-    .history-dialog__body {
-        grid-area: body;
-        min-block-size: 0;
-        padding: 0 var(--history-dialog-inset) var(--space-4);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-
-        /* Inside the dialog, which clips the ring. */
-        &:focus-visible {
-            outline-offset: calc(-1 * var(--focus-width));
-        }
-    }
-
-    /* Focused only from script, after Try again, to say it is loading. */
-    .history-dialog__status:focus {
-        outline: none;
+    /* As far down as the first version, which takes its place. */
+    .history-dialog__status :global(.load-state__text) {
+        padding-block: var(--space-3);
     }
 
     .history-dialog__message {
@@ -185,27 +140,6 @@ const retry = (): void => {
 
     .history-dialog__version + .history-dialog__version {
         border-block-start: 1px solid var(--border);
-    }
-
-    @media (width < 43.75em) {
-        .history-dialog {
-            --history-dialog-inset: var(--space-4);
-        }
-
-        .history-dialog__body {
-            padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
-        }
-    }
-
-    /* Too short to pin the header, so it scrolls with the body as one. */
-    @media (height < 30em) {
-        .history-dialog {
-            grid-template-rows: repeat(2, max-content);
-        }
-
-        .history-dialog__body {
-            overflow-y: visible;
-        }
     }
 }
 </style>

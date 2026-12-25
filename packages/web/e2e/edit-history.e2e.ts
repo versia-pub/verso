@@ -92,7 +92,7 @@ test("a dialog whose code arrives after leaving the page doesn't open", async ({
 test.describe("when loading fails", () => {
     test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
 
-    test("Try again loads the versions", async ({ page }) => {
+    test("Retry loads the versions", async ({ page }) => {
         const text = await edited(page, "retried");
         await page.route(
             histories,
@@ -102,10 +102,10 @@ test.describe("when loading fails", () => {
         const dialog = await openHistory(page, text);
         await expect(dialog.getByText("Couldn't load the edit history.")).toBeVisible();
         await page.unroute(histories);
-        await dialog.getByRole("button", { name: "Try again" }).click();
+        await dialog.getByRole("button", { name: "Retry" }).click();
 
         await expect(versionsOf(dialog)).toHaveCount(2);
-        await expect(dialog.getByRole("button", { name: "Try again" })).toHaveCount(0);
+        await expect(dialog.getByRole("button", { name: "Retry" })).toHaveCount(0);
     });
 
     test("a post that is gone says so", async ({ page }) => {
