@@ -1,8 +1,8 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
-import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { PageRefresh } from "../app/page-refresh.svelte.ts";
 import { HOLD, listenForPull } from "./pull-refresh.ts";
+import Spinner from "./spinner.svelte";
 
 type Props = {
     refresh: PageRefresh;
@@ -60,7 +60,7 @@ $effect(() => {
     aria-hidden="true"
 >
     <span class="pull-refresh__arrow"><ArrowDown size={24} /></span>
-    <span class="pull-refresh__loader"><LoaderCircle size={24} /></span>
+    <span class="pull-refresh__loader"><Spinner size={24} /></span>
 </div>
 
 <style>
@@ -158,16 +158,10 @@ $effect(() => {
     .pull-refresh--running .pull-refresh__loader {
         opacity: 1;
         transition: none;
-
-        @media (prefers-reduced-motion: no-preference) {
-            animation: pull-refresh-spin 0.9s linear infinite;
-        }
     }
 
-    @keyframes pull-refresh-spin {
-        to {
-            rotate: 1turn;
-        }
+    .pull-refresh:not(.pull-refresh--running) :global(.spinner) {
+        animation: none;
     }
 }
 </style>

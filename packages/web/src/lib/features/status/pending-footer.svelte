@@ -1,10 +1,10 @@
 <script lang="ts">
 import CircleAlert from "@lucide/svelte/icons/circle-alert";
-import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import X from "@lucide/svelte/icons/x";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
+import Spinner from "../../ui/spinner.svelte";
 
 type Props = {
     post: OutboxPost;
@@ -25,9 +25,7 @@ const retry = (): void => {
 <div class="pending-footer" tabindex="-1" bind:this={footer}>
     {#if post.state === "posting"}
         <p class="pending-footer__posting">
-            <span class="pending-footer__spinner" aria-hidden="true">
-                <LoaderCircle size={16} />
-            </span>
+            <Spinner size={16} />
             Posting…
         </p>
     {:else}
@@ -80,14 +78,6 @@ const retry = (): void => {
         color: var(--muted);
     }
 
-    .pending-footer__spinner {
-        display: flex;
-
-        @media (prefers-reduced-motion: no-preference) {
-            animation: pending-footer-spin 0.9s linear infinite;
-        }
-    }
-
     .pending-footer__error {
         display: flex;
         gap: var(--space-2);
@@ -114,12 +104,6 @@ const retry = (): void => {
         margin-inline-start: auto;
         /* Puts the icon, not its target, at the edge where the bookmark icon is. */
         margin-inline-end: calc(-1 * var(--space-3));
-    }
-
-    @keyframes pending-footer-spin {
-        to {
-            rotate: 1turn;
-        }
     }
 }
 </style>
