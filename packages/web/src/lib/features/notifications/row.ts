@@ -4,7 +4,7 @@
  */
 import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
 import type { Person } from "../../ui/person.ts";
-import { quoted } from "../../ui/status/plain-text.ts";
+import { clip, quoted } from "../../ui/status/plain-text.ts";
 import { replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
 
@@ -160,14 +160,6 @@ export const sentence = ({ actors, others, action }: Summary): readonly Piece[] 
     pieces.push({ type: "text", text: ` ${action}` });
 
     return pieces;
-};
-
-/** `text` cut to `max` characters, which are never half an emoji, with `…` where it was cut. */
-export const clip = (text: string, max: number): string => {
-    const characters = Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment);
-    if (characters.length <= max) return text;
-
-    return `${characters.slice(0, max).join("").trimEnd()}…`;
 };
 
 /** What the line under a row says of the status: its warning, text or media, in quotes. */

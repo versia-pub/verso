@@ -2,6 +2,7 @@
  * What the list of saved drafts shows.
  * @module
  */
+import { clip } from "../../ui/status/plain-text.ts";
 import { isEmpty } from "./autosave.ts";
 import type { Draft } from "./drafts.ts";
 import { parseMarkdown } from "./editor/markdown.ts";
@@ -11,12 +12,7 @@ export const otherDrafts = (drafts: readonly Draft[], currentId: string): Draft[
     drafts.filter((draft) => draft.id !== currentId && (draft.editing !== null || !isEmpty(draft)));
 
 /** What `draft` says in a line of at most `max` characters, or else what it holds. */
-export const draftExcerpt = (draft: Draft, max = 120): string => {
-    // By code point, so an emoji isn't cut in half.
-    const chars = [...draftSummary(draft)];
-
-    return chars.length > max ? `${chars.slice(0, max).join("").trimEnd()}…` : chars.join("");
-};
+export const draftExcerpt = (draft: Draft, max = 120): string => clip(draftSummary(draft), max);
 
 /** The text of `draft` on one line, or else its spoiler, attachments or poll. */
 const draftSummary = (draft: Draft): string => {

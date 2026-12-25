@@ -1,5 +1,5 @@
 /**
- * Plain text: a status's sanitised HTML as text, and text put in quotes.
+ * Plain text: a status's sanitised HTML as text, and text cut short or put in quotes.
  * @module
  */
 
@@ -47,6 +47,14 @@ export const textWithLines = (html: string): string =>
             .replaceAll(/(?:<br\s*\/?>|<\/li>)\n?/gi, "\n")
             .replaceAll(/<\/(?:p|blockquote|pre|ul|ol|h[1-6])>\n?/gi, "\n\n"),
     ).replaceAll(/\n{3,}/g, "\n\n").trim();
+
+/** `text` cut to `max` characters, which are never half an emoji, with `…` where it was cut. */
+export const clip = (text: string, max: number): string => {
+    const characters = Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment);
+    if (characters.length <= max) return text;
+
+    return `${characters.slice(0, max).join("").trimEnd()}…`;
+};
 
 /** `text` in quotes, with its direction kept from the text around it. */
 export const quoted = (text: string): string => `“\u2068${text}\u2069”`;

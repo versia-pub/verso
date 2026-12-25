@@ -5,6 +5,7 @@ import { tick } from "svelte";
 import { announce } from "../../ui/announce.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
+import { fullTime } from "../../ui/status/time.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
 import { draftTarget } from "./composer-draft.ts";
 import type { Draft } from "./drafts.ts";
@@ -23,7 +24,6 @@ const id = $props.id();
 const titleId = `${id}-title`;
 
 const kinds = { edit: "Edit", reply: "Reply", quote: "Quote", post: "Post" } as const;
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 let heading = $state<HTMLElement>();
 let back = $state<HTMLElement>();
@@ -40,11 +40,7 @@ $effect(() => () => {
     gone = true;
 });
 
-const savedAt = (iso: string): string => {
-    const date = new Date(iso);
-
-    return Number.isNaN(date.getTime()) ? "" : dateFormat.format(date);
-};
+const savedAt = (iso: string): string => Number.isNaN(Date.parse(iso)) ? "" : fullTime(iso);
 
 const pick = async (draft: Draft): Promise<void> => {
     if (busy !== undefined) return;

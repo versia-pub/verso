@@ -7,7 +7,6 @@ import { personOf } from "../../ui/person.ts";
 import { quoted } from "../../ui/status/plain-text.ts";
 import {
     accountCount,
-    clip,
     excerptLabel,
     expandLabel,
     hasMore,
@@ -193,17 +192,6 @@ Deno.test("a sentence names one or two actors and the others", () => {
         { type: "others", text: "1 other" },
         text(" liked your post"),
     ]);
-});
-
-Deno.test("clip leaves short text and cuts long text without splitting an emoji", () => {
-    const flag = "🏳️‍🌈";
-
-    assertEquals(clip("short", 10), "short");
-    assertEquals(clip("abc", 3), "abc");
-    assertEquals(clip("abcdef", 3), "abc…");
-    assertEquals(clip(`${flag}${flag}${flag}`, 2), `${flag}${flag}…`);
-    assertEquals(clip("ab \ncd", 3), "ab…");
-    assertEquals(clip("", 3), "");
 });
 
 Deno.test("the excerpt is the content warning, else the text, else the media", () => {

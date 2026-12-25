@@ -1,5 +1,16 @@
 import { assertEquals } from "@std/assert";
-import { plainText, quoted, textWithLines } from "./plain-text.ts";
+import { clip, plainText, quoted, textWithLines } from "./plain-text.ts";
+
+Deno.test("clip leaves short text and cuts long text without splitting an emoji", () => {
+    const flag = "🏳️‍🌈";
+
+    assertEquals(clip("short", 10), "short");
+    assertEquals(clip("abc", 3), "abc");
+    assertEquals(clip("abcdef", 3), "abc…");
+    assertEquals(clip(`${flag}${flag}${flag}`, 2), `${flag}${flag}…`);
+    assertEquals(clip("ab \ncd", 3), "ab…");
+    assertEquals(clip("", 3), "");
+});
 
 Deno.test("quoted text is isolated from the direction of the text around it", () => {
     assertEquals(quoted("שלום"), "“\u2068שלום\u2069”");

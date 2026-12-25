@@ -44,6 +44,7 @@ Deno.test("a long excerpt is cut with an ellipsis", () => {
     assertEquals(draftExcerpt(draft({ text: "abcd" }), 4), "abcd");
     assertEquals(draftExcerpt(draft({ text: "ab cdefgh" }), 3), "ab…");
     assertEquals(draftExcerpt(draft({ text: "a😀😀" }), 2), "a😀…");
+    assertEquals(draftExcerpt(draft({ text: "a🧑‍💻🧑‍💻" }), 2), "a🧑‍💻…");
 });
 
 Deno.test("a long spoiler standing in for the text is cut too", () => {
