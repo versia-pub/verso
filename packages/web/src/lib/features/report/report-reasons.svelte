@@ -53,11 +53,9 @@ const tick = (ruleId: string, ticked: boolean): void => {
                 {value}
                 checked={reason === value}
                 onChange={() => onReason(value)}
+                description={hint}
             >
-                <span class="report-reasons__text">
-                    <span class="report-reasons__label">{label}</span>
-                    <span class="report-reasons__hint">{hint}</span>
-                </span>
+                {label}
             </Radio>
             {#if value === "violation" && reason === "violation"}
                 <fieldset
@@ -76,13 +74,9 @@ const tick = (ruleId: string, ticked: boolean): void => {
                             checked={ruleIds.includes(rule.id)}
                             aria-invalid={rulesError !== undefined || undefined}
                             onChange={(ticked) => tick(rule.id, ticked)}
+                            description={rule.hint === "" ? undefined : rule.hint}
                         >
-                            <span class="report-reasons__text">
-                                <span dir="auto">{rule.text}</span>
-                                {#if rule.hint !== ""}
-                                    <span class="report-reasons__hint" dir="auto">{rule.hint}</span>
-                                {/if}
-                            </span>
+                            <span class="report-reasons__text" dir="auto">{rule.text}</span>
                         </Checkbox>
                     {/each}
                 </fieldset>
@@ -120,6 +114,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
         & > :global(.radio) {
             gap: var(--space-3);
             padding: var(--space-2) var(--report-reasons-inset);
+            font-weight: 600;
         }
 
         &:has(> :global(.radio :focus-visible)) {
@@ -163,19 +158,10 @@ const tick = (ruleId: string, ticked: boolean): void => {
         }
     }
 
+    /* A block, so right-to-left text aligns to its own side. */
     .report-reasons__text {
-        display: grid;
-        min-inline-size: 0;
+        display: block;
         overflow-wrap: anywhere;
-    }
-
-    .report-reasons__label {
-        font-weight: 600;
-    }
-
-    .report-reasons__hint {
-        color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .report-reasons__error {

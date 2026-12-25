@@ -2,6 +2,7 @@
 import Check from "@lucide/svelte/icons/check";
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
+import OptionText from "../option-text.svelte";
 import { findMenu } from "./menu-context.ts";
 
 type Props = HTMLAttributes<HTMLElement> & {
@@ -32,6 +33,7 @@ let {
     ...rest
 }: Props = $props();
 
+const id = $props.id();
 const menu = findMenu();
 </script>
 
@@ -40,6 +42,7 @@ const menu = findMenu();
     role={menu?.role !== "menu" ? undefined : checked === undefined ? "menuitem" : "menuitemradio"}
     aria-checked={menu?.role === "menu" ? checked : undefined}
     tabindex={menu?.role === "menu" ? -1 : undefined}
+    aria-describedby={description === undefined ? undefined : id}
     {...rest}
     data-menu-item=""
     {href}
@@ -56,10 +59,7 @@ const menu = findMenu();
     {#if description === undefined}
         {@render children()}
     {:else}
-        <span class="menu-item__text">
-            <span class="menu-item__label">{@render children()}</span>
-            <span class="menu-item__description">{description}</span>
-        </span>
+        <OptionText {id} {description}>{@render children()}</OptionText>
     {/if}
     {#if checked}
         <Check size={20} aria-hidden="true" class="menu-item__check" />
@@ -120,24 +120,8 @@ const menu = findMenu();
         }
     }
 
-    .menu-item__text {
-        display: grid;
-        flex: 1;
-        font-weight: 400;
-        text-wrap: pretty;
-    }
-
-    .menu-item__label {
-        font-weight: 600;
-    }
-
-    .menu-item__description {
-        color: var(--muted);
-        font-size: var(--text-sm);
-    }
-
     /* `--muted` is under 4.5:1 on the checked row in dark. */
-    .menu-item--checked .menu-item__description {
+    .menu-item--checked :global(.option-text__description) {
         color: var(--text);
     }
 

@@ -2,26 +2,36 @@
 import type { Snippet } from "svelte";
 import type { HTMLInputAttributes } from "svelte/elements";
 import ChoiceMark from "./choice-mark.svelte";
+import OptionText from "./option-text.svelte";
 
 type Props = Omit<HTMLInputAttributes, "type" | "checked" | "onchange" | "children"> & {
     checked: boolean;
     /** Called with the new value when the viewer toggles it. */
     onChange: (checked: boolean) => void;
+    /** A muted line under the label. */
+    description?: string;
     /** The label text. */
     children: Snippet;
 };
 
-let { checked, onChange, children, ...rest }: Props = $props();
+let { checked, onChange, description, children, ...rest }: Props = $props();
+
+const id = $props.id();
 </script>
 
 <label class="checkbox">
     <ChoiceMark
+        aria-describedby={description === undefined ? undefined : id}
         {...rest}
         type="checkbox"
         {checked}
         onchange={(event) => onChange(event.currentTarget.checked)}
     />
-    {@render children()}
+    {#if description === undefined}
+        {@render children()}
+    {:else}
+        <OptionText {id} {description}>{@render children()}</OptionText>
+    {/if}
 </label>
 
 <style>

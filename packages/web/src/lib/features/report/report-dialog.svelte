@@ -138,11 +138,9 @@ const send = async (): Promise<void> => {
                 <Checkbox
                     checked={form.forward}
                     onChange={(forward) => (form.forward = forward)}
+                    description="It's sent there without your name."
                 >
-                    <span class="report-dialog__forward">
-                        <span>Also send to <bdi>{domain}</bdi></span>
-                        <span class="report-dialog__hint">It's sent there without your name.</span>
-                    </span>
+                    Also send to <bdi>{domain}</bdi>
                 </Checkbox>
             {/if}
         </div>
@@ -203,17 +201,6 @@ const send = async (): Promise<void> => {
             field-sizing: content;
             resize: none;
         }
-    }
-
-    .report-dialog__forward {
-        display: grid;
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .report-dialog__hint {
-        color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .report-dialog__footer {
