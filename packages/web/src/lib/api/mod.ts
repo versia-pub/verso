@@ -41,6 +41,7 @@ export type {
     Stream,
     StreamEvent,
     Subscription,
+    Tag,
     Visibility,
 } from "@versia/client-api";
 

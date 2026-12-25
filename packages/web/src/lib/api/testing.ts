@@ -6,6 +6,7 @@ import type {
     NotificationGroup,
     Relationship,
     Status,
+    Tag,
 } from "./mod.ts";
 import { account } from "../../../../client-api/testing.ts";
 
@@ -69,6 +70,15 @@ export const status = (fields: Partial<Status> = {}): Status => ({
     language: null,
     text: null,
     edited_at: null,
+    ...fields,
+});
+
+/** A tag nobody used in the past week, as a server sends it, for tests. */
+export const tag = (fields: Partial<Tag> = {}): Tag => ({
+    id: "30",
+    name: "linocut",
+    url: "https://social.example/tags/linocut",
+    history: [],
     ...fields,
 });
 
