@@ -25,7 +25,7 @@ type Props = {
     /** Whether coming near the end loads the next page by itself. */
     watch: boolean;
     /** What ends the list, in place of "You're all caught up.", and shows under an empty list. */
-    end?: Snippet;
+    end?: string | Snippet;
     /** What an empty list says. */
     empty?: Snippet;
     above?: Snippet;
@@ -68,6 +68,10 @@ const footerTarget = (): HTMLElement | undefined =>
     footer?.querySelector<HTMLElement>("button, a, .list-frame__end") ?? undefined;
 </script>
 
+{#snippet content(value: string | Snippet)}
+    {#if typeof value === "string"}{value}{:else}{@render value()}{/if}
+{/snippet}
+
 <!-- Not busy on the first load, which would hold back the skeleton's announcement. -->
 <div class="list-frame" aria-busy={!firstLoad && loading}>
     {@render above?.()}
@@ -78,7 +82,7 @@ const footerTarget = (): HTMLElement | undefined =>
         <div class="list-frame__empty" tabindex="-1" bind:this={emptyElement}>
             {@render empty?.()}
             {#if end}
-                <p class="list-frame__message list-frame__message--end">{@render end()}</p>
+                <p class="list-frame__message list-frame__message--end">{@render content(end)}</p>
             {/if}
         </div>
     {/if}
@@ -110,7 +114,7 @@ const footerTarget = (): HTMLElement | undefined =>
                 />
             {:else if done}
                 <p class="list-frame__end" tabindex="-1" {@attach keepFocus(footerTarget)}>
-                    {#if end}{@render end()}{:else}You're all caught up.{/if}
+                    {@render content(end ?? "You're all caught up.")}
                 </p>
             {:else}
                 <div {@attach keepFocus(footerTarget)}>

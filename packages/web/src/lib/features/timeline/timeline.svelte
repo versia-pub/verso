@@ -28,7 +28,7 @@ type Props = {
     /** Unsent posts, shown above the feed's. */
     pending?: readonly OutboxPost[];
     /** What ends the feed, in place of "You're all caught up.", when `original` doesn't. */
-    end?: Snippet;
+    end?: string | Snippet;
 };
 
 const TEXT: FeedListText = {

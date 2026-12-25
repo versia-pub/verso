@@ -14,7 +14,7 @@ type Props =
         /** What an empty list says. */
         empty: Snippet;
         /** What ends the list, in place of "You're all caught up.". */
-        end?: Snippet;
+        end?: string | Snippet;
     }
     & (
         | { text: PagedListText & { loading: string }; skeleton?: undefined }

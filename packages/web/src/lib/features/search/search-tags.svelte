@@ -2,7 +2,7 @@
 import type { Tag } from "../../api/mod.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import PagedListView from "../../ui/paged-list-view.svelte";
-import { noMatch } from "./empty.ts";
+import { NO_MORE, noMatch } from "./empty.ts";
 import type { SearchResults } from "./results.svelte.ts";
 import TagRow from "./tag-row.svelte";
 import { peakOf } from "./tag-week.ts";
@@ -25,10 +25,6 @@ const peak = $derived(peakOf(results.tags.items));
 </li>
 {/snippet}
 
-{#snippet end()}
-    No more results.
-{/snippet}
-
 {#snippet empty()}
     <EmptyState {...noMatch("tags", q)} />
 {/snippet}
@@ -41,5 +37,5 @@ const peak = $derived(peakOf(results.tags.items));
     autoload
     {row}
     {empty}
-    end={results.tags.items.length > 0 ? end : undefined}
+    end={results.tags.items.length > 0 ? NO_MORE : undefined}
 />

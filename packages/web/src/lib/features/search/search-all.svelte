@@ -13,7 +13,7 @@ import ProfilePerson from "../profile/profile-person.svelte";
 import RelationshipsNotice from "../profile/relationships-notice.svelte";
 import Timeline from "../timeline/timeline.svelte";
 import { needsLogin } from "./access.ts";
-import { noMatch, nothingFound } from "./empty.ts";
+import { NO_MORE, noMatch, nothingFound } from "./empty.ts";
 import { lookupOf, tagHref } from "./query.ts";
 import type { SearchResults } from "./results.svelte.ts";
 import SearchLoginPrompt from "./search-login-prompt.svelte";
@@ -108,10 +108,6 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
 />
 {/snippet}
 
-{#snippet end()}
-    No more results.
-{/snippet}
-
 <div class="search-all" tabindex="-1" bind:this={root}>
     {#if !ready && known === undefined}
         <SearchSkeleton {lookingOn} />
@@ -165,7 +161,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
                     <Timeline
                         feed={posts}
                         empty={noMatch("posts", q)}
-                        end={posts.ids.length > 0 ? end : undefined}
+                        end={posts.ids.length > 0 ? NO_MORE : undefined}
                     />
                 </section>
             {/if}

@@ -52,7 +52,7 @@ type Props = Loading & {
     /** What an empty list says. */
     empty?: Snippet;
     /** What ends the list, in place of "You're all caught up.", and shows under an empty list. */
-    end?: Snippet;
+    end?: string | Snippet;
 };
 
 let {

@@ -50,7 +50,7 @@ type Props = {
     /** What an empty list says. */
     empty: Snippet;
     /** What ends the list, in place of "You're all caught up.", and shows under an empty list. */
-    end?: Snippet;
+    end?: string | Snippet;
     /** The rows, as list items. */
     children: Snippet;
 };

@@ -4,7 +4,7 @@ import EmptyState from "../../ui/empty-state.svelte";
 import PeopleList from "../profile/people-list.svelte";
 import ProfilePerson from "../profile/profile-person.svelte";
 import { needsLogin } from "./access.ts";
-import { noPeople } from "./empty.ts";
+import { NO_MORE, noPeople } from "./empty.ts";
 import { lookupOf } from "./query.ts";
 import type { SearchResults } from "./results.svelte.ts";
 import SearchLoginPrompt from "./search-login-prompt.svelte";
@@ -45,15 +45,11 @@ const known = $derived(lookup && app.store?.accountByAcct(lookup.q));
     {/if}
 {/snippet}
 
-{#snippet end()}
-    No more results.
-{/snippet}
-
 <PeopleList
     list={results.people}
     label="People"
     text={{ error: "Couldn't load people.", more: "Load more" }}
     {skeleton}
     {empty}
-    end={results.people.ids.length > 0 ? end : undefined}
+    end={results.people.ids.length > 0 ? NO_MORE : undefined}
 />

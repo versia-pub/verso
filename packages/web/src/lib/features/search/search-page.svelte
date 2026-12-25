@@ -13,7 +13,7 @@ import LoginPrompt from "../../ui/login-prompt.svelte";
 import TimelineSheet from "../timeline/timeline-sheet.svelte";
 import Timeline from "../timeline/timeline.svelte";
 import { searchAccess } from "./access.ts";
-import { noMatch, quoted } from "./empty.ts";
+import { NO_MORE, noMatch, quoted } from "./empty.ts";
 import { searchHref, type SearchTab } from "./query.ts";
 import SearchAll from "./search-all.svelte";
 import SearchLine from "./search-line.svelte";
@@ -83,10 +83,6 @@ $effect(() => {
 });
 </script>
 
-{#snippet end()}
-    No more results.
-{/snippet}
-
 <TimelineSheet title={q === "" ? "Search" : `Results for ${quoted(q)}`}>
     {#snippet header()}
         <SearchLine />
@@ -140,7 +136,7 @@ $effect(() => {
                         <Timeline
                             feed={results.posts}
                             empty={noMatch("posts", q)}
-                            end={results.posts.ids.length > 0 ? end : undefined}
+                            end={results.posts.ids.length > 0 ? NO_MORE : undefined}
                         />
                     {/if}
                 {/key}
