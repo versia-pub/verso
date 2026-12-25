@@ -1,6 +1,6 @@
 <script lang="ts">
-import Check from "@lucide/svelte/icons/check";
 import type { Poll } from "../../api/mod.ts";
+import ChoiceMark from "../choice-mark.svelte";
 import EmojiText from "./emoji-text.svelte";
 import "./poll-option.css";
 
@@ -30,27 +30,17 @@ const choose = (index: number, checked: boolean): void => {
     {#key poll.multiple}
     {#each poll.options as option, index}
         <label class="poll-option poll-choices__option">
-            <span class="poll-choices__box">
-                <!-- `disabled` would drop focus, so a busy input cancels the click instead. -->
-                <input
-                    class="poll-choices__input"
-                    type={poll.multiple ? "checkbox" : "radio"}
-                    name="{id}-choice"
-                    checked={chosen.includes(index)}
-                    aria-disabled={busy || undefined}
-                    onclick={(event) => {
-                        if (busy) event.preventDefault();
-                    }}
-                    onchange={(event) => choose(index, event.currentTarget.checked)}
-                />
-                <span class="poll-choices__mark">
-                    {#if poll.multiple}
-                        <Check size={14} strokeWidth={3} aria-hidden="true" />
-                    {:else}
-                        <span class="poll-choices__dot"></span>
-                    {/if}
-                </span>
-            </span>
+            <!-- `disabled` would drop focus, so a busy input cancels the click instead. -->
+            <ChoiceMark
+                type={poll.multiple ? "checkbox" : "radio"}
+                name="{id}-choice"
+                checked={chosen.includes(index)}
+                aria-disabled={busy || undefined}
+                onclick={(event) => {
+                    if (busy) event.preventDefault();
+                }}
+                onchange={(event) => choose(index, event.currentTarget.checked)}
+            />
             <span class="poll-option__text">
                 <EmojiText text={option.title} emojis={poll.emojis} />
             </span>
@@ -74,100 +64,29 @@ const choose = (index: number, checked: boolean): void => {
         cursor: pointer;
         transition: background-color var(--duration-fast) var(--ease-out);
 
-        &:has(:focus-visible) {
+        &:has(:global(:focus-visible)) {
             outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: 2px;
         }
 
-        &:has([aria-disabled="true"]) {
+        &:has(:global([aria-disabled="true"])) {
             cursor: default;
         }
 
         @media (hover: hover) {
-            &:not(:has([aria-disabled="true"])):hover {
+            &:not(:has(:global([aria-disabled="true"]))):hover {
                 background: var(--hover);
             }
         }
 
-        &:not(:has([aria-disabled="true"])):active {
+        &:not(:has(:global([aria-disabled="true"]))):active {
             background: var(--press);
         }
     }
 
-    .poll-choices__box {
-        position: relative;
-        display: inline-grid;
-        flex: none;
-    }
-
-    /* The look of `checkbox.svelte`, which a radio shares. */
-    .poll-choices__input {
-        box-sizing: border-box;
-        inline-size: 20px;
-        block-size: 20px;
-        margin: 0;
-        border: 2px solid var(--muted);
-        border-radius: var(--radius-pill);
-        appearance: none;
-        background: var(--surface);
-        cursor: inherit;
-        transition:
-            background-color var(--duration-fast) var(--ease-out),
-            border-color var(--duration-fast) var(--ease-out);
-
-        &[type="checkbox"] {
-            border-radius: var(--radius-xs);
-        }
-
-        &:checked {
-            border-color: transparent;
-            background: var(--accent);
-        }
-
-        /* The row has the ring. */
-        &:focus-visible {
-            outline: none;
-        }
-    }
-
-    .poll-choices__mark {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        color: var(--on-accent);
-        opacity: 0;
-        clip-path: inset(0 100% 0 0);
-        pointer-events: none;
-        transition:
-            opacity var(--duration-exit) var(--ease-out),
-            clip-path 0s linear var(--duration-exit);
-    }
-
-    .poll-choices__input:checked + .poll-choices__mark {
-        opacity: 1;
-        clip-path: inset(0);
-        transition:
-            opacity var(--duration-fast) var(--ease-out),
-            clip-path var(--duration-base) var(--ease-out);
-    }
-
-    .poll-choices__dot {
-        inline-size: 8px;
-        block-size: 8px;
-        border-radius: var(--radius-pill);
-        background: currentColor;
-    }
-
-    /* Forced colors drop the fill and the dot, so the system draws the controls. */
-    @media (forced-colors: active) {
-        .poll-choices__input {
-            appearance: auto;
-        }
-
-        .poll-choices__mark {
-            display: none;
-        }
+    /* The row has the ring. */
+    .poll-choices__option :global(.choice-mark__input:focus-visible) {
+        outline: none;
     }
 }
 </style>
