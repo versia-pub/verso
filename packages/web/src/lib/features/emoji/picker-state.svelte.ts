@@ -5,7 +5,7 @@
  */
 import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import type { EmojiState } from "./emoji-state.svelte.ts";
-import { type Loaded, PickerLoader } from "./picker-load.ts";
+import { PickerLoader } from "./picker-load.svelte.ts";
 import { gridMap, moveInGrid } from "./picker-nav.ts";
 import { type PickerRows, pickerRows, searchRows } from "./picker-rows.ts";
 import { withRecentSection } from "./picker-view.ts";
@@ -24,8 +24,8 @@ export type ActiveCell = {
 /** The state of one emoji picker. */
 export class PickerState {
     readonly #emoji: () => EmojiState;
-    readonly #loader = new PickerLoader((state) => (this.#loaded = state));
-    #loaded = $state.raw<Loaded>(this.#loader.state);
+    readonly #loader = new PickerLoader();
+    readonly #loaded = $derived(this.#loader.state);
     #recent = $state.raw<Emoji[]>([]);
     #active = $state.raw<Active>();
 

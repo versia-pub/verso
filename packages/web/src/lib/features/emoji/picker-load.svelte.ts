@@ -19,22 +19,18 @@ export type Loaded = {
 };
 
 /**
- * Loads sections and search results, and reports each change to `onChange` with the new state.
- * The latest call wins, so a slow load never replaces what a newer call asked for.
+ * Loads sections and search results. The latest call wins, so a slow load never replaces what a
+ * newer call asked for.
  */
 export class PickerLoader {
-    readonly #onChange: (state: Loaded) => void;
     #run = 0;
-    #state: Loaded = { source: undefined, sections: undefined, results: undefined, failed: false };
-
-    constructor(onChange: (state: Loaded) => void) {
-        this.#onChange = onChange;
-    }
-
     /** What has loaded so far. */
-    get state(): Loaded {
-        return this.#state;
-    }
+    state = $state.raw<Loaded>({
+        source: undefined,
+        sections: undefined,
+        results: undefined,
+        failed: false,
+    });
 
     /** Starts again with nothing searched, loading the sections if `source` has none here yet. */
     open(source: PickerSource | undefined): void {
@@ -65,15 +61,14 @@ export class PickerLoader {
     }
 
     #sectionsOf(source: PickerSource | undefined): void {
-        const { source: loaded, sections } = this.#state;
+        const { source: loaded, sections } = this.state;
         if (loaded !== source || sections === undefined || sections.length === 0) {
             void this.#load(source, "");
         }
     }
 
     #set(change: Partial<Loaded>): void {
-        this.#state = { ...this.#state, ...change };
-        this.#onChange(this.#state);
+        this.state = { ...this.state, ...change };
     }
 
     async #load(source: PickerSource | undefined, text: string): Promise<void> {

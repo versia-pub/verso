@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import type { EmojiState } from "./emoji-state.svelte.ts";
-import type { PickerSource } from "./picker-load.ts";
+import type { PickerSource } from "./picker-load.svelte.ts";
 import { recentId } from "./picker-view.ts";
 import { settle } from "../../live/testing.ts";
 import { importRunes } from "../../testing/runes.ts";

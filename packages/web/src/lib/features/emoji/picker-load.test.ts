@@ -1,6 +1,11 @@
 import { assertEquals, assertStrictEquals } from "@std/assert";
 import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
-import { type Loaded, PickerLoader, type PickerSource } from "./picker-load.ts";
+import { importRunes } from "../../testing/runes.ts";
+import type { PickerSource } from "./picker-load.svelte.ts";
+
+const { PickerLoader } = await importRunes<typeof import("./picker-load.svelte.ts")>(
+    import.meta.resolve("./picker-load.svelte.ts"),
+);
 
 type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void; reject: () => void };
 
@@ -44,19 +49,12 @@ const fakeCatalog = () => {
     return { source, sections, searches };
 };
 
-const loader = () => {
-    const changes: Loaded[] = [];
-    const picker = new PickerLoader((state) => changes.push(state));
-
-    return { picker, changes };
-};
-
 /** Lets the promise callbacks of a settled call run. */
 const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
 
 Deno.test("opening loads the sections once, and later opens keep them", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(catalog.source);
     catalog.sections[0].resolve([section("a")]);
@@ -70,7 +68,7 @@ Deno.test("opening loads the sections once, and later opens keep them", async ()
 
 Deno.test("a slow search that finishes after a newer one is ignored", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, "fa");
     picker.search(catalog.source, "fam");
@@ -85,7 +83,7 @@ Deno.test("a slow search that finishes after a newer one is ignored", async () =
 
 Deno.test("clearing the search while the sections are in flight keeps the sections and drops results", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, "fam");
     picker.search(catalog.source, "");
@@ -99,7 +97,7 @@ Deno.test("clearing the search while the sections are in flight keeps the sectio
 
 Deno.test("typing again before the sections load asks for the search and not the sections", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(catalog.source);
     picker.search(catalog.source, "fam");
@@ -116,7 +114,7 @@ Deno.test("typing again before the sections load asks for the search and not the
 
 Deno.test("opening during a load drops its result and starts the sections again", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, "fam");
     picker.open(catalog.source);
@@ -133,7 +131,7 @@ Deno.test("opening during a load drops its result and starts the sections again"
 
 Deno.test("a failure shows, and retrying loads again and clears it", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(catalog.source);
     catalog.sections[0].reject();
@@ -154,7 +152,7 @@ Deno.test("a failure shows, and retrying loads again and clears it", async () =>
 
 Deno.test("retrying a search loads that search", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, " fam ");
     catalog.searches[0].call.reject();
@@ -170,7 +168,7 @@ Deno.test("retrying a search loads that search", async () => {
 
 Deno.test("a failure of an older load is ignored", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, "fa");
     picker.search(catalog.source, "fam");
@@ -188,7 +186,7 @@ Deno.test("a failure of an older load is ignored", async () => {
 
 Deno.test("a failure after the picker was opened again is ignored", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(catalog.source);
     picker.open(catalog.source);
@@ -199,7 +197,7 @@ Deno.test("a failure after the picker was opened again is ignored", async () => 
 });
 
 Deno.test("with no catalog nothing loads", () => {
-    const { picker, changes } = loader();
+    const picker = new PickerLoader();
 
     picker.open(undefined);
     picker.search(undefined, "fam");
@@ -207,13 +205,12 @@ Deno.test("with no catalog nothing loads", () => {
 
     assertEquals(picker.state.sections, undefined);
     assertEquals(picker.state.failed, false);
-    assertEquals(changes.at(-1), picker.state);
 });
 
 Deno.test("sections of another catalog are loaded again", async () => {
     const first = fakeCatalog();
     const second = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(first.source);
     first.sections[0].resolve([section("a")]);
@@ -228,7 +225,7 @@ Deno.test("sections of another catalog are loaded again", async () => {
 
 Deno.test("opening drops the result of a search still in flight", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(catalog.source);
     catalog.sections[0].resolve([section("a")]);
@@ -243,7 +240,7 @@ Deno.test("opening drops the result of a search still in flight", async () => {
 
 Deno.test("opening clears the results of an earlier search", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, "fam");
     catalog.searches[0].call.resolve([emoji("family")]);
@@ -258,7 +255,7 @@ Deno.test("opening clears the results of an earlier search", async () => {
 
 Deno.test("a new search clears the failure before it finishes", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, "fa");
     catalog.searches[0].call.reject();
@@ -273,7 +270,7 @@ Deno.test("a new search clears the failure before it finishes", async () => {
 
 Deno.test("a blank search drops the result of a search still in flight", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(catalog.source);
     catalog.sections[0].resolve([section("a")]);
@@ -288,7 +285,7 @@ Deno.test("a blank search drops the result of a search still in flight", async (
 
 Deno.test("a blank search clears the results at once", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.search(catalog.source, "fam");
     catalog.searches[0].call.resolve([emoji("family")]);
@@ -300,7 +297,7 @@ Deno.test("a blank search clears the results at once", async () => {
 
 Deno.test("opening again loads the sections again if the first load had none", async () => {
     const catalog = fakeCatalog();
-    const { picker } = loader();
+    const picker = new PickerLoader();
 
     picker.open(catalog.source);
     catalog.sections[0].resolve([]);
