@@ -93,6 +93,9 @@ const toggle = (list: List): void => {
     }
 
     :global(.lists-panel__lists) {
+        /* Room for the boxes' focus rings, which the scrolling clips. */
+        margin-inline: calc(-1 * var(--space-2));
+        padding-inline: var(--space-2);
         max-block-size: 16rem;
     }
 
