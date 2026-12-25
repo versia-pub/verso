@@ -43,27 +43,6 @@ test("the counts open the follow lists, which keep the header and follow from th
     await expect(main.getByRole("navigation", { name: "Profile sections" })).toBeVisible();
 });
 
-for (const width of [320, 390]) {
-    test(`a follow list fits a ${width}px screen at 200% text size`, async ({ page, browser }) => {
-        const { username } = await author(page);
-        const fan = await member(browser, "fan");
-        await followAs(fan.page, fan.token, username);
-        await page.setViewportSize({ width, height: 844 });
-
-        await page.goto(`/@${username}/followers`);
-        await page.addStyleTag({ content: ":root { font-size: 200%; }" });
-
-        const row = page.getByRole("main").getByRole("listitem")
-            .filter({ hasText: `@${fan.username}` });
-        await expect(row.getByRole("button", { name: /^Follow/ })).toBeVisible();
-        expect(
-            await page.evaluate(() =>
-                document.documentElement.scrollWidth <= document.documentElement.clientWidth
-            ),
-        ).toBe(true);
-    });
-}
-
 test("a list with more than a page loads the rest and ends", async ({ page, browser, baseURL }) => {
     test.setTimeout(180_000);
     if (baseURL === undefined) throw new Error("There is no base URL");

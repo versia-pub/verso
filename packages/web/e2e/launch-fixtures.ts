@@ -1,9 +1,14 @@
 /**
- * What the tests read and remove of the saved launch.
+ * What the tests read and remove of the saved launch, and how they launch without the server.
  * @module
  */
 import type { Page } from "@playwright/test";
-import { expect } from "./fixtures.ts";
+import { expect, logIn, newUsername, post, tokenOf } from "./fixtures.ts";
+import { HOME } from "./refresh.ts";
+
+export const VERIFY = "/api/v1/accounts/verify_credentials";
+export const INSTANCE = "/api/v2/instance";
+export const SERVER = [`**${VERIFY}`, `**${HOME}*`, `**${INSTANCE}`];
 
 type SavedLaunch = {
     account: { username: string };
@@ -65,4 +70,50 @@ export const forgetLaunch = async (page: Page): Promise<void> => {
             };
         })
     );
+};
+
+/** Logs in as a new account with a post on Home for each of `texts`, and waits for it to be saved. */
+export const saveHome = async (
+    page: Page,
+    ...texts: string[]
+): Promise<{ username: string; token: string; ids: string[] }> => {
+    const username = newUsername("launch");
+    await logIn(page, username);
+    const token = await tokenOf(page);
+    const ids: string[] = [];
+    for (const text of texts) {
+        // Kept off the public timelines that other tests read.
+        ids.push((await post(page, token, text, { visibility: "private" })).id);
+    }
+    await page.goto("/");
+    await expectSaved(page, ...texts);
+
+    return { username, token, ids };
+};
+
+/**
+ * Reloads with the server out of reach, live socket included, and waits for the account's check to
+ * give up. The returned function lets the requests through again, but not the socket.
+ */
+export const reloadUnreached = async (
+    page: Page,
+    { socket }: { socket: () => boolean } = { socket: () => false },
+): Promise<() => Promise<void>> => {
+    await page.routeWebSocket(/\/api\/v1\/streaming/, (route) => {
+        if (socket()) route.connectToServer();
+        else void route.close();
+    });
+    for (const glob of SERVER) await page.route(glob, (route) => route.abort());
+    let failed = 0;
+    page.on("requestfailed", (request) => {
+        if (new URL(request.url()).pathname === VERIFY) failed++;
+    });
+
+    await page.reload();
+    // The check is tried three times, seconds apart.
+    await expect.poll(() => failed, { timeout: 10_000 }).toBe(3);
+
+    return async () => {
+        for (const glob of SERVER) await page.unroute(glob);
+    };
 };

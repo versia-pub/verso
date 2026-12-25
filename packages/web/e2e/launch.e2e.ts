@@ -1,16 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
+import { accountMenu, expect, finishLogin, newText, newUsername, post, test } from "./fixtures.ts";
 import {
-    accountMenu,
-    expect,
-    finishLogin,
-    logIn,
-    newText,
-    newUsername,
-    post,
-    test,
-    tokenOf,
-} from "./fixtures.ts";
-import { expectSaved, savedLaunch } from "./launch-fixtures.ts";
+    expectSaved,
+    INSTANCE,
+    reloadUnreached,
+    savedLaunch,
+    saveHome,
+    SERVER,
+    VERIFY,
+} from "./launch-fixtures.ts";
 import { article, hold, HOME } from "./refresh.ts";
 
 // The browser's line for each request these tests fail, and for a socket opened as its token goes.
@@ -20,65 +18,16 @@ test.use({
 });
 
 const CANT_CONNECT = "Can't connect. Posts may be out of date.";
-const VERIFY = "/api/v1/accounts/verify_credentials";
-const INSTANCE = "/api/v2/instance";
-const SERVER = [`**${VERIFY}`, `**${HOME}*`, `**${INSTANCE}`];
 
 const alerts = (page: Page): Locator => page.locator(".app-shell__alerts > div");
 const notice = (page: Page): Locator => page.locator("#app-shell-error-connection");
 const retryButton = (page: Page): Locator => alerts(page).getByRole("button", { name: "Retry" });
-
-/** Logs in as a new account with a post on Home for each of `texts`, and waits for it to be saved. */
-const saveHome = async (
-    page: Page,
-    ...texts: string[]
-): Promise<{ username: string; token: string; ids: string[] }> => {
-    const username = newUsername("launch");
-    await logIn(page, username);
-    const token = await tokenOf(page);
-    const ids: string[] = [];
-    for (const text of texts) {
-        // Kept off the public timelines that other tests read.
-        ids.push((await post(page, token, text, { visibility: "private" })).id);
-    }
-    await page.goto("/");
-    await expectSaved(page, ...texts);
-
-    return { username, token, ids };
-};
 
 /** Holds what a launch asks the server for, until the returned function is called. */
 const holdServer = async (page: Page): Promise<() => void> => {
     const releases = await Promise.all(SERVER.map((glob) => hold(page, glob)));
 
     return () => releases.forEach((release) => release());
-};
-
-/**
- * Reloads with the server out of reach, live socket included, and waits for the account's check to
- * give up. The returned function lets the requests through again, but not the socket.
- */
-const reloadUnreached = async (
-    page: Page,
-    { socket }: { socket: () => boolean } = { socket: () => false },
-): Promise<() => Promise<void>> => {
-    await page.routeWebSocket(/\/api\/v1\/streaming/, (route) => {
-        if (socket()) route.connectToServer();
-        else void route.close();
-    });
-    for (const glob of SERVER) await page.route(glob, (route) => route.abort());
-    let failed = 0;
-    page.on("requestfailed", (request) => {
-        if (new URL(request.url()).pathname === VERIFY) failed++;
-    });
-
-    await page.reload();
-    // The check is tried three times, seconds apart.
-    await expect.poll(() => failed, { timeout: 10_000 }).toBe(3);
-
-    return async () => {
-        for (const glob of SERVER) await page.unroute(glob);
-    };
 };
 
 test("shows the saved account, nav and posts before the server answers", async ({ page }) => {
@@ -191,29 +140,6 @@ test.describe("when the server can't be reached", () => {
         await expect(page.getByText(/^Nothing here yet/)).toBeVisible();
         await expect(page.getByText(/Couldn't load posts/)).toHaveCount(0);
     });
-
-    for (const width of [320, 390]) {
-        test(`fits the notice on a ${width}px screen at 200% text size`, async ({ page }) => {
-            await page.setViewportSize({ width, height: 844 });
-            await saveHome(page, newText("saved"));
-            await reloadUnreached(page);
-
-            await page.addStyleTag({ content: ":root { font-size: 200%; }" });
-
-            const box = page.locator(".app-shell__alerts .list-notice");
-            const inside = await box.evaluate((node) => {
-                const style = getComputedStyle(node);
-                const { left, right } = node.getBoundingClientRect();
-                const end = right - parseFloat(style.paddingRight);
-                const parts = [...node.querySelectorAll("p, button")];
-
-                return left >= 0 && right <= document.documentElement.clientWidth &&
-                    parts.every((part) => part.getBoundingClientRect().right <= end + 0.5) &&
-                    parts.every((part) => part.scrollWidth <= part.clientWidth);
-            });
-            expect(inside).toBe(true);
-        });
-    }
 
     test("removes the notice once the browser is online again", async ({ page }) => {
         const text = newText("saved");

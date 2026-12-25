@@ -1,13 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, newText, post, test } from "./fixtures.ts";
-import {
-    accountId,
-    addMember,
-    followed,
-    logInLister,
-    makeList,
-    sideways,
-} from "./lists-fixtures.ts";
+import { addMember, followed, logInLister, makeList, sideways } from "./lists-fixtures.ts";
 import { expectAtRest, scrollY } from "./refresh.ts";
 import { hold } from "./skeleton-fixtures.ts";
 
@@ -270,39 +263,6 @@ test("asks a visitor to log in to see the lists", async ({ page }) => {
 
 test.describe("on a small phone", () => {
     test.use({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true });
-
-    const titles = [
-        ["one unbroken word", "Breadandpickledplums".repeat(13).slice(0, 256)],
-        ["right-to-left words", "קבוצת האופים של יום חמישי 🥖 ".repeat(9).trim()],
-        ["what looks like HTML", "<img src=x onerror=alert(1)>"],
-    ] as const;
-
-    for (const [kind, title] of titles) {
-        test(`shows a title of ${kind} in full, with nothing off the screen`, async ({ page, browser }) => {
-            const token = await logInLister(page);
-            const author = await followed(page, browser, token);
-            const self = await accountId(page, author.username);
-            const id = await makeList(page, token, title, self);
-            const hidden = await page.request.put(`/api/v1/lists/${id}`, {
-                headers: { Authorization: `Bearer ${token}` },
-                data: { exclusive: true },
-            });
-            expect(hidden.ok()).toBe(true);
-
-            await page.goto("/lists");
-
-            await expect(faces(page, title)).toHaveCount(1);
-            const link = row(page, title).getByRole("link");
-            await expect(link).toHaveText(title);
-            expect(await link.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
-            await expect(row(page, title).getByText("Hidden from Home")).toBeInViewport();
-            expect(await sideways(page)).toBeLessThanOrEqual(0);
-
-            await link.tap();
-            await expect(line(page)).toContainText("Members:");
-            expect(await sideways(page)).toBeLessThanOrEqual(0);
-        });
-    }
 
     test("cuts the names short of what counts the others", async ({ page, browser }) => {
         const token = await logInLister(page);

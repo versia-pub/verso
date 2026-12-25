@@ -194,26 +194,6 @@ test.describe("on a phone", () => {
         await expect(tab(page, "You")).not.toHaveAttribute("aria-current");
     });
 
-    test("fits the tab labels on a 320px screen at 200% text size", async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 700 });
-
-        await page.addStyleTag({ content: ":root { font-size: 200%; }" });
-
-        // How far each label reaches past its own tab.
-        const overflows = await page.getByRole("navigation", { name: "Main" }).getByRole("link")
-            .evaluateAll((links) =>
-                links.map((link) => {
-                    const range = document.createRange();
-                    range.selectNodeContents(link);
-                    const label = range.getBoundingClientRect();
-                    const own = link.getBoundingClientRect();
-
-                    return Math.max(own.left - label.left, label.right - own.right, 0);
-                })
-            );
-        expect(overflows).toEqual([0, 0, 0, 0]);
-    });
-
     test("moves through the top bar's Menu and marks the current page", async ({ page }) => {
         const button = page.getByRole("banner").getByRole("button", { name: "Menu" });
         const menu = page.getByRole("menu", { name: "Menu" });

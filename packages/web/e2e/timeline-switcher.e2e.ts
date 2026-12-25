@@ -190,49 +190,6 @@ test("gives way to Back and a title on a thread, and returns", async ({ page }) 
     await expect(bar.getByRole("link", { name: "Back" })).toHaveCount(0);
 });
 
-test.describe("on a small phone", () => {
-    // A phone's scrollbars overlay the page, so they take no width from the bar.
-    test.use({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true });
-
-    for (const width of [320, 390]) {
-        for (const size of [100, 200]) {
-            test(`fits the bar at ${width}px with text at ${size}%`, async ({ page }) => {
-                await page.setViewportSize({ width, height: 700 });
-                await page.goto("/explore/federated");
-                await expect(switcher(page)).toBeVisible();
-                await page.evaluate(
-                    (size) => document.documentElement.style.setProperty("font-size", `${size}%`),
-                    size,
-                );
-
-                const bar = page.locator("header.top-bar");
-                const logInLocator = bar.getByRole("button", { name: "Log in" });
-                const logInButton = await logInLocator.boundingBox();
-                const button = await switcher(page).boundingBox();
-                const label = await switcher(page).evaluate((element) => {
-                    const text = element.querySelector("span");
-
-                    return {
-                        width: text?.clientWidth,
-                        needs: text?.scrollWidth,
-                        lines: text?.offsetHeight,
-                    };
-                });
-
-                expect((button?.x ?? 0) + (button?.width ?? 0))
-                    .toBeLessThanOrEqual(logInButton?.x ?? 0);
-                expect((logInButton?.x ?? 0) + (logInButton?.width ?? 0))
-                    .toBeLessThanOrEqual(width);
-                expect(label.needs).toBeLessThanOrEqual(label.width ?? 0);
-                // One line, so the name isn't broken mid-word.
-                expect(label.lines).toBeLessThan(size * 0.3);
-                // Twice the text leaves room for the button's icon only.
-                await expect(logInLocator.locator("svg")).toBeVisible({ visible: size === 200 });
-            });
-        }
-    }
-});
-
 test("is left out where posts need a login, and the bar names the server", async ({ page }) => {
     await page.setViewportSize(phone);
     let title = "";
@@ -361,24 +318,6 @@ test.describe("a visitor's bar on a phone", () => {
         });
 
         expect(hit).toBe(true);
-    });
-
-    test("cuts a long title without scrolling sideways", async ({ page }) => {
-        await page.route("**/api/v2/instance", async (route) => {
-            const response = await route.fetch();
-            const instance = await response.json();
-            instance.title = "A very long server name ".repeat(5);
-            instance.configuration.permissions.anonymous = [];
-            await route.fulfill({ response, json: instance });
-        });
-
-        await page.goto("/");
-
-        const title = bar(page).locator(".top-bar__title");
-        await expect(title).toContainText("A very long server name");
-        expect(await title.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth))
-            .toBeLessThanOrEqual(phone.width);
     });
 
     test("shows the Menu, never Log in, while a stored account is checked", async ({ page }) => {

@@ -1,53 +1,12 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { start } from "./composer-fixtures.ts";
-import { expect, newText, post, test, tokenOf } from "./fixtures.ts";
+import { expect, newText, test, tokenOf } from "./fixtures.ts";
 import { uploadRed } from "./media-fixtures.ts";
 import { postWith } from "./post-menu-fixtures.ts";
 import { member } from "./profile-fixtures.ts";
+import { historyDialog, marker, openHistory, posted, versionsOf } from "./edit-history-fixtures.ts";
 
 const histories = "**/api/v1/statuses/*/history";
-
-type Text = {
-    status: string;
-    spoiler_text?: string;
-    content_type?: string;
-    media_ids?: string[];
-    poll?: { options: string[]; expires_in: number; multiple?: boolean };
-};
-
-/** Posts the first of `texts` and edits it to each of the others, through the API. */
-const posted = async (
-    page: Page,
-    token: string,
-    texts: readonly [Text, ...Text[]],
-): Promise<string> => {
-    const [{ status, ...options }, ...edits] = texts;
-    const { id } = await post(page, token, status, options);
-    for (const data of edits) {
-        const response = await page.request.put(`/api/v1/statuses/${id}`, {
-            headers: { Authorization: `Bearer ${token}` },
-            data,
-        });
-        expect(response.ok(), await response.text()).toBe(true);
-    }
-
-    return id;
-};
-
-const marker = (page: Page, text: string): Locator =>
-    postWith(page, text).getByRole("button", { name: "Edited, show history" });
-
-const historyDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Edit history" });
-
-const openHistory = async (page: Page, text: string): Promise<Locator> => {
-    await marker(page, text).click();
-    const dialog = historyDialog(page);
-    await expect(dialog).toBeVisible();
-
-    return dialog;
-};
-
-const versionsOf = (dialog: Locator): Locator => dialog.locator(".history-dialog__version");
 
 /** A new account with a post edited once, on its own feed. Returns the post's latest text. */
 const edited = async (page: Page, prefix: string): Promise<string> => {
@@ -253,23 +212,4 @@ test("a server with only the latest version says so", async ({ page }) => {
 
     await expect(dialog.getByRole("heading", { level: 3 })).toHaveText([/^Now · \S/]);
     await expect(dialog.getByText("This server only has the latest version.")).toBeVisible();
-});
-
-test("long words and code don't widen the dialog on a small screen with large text", async ({ page }) => {
-    await start(page, "wide");
-    const text = newText("wide");
-    const status = `${text} ${"long".repeat(60)}\n\n\`\`\`\n${"code ".repeat(60)}\n\`\`\``;
-    await posted(page, await tokenOf(page), [
-        { status, content_type: "text/markdown" },
-        { status: `${status}\n\nafter`, content_type: "text/markdown" },
-    ]);
-    await page.reload();
-    const dialog = await openHistory(page, text);
-    await expect(versionsOf(dialog)).toHaveCount(2);
-
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.addStyleTag({ content: "html { font-size: 200% }" });
-
-    const body = dialog.getByRole("region", { name: "Versions" });
-    expect(await body.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
 });

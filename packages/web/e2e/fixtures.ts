@@ -22,15 +22,26 @@ export const test = base.extend<{ ignoredConsoleErrors: RegExp[] }>({
 
 export { expect };
 
-/** Makes the server show no posts or profiles to visitors, as `anonymous: []` does. */
-export const closeToVisitors = async (page: Page): Promise<void> => {
+/** Changes what the server says about itself, and what it shows to visitors. */
+export const describeAs = async (
+    page: Page,
+    { anonymous, ...changes }: {
+        title?: string;
+        description?: string;
+        icon?: [];
+        anonymous?: [];
+    },
+): Promise<void> => {
     await page.route("**/api/v2/instance", async (route) => {
         const response = await route.fetch();
-        const instance = await response.json();
-        instance.configuration.permissions.anonymous = [];
+        const instance = { ...await response.json(), ...changes };
+        if (anonymous) instance.configuration.permissions.anonymous = anonymous;
         await route.fulfill({ response, json: instance });
     });
 };
+
+/** Makes the server show no posts or profiles to visitors, as `anonymous: []` does. */
+export const closeToVisitors = (page: Page): Promise<void> => describeAs(page, { anonymous: [] });
 
 /** A text no other post has. */
 export const newText = (prefix: string): string => `${prefix} ${crypto.randomUUID().slice(0, 8)}`;

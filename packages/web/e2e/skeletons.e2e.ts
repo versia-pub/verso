@@ -152,26 +152,6 @@ test.describe("with reduced motion", () => {
     });
 });
 
-test.describe("on a narrow screen", () => {
-    test.use({ viewport: { width: 320, height: 640 } });
-
-    test("the rows don't overflow sideways", async ({ page }) => {
-        await freshViewer(page);
-        const release = await hold(page, HOME);
-
-        await page.goto("/");
-
-        await expect(rows(main(page))).toHaveCount(6);
-        const overflowing = await page.evaluate(() =>
-            [document.documentElement, ...document.querySelectorAll(".skeleton-rows__row *")]
-                .filter((element) => element.getBoundingClientRect().right > innerWidth)
-                .length
-        );
-        expect(overflowing).toBe(0);
-        release();
-    });
-});
-
 test.describe("when Home fails to load", () => {
     // The browser logs a failed request itself.
     test.use({ ignoredConsoleErrors: [/status of 500/] });

@@ -1,15 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
-import {
-    closeToVisitors,
-    expect,
-    logIn,
-    newText,
-    newUsername,
-    post,
-    test,
-    tokenOf,
-} from "./fixtures.ts";
+import { closeToVisitors, expect, logIn, newUsername, test, tokenOf } from "./fixtures.ts";
 import { member } from "./profile-fixtures.ts";
+import { indexed, random, searchPath, taggedPost } from "./search-fixtures.ts";
 
 const phone = { width: 390, height: 800 };
 const desktop = { width: 1280, height: 800 };
@@ -23,29 +15,6 @@ const tab = (page: Page, name: string) => tabs(page).getByRole("link", { name, e
 const option = (page: Page, username: string) =>
     page.getByRole("option").filter({ hasText: `@${username}` });
 
-const random = (): string => crypto.randomUUID().slice(0, 8);
-
-const searchPath = (q: string, type?: "people" | "posts" | "tags"): string =>
-    `/explore/search?${new URLSearchParams(type === undefined ? { q } : { q, type })}`;
-
-/** Waits until the server has indexed something that a search for `q` finds. */
-const indexed = async (
-    page: Page,
-    type: "accounts" | "hashtags" | "statuses",
-    q: string,
-): Promise<void> => {
-    const headers = { Authorization: `Bearer ${await tokenOf(page)}` };
-
-    await expect.poll(async () => {
-        const response = await page.request.get("/api/v2/search", {
-            headers,
-            params: { q, type },
-        });
-
-        return (await response.json())[type]?.length;
-    }, { timeout: 20_000 }).toBeGreaterThan(0);
-};
-
 /** Another account's username, once `page`'s viewer finds it by all but its last two characters. */
 const findable = async (page: Page, browser: Browser): Promise<{ name: string; part: string }> => {
     const other = await member(browser, "find");
@@ -56,22 +25,6 @@ const findable = async (page: Page, browser: Browser): Promise<{ name: string; p
 
     return { name: other.username, part };
 };
-
-/** A tag of its own, on a post by `page`'s viewer, once both can be searched for. */
-const taggedPost = async (page: Page): Promise<{ tag: string; text: string }> => {
-    const tag = `srch${random()}`;
-    const text = newText("Searchable");
-    await post(page, await tokenOf(page), `${text} #${tag}`);
-    await indexed(page, "hashtags", tag);
-    await indexed(page, "statuses", tag);
-
-    return { tag, text };
-};
-
-const fitsSideways = (page: Page): Promise<boolean> =>
-    page.evaluate(() =>
-        document.documentElement.scrollWidth <= document.documentElement.clientWidth
-    );
 
 for (
     const [where, viewport, timeline, path] of [
@@ -342,38 +295,4 @@ test("asks to log in where visitors can't search", async ({ page }) => {
     await page.goto(searchPath(`lino ${random()}`));
 
     await expect(page.getByRole("main").getByText("Log in to search")).toBeVisible();
-});
-
-test("the results and the open field fit a 320px screen at 200% text size", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 800 });
-    // The field has its full width at once.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await logIn(page, newUsername("narrow"));
-    const { tag, text } = await taggedPost(page);
-    const enlarge = () => page.addStyleTag({ content: ":root { font-size: 200%; }" });
-    const main = page.getByRole("main");
-
-    for (
-        const [type, shown] of [
-            [undefined, main.getByRole("article").filter({ hasText: text })],
-            ["people", main.getByText(/^No people match/)],
-            ["posts", main.getByRole("article").filter({ hasText: text })],
-            ["tags", tags(page).getByRole("link", { name: `#${tag}` })],
-        ] as const
-    ) {
-        await page.goto(searchPath(tag, type));
-        await enlarge();
-
-        await expect(shown).toBeVisible();
-        expect(await fitsSideways(page), `the ${type ?? "all"} tab`).toBe(true);
-    }
-
-    await page.goto("/explore/local");
-    await enlarge();
-    await button(page).click();
-    await field(page).fill(tag);
-
-    await expect(page.getByRole("option").filter({ hasText: `#${tag}` }).first()).toBeVisible();
-    await expect(field(page)).toBeInViewport({ ratio: 1 });
-    expect(await fitsSideways(page), "the open field").toBe(true);
 });

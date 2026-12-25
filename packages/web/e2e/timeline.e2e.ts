@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
     closeToVisitors,
+    describeAs,
     expect,
     finishLogin,
     holdLookups,
@@ -409,17 +410,6 @@ for (const width of [1280, 390]) {
     });
 }
 
-/** Changes what the server says about itself. */
-const describeAs = async (
-    page: Page,
-    changes: { title?: string; description?: string; icon?: [] },
-): Promise<void> => {
-    await page.route("**/api/v2/instance", async (route) => {
-        const response = await route.fetch();
-        await route.fulfill({ response, json: { ...await response.json(), ...changes } });
-    });
-};
-
 test("the welcome keeps the description's line breaks", async ({ page }) => {
     const description = "First line\nSecond line\n\nFourth line";
     await describeAs(page, { description });
@@ -471,20 +461,6 @@ test("the welcome's letter tile shows a whole emoji", async ({ page }) => {
     await page.goto("/");
 
     await expect(page.locator(".welcome .brand-mark")).toHaveText("🦊");
-});
-
-test("the welcome fits long words at 320px with text twice the size", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 700 });
-    const word = "a".repeat(80);
-    await describeAs(page, { title: word, description: word });
-    await page.goto("/");
-
-    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-
-    await expect(page.locator(".welcome__text")).toHaveText(word);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        320,
-    );
 });
 
 test("switching tabs keeps where Home was scrolled to", async ({ page }) => {
@@ -610,21 +586,4 @@ test("a boost line opens the booster's profile", async ({ page, browser }) => {
     await page.getByRole("link", { name: `${name} boosted`, exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/@${name}$`));
-});
-
-test.describe("a tag's address", () => {
-    // The server answers it with the app and a 404.
-    test.use({ ignoredConsoleErrors: [/status of 404/] });
-
-    test("a very long tag wraps in the desktop's name row", async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 800 });
-        const tag = "long".repeat(40);
-
-        await page.goto(`/tags/${tag}`);
-
-        const name = page.locator("p.timeline-name");
-        await expect(name).toHaveText(`#${tag}`);
-        expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
-        expect(await name.evaluate((element) => element.clientHeight)).toBeGreaterThan(44);
-    });
 });

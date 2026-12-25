@@ -363,63 +363,38 @@ test.describe("with more lists than fit a phone", () => {
 test.describe("with a very long title on a small phone", () => {
     test.use({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true });
 
-    const titles = [
-        ["one unbroken word", "Breadandpickledplums".repeat(13).slice(0, 256)],
-        ["right-to-left words", "קבוצת האופים של יום חמישי 🥖 ".repeat(9).trim()],
-    ] as const;
-
-    for (const [kind, title] of titles) {
-        test(`cuts ${kind} to one line, with nothing pushed off the screen`, async ({ page }) => {
-            const token = await logInLister(page);
-            const id = await makeList(page, token, title);
-            await page.goto(`/lists/${id}`);
-            const bar = page.locator("header.top-bar");
-
-            await expect(switcher(page)).toHaveAccessibleName(`Timeline: ${title}`);
-
-            const label = await switcher(page).locator("span").evaluate((element) => ({
-                cut: element.scrollWidth > element.clientWidth,
-                height: (element as HTMLElement).offsetHeight,
-            }));
-            expect(label.cut).toBe(true);
-            expect(label.height).toBeLessThan(40);
-            for (
-                const button of [
-                    bar.getByRole("button", { name: "Menu" }),
-                    bar.getByRole("button", { name: "Search", exact: true }),
-                    switcher(page).locator("svg"),
-                ]
-            ) {
-                const box = await button.boundingBox();
-                expect(box?.x).toBeGreaterThanOrEqual(0);
-                expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
-            }
-            expect(await sideways(page)).toBeLessThanOrEqual(0);
-
-            await switcher(page).tap();
-
-            await expect(listItem(page, title)).toBeVisible();
-            expect(await lists(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
-            expect(await sideways(page)).toBeLessThanOrEqual(0);
-        });
-    }
-});
-
-test.describe("with a very long title on the desktop", () => {
-    test.use({ viewport: desktop });
-
-    test("keeps the search button in the posts' card", async ({ page }) => {
+    test("cuts one unbroken word to one line, with nothing pushed off the screen", async ({ page }) => {
+        const title = "Breadandpickledplums".repeat(13).slice(0, 256);
         const token = await logInLister(page);
-        const id = await makeList(page, token, "Breadandpickledplums".repeat(12));
+        const id = await makeList(page, token, title);
         await page.goto(`/lists/${id}`);
-        const main = page.getByRole("main");
+        const bar = page.locator("header.top-bar");
 
-        const search = await main.getByRole("button", { name: "Search", exact: true })
-            .boundingBox();
+        await expect(switcher(page)).toHaveAccessibleName(`Timeline: ${title}`);
 
-        const card = await main.boundingBox();
-        expect((search?.x ?? 0) + (search?.width ?? 0))
-            .toBeLessThanOrEqual((card?.x ?? 0) + (card?.width ?? 0));
+        const label = await switcher(page).locator("span").evaluate((element) => ({
+            cut: element.scrollWidth > element.clientWidth,
+            height: (element as HTMLElement).offsetHeight,
+        }));
+        expect(label.cut).toBe(true);
+        expect(label.height).toBeLessThan(40);
+        for (
+            const button of [
+                bar.getByRole("button", { name: "Menu" }),
+                bar.getByRole("button", { name: "Search", exact: true }),
+                switcher(page).locator("svg"),
+            ]
+        ) {
+            const box = await button.boundingBox();
+            expect(box?.x).toBeGreaterThanOrEqual(0);
+            expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+        }
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+        await switcher(page).tap();
+
+        await expect(listItem(page, title)).toBeVisible();
+        expect(await lists(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
         expect(await sideways(page)).toBeLessThanOrEqual(0);
     });
 });

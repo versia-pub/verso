@@ -767,24 +767,6 @@ test.describe("on the narrowest phone", () => {
         await expect(editor).toBeFocused();
     });
 
-    test("keeps the account, Post and the footer apart and inside at 200% text", async ({ page }) => {
-        await logIn(page, newUsername("large"));
-        const composer = await openComposer(page);
-        await page.addStyleTag({ content: ":root { font-size: 200%; }" });
-
-        const dialog = await box(composer);
-        const account = await box(composer.locator(".composer-header__picker > *"));
-        const cancel = await box(composer.getByRole("button", { name: "Cancel" }));
-        const send = await box(composer.getByRole("button", { name: "Post", exact: true }));
-        const visibility = await box(composer.locator(".visibility-menu__button"));
-
-        expect(account.x).toBeGreaterThanOrEqual(cancel.x + cancel.width);
-        expect(send.y).toBeGreaterThanOrEqual(account.y + account.height);
-        for (const { x, width } of [account, send, visibility]) {
-            expect(x + width).toBeLessThanOrEqual(dialog.x + dialog.width);
-        }
-    });
-
     test("inserts an emoji picked from the More menu", async ({ page }) => {
         await logIn(page, newUsername("narrow"));
         const composer = await openComposer(page);

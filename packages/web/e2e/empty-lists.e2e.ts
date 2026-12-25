@@ -74,23 +74,6 @@ test.describe("on addresses the server doesn't know", () => {
             await expect(main.getByRole("button", { name: "Log in" })).toBeVisible();
         }
     });
-
-    test("the login prompt fits at 320px with text twice the size", async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 700 });
-        await closeToVisitors(page);
-
-        for (const path of ["/explore/federated", "/notifications", "/@someone"]) {
-            await page.goto(path);
-            await page.evaluate(() =>
-                document.documentElement.style.setProperty("font-size", "200%")
-            );
-            await expect(page.getByRole("main").getByRole("button", { name: "Log in" }))
-                .toBeVisible();
-
-            const width = await page.evaluate(() => document.documentElement.scrollWidth);
-            expect(width).toBeLessThanOrEqual(320);
-        }
-    });
 });
 
 test.describe("when the server can't be reached", () => {

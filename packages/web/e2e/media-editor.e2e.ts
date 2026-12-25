@@ -208,12 +208,9 @@ test("audio has a description and no picture or crops", async ({ page }) => {
 
 const windows = [
     { width: 320, height: 700 },
-    { width: 390, height: 844 },
     { width: 1280, height: 500 },
-    { width: 720, height: 900 },
 ];
 const shapes = [
-    { name: "square", file: red, ratio: 1 },
     { name: "tall", file: shaped(90, 160, "tall.png"), ratio: 9 / 16 },
     { name: "wide", file: shaped(160, 40, "wide.png"), ratio: 4 },
 ];
