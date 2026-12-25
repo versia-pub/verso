@@ -64,7 +64,7 @@ test("follow requests are listed on the Requests tab and can be accepted", async
     const accept = page.getByRole("button", { name: `Accept follow request from ${names[0]}` });
     await accept.click();
 
-    const row = page.locator(".request-list__item").filter({ hasText: names[0] });
+    const row = page.getByRole("main").locator("li[data-id]").filter({ hasText: names[0] });
     await expect(row.getByText("Accepted", { exact: true })).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: /^Accepted the request from / }))
         .toHaveText(`Accepted the request from ${names[0]}`);
@@ -92,7 +92,7 @@ test("declining the last follow request shows the answer, then leaves focus on t
 
     await expect(page.locator(":focus")).toContainText("No follow requests");
     expect(await focusedTag(page)).not.toBe("BODY");
-    await expect(page.locator(".request-list__item")).toHaveCount(0);
+    await expect(page.getByRole("main").locator("li[data-id]")).toHaveCount(0);
     await expect(
         page.getByRole("navigation", { name: "Notifications" }).getByRole("link", {
             name: "Requests",
@@ -113,12 +113,12 @@ test("follow requests answered in quick succession each show their answer, then 
     for (const [answer, name] of answers) {
         await page.getByRole("button", { name: `${answer} follow request from ${name}` }).click();
 
-        const row = page.locator(".request-list__item").filter({ hasText: name });
+        const row = page.getByRole("main").locator("li[data-id]").filter({ hasText: name });
         await expect(row.getByText(answer === "Accept" ? "Accepted" : "Declined", { exact: true }))
             .toBeVisible();
     }
 
-    await expect(page.locator(".request-list__item")).toHaveCount(0);
+    await expect(page.getByRole("main").locator("li[data-id]")).toHaveCount(0);
     await expect(page.locator(":focus")).toContainText("No follow requests");
 });
 

@@ -165,6 +165,9 @@ $effect(() => {
     }
 
     .search-page__body {
+        /* A notice can sit above the first row, which then needs its line. */
+        --first-divider: initial;
+
         display: flex;
         flex: 1 0 auto;
         flex-direction: column;

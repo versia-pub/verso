@@ -91,7 +91,9 @@ test("a mirrored profile and post link to their originals", async ({ page, baseU
     await page.keyboard.press("Escape");
 
     await page.goto(`/@${acct}/followers`);
-    await expect(main.locator(".people-list__item")).toHaveCount(1);
+    await expect(main.getByRole("list", { name: "Followers" }).getByRole("listitem")).toHaveCount(
+        1,
+    );
     await expect(main.locator(".list-end").getByRole("link", { name: "Browse the original" }))
         .toHaveAttribute("href", account.url);
     await expect(main.getByText("You're all caught up.")).toHaveCount(0);

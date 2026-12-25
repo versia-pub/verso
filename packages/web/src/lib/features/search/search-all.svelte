@@ -135,9 +135,9 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         {/if}
         <RelationshipsNotice list={results.people} next={root} />
         {#if people.length > 0}
-            <ul class="search-all__people" aria-label="People">
+            <ul class="search-all__people rows" aria-label="People">
                 {#each people as account (account.id)}
-                    <li class="search-all__person">
+                    <li>
                         <ProfilePerson {account} />
                     </li>
                 {/each}
@@ -203,10 +203,6 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
     .search-all__people {
         margin-block-end: -1px;
         border-bottom: 1px solid var(--border);
-    }
-
-    .search-all__person {
-        border-top: 1px solid var(--border);
     }
 
     /* One line of chips: the ones that don't fit wrap out of sight, whole, and show on focus. */

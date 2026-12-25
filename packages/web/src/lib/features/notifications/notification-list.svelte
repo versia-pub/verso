@@ -202,7 +202,6 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
 <style>
 @layer components {
     .notification-list__item {
-        border-top: 1px solid var(--border);
         interpolate-size: allow-keywords;
     }
 }

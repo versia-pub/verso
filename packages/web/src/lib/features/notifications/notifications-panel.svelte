@@ -105,8 +105,8 @@ const select = (tab: string): void => {
     }
 
     /* The tabs' line is the first row's divider. */
-    .notifications-panel__scroll :global(:is(.notification-list__item, .request-list__item, .skeleton-rows__row):first-child) {
-        border-top-color: transparent;
+    .notifications-panel__scroll {
+        --first-divider: transparent;
     }
 
     .notifications-panel__footer {

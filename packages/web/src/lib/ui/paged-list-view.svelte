@@ -111,7 +111,7 @@ $effect(() => {
         </div>
     {:else if !isEmpty}
         {@render before?.()}
-        <ul class="paged-list-view__list" aria-label={label} tabindex="-1" bind:this={list}>
+        <ul class="paged-list-view__list rows" aria-label={label} tabindex="-1" bind:this={list}>
             {#each items as item (typeof item === "string" ? item : item.id)}
                 {@render row(item)}
             {/each}

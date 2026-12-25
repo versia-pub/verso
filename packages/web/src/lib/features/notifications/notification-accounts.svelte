@@ -78,6 +78,7 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         position: relative;
         display: flex;
         align-items: center;
+        border-top: 0;
         gap: var(--space-3);
         min-height: var(--size-target);
     }

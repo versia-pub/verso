@@ -17,21 +17,19 @@ let { label, count = 6, bareFirst = false, row }: Props = $props();
 </script>
 
 <Skeleton {label}>
-    {#each { length: count }, index}
-        <div class="skeleton-rows__row" class:skeleton-rows__row--bare={bareFirst && index === 0}>
-            {@render row(index)}
-        </div>
-    {/each}
+    <div class="rows">
+        {#each { length: count }, index}
+            <div class="skeleton-rows__row" class:skeleton-rows__row--bare={bareFirst && index === 0}>
+                {@render row(index)}
+            </div>
+        {/each}
+    </div>
 </Skeleton>
 
 <style>
 @layer components {
-    .skeleton-rows__row {
-        border-top: 1px solid var(--skeleton-divider, var(--border));
-
-        &.skeleton-rows__row--bare {
-            border-top: 0;
-        }
+    .skeleton-rows__row--bare {
+        border-top: 0;
     }
 }
 </style>

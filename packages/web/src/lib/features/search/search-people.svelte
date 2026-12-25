@@ -30,7 +30,7 @@ const known = $derived(lookup && app.store?.accountByAcct(lookup.q));
     {#if known === undefined}
         <SearchSkeleton lookingOn={lookup?.host} />
     {:else}
-        <div class="search-people__known">
+        <div class="rows">
     <ProfilePerson account={known} />
 </div>
         {#if lookup !== undefined}<SearchLooking host={lookup.host} />{/if}
@@ -57,11 +57,3 @@ const known = $derived(lookup && app.store?.accountByAcct(lookup.q));
     {empty}
     end={results.people.ids.length > 0 ? end : undefined}
 />
-
-<style>
-@layer components {
-    .search-people__known {
-        border-top: 1px solid var(--border);
-    }
-}
-</style>

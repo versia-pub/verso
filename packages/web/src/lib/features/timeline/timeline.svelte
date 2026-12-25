@@ -157,8 +157,6 @@ const retryPinned = async (): Promise<void> => {
 <style>
 @layer components {
     .timeline__item {
-        border-top: 1px solid var(--border);
-
         /* The line between the two avatars takes the place of the divider. */
         &.timeline__item--joined {
             border-top: 0;

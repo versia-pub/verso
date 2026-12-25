@@ -45,9 +45,9 @@ usePageRefresh(() => {
             hint="A list is a timeline of the people you pick. Only you can see it."
         />
     {:else}
-        <ul class="lists-index" aria-label="Your lists">
+        <ul class="lists-index rows" aria-label="Your lists">
             {#each lists.lists as list (list.id)}
-                <li class="lists-index__item">
+                <li>
                     <ListRow {list} members={lists.members(list.id)} onnear={() => ask(list.id)} />
                 </li>
             {/each}
@@ -57,19 +57,8 @@ usePageRefresh(() => {
 
 <style>
 @layer components {
+    /* Closes the last row. */
     .lists-index {
-        margin: 0;
-        padding: 0;
-        border-top: 1px solid var(--border);
-        list-style: none;
-
-        /* The top bar's line is over the first row. */
-        @media (width < 43.75em) {
-            border-top-color: transparent;
-        }
-    }
-
-    .lists-index__item {
         border-bottom: 1px solid var(--border);
     }
 }

@@ -102,6 +102,16 @@
         white-space: nowrap;
     }
 
+    /* A list with a line above each row. A parent that draws its own line there hides the first one
+       with `--first-divider`. */
+    .rows > * {
+        border-top: 1px solid var(--row-divider, var(--border));
+    }
+
+    .rows > :first-child {
+        border-top-color: var(--first-divider, var(--row-divider, var(--border)));
+    }
+
     /* Stretches a link over its nearest positioned parent, with the focus ring there. */
     .cover-link {
         text-decoration: none;

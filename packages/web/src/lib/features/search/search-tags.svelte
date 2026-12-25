@@ -20,7 +20,7 @@ const peak = $derived(peakOf(results.tags.items));
 </script>
 
 {#snippet row(tag: Tag)}
-    <li class="search-tags__item">
+    <li>
     <TagRow {tag} {peak} />
 </li>
 {/snippet}
@@ -43,11 +43,3 @@ const peak = $derived(peakOf(results.tags.items));
     {empty}
     end={results.tags.items.length > 0 ? end : undefined}
 />
-
-<style>
-@layer components {
-    .search-tags__item {
-        border-top: 1px solid var(--border);
-    }
-}
-</style>

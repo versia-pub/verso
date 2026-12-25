@@ -30,8 +30,8 @@ let { title, header, children }: Props = $props();
             --sheet-top: 0;
         }
 
-        :global(.timeline-page:not(:has(.welcome)) :is(.feed-list__list > *, .skeleton-rows__row):first-child) {
-            border-top-color: transparent;
+        :global(.timeline-page:not(:has(.welcome))) {
+            --first-divider: transparent;
         }
     }
 }

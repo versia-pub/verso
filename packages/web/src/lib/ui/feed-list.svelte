@@ -208,7 +208,7 @@ const watchTop = (element: HTMLElement) => {
     <div class="feed-list__top" {@attach watchTop}></div>
 
     {#if extraRows || (!isEmpty && !firstLoad)}
-        <ol class="feed-list__list" tabindex="-1" bind:this={list}>
+        <ol class="feed-list__list rows" tabindex="-1" bind:this={list}>
             {@render children()}
         </ol>
     {:else if !firstLoad && feed.error === undefined}

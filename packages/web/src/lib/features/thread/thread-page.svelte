@@ -192,14 +192,14 @@ afterNavigate(({ type, from, to }) => {
         {#if roomAbove}
             <div class="thread__room"></div>
         {:else if ancestors.length > 0}
-            <ol class="thread__list" tabindex="-1" aria-label="Earlier posts">
+            <ol class="thread__list rows" tabindex="-1" aria-label="Earlier posts">
                 {#each ancestors as status, i (status.id)}
                     {@render row(status, i)}
                 {/each}
             </ol>
         {/if}
         <div class="thread__main" class:thread__main--below={roomAbove || ancestors.length > 0} bind:this={main}>
-            <ol class="thread__list" tabindex="-1" aria-label="This post and its replies">
+            <ol class="thread__list rows" tabindex="-1" aria-label="This post and its replies">
                 {#each rest as status, i (status.id)}
                     {@render row(status, ancestors.length + i)}
                 {/each}
@@ -263,13 +263,9 @@ afterNavigate(({ type, from, to }) => {
         overflow: clip;
     }
 
-    .thread__item {
-        border-top: 1px solid var(--border);
-
-        /* Nothing to divide the first row from, and the line between two avatars replaces the divider. */
-        &.thread__item--bare {
-            border-top: 0;
-        }
+    /* Nothing to divide the first row from, and the line between two avatars replaces the divider. */
+    .thread__item--bare {
+        border-top: 0;
     }
 
     /* Inset, so the sheet doesn't clip the ring after focus lands here. */

@@ -55,7 +55,7 @@ onDestroy(() => {
         /* The shapes are only backgrounds, which forced colours take away. */
         @media (forced-colors: active) {
             --skeleton: GrayText;
-            --skeleton-divider: GrayText;
+            --row-divider: GrayText;
             forced-color-adjust: none;
         }
     }

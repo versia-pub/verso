@@ -58,7 +58,7 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
 </script>
 
 {#snippet row(id: string)}
-    <li class="request-list__item" data-id={id} out:leave|global={id}>
+    <li data-id={id} out:leave|global={id}>
     <!-- Read through `notifications`: `requests()` is memoised and hides the outcome. -->
     <NotificationRequest
         who={personOf(id, app.store?.account(id))}
@@ -94,11 +94,3 @@ const leave = (node: HTMLElement, id: string): TransitionConfig => {
     {skeleton}
     empty={emptyState}
 />
-
-<style>
-@layer components {
-    .request-list__item {
-        border-top: 1px solid var(--border);
-    }
-}
-</style>

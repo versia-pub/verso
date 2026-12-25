@@ -58,11 +58,11 @@ const app = useApp();
         </div>
     </div>
     {#if posts}
-        {#each { length: 4 }, index}
-            <div class="profile-skeleton__row">
+        <div class="rows">
+            {#each { length: 4 }, index}
                 <SkeletonPost {index} />
-            </div>
-        {/each}
+            {/each}
+        </div>
     {/if}
 </Skeleton>
 
@@ -170,10 +170,6 @@ const app = useApp();
         align-items: center;
         min-height: 2.75rem;
         padding-inline: var(--tab-pad);
-    }
-
-    .profile-skeleton__row {
-        border-top: 1px solid var(--skeleton-divider, var(--border));
     }
 
     @media (width < 43.75em) {

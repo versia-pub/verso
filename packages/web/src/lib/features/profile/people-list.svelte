@@ -35,7 +35,7 @@ let people = $state<HTMLElement>();
 {#snippet row(personId: string)}
     {@const person = app.store?.account(personId)}
     {#if person !== undefined}
-        <li class="people-list__item">
+        <li>
     <ProfilePerson account={person} />
 </li>
     {/if}
@@ -53,11 +53,3 @@ let people = $state<HTMLElement>();
     {empty}
     {end}
 />
-
-<style>
-@layer components {
-    .people-list__item {
-        border-top: 1px solid var(--border);
-    }
-}
-</style>

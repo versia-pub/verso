@@ -183,7 +183,6 @@ test("keeps a row's size as its lists and members arrive", async ({ page, browse
 
     expect(loaded?.height).toBe(waiting?.height);
     expect(loaded?.y).toBe(waiting?.y);
-    // A skeleton row has its line above it, and a row below.
     expect(Math.abs((skeleton?.height ?? 0) - (loaded?.height ?? 0))).toBeLessThanOrEqual(0.5);
 });
 
