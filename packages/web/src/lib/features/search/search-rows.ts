@@ -4,6 +4,7 @@
  */
 import type { Account, Tag } from "../../api/mod.ts";
 import { nextIndex } from "../../ui/roving.ts";
+import { counted } from "../../ui/status/labels.ts";
 import { quoted } from "../../ui/status/plain-text.ts";
 import { findsPeople, searchHref, type SearchText, tagHref, TOO_SHORT } from "./query.ts";
 import type { Suggestions } from "./search-state.svelte.ts";
@@ -118,8 +119,8 @@ export const movedRow = (
 /** What a screen reader is told of the suggestions. */
 export const countsText = ({ people, tags }: Pick<Suggestions, "people" | "tags">): string => {
     const counts = [
-        people.length > 0 && `${people.length} ${people.length === 1 ? "person" : "people"}`,
-        tags.length > 0 && `${tags.length} ${tags.length === 1 ? "tag" : "tags"}`,
+        people.length > 0 && counted(people.length, "person", "people"),
+        tags.length > 0 && counted(tags.length, "tag"),
     ].filter(Boolean);
 
     return counts.length > 0 ? counts.join(", ") : "No people or tags";

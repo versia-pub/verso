@@ -3,6 +3,7 @@
  * @module
  */
 import { ApiError, type MediaAttachment } from "../../api/mod.ts";
+import { durationLabel } from "../../ui/status/time.ts";
 import type { Draft } from "./drafts.ts";
 import type { ComposeLimits } from "./limits.ts";
 import { fileSize } from "./media-labels.ts";
@@ -46,32 +47,7 @@ export const uploadFailure = (name: string, thrown: unknown): string => {
     return `Couldn't upload ${name}. Try again.`;
 };
 
-const presets = [
-    { seconds: 300, label: "5 minutes" },
-    { seconds: 1_800, label: "30 minutes" },
-    { seconds: 3_600, label: "1 hour" },
-    { seconds: 21_600, label: "6 hours" },
-    { seconds: 43_200, label: "12 hours" },
-    { seconds: 86_400, label: "1 day" },
-    { seconds: 259_200, label: "3 days" },
-    { seconds: 604_800, label: "7 days" },
-];
-
-const units = [
-    { seconds: 86_400, one: "day", other: "days" },
-    { seconds: 3_600, one: "hour", other: "hours" },
-    { seconds: 60, one: "minute", other: "minutes" },
-];
-
-/** `seconds` in the largest unit that divides it, or in minutes, rounded, when none does. */
-const durationLabel = (seconds: number): string => {
-    const unit = units.find((candidate) => seconds % candidate.seconds === 0) ?? units[2];
-    const count = unit === units[2] && seconds % 60 !== 0
-        ? Math.max(1, Math.round(seconds / 60))
-        : seconds / (unit?.seconds ?? 60);
-
-    return `${count} ${count === 1 ? unit?.one : unit?.other}`;
-};
+const presets = [300, 1_800, 3_600, 21_600, 43_200, 86_400, 259_200, 604_800];
 
 /**
  * The poll durations the instance allows, shortest first. `current`, a duration a saved draft
@@ -81,20 +57,16 @@ export const pollDurations = (
     limits: ComposeLimits,
     current?: number,
 ): { seconds: number; label: string }[] => {
-    const fits = presets.filter(({ seconds }) =>
+    const fits = presets.filter((seconds) =>
         seconds >= limits.pollMinExpiry && seconds <= limits.pollMaxExpiry
     );
-    const offered = fits.length > 0
-        ? fits
-        : [{ seconds: limits.pollMinExpiry, label: durationLabel(limits.pollMinExpiry) }];
+    const offered = fits.length > 0 ? fits : [limits.pollMinExpiry];
+    const durations = current !== undefined && current >= limits.pollMinExpiry &&
+            current <= limits.pollMaxExpiry && !offered.includes(current)
+        ? [...offered, current].sort((a, b) => a - b)
+        : offered;
 
-    if (
-        current === undefined || current < limits.pollMinExpiry || current > limits.pollMaxExpiry ||
-        offered.some(({ seconds }) => seconds === current)
-    ) return offered;
-
-    return [...offered, { seconds: current, label: durationLabel(current) }]
-        .sort((a, b) => a.seconds - b.seconds);
+    return durations.map((seconds) => ({ seconds, label: durationLabel(seconds) }));
 };
 
 /** One day if the instance allows it, else the offered duration nearest to it. */

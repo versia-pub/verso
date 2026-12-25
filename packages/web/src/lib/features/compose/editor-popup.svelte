@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 import type { EditorView } from "prosemirror-view";
 import type { Snippet } from "svelte";
+import { counted } from "../../ui/status/labels.ts";
 import { type Anchor, floatNear } from "./placement.ts";
 
 type Props = {
@@ -30,9 +31,7 @@ const id = $props.id();
 const listId = `${id}-list`;
 
 const open = $derived(items.length > 0);
-const announcement = $derived(
-    open ? `${items.length} ${items.length === 1 ? noun : `${noun}s`}` : "",
-);
+const announcement = $derived(open ? counted(items.length, noun) : "");
 
 const anchor = (): Anchor | undefined =>
     open && view !== undefined && to !== undefined ? view.coordsAtPos(to) : undefined;

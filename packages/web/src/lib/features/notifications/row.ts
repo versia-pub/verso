@@ -4,6 +4,7 @@
  */
 import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
 import type { Person } from "../../ui/person.ts";
+import { counted } from "../../ui/status/labels.ts";
 import { clip, quoted } from "../../ui/status/plain-text.ts";
 import { replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
@@ -123,12 +124,10 @@ export const accountCount = (
 export const expandLabel = (count: number): string => `Show all ${count} accounts`;
 
 /** What the pill of notifications that arrived says. */
-export const newNotificationsLabel = (count: number): string =>
-    `${count} new ${count === 1 ? "notification" : "notifications"}`;
+export const newNotificationsLabel = (count: number): string => counted(count, "new notification");
 
 /** "1 other" or "5 others". */
-export const othersLabel = (count: number): string =>
-    `${count} ${count === 1 ? "other" : "others"}`;
+export const othersLabel = (count: number): string => counted(count, "other");
 
 /** Whether accounts are left to load: before the first page while some are unlisted, then until done. */
 export const hasMore = (

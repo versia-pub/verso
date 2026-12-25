@@ -3,6 +3,7 @@
  * @module
  */
 import type { Tag } from "../../api/mod.ts";
+import { counted } from "../../ui/status/labels.ts";
 
 const DAYS = 7;
 
@@ -21,7 +22,7 @@ export const usesText = (tag: Pick<Tag, "history">): string => {
     const uses = usesOf(tag);
     if (uses === 0) return "No posts in the past 7 days";
 
-    return `${uses} ${uses === 1 ? "post" : "posts"} in the past 7 days`;
+    return `${counted(uses, "post")} in the past 7 days`;
 };
 
 /** The uses of `tag` on each of the past seven days, oldest first. */

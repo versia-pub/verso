@@ -1,7 +1,9 @@
 /**
- * How long ago a status was posted, and how long a poll has left.
+ * How long ago a status was posted, how long a poll has left, and durations in words.
  * @module
  */
+import { counted } from "./labels.ts";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -39,6 +41,19 @@ export const fullTime = (iso: string, locale?: string): string =>
 /** What a link to a status is named: its age and the full time it was posted. */
 export const postedLabel = (iso: string, now: Date, locale?: string): string =>
     `${relativeTime(iso, now, locale)}, posted ${fullTime(iso, locale)}`;
+
+const units = [
+    { seconds: 86_400, noun: "day" },
+    { seconds: 3_600, noun: "hour" },
+];
+
+/** `seconds` in days or hours if they divide it, or else in minutes, rounded and at least one. */
+export const durationLabel = (seconds: number): string => {
+    const unit = units.find((candidate) => seconds % candidate.seconds === 0);
+    if (unit !== undefined) return counted(seconds / unit.seconds, unit.noun);
+
+    return counted(Math.max(1, Math.round(seconds / 60)), "minute");
+};
 
 /** How long until `iso` at `now`, like `5m`, `3h` or `2d`, and at least `1m`. */
 export const remaining = (iso: string, now: Date): string =>

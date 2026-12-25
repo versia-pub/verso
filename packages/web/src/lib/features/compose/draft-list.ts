@@ -2,6 +2,7 @@
  * What the list of saved drafts shows.
  * @module
  */
+import { counted } from "../../ui/status/labels.ts";
 import { clip } from "../../ui/status/plain-text.ts";
 import { isEmpty } from "./autosave.ts";
 import type { Draft } from "./drafts.ts";
@@ -21,9 +22,7 @@ const draftSummary = (draft: Draft): string => {
 
     if (text !== "") return text;
     if (draft.spoiler.trim() !== "") return draft.spoiler.trim();
-    if (draft.media.length > 0) {
-        return `${draft.media.length} ${draft.media.length === 1 ? "attachment" : "attachments"}`;
-    }
+    if (draft.media.length > 0) return counted(draft.media.length, "attachment");
 
     return draft.poll === null ? "No text" : "Poll";
 };

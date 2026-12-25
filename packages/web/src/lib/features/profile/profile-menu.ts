@@ -3,6 +3,7 @@
  * @module
  */
 import type { Relationship } from "../../api/mod.ts";
+import { durationLabel } from "../../ui/status/time.ts";
 
 /** What choosing an item does. */
 export type MenuAction = "mute" | "unmute" | "block" | "unblock";
@@ -29,9 +30,7 @@ export type ListsChoice = {
 /** How long a mute lasts, and its length in seconds, where 0 is until it is undone. */
 export const MUTE_DURATIONS: readonly { readonly label: string; readonly seconds: number }[] = [
     { label: "Forever", seconds: 0 },
-    { label: "1 hour", seconds: 3600 },
-    { label: "1 day", seconds: 86400 },
-    { label: "7 days", seconds: 604800 },
+    ...[3600, 86400, 604800].map((seconds) => ({ label: durationLabel(seconds), seconds })),
 ];
 
 /**

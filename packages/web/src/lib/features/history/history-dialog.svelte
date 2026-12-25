@@ -10,6 +10,7 @@ import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
 import DialogFrame from "../../ui/dialog-frame.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import Modal from "../../ui/modal.svelte";
+import { counted } from "../../ui/status/labels.ts";
 import HistoryVersion from "./history-version.svelte";
 import { historyRows, type HistoryTarget, onlyLatest } from "./history.ts";
 
@@ -90,7 +91,7 @@ const status = $derived.by((): LoadStatus => {
                         <p class="history-dialog__message">This post is no longer available.</p>
                     {:else}
                         <p class="visually-hidden">
-                            {rows.length} {rows.length === 1 ? "version" : "versions"}
+                            {counted(rows.length, "version")}
                         </p>
                     {/if}
                 </LoadState>

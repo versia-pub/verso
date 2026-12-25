@@ -3,6 +3,7 @@
  * @module
  */
 import type { Poll } from "../../api/mod.ts";
+import { counted } from "./labels.ts";
 import { remaining } from "./time.ts";
 
 /** One option of a poll with its share of the votes. */
@@ -41,8 +42,7 @@ export const limitOptions = <Option>(
 };
 
 /** How many votes a poll has, like `4 votes`. */
-export const pollVotes = (poll: Poll): string =>
-    `${poll.votes_count} ${poll.votes_count === 1 ? "vote" : "votes"}`;
+export const pollVotes = (poll: Poll): string => counted(poll.votes_count, "vote");
 
 /** Whether a poll takes no more votes, even if the server hasn't said so yet. */
 export const pollEnded = (poll: Poll, now: Date): boolean =>

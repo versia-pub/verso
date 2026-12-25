@@ -20,6 +20,10 @@ export const compactCount = (value: number, locale?: string): string => {
     return format.format(value);
 };
 
+/** `count` with its noun, like `1 vote` or `4 votes`. */
+export const counted = (count: number, one: string, other = `${one}s`): string =>
+    `${count} ${count === 1 ? one : other}`;
+
 /** The name of an action with its count, like `Boost, 9 boosts`, or just `action` for none. */
 export const actionLabel = (
     action: string,
@@ -76,8 +80,7 @@ export const replyLine = (
 };
 
 /** What the pill of posts that arrived says. */
-export const newPostsLabel = (count: number): string =>
-    `${count} new ${count === 1 ? "post" : "posts"}`;
+export const newPostsLabel = (count: number): string => counted(count, "new post");
 
 /** A reaction with its count, like `:blob: 6` for a custom emoji or `🎉 14`. */
 export const reactionLabel = (reaction: Pick<StatusReaction, "name" | "count" | "url">): string =>
