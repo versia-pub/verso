@@ -1,10 +1,13 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
-import { timelineName } from "../features/lists/names.ts";
+import { viewerLists } from "../features/lists/access.ts";
+import { listHref, timelineName } from "../features/lists/names.ts";
 import { timelineLabel, visibleTimelines } from "../routes/timelines.ts";
 import { useApp } from "./app-context.ts";
-import { Menu, MenuContent, MenuItem } from "./menu/mod.ts";
+import { Menu, MenuContent, MenuItem, MenuSeparator } from "./menu/mod.ts";
 import NavIcon from "./nav-icon.svelte";
+import ScrollFade from "./scroll-fade.svelte";
 
 type Props = HTMLButtonAttributes & {
     /** The href of the current timeline. */
@@ -19,6 +22,8 @@ const entries = $derived(visibleTimelines(app.session.expectsSignedIn));
 const label = $derived(timelineName(current, app.lists));
 // A list's title can be any length, unlike a timeline's label, which large text may widen instead.
 const cut = $derived(timelineLabel(current) === undefined);
+const myLists = $derived(viewerLists(app));
+const lists = $derived(myLists?.lists ?? []);
 
 // A link to the timeline on screen only closes the menu, as `/` shows Local to a signed-out visitor.
 const stay = (event: MouseEvent): void => {
@@ -26,6 +31,13 @@ const stay = (event: MouseEvent): void => {
 
     event.preventDefault();
 };
+
+// Again as the menu opens, so lists made elsewhere show.
+const load = (): void => void myLists?.task.run();
+
+$effect(() => {
+    if (myLists !== undefined) untrack(load);
+});
 </script>
 
 <Menu>
@@ -41,7 +53,14 @@ const stay = (event: MouseEvent): void => {
             <NavIcon icon="chevron-down" />
         </button>
 
-        <MenuContent placement="below" aria-label="Timelines">
+        <MenuContent
+            placement="below"
+            pinned
+            aria-label="Timelines"
+            ontoggle={(event) => {
+                if (event.newState === "open") load();
+            }}
+        >
             {#each entries as entry (entry.href)}
                 <MenuItem
                     href={entry.href}
@@ -55,6 +74,28 @@ const stay = (event: MouseEvent): void => {
                     {entry.label}
                 </MenuItem>
             {/each}
+            {#if lists.length > 0}
+                <MenuSeparator />
+                <ScrollFade
+                    class="timeline-switcher__lists"
+                    role="group"
+                    aria-label="Lists"
+                >
+                    {#each lists as list (list.id)}
+                        {@const href = listHref(list.id)}
+                        <MenuItem
+                            {href}
+                            checked={href === current}
+                            onclick={href === current ? stay : undefined}
+                        >
+                            {#snippet icon()}
+                                <NavIcon icon="list" />
+                            {/snippet}
+                            <bdi>{list.title}</bdi>
+                        </MenuItem>
+                    {/each}
+                </ScrollFade>
+            {/if}
         </MenuContent>
     {/snippet}
 </Menu>
@@ -99,6 +140,16 @@ const stay = (event: MouseEvent): void => {
                 white-space: nowrap;
             }
         }
+    }
+
+    /* Leaves the timelines room, and shows part of a list where there are more. */
+    :global(.timeline-switcher__lists) {
+        max-block-size: max(6rem, min(25.5rem, 100dvh - 22rem));
+    }
+
+    /* Inset, as the scroller clips a ring outside the item. */
+    :global(.timeline-switcher__lists > .menu-item:focus-visible) {
+        outline-offset: calc(-1 * var(--focus-width));
     }
 
     @media (hover: hover) {
