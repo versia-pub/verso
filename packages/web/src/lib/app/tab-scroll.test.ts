@@ -18,6 +18,11 @@ Deno.test("Explore keeps the scroll of its timelines and not of search results",
     assertEquals(keepsScroll(entries, "/explore/search"), false);
 });
 
+Deno.test("the lists' index keeps its scroll, but a list's timeline doesn't", () => {
+    assertEquals(keepsScroll(scrollEntries(undefined), "/lists"), true);
+    assertEquals(keepsScroll(scrollEntries(undefined), "/lists/7"), false);
+});
+
 Deno.test("a signed-in viewer's profile keeps its scroll, but not its follow lists", () => {
     assertEquals(keepsScroll(scrollEntries(undefined), "/@alice"), false);
     assertEquals(keepsScroll(scrollEntries("alice"), "/@alice/media"), true);
@@ -131,4 +136,11 @@ Deno.test("the link to your profile stays on its pages, but opens it from your p
     assertEquals(staysOnPage(click(), you, "/@ada/media", true), true);
     assertEquals(staysOnPage(click(), you, "/@ada/media", false), false);
     assertEquals(staysOnPage(click(), you, "/@ada/123", true), false);
+});
+
+Deno.test("the link to Lists stays on the index, but opens it from a list", () => {
+    const lists = entry("/lists");
+
+    assertEquals(staysOnPage(click(), lists, "/lists", false), true);
+    assertEquals(staysOnPage(click(), lists, "/lists/7", true), false);
 });

@@ -2,11 +2,11 @@
 import { flushSync, onDestroy, onMount, untrack } from "svelte";
 import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
-import { timelineLabel } from "../../routes/timelines.ts";
 import { announce } from "../../ui/announce.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import NavIcon from "../../ui/nav-icon.svelte";
+import { backLabel } from "../lists/names.ts";
 import { watchClose } from "./close-watcher.ts";
 import SearchDrop from "./search-drop.svelte";
 import SearchField from "./search-field.svelte";
@@ -209,7 +209,7 @@ const carried = untrack(() => carryField(page.url.pathname, expanded));
         variant="icon"
         class="search-bar__back"
         href={onResults ? search.timeline : undefined}
-        aria-label={onResults ? `Back to ${timelineLabel(search.timeline)}` : "Close search"}
+        aria-label={onResults ? backLabel(search.timeline, app.lists) : "Close search"}
         onclick={onResults ? undefined : () => dismiss("back")}
     >
         <NavIcon icon="arrow-left" size={24} />

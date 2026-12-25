@@ -9,10 +9,12 @@ import { currentEntry, navEntries, type NavEntry, youEntry } from "../routes/nav
  * lists load again each time, so theirs isn't kept.
  */
 export const scrollEntries = (acct: string | undefined): readonly NavEntry[] => {
-    // Only Explore's timelines, or a new search would open where the last one was scrolled.
-    const entries = navEntries.map((entry) =>
-        entry.href === "/explore" ? { ...entry, below: ["local", "federated"] } : entry
-    );
+    const entries = navEntries.map((entry) => {
+        // Not its search, or a new one would open where the last one was scrolled.
+        if (entry.href === "/explore") return { ...entry, below: ["local", "federated"] };
+
+        return entry.ownPagesBelow ? { ...entry, below: [] } : entry;
+    });
 
     return acct === undefined
         ? entries
@@ -52,14 +54,17 @@ export const restoresScroll = (
 
 /**
  * Whether clicking the link of `entry` on `pathname` acts on the page instead of navigating. Below
- * the entry's own page, it does so only where the page `refreshes`.
+ * the entry's own page, it does so only where the page `refreshes`, and never if `ownPagesBelow`.
  */
 export const staysOnPage = (
     event: MouseEvent,
     entry: NavEntry,
     pathname: string,
     refreshes: boolean,
-): boolean =>
-    (entry.href === pathname || (refreshes && currentEntry([entry], pathname) !== undefined)) &&
-    event.button === 0 &&
-    !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+): boolean => {
+    const onSubpage = refreshes && !entry.ownPagesBelow &&
+        currentEntry([entry], pathname) !== undefined;
+
+    return (entry.href === pathname || onSubpage) && event.button === 0 &&
+        !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+};

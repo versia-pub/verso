@@ -2,9 +2,9 @@
 import type { HTMLAttributes } from "svelte/elements";
 import { page } from "$app/state";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
-import { timelineLabel } from "../../routes/timelines.ts";
 import { useApp } from "../../ui/app-context.ts";
 import TimelineSwitcher from "../../ui/timeline-switcher.svelte";
+import { isTimeline, timelineName } from "../lists/names.ts";
 import { searchAccess } from "../search/access.ts";
 import SearchBar from "../search/search-bar.svelte";
 import { readState } from "./access.ts";
@@ -21,7 +21,7 @@ const app = useApp();
 
 // Every timeline would show the same login prompt, so there is nothing to switch to.
 const login = $derived(readState(app) === "login");
-const label = $derived(timelineLabel(current) ?? "");
+const label = $derived(timelineName(current, app.lists) ?? "");
 
 const searches = $derived(searchAccess(app) === "ready");
 
@@ -30,7 +30,7 @@ usePageTopBar(() => login ? { title: label, back: null } : { timeline: current, 
 // By the path, as `/` shows Local to visitors. It is already the next page's while this one leaves.
 $effect(() => {
     const { pathname } = page.url;
-    if (timelineLabel(pathname) !== undefined) app.search.timeline = pathname;
+    if (isTimeline(pathname)) app.search.timeline = pathname;
 });
 </script>
 

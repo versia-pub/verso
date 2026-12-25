@@ -21,6 +21,8 @@ export type NavEntry = {
     readonly phone: "tab" | "menu";
     /** The pages below `href` that it is current on; all of them when left out. */
     readonly below?: readonly string[];
+    /** Whether each page below is its own place: the link leaves it, and its scroll isn't kept. */
+    readonly ownPagesBelow?: boolean;
 };
 
 /** Every entry, in the order they're shown. */
@@ -40,7 +42,14 @@ export const navEntries: readonly NavEntry[] = [
         permission: "owner:notification",
         phone: "tab",
     },
-    { href: "/lists", label: "Lists", icon: "list", permission: "owner:list", phone: "menu" },
+    {
+        href: "/lists",
+        label: "Lists",
+        icon: "list",
+        permission: "owner:list",
+        phone: "menu",
+        ownPagesBelow: true,
+    },
     {
         href: "/bookmarks",
         label: "Bookmarks",

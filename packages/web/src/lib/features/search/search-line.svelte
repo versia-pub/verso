@@ -1,9 +1,9 @@
 <script lang="ts">
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
-import { timelineLabel } from "../../routes/timelines.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import NavIcon from "../../ui/nav-icon.svelte";
+import { backLabel } from "../lists/names.ts";
 import SearchBar from "./search-bar.svelte";
 
 const app = useApp();
@@ -16,7 +16,7 @@ usePageTopBar(() => ({ results: true }));
     <Button
         variant="icon"
         href={app.search.timeline}
-        aria-label="Back to {timelineLabel(app.search.timeline)}"
+        aria-label={backLabel(app.search.timeline, app.lists)}
     >
         <NavIcon icon="arrow-left" />
     </Button>

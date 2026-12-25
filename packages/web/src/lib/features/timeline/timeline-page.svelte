@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { untrack } from "svelte";
-import { usePageRefresh } from "../../app/page-refresh.svelte.ts";
+import { navigating } from "$app/state";
+import { type Refresh, usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import { failedEmpty } from "../../ui/empty.ts";
@@ -9,7 +10,7 @@ import LoginPrompt from "../../ui/login-prompt.svelte";
 import { pendingOf } from "../status/app-status.ts";
 import { readState } from "./access.ts";
 import { emptyOf } from "./empty.ts";
-import { catchUpOnReturn, follow } from "./follow.ts";
+import { follow, openTimeline } from "./follow.ts";
 import { feedName, loader, type TimelineKind } from "./sources.ts";
 import TimelineSheet from "./timeline-sheet.svelte";
 import Timeline from "./timeline.svelte";
@@ -22,9 +23,11 @@ type Props = {
     title: string;
     /** The row above the statuses. */
     header: Snippet;
+    /** Gets what the page shows besides the posts, as part of its refresh. Keep it the same function. */
+    onrefresh?: Refresh;
 };
 
-let { timeline, title, header }: Props = $props();
+let { timeline, title, header, onrefresh }: Props = $props();
 
 const app = useApp();
 
@@ -40,9 +43,14 @@ const feed = $derived.by(() => {
 
 usePageRefresh(() => {
     const shown = feed;
+    const besides = onrefresh;
     if (state !== "ready" || shown === undefined) return undefined;
 
-    return () => shown.refresh();
+    return async () => {
+        const [posts, rest] = await Promise.all([shown.refresh(), besides?.()]);
+
+        return posts ?? rest;
+    };
 });
 
 // Streams the timeline's new statuses into its feed while the page is open.
@@ -57,7 +65,7 @@ $effect(() => {
 $effect(() => {
     if (feed === undefined) return;
 
-    untrack(() => catchUpOnReturn(timeline, feed));
+    untrack(() => openTimeline(timeline, feed, navigating.type === "popstate"));
 });
 </script>
 

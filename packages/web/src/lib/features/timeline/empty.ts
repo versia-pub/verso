@@ -1,6 +1,7 @@
 import Globe from "@lucide/svelte/icons/globe";
 import Hash from "@lucide/svelte/icons/hash";
 import House from "@lucide/svelte/icons/house";
+import List from "@lucide/svelte/icons/list";
 import Users from "@lucide/svelte/icons/users";
 import type { Empty } from "../../ui/empty.ts";
 import type { TimelineKind } from "./sources.ts";
@@ -31,6 +32,12 @@ export const emptyOf = (timeline: TimelineKind): Empty => {
                 icon: Hash,
                 title: "No posts yet",
                 hint: `Posts with #${timeline.tag} show up here.`,
+            };
+        case "list":
+            return {
+                icon: List,
+                title: "No posts yet",
+                hint: "Posts from people in this list show up here.",
             };
     }
 };

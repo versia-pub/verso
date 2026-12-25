@@ -9,11 +9,20 @@ export type TimelineKind =
     | { readonly kind: "home" }
     | { readonly kind: "local" }
     | { readonly kind: "federated" }
-    | { readonly kind: "tag"; readonly tag: string };
+    | { readonly kind: "tag"; readonly tag: string }
+    | { readonly kind: "list"; readonly id: string };
 
 /** The name of the timeline's feed in the store. Tags are case-insensitive. */
-export const feedName = (timeline: TimelineKind): string =>
-    timeline.kind === "tag" ? `tag:${timeline.tag.toLowerCase()}` : timeline.kind;
+export const feedName = (timeline: TimelineKind): string => {
+    switch (timeline.kind) {
+        case "tag":
+            return `tag:${timeline.tag.toLowerCase()}`;
+        case "list":
+            return `list:${timeline.id}`;
+        default:
+            return timeline.kind;
+    }
+};
 
 /** Gets a page of the timeline's statuses, newest first. */
 export const loader = (
@@ -32,6 +41,8 @@ export const loader = (
                 return (await timelines.public(query)).items;
             case "tag":
                 return (await timelines.tag(timeline.tag, query)).items;
+            case "list":
+                return (await timelines.list(timeline.id, query)).items;
         }
     };
 };
@@ -47,5 +58,7 @@ export const subscription = (timeline: TimelineKind): Subscription | undefined =
             return { stream: "public" };
         case "tag":
             return { stream: "hashtag", tag: timeline.tag.toLowerCase() };
+        case "list":
+            return { stream: "list", list: timeline.id };
     }
 };

@@ -34,3 +34,30 @@ export const catchUpOnReturn = (
 
     void feed.catchUp();
 };
+
+/**
+ * Brings the feed up to date as its page opens, where `back` is a return through the history. A new
+ * member's older posts can belong anywhere in a list, so opening one afresh replaces what it had.
+ */
+export const openTimeline = (
+    timeline: TimelineKind,
+    feed: {
+        readonly ids: readonly string[];
+        readonly settled: boolean;
+        readonly error: string | undefined;
+        catchUp(): Promise<unknown>;
+        loadNewest(): Promise<unknown>;
+        markStale(): void;
+    },
+    back: boolean,
+): void => {
+    if (timeline.kind !== "list" || back) return catchUpOnReturn(timeline, feed);
+
+    // `FeedList` loads a feed that is empty or has never settled.
+    if (!feed.settled || feed.ids.length === 0) return;
+
+    // Stale after a failure, so Retry gets the newest page and not an older one.
+    void feed.loadNewest().then(() => {
+        if (feed.error !== undefined) feed.markStale();
+    });
+};

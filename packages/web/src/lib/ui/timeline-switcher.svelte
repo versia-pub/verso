@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { timelineName } from "../features/lists/names.ts";
 import { timelineLabel, visibleTimelines } from "../routes/timelines.ts";
 import { useApp } from "./app-context.ts";
 import { Menu, MenuContent, MenuItem } from "./menu/mod.ts";
@@ -15,7 +16,9 @@ let { current, class: className, ...rest }: Props = $props();
 const app = useApp();
 
 const entries = $derived(visibleTimelines(app.session.expectsSignedIn));
-const label = $derived(timelineLabel(current));
+const label = $derived(timelineName(current, app.lists));
+// A list's title can be any length, unlike a timeline's label, which large text may widen instead.
+const cut = $derived(timelineLabel(current) === undefined);
 
 // A link to the timeline on screen only closes the menu, as `/` shows Local to a signed-out visitor.
 const stay = (event: MouseEvent): void => {
@@ -31,10 +34,10 @@ const stay = (event: MouseEvent): void => {
             {...rest}
             {...trigger}
             type="button"
-            class={["timeline-switcher", className]}
+            class={["timeline-switcher", cut && "timeline-switcher--cut", className]}
             aria-label="Timeline: {label}"
         >
-            <span>{label}</span>
+            <span class="timeline-switcher__label" dir="auto">{label}</span>
             <NavIcon icon="chevron-down" />
         </button>
 
@@ -83,6 +86,18 @@ const stay = (event: MouseEvent): void => {
 
         & :global(svg) {
             flex: none;
+        }
+
+        /* One line, so a long title leaves the bar's other buttons their room. */
+        &.timeline-switcher--cut {
+            min-inline-size: 0;
+            max-inline-size: 100%;
+
+            & .timeline-switcher__label {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
         }
     }
 
