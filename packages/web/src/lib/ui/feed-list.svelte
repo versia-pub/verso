@@ -200,9 +200,7 @@ const watchTop = (element: HTMLElement) => {
     </div>
 
     {#if feed.stale}
-        <div class="feed-list__stale">
-            <ListNotice message={text.stale} action="Reload" onaction={() => feed.loadNewest()} />
-        </div>
+        <ListNotice message={text.stale} action="Reload" onaction={() => feed.loadNewest()} inset />
     {/if}
 
     <div class="feed-list__top" {@attach watchTop}></div>
@@ -292,10 +290,6 @@ const watchTop = (element: HTMLElement) => {
 
     .feed-list__top {
         height: 0;
-    }
-
-    .feed-list__stale {
-        padding-inline: var(--post-inset);
     }
 
     /* Inset, so the panel's scroll box doesn't clip the ring after focus lands here. */

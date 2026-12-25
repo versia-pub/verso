@@ -1,13 +1,17 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { HTMLAttributes } from "svelte/elements";
 import Button from "./button.svelte";
 
 type Props =
+    & HTMLAttributes<HTMLDivElement>
     & {
         message: string;
         /** Whether a screen reader is told as soon as it shows. */
         alert?: boolean;
         tone?: "danger";
+        /** Keeps it off the edges of a flush sheet. */
+        inset?: boolean;
         /** The id of the message, for a button's `aria-describedby`. */
         id?: string;
     }
@@ -22,11 +26,30 @@ type Props =
         | { children?: Snippet; action?: never; onaction?: never; busy?: never }
     );
 
-let { message, action, onaction, busy = false, alert = false, tone, id, children }: Props =
-    $props();
+let {
+    message,
+    action,
+    onaction,
+    busy = false,
+    alert = false,
+    tone,
+    inset = false,
+    id,
+    children,
+    class: className,
+    ...rest
+}: Props = $props();
 </script>
 
-<div class="list-notice" class:list-notice--danger={tone === "danger"}>
+<div
+    class={[
+        "list-notice",
+        tone === "danger" && "list-notice--danger",
+        inset && "list-notice--inset",
+        className,
+    ]}
+    {...rest}
+>
     <p {id} class="list-notice__message" role={alert ? "alert" : undefined}>{message}</p>
     {#if action !== undefined}
         <Button
@@ -70,6 +93,10 @@ let { message, action, onaction, busy = false, alert = false, tone, id, children
         border: 1px solid var(--danger);
         background: color-mix(in srgb, var(--danger) 10%, var(--surface));
         color: var(--text);
+    }
+
+    .list-notice--inset {
+        margin-inline: var(--post-inset);
     }
 
     .list-notice__actions {

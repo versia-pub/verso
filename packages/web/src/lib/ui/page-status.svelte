@@ -30,8 +30,8 @@ const retry = (): void => {
     {#if message !== undefined}
         <p class={quiet ? "visually-hidden" : "page-status__message"}>{message}</p>
     {:else if failed !== undefined}
-        <div class="page-status__notice" in:reveal>
-            <ListNotice message={failed} action="Retry" onaction={retry} />
+        <div in:reveal>
+            <ListNotice message={failed} action="Retry" onaction={retry} inset />
         </div>
     {:else}
         {@render children?.()}
@@ -53,15 +53,10 @@ const retry = (): void => {
     }
 
     /* The sheet has no side padding, so what isn't a row brings its own. */
-    .page-status__message,
-    .page-status__notice {
-        margin: 0;
-        padding-inline: var(--post-inset);
-        color: var(--muted);
-    }
-
     .page-status__message {
-        padding-block: var(--space-4);
+        margin: 0;
+        padding: var(--space-4) var(--post-inset);
+        color: var(--muted);
     }
 }
 </style>

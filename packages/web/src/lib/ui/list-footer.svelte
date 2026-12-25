@@ -46,9 +46,14 @@ const target = (): HTMLElement | undefined =>
 
 <div bind:this={footer}>
     {#if error !== undefined}
-        <div class="list-footer__error" {@attach keepFocus(target)}>
-            <ListNotice message={error} action="Retry" onaction={onretry} alert />
-        </div>
+        <ListNotice
+            message={error}
+            action="Retry"
+            onaction={onretry}
+            alert
+            inset
+            {@attach keepFocus(target)}
+        />
     {:else if done}
         <div {@attach keepFocus(target)}>
             <ListEnd bind:element={endElement} children={end} />
@@ -59,11 +64,3 @@ const target = (): HTMLElement | undefined =>
         </div>
     {/if}
 </div>
-
-<style>
-@layer components {
-    .list-footer__error {
-        padding-inline: var(--post-inset);
-    }
-}
-</style>

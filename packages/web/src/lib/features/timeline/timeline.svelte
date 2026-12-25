@@ -95,15 +95,15 @@ const retryPinned = async (): Promise<void> => {
 {/snippet}
 
 {#if pinned !== undefined && (pinned.error !== undefined || retrying)}
-    <div class="timeline__notice" {@attach keepFocus(() => list)}>
     <ListNotice
-        message="Couldn't load pinned posts."
-        action="Retry"
-        onaction={retryPinned}
-        busy={retrying}
-        alert
-    />
-</div>
+    message="Couldn't load pinned posts."
+    action="Retry"
+    onaction={retryPinned}
+    busy={retrying}
+    alert
+    inset
+    {@attach keepFocus(() => list)}
+/>
 {/if}
 
 <FeedList
@@ -175,10 +175,6 @@ const retryPinned = async (): Promise<void> => {
                 opacity: 0;
             }
         }
-    }
-
-    .timeline__notice {
-        padding-inline: var(--post-inset);
     }
 }
 </style>

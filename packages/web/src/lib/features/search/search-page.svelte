@@ -113,14 +113,14 @@ $effect(() => {
                 <SearchSkeleton />
             {:else if linking}
                 {#if link?.status === "failed"}
-                    <div class="search-page__notice" {@attach keepFocus(() => body)}>
-                        <ListNotice
-                            message="Couldn't look up that link."
-                            action="Retry"
-                            onaction={() => void link.run()}
-                            alert
-                        />
-                    </div>
+                    <ListNotice
+                        message="Couldn't look up that link."
+                        action="Retry"
+                        onaction={() => void link.run()}
+                        alert
+                        inset
+                        {@attach keepFocus(() => body)}
+                    />
                 {:else}
                     <SearchSkeleton lookingOn={linkHost} />
                 {/if}
@@ -175,10 +175,6 @@ $effect(() => {
 
     .search-page__body:focus-visible {
         outline-offset: calc(-1 * var(--focus-width));
-    }
-
-    .search-page__notice {
-        padding-inline: var(--post-inset);
     }
 
     @media (width < 43.75em) {

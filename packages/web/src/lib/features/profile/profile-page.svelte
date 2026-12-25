@@ -212,13 +212,13 @@ $effect(() => {
             <ProfileMoved {account} {moved} />
         {/if}
         {#if view === "limited"}
-            <div class="profile-page__notice" {@attach keepFocus(() => body)}>
-                <ListNotice
-                    message="This profile has been hidden by the moderators of {domainOf(app)}."
-                    action="Show anyway"
-                    onaction={() => reveal(account.id)}
-                />
-            </div>
+            <ListNotice
+                message="This profile has been hidden by the moderators of {domainOf(app)}."
+                action="Show anyway"
+                onaction={() => reveal(account.id)}
+                inset
+                {@attach keepFocus(() => body)}
+            />
         {:else if view !== "suspended"}
             <div class="profile-page__body" role="region" aria-label="Profile" tabindex="-1"
                 bind:this={body}>
@@ -315,12 +315,6 @@ $effect(() => {
         flex-wrap: wrap;
         align-items: flex-start;
         column-gap: var(--space-1);
-    }
-
-    .profile-page__notice {
-        margin: 0;
-        padding-inline: var(--post-inset);
-        color: var(--muted);
     }
 }
 </style>

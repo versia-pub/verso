@@ -97,15 +97,15 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
 </script>
 
 {#snippet notice(kind: Kind, message: string)}
-    <div class="search-all__notice" {@attach keepFocus(() => root)}>
     <ListNotice
-        {message}
-        action="Retry"
-        onaction={() => void retry(kind)}
-        busy={retrying.has(kind)}
-        alert
-    />
-</div>
+    {message}
+    action="Retry"
+    onaction={() => void retry(kind)}
+    busy={retrying.has(kind)}
+    alert
+    inset
+    {@attach keepFocus(() => root)}
+/>
 {/snippet}
 
 {#snippet end()}
@@ -193,10 +193,6 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         display: flex;
         flex: 1 0 auto;
         flex-direction: column;
-    }
-
-    .search-all__notice {
-        padding-inline: var(--post-inset);
     }
 
     /* Each part ends with its line, which the next row's own top line lies on. */

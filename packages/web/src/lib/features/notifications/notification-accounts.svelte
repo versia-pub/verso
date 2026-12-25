@@ -49,6 +49,9 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
 <style>
 @layer components {
     .notification-accounts {
+        /* The list's texts and notices start under the avatars, not in from a sheet's edge. */
+        --post-inset: 0;
+
         padding-block-start: var(--space-1);
     }
 
@@ -59,9 +62,8 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         margin: 0 0 var(--space-2);
     }
 
-    /* These are made for a sheet's edge; here they start under the avatars. */
-    .notification-accounts :global(:is(.paged-list-view__message, .list-footer__error)) {
-        padding: 0;
+    .notification-accounts :global(.paged-list-view__message) {
+        padding-block: 0;
     }
 
     .notification-accounts :global(.list-more) {
@@ -78,9 +80,9 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
         position: relative;
         display: flex;
         align-items: center;
-        border-top: 0;
         gap: var(--space-3);
         min-height: var(--size-target);
+        border-top: 0;
     }
 }
 </style>
