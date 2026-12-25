@@ -3,13 +3,13 @@ import { afterNavigate } from "$app/navigation";
 import type { HistoryTarget } from "../features/history/history.ts";
 import type { ReportTarget } from "../features/report/report.ts";
 import { messageOf } from "../errors.ts";
-import type { ToastsState } from "../ui/toasts.svelte.ts";
+import type { Toasts } from "../ui/toasts.ts";
 import type { DialogHost } from "./dialog-host.svelte.ts";
 
 type Props = {
     report: DialogHost<ReportTarget>;
     editHistory: DialogHost<HistoryTarget>;
-    toasts: ToastsState;
+    toasts: Toasts;
 };
 
 let { report, editHistory, toasts }: Props = $props();

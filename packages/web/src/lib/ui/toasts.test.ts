@@ -1,6 +1,12 @@
 import { assertEquals } from "@std/assert";
 import { FakeTime } from "@std/testing/time";
+import { flushSync } from "svelte";
+import { importRunes } from "../testing/runes.ts";
 import { LIFETIME, Toasts } from "./toasts.ts";
+
+const { observe } = await importRunes<typeof import("../testing/root.svelte.ts")>(
+    import.meta.resolve("../testing/root.svelte.ts"),
+);
 
 const messages = (toasts: Toasts): string[] => toasts.items.map(({ message }) => message);
 
@@ -159,26 +165,19 @@ Deno.test(
     }),
 );
 
-Deno.test(
-    "listeners hear each change, until they stop listening",
-    timed((time, toasts) => {
-        let heard = 0;
-        const stop = toasts.listen(() => heard++);
+Deno.test("an effect reading the messages reruns when they change", () => {
+    const toasts = new Toasts();
+    const { seen, stop } = observe(() => messages(toasts));
+    flushSync();
 
-        toasts.show("a");
-        assertEquals(heard, 1);
+    const id = toasts.show("Failed", "error");
+    flushSync();
+    toasts.dismiss(id);
+    flushSync();
+    stop();
 
-        toasts.show("a");
-        assertEquals(heard, 1);
-
-        time.tick(LIFETIME);
-        assertEquals(heard, 2);
-
-        stop();
-        toasts.show("b");
-        assertEquals(heard, 2);
-    }),
-);
+    assertEquals(seen, [[], ["Failed"], []]);
+});
 
 Deno.test(
     "an error message stays long after the lifetime, until it is dismissed",

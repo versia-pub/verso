@@ -3,7 +3,7 @@
  * @module
  */
 import { useApp } from "../ui/app-context.ts";
-import type { ToastsState } from "../ui/toasts.svelte.ts";
+import type { Toasts } from "../ui/toasts.ts";
 
 /** Gets a page's newest, and resolves to the message of what went wrong, if any. */
 export type Refresh = () => Promise<string | undefined>;
@@ -17,7 +17,7 @@ type Options = {
     /** Reconnects the live connection without waiting out its backoff. */
     wake: () => void;
     announce: (text: string) => void;
-    toasts: Pick<ToastsState, "show">;
+    toasts: Pick<Toasts, "show">;
     wait?: (ms: number) => Promise<void>;
 };
 

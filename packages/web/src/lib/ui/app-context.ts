@@ -21,7 +21,7 @@ import type { PollActions } from "../store/poll-actions.ts";
 import type { ReactionActions } from "../store/reaction-actions.ts";
 import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
-import type { ToastsState } from "./toasts.svelte.ts";
+import type { Toasts } from "./toasts.ts";
 
 /**
  * What a page asks the phone top bar to show: a titled bar, the timeline on the page, or the search
@@ -79,7 +79,7 @@ export type App = {
     /** What went wrong, as the shell's banner shows it. */
     readonly errors: readonly AppError[];
     /** The messages shown over the page. */
-    readonly toasts: ToastsState;
+    readonly toasts: Toasts;
     /** The full composer, which the layout shows over the page. */
     readonly composer: ComposerOpener;
     /** The dialog that reports an account to the moderators, which the layout shows over the page. */

@@ -18,7 +18,7 @@ import SideNav from "./side-nav.svelte";
 import { nameOf } from "./status/name.ts";
 import TabBar from "./tab-bar.svelte";
 import ToastList from "./toasts.svelte";
-import type { ToastsState } from "./toasts.svelte.ts";
+import type { Toasts } from "./toasts.ts";
 import TopBar, { type TopBarContent } from "./top-bar.svelte";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
@@ -30,7 +30,7 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     /** What went wrong, shown above the page. */
     errors: readonly AppError[];
     /** The messages shown over the page. */
-    toasts: ToastsState;
+    toasts: Toasts;
     children: Snippet;
     /** How many there are to count on the entries, by their `href`. Zero or none shows no badge. */
     badges?: Readonly<Record<string, number>>;

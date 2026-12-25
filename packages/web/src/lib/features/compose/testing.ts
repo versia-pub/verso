@@ -11,15 +11,13 @@ import { Store } from "../../store/store.ts";
 import type { ComposerTarget } from "./target.ts";
 import { importRunes } from "../../testing/runes.ts";
 import { settle } from "../../live/testing.ts";
+import { Toasts } from "../../ui/toasts.ts";
 
 const { ComposerState } = await importRunes<typeof import("./composer-state.svelte.ts")>(
     import.meta.resolve("./composer-state.svelte.ts"),
 );
 const { Session } = await importRunes<typeof import("../../session/state.svelte.ts")>(
     import.meta.resolve("../../session/state.svelte.ts"),
-);
-const { ToastsState } = await importRunes<typeof import("../../ui/toasts.svelte.ts")>(
-    import.meta.resolve("../../ui/toasts.svelte.ts"),
 );
 const { Outbox } = await importRunes<typeof import("../../app/outbox.svelte.ts")>(
     import.meta.resolve("../../app/outbox.svelte.ts"),
@@ -144,7 +142,7 @@ export const composer = async (options: SetupOptions = {}): Promise<TestComposer
 
     const server = fakeServer(routes);
     const token = accounts.find(({ id }) => id === current)?.token;
-    const toasts = new ToastsState();
+    const toasts = new Toasts();
     const entities = new Store();
     const posted: { status: Status; accountId: string }[] = [];
     const left: number[] = [];

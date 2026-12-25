@@ -2,6 +2,7 @@
  * The short messages shown over the page. Info ones go away by themselves, errors stay until dismissed.
  * @module
  */
+import { createSubscriber } from "svelte/reactivity";
 
 /** How long a message stays, in milliseconds. */
 export const LIFETIME = 6000;
@@ -13,24 +14,24 @@ export type ToastKind = "info" | "error";
 
 export type Toast = { readonly id: number; readonly message: string; readonly kind: ToastKind };
 
-/** The messages shown, newest last. */
+/** The messages shown, newest last. Reading `items` updates what read it when they change. */
 export class Toasts {
     #items: readonly Toast[] = [];
     #next = 0;
     readonly #timers = new Map<number, ReturnType<typeof setTimeout>>();
     /** How many ways, pointer and focus, the viewer is holding each one, so it stays. */
     readonly #held = new Map<number, number>();
-    readonly #listeners = new Set<() => void>();
+    #update: (() => void) | undefined;
+    readonly #track = createSubscriber((update) => {
+        this.#update = update;
+
+        return () => (this.#update = undefined);
+    });
 
     get items(): readonly Toast[] {
+        this.#track();
+
         return this.#items;
-    }
-
-    /** Calls `fn` when the messages shown change, until the function returned is called. */
-    listen(fn: () => void): () => void {
-        this.#listeners.add(fn);
-
-        return () => this.#listeners.delete(fn);
     }
 
     /**
@@ -94,7 +95,7 @@ export class Toasts {
 
     #set(items: readonly Toast[]): void {
         this.#items = items;
-        for (const listener of this.#listeners) listener();
+        this.#update?.();
     }
 
     #start(id: number): void {

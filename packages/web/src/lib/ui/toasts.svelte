@@ -5,11 +5,10 @@ import { flip } from "svelte/animate";
 import { fade } from "svelte/transition";
 import Button from "./button.svelte";
 import { BASE, EXIT, motionMs } from "./motion.ts";
-import type { ToastKind } from "./toasts.ts";
-import type { ToastsState } from "./toasts.svelte.ts";
+import type { ToastKind, Toasts } from "./toasts.ts";
 
 type Props = {
-    toasts: ToastsState;
+    toasts: Toasts;
 };
 
 let { toasts }: Props = $props();

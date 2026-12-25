@@ -57,7 +57,7 @@ import { deviceStore } from "../lib/session/stored.ts";
 import { announce } from "../lib/ui/announce.svelte.ts";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
-import { ToastsState } from "../lib/ui/toasts.svelte.ts";
+import { Toasts } from "../lib/ui/toasts.ts";
 import type { TopBarContent } from "../lib/ui/top-bar.svelte";
 import type { LayoutProps } from "./$types";
 
@@ -95,7 +95,7 @@ const session = createSession(context);
 const instance = new InstanceState(() => createClient(location.origin).instance.get());
 if (launch !== undefined) instance.seed(launch.instance);
 let started = false;
-const toasts = new ToastsState();
+const toasts = new Toasts();
 // Replies then show without their parent, so the viewer should know.
 const lookupFailed = (): void => void toasts.show("Couldn't load some posts.", "error");
 

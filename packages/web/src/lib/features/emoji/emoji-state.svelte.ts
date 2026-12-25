@@ -5,7 +5,7 @@
 import type { Client } from "../../api/mod.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import { StoredState } from "../../session/stored.svelte.ts";
-import type { ToastsState } from "../../ui/toasts.svelte.ts";
+import type { Toasts } from "../../ui/toasts.ts";
 import { type Emoji, EmojiCatalog } from "./emoji-catalog.ts";
 import { recentEmoji, withRecent } from "./recent-emoji.ts";
 import { type SkinTone, skinTone } from "./skin-tone.ts";
@@ -15,7 +15,7 @@ type Options = {
     accountId: () => string;
     client: () => Client | undefined;
     /** Told once, the first time the device refuses what is kept. */
-    toasts: Pick<ToastsState, "show">;
+    toasts: Pick<Toasts, "show">;
 };
 
 /** The kept emoji choices and the catalog, which a picker reads. */

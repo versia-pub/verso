@@ -8,7 +8,6 @@ import type { App } from "../../ui/app-context.ts";
 import type { ComposerTarget } from "../compose/target.ts";
 import { settle } from "../../live/testing.ts";
 import { Toasts } from "../../ui/toasts.ts";
-import type { ToastsState } from "../../ui/toasts.svelte.ts";
 import { domainOf, instanceIconOf, pendingOf, reactOf, statusHandlers } from "./app-status.ts";
 
 const status = (fields: Partial<Status>): Status =>
@@ -28,7 +27,7 @@ const appWith = (
     polls: undefined,
     reactions: undefined,
     history: {} as App["history"],
-    toasts: undefined as unknown as ToastsState,
+    toasts: undefined as unknown as Toasts,
     ...fields,
 });
 
@@ -52,7 +51,7 @@ const toggling = (toggle: (id: string, action: string) => Promise<void>) => {
     const toasts = {
         act: (done: Promise<unknown>, message: string) =>
             done.catch(() => void shown.push(`error: ${message}`)),
-    } as unknown as ToastsState;
+    } as unknown as Toasts;
     const app = appWith({ actions: { toggle } as StatusActions, toasts });
 
     return { on: (target: Status) => statusHandlers(app, target), shown };
@@ -178,7 +177,7 @@ const voting = (vote: PollActions["vote"]) => {
 
     const app = appWith({
         polls: { vote } as PollActions,
-        toasts: toasts as unknown as ToastsState,
+        toasts,
     });
 
     return { on: (target: Status) => statusHandlers(app, target), shown };
@@ -233,7 +232,7 @@ const reacting = (set: ReactionActions["set"]) => {
     return {
         run: reactOf({
             reactions: { set } as ReactionActions,
-            toasts: toasts as unknown as ToastsState,
+            toasts,
         }),
         shown,
     };
@@ -313,7 +312,7 @@ for (const { name, thrown, on, message } of reactionFailures) {
 
 Deno.test("reacting is off until the account is checked", () => {
     assertEquals(
-        reactOf({ reactions: undefined, toasts: undefined as unknown as ToastsState }),
+        reactOf({ reactions: undefined, toasts: undefined as unknown as Toasts }),
         undefined,
     );
 });
