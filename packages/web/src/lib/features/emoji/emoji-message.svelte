@@ -16,10 +16,8 @@ let { picker, onRetry }: Props = $props();
     <p role="alert">Couldn't load emoji.</p>
     <Button variant="soft" onclick={onRetry}>Retry</Button>
 </div>
-{:else if picker.loading}
-    <p class="emoji-message">Loading emoji…</p>
-{:else if picker.empty}
-    <p class="emoji-message">No emoji match “{picker.query.trim()}”.</p>
+{:else if picker.loading || picker.empty}
+    <p class="emoji-message">{picker.status}</p>
 {/if}
 
 <style>

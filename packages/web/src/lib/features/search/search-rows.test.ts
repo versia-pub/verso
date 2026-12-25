@@ -1,6 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { account } from "../../../../../client-api/testing.ts";
 import { tag as tagOf } from "../../api/testing.ts";
+import { quoted } from "../../ui/status/plain-text.ts";
 import { readText } from "./query.ts";
 import { countsText, highlightedRow, movedRow, rowsOf, searchList } from "./search-rows.ts";
 
@@ -32,14 +33,17 @@ Deno.test("people, then tags, then the search itself, each with where it goes", 
             ["search", "/explore/search?q=lino"],
         ],
     );
-    assertEquals(list.last?.kind === "search" && list.last.label, "Search posts for “lino”");
+    assertEquals(
+        list.last?.kind === "search" && list.last.label,
+        `Search posts for ${quoted("lino")}`,
+    );
 });
 
 Deno.test("a visitor searches for the text, not for posts", () => {
     for (const text of ["lino", "mira@tiny.garden", "https://tiny.garden/notes/1"]) {
         const { last } = searchList(found(text), undefined, false);
 
-        assertEquals(last?.kind === "search" && last.label, `Search for “${text}”`);
+        assertEquals(last?.kind === "search" && last.label, `Search for ${quoted(text)}`);
     }
 });
 
@@ -74,8 +78,8 @@ Deno.test("a search that found nothing says so, naming the text it was for", () 
     const typedOn = searchList(found("zzyxx"), nothing("zzyx"), true);
     const unfinished = searchList(found("zzyx"), undefined, true);
 
-    assertEquals(done.note, "No people or tags match “zzyx”.");
-    assertEquals(typedOn.note, "No people or tags match “zzyx”.");
+    assertEquals(done.note, `No people or tags match ${quoted("zzyx")}.`);
+    assertEquals(typedOn.note, `No people or tags match ${quoted("zzyx")}.`);
     assertEquals(unfinished.note, undefined);
 });
 
@@ -88,11 +92,11 @@ Deno.test("a search that found only people or only tags has no note", () => {
 Deno.test("a visitor is told how many characters find people, until they have typed them", () => {
     assertEquals(
         searchList(found("@lino"), nothing("@lino"), false).note,
-        "No tags match “@lino”. Type 5 characters to find people.",
+        `No tags match ${quoted("@lino")}. Type 5 characters to find people.`,
     );
     assertEquals(
         searchList(found("linoc"), nothing("linoc"), false).note,
-        "No people or tags match “linoc”.",
+        `No people or tags match ${quoted("linoc")}.`,
     );
 });
 

@@ -1,5 +1,5 @@
 /**
- * A status's sanitised HTML as plain text, for an excerpt or a copy.
+ * Plain text: a status's sanitised HTML as text, and text put in quotes.
  * @module
  */
 
@@ -47,3 +47,6 @@ export const textWithLines = (html: string): string =>
             .replaceAll(/(?:<br\s*\/?>|<\/li>)\n?/gi, "\n")
             .replaceAll(/<\/(?:p|blockquote|pre|ul|ol|h[1-6])>\n?/gi, "\n\n"),
     ).replaceAll(/\n{3,}/g, "\n\n").trim();
+
+/** `text` in quotes, with its direction kept from the text around it. */
+export const quoted = (text: string): string => `“\u2068${text}\u2069”`;

@@ -4,13 +4,11 @@
  */
 import SearchX from "@lucide/svelte/icons/search-x";
 import type { Empty } from "../../ui/empty.ts";
+import { quoted } from "../../ui/status/plain-text.ts";
 import { findsPeople, type SearchText, TOO_SHORT } from "./query.ts";
 
 /** What ends a list of results. */
 export const NO_MORE = "No more results.";
-
-/** `q` in quotes, with its direction kept from the text around it. */
-export const quoted = (q: string): string => `“\u2068${q}\u2069”`;
 
 /** What a list says when nothing of its kind matches `q`. */
 export const noMatch = (kind: "people" | "posts" | "tags", q: string): Empty => ({

@@ -4,6 +4,7 @@
  */
 import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
 import type { Person } from "../../ui/person.ts";
+import { quoted } from "../../ui/status/plain-text.ts";
 import { replyExcerpt } from "../compose/reply-excerpt.ts";
 import type { Summary } from "./summary.ts";
 
@@ -176,7 +177,7 @@ export const excerptLabel = (
     const { warning, text } = replyExcerpt(status);
     const shown = warning ?? text;
 
-    return shown === "" ? "View post" : `“${clip(shown, EXCERPT)}”`;
+    return shown === "" ? "View post" : quoted(clip(shown, EXCERPT));
 };
 
 /** The id of the newest notification among the groups at the top of the list, if any has loaded. */

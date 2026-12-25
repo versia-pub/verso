@@ -5,6 +5,7 @@ import type { PickerSource } from "./picker-load.svelte.ts";
 import { recentId } from "./picker-view.ts";
 import { settle } from "../../live/testing.ts";
 import { importRunes } from "../../testing/runes.ts";
+import { quoted } from "../../ui/status/plain-text.ts";
 
 const { PickerState } = await importRunes<typeof import("./picker-state.svelte.ts")>(
     import.meta.resolve("./picker-state.svelte.ts"),
@@ -159,7 +160,7 @@ Deno.test("a search with no match is empty, and the message has the query trimme
 
     assertEquals(picker.empty, true);
     assertEquals(picker.loading, false);
-    assertEquals(picker.status, "No emoji match “zzz”.");
+    assertEquals(picker.status, `No emoji match ${quoted("zzz")}.`);
 });
 
 Deno.test("a failed load is failed, not loading or empty, and says nothing", async () => {

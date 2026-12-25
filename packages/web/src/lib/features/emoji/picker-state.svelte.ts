@@ -3,6 +3,7 @@
  * cell.
  * @module
  */
+import { quoted } from "../../ui/status/plain-text.ts";
 import type { Emoji, EmojiSection } from "./emoji-catalog.ts";
 import type { EmojiState } from "./emoji-state.svelte.ts";
 import { PickerLoader } from "./picker-load.svelte.ts";
@@ -74,11 +75,11 @@ export class PickerState {
         !this.failed && this.searching && this.#loaded.results?.length === 0,
     );
 
-    /** What a screen reader hears about the list: it loading, no match or how many were found. */
+    /** What a screen reader hears about the list. Loading and no match also show in its place. */
     readonly status: string = $derived.by(() => {
         if (this.failed) return "";
         if (this.loading) return "Loading emoji…";
-        if (this.empty) return `No emoji match “${this.query.trim()}”.`;
+        if (this.empty) return `No emoji match ${quoted(this.query.trim())}.`;
 
         const found = this.searching ? this.#loaded.results?.length : undefined;
 

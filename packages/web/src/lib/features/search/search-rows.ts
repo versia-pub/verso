@@ -4,6 +4,7 @@
  */
 import type { Account, Tag } from "../../api/mod.ts";
 import { nextIndex } from "../../ui/roving.ts";
+import { quoted } from "../../ui/status/plain-text.ts";
 import { findsPeople, searchHref, type SearchText, tagHref, TOO_SHORT } from "./query.ts";
 import type { Suggestions } from "./search-state.svelte.ts";
 
@@ -39,7 +40,7 @@ const lastRow = (found: SearchText, signedIn: boolean): SearchRow => {
     const href = searchHref(q);
     if (signedIn && kind !== "text") return { id, kind: "lookup", href, host: found.host, q };
 
-    const label = signedIn ? `Search posts for “${q}”` : `Search for “${q}”`;
+    const label = signedIn ? `Search posts for ${quoted(q)}` : `Search for ${quoted(q)}`;
 
     return { id, kind: "search", href, label };
 };
@@ -50,8 +51,8 @@ const noteOf = (suggestions: Suggestions, signedIn: boolean): string | undefined
     if (people.length > 0 || tags.length > 0) return undefined;
 
     return findsPeople({ kind: "text", q }, signedIn)
-        ? `No people or tags match “${q}”.`
-        : `No tags match “${q}”. ${TOO_SHORT}`;
+        ? `No people or tags match ${quoted(q)}.`
+        : `No tags match ${quoted(q)}. ${TOO_SHORT}`;
 };
 
 /**

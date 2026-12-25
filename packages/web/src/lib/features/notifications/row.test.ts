@@ -4,6 +4,7 @@ import { groupResults, notificationGroup, status } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
 import { wholeStatusesOf } from "../../store/groups.ts";
 import { personOf } from "../../ui/person.ts";
+import { quoted } from "../../ui/status/plain-text.ts";
 import {
     accountCount,
     clip,
@@ -209,9 +210,12 @@ Deno.test("the excerpt is the content warning, else the text, else the media", (
     const base = { content: "<p>Hello</p>", spoiler_text: "", media_attachments: [] };
     const image = { id: "m", type: "image" } as never;
 
-    assertEquals(excerptLabel({ ...base, spoiler_text: "Spoilers" }), "“Spoilers”");
-    assertEquals(excerptLabel(base), "“Hello”");
-    assertEquals(excerptLabel({ ...base, content: "", media_attachments: [image] }), "“Image”");
+    assertEquals(excerptLabel({ ...base, spoiler_text: "Spoilers" }), quoted("Spoilers"));
+    assertEquals(excerptLabel(base), quoted("Hello"));
+    assertEquals(
+        excerptLabel({ ...base, content: "", media_attachments: [image] }),
+        quoted("Image"),
+    );
     assertEquals(excerptLabel({ ...base, content: "" }), "View post");
 });
 
@@ -219,8 +223,8 @@ Deno.test("the excerpt of multi-line Markdown-ish content is one clipped line", 
     const content = `<p>**Big** news</p><p>- one<br>- two ${"x".repeat(200)}</p>`;
     const label = excerptLabel({ content, spoiler_text: "", media_attachments: [] });
 
-    assertEquals(label.startsWith("“**Big** news - one - two x"), true);
-    assertEquals(label.endsWith("…”"), true);
+    assertEquals(label.startsWith("“\u2068**Big** news - one - two x"), true);
+    assertEquals(label.endsWith("…\u2069”"), true);
     assertEquals(label.includes("\n"), false);
 });
 

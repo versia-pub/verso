@@ -1,5 +1,9 @@
 import { assertEquals } from "@std/assert";
-import { plainText, textWithLines } from "./plain-text.ts";
+import { plainText, quoted, textWithLines } from "./plain-text.ts";
+
+Deno.test("quoted text is isolated from the direction of the text around it", () => {
+    assertEquals(quoted("שלום"), "“\u2068שלום\u2069”");
+});
 
 Deno.test("tags go, and paragraphs and breaks become spaces", () => {
     assertEquals(
