@@ -16,10 +16,10 @@ const remote = $derived(acct.includes("@"));
 </script>
 
 <span class="account-handle" title={handleOf(acct, domain)}>
-    <span class="account-handle__user">@{handle.user}</span>
+    <span class="account-handle__user truncate">@{handle.user}</span>
     {#if remote}
         <Chip class="account-handle__domain">
-            <span class="visually-hidden">@</span><span class="account-handle__domain-text">{handle.domain}</span>
+            <span class="visually-hidden">@</span><span class="account-handle__domain-text truncate">{handle.domain}</span>
         </Chip>
     {/if}
 </span>
@@ -35,14 +35,6 @@ const remote = $derived(acct.includes("@"));
         overflow: hidden;
         color: var(--muted);
         font-size: var(--text-meta);
-    }
-
-    .account-handle__user,
-    .account-handle__domain-text {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     /* Shrinks first, ahead of the domain. */

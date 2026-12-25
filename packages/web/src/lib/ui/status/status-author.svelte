@@ -30,17 +30,17 @@ const linked = $derived(size !== "compact" && size !== "full");
     <svelte:element
         this={linked ? "a" : "span"}
         id={nameId}
-        class={["status-author__name", `status-author__name--${size}`]}
+        class={["status-author__name", "truncate", `status-author__name--${size}`]}
         href={linked ? `/@${account.acct}` : undefined}
         title={name}
     >
         <EmojiText text={name} emojis={account.emojis} />
     </svelte:element>
     <span class={["status-author__address", `status-author__address--${size}`]}>
-        <span class={["status-author__handle", `status-author__handle--${size}`]}
+        <span class={["status-author__handle", "truncate", `status-author__handle--${size}`]}
             title="@{handle.user}@{handle.domain}">@{handle.user}</span>
         {#if size !== "compact" && account.acct.includes("@")}
-            <Chip class={["status-author__domain", `status-author__domain--${size}`]}
+            <Chip class={["status-author__domain", "truncate", `status-author__domain--${size}`]}
                 title="@{handle.user}@{handle.domain}">
                 <span class="status-author__domain-text">{handle.domain}</span>
             </Chip>
@@ -64,8 +64,6 @@ const linked = $derived(size !== "compact" && size !== "full");
         color: var(--text);
         font-family: var(--font-display);
         font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
 
         &:any-link {
             /* Above the press targets of the time and the pencil, which can reach over its end. */
@@ -138,10 +136,7 @@ const linked = $derived(size !== "compact" && size !== "full");
 
     .status-author__handle,
     .status-author :global(.status-author__domain) {
-        overflow: hidden;
         color: var(--muted);
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     /* Shrinks first, to nothing, ahead of the domain and the name. */
@@ -209,6 +204,7 @@ const linked = $derived(size !== "compact" && size !== "full");
         white-space: normal;
     }
 
+    /* Not `.truncate`, since a focal and a full author wrap the domain. */
     .status-author__domain-text {
         min-width: 0;
         overflow: hidden;
