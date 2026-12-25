@@ -201,10 +201,8 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
 
     /* Each part ends with its line, which the next row's own top line lies on. */
     .search-all__people {
-        margin: 0 0 -1px;
-        padding: 0;
+        margin-block-end: -1px;
         border-bottom: 1px solid var(--border);
-        list-style: none;
     }
 
     .search-all__person {
@@ -220,10 +218,9 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         gap: var(--space-4) var(--space-2);
         overflow: hidden;
         block-size: var(--search-all-chip);
-        margin: 0 0 -1px;
+        margin-block-end: -1px;
         padding: var(--space-2) var(--post-inset);
         border-block: 1px solid var(--border);
-        list-style: none;
         box-sizing: content-box;
     }
 

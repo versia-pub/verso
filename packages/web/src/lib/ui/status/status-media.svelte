@@ -247,11 +247,6 @@ const animate = (video: HTMLVideoElement): void => {
             background: var(--on-image);
             color: rgb(18 10 23);
         }
-
-        &:focus-visible {
-            outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: 2px;
-        }
     }
 
     .status-media__caption {
@@ -270,7 +265,6 @@ const animate = (video: HTMLVideoElement): void => {
 
         /* Inside the tile, which clips the ring. */
         &:focus-visible {
-            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: calc(-1 * var(--focus-width));
         }
     }
@@ -287,29 +281,18 @@ const animate = (video: HTMLVideoElement): void => {
         font-size: var(--text-2xl);
         font-weight: 700;
         text-decoration: none;
-        border: 0;
-    }
-
-    .status-media__more:is(a, button) {
-        cursor: pointer;
     }
 
     .status-media__open {
         display: block;
         width: 100%;
         height: 100%;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        cursor: pointer;
     }
 
     .status-media__open,
     .status-media__more,
     .status-media__cover {
         &:focus-visible {
-            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: calc(-1 * var(--focus-width));
         }
     }
@@ -343,10 +326,8 @@ const animate = (video: HTMLVideoElement): void => {
         gap: var(--space-2);
         min-height: var(--size-target);
         padding: 0 var(--space-4);
-        border: 0;
         color: var(--text);
         font-weight: 600;
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);

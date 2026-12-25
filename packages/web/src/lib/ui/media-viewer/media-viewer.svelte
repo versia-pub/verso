@@ -398,9 +398,6 @@ $effect(() => {
     .media-viewer__slides {
         display: flex;
         block-size: 100%;
-        margin: 0;
-        padding: 0;
-        list-style: none;
         overflow-x: auto;
         overflow-y: hidden;
         overscroll-behavior: contain;

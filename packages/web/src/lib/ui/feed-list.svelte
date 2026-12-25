@@ -265,13 +265,11 @@ const watchTop = (element: HTMLElement) => {
     .feed-list__pill {
         min-height: var(--size-target);
         padding: 0 var(--space-4);
-        border: 0;
         border-radius: var(--radius-pill);
         background: var(--accent);
         box-shadow: var(--shadow-pop);
         color: var(--on-accent);
         font-weight: 600;
-        cursor: pointer;
         transition:
             opacity var(--duration-base) var(--ease-out),
             translate var(--duration-spring) var(--ease-spring),
@@ -317,9 +315,6 @@ const watchTop = (element: HTMLElement) => {
     }
 
     .feed-list__list {
-        margin: 0;
-        padding: 0;
-        list-style: none;
         transition: opacity var(--duration-base) var(--ease-out);
 
         @starting-style {

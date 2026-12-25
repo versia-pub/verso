@@ -52,7 +52,6 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
         font-size: var(--text-xs);
         font-weight: 600;
         line-height: 1;
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out),

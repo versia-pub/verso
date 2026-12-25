@@ -115,11 +115,7 @@ const commit = (input: HTMLInputElement): void => {
         flex: none;
         place-items: center;
         aspect-ratio: 1;
-        padding: 0;
-        border: 0;
-        background: transparent;
         color: var(--text);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -137,12 +133,10 @@ const commit = (input: HTMLInputElement): void => {
 
         &:disabled {
             color: var(--muted);
-            cursor: default;
         }
 
         /* Inside the edge, where the container's overflow doesn't clip it. */
         &:focus-visible {
-            outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: calc(-1 * var(--focus-width));
         }
 

@@ -213,7 +213,6 @@ const removeOption = (index: number): void => {
         border: 1px solid transparent;
         border-radius: var(--radius-md);
         color: var(--text);
-        font: inherit;
         font-size: var(--text-meta);
         font-weight: 600;
         transition:

@@ -179,12 +179,6 @@ const retry = (): void => {
         font-size: var(--text-meta);
     }
 
-    .history-dialog__versions {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
     .history-dialog__version {
         padding-block: var(--space-3);
     }

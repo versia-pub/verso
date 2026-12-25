@@ -344,12 +344,9 @@ afterNavigate(() => {
         justify-content: center;
         width: var(--fab-size);
         height: var(--fab-size);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-xl);
         background: var(--accent);
         color: var(--on-accent);
-        cursor: pointer;
         box-shadow: var(--shadow-fab);
         transition:
             background-color var(--duration-fast) var(--ease-out),

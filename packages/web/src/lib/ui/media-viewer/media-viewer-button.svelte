@@ -48,12 +48,9 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
         justify-content: center;
         inline-size: var(--size-target);
         block-size: var(--size-target);
-        padding: 0;
-        border: 0;
         border-radius: var(--radius-pill);
         background: var(--viewer-control);
         color: var(--on-image);
-        cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -71,11 +68,6 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
         &:focus-visible {
             outline: var(--focus-width) solid var(--on-image);
             outline-offset: 2px;
-        }
-
-        &[aria-disabled="true"] {
-            opacity: var(--opacity-disabled);
-            cursor: default;
         }
     }
 }
