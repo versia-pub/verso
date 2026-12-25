@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, WebSocketRoute } from "@playwright/test";
 import { expect, logIn, newUsername, post, subscribed, test, tokenOf } from "./fixtures.ts";
 import { focus, likeAll, markerOf } from "./notification-fixtures.ts";
 
@@ -85,6 +85,42 @@ test("a live notification does not move the marker until the viewer is back at t
     await page.evaluate(() => globalThis.scrollTo(0, 0));
 
     await expect.poll(() => markerOf(page)).not.toBe(before);
+});
+
+test.describe("when the server refuses the mark", () => {
+    test.use({ ignoredConsoleErrors: [/status of 422/] });
+
+    test("it isn't sent in a loop, and is sent again once the app reconnects", async ({ page, browser }) => {
+        await page.setViewportSize({ width: 1024, height: 800 });
+        await logIn(page, newUsername("refused"));
+        const mine = await post(page, await tokenOf(page), "Read me later");
+        await likeAll(browser, [mine.id]);
+        const sockets: WebSocketRoute[] = [];
+        await page.routeWebSocket(/\/api\/v1\/streaming/, (route) => {
+            route.connectToServer();
+            sockets.push(route);
+        });
+        let refused = 0;
+        await page.route("**/api/v1/markers", async (route) => {
+            if (route.request().method() !== "POST") return route.fallback();
+
+            refused++;
+            await route.fulfill({ status: 422, json: { error: "refused" } });
+        });
+        await page.goto("/notifications");
+        await focus(page);
+        await expect.poll(() => sockets.length).toBe(1);
+        await expect.poll(() => refused).toBeGreaterThan(0);
+
+        // Gives a loop time to show.
+        await page.waitForTimeout(1000);
+        expect(refused).toBeLessThan(10);
+
+        await page.unroute("**/api/v1/markers");
+        await sockets.at(-1)?.close();
+
+        await expect.poll(() => markerOf(page)).toBeDefined();
+    });
 });
 
 /** Makes the page think the viewer looked away, or came back. Playwright pages always report focus. */

@@ -101,6 +101,8 @@ $effect(() => {
 // Reads are marked from the top of "all" only, and only while the viewer can see it.
 // A mark before the marker loads would be overwritten by it.
 $effect(() => {
+    // A mark that failed is sent again when the connection changes.
+    void app.live?.state;
     if (feed !== "all" || !notifications.unread.loaded) return;
     if (!atTop || !visible || !focused || newest === undefined) return;
 
