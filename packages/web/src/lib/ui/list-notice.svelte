@@ -15,7 +15,7 @@ type Props =
         | {
             action: string;
             onaction: () => void;
-            /** Keeps the action's focus but makes it do nothing, while what it started runs. */
+            /** While what the action started runs, it reads "Retrying…", keeps focus and does nothing. */
             busy?: boolean;
             children?: never;
         }
@@ -33,7 +33,7 @@ let { message, action, onaction, busy = false, alert = false, tone, id, children
             variant="soft"
             onclick={busy ? undefined : onaction}
             aria-disabled={busy ? "true" : undefined}
-        >{action}</Button>
+        >{busy ? "Retrying…" : action}</Button>
     {:else if children !== undefined}
         <div class="list-notice__actions">
             {@render children()}

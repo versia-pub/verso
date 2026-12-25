@@ -100,6 +100,7 @@ const retryPinned = async (): Promise<void> => {
         message="Couldn't load pinned posts."
         action="Retry"
         onaction={retryPinned}
+        busy={retrying}
         alert
     />
 </div>

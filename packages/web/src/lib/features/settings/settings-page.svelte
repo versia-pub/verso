@@ -90,7 +90,7 @@ $effect(() => {
                 <ListNotice
                     tone="danger"
                     message={saveFailedNotice}
-                    action={retrying ? "Trying again…" : "Try again"}
+                    action="Retry"
                     busy={retrying}
                     onaction={retry}
                 />

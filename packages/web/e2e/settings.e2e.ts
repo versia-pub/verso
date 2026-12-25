@@ -209,9 +209,9 @@ test.describe("on a wide screen", () => {
 
             return route.fallback();
         });
-        await page.getByRole("button", { name: "Try again" }).click();
+        await page.getByRole("button", { name: "Retry", exact: true }).click();
 
-        const busy = page.getByRole("button", { name: "Trying again…" });
+        const busy = page.getByRole("button", { name: "Retrying…" });
         await expect(busy).toHaveAttribute("aria-disabled", "true");
         await expect(notice).toBeVisible();
 
