@@ -2,11 +2,16 @@ import { assert, assertEquals } from "@std/assert";
 import type { PageQuery } from "../api/mod.ts";
 import { groupResults, notificationGroup } from "../api/testing.ts";
 import { Store } from "../store/store.ts";
-import { Live } from "./live.ts";
-import { FakeStream, feedOf, settle, setup } from "./testing.ts";
+import { importRunes } from "../testing/runes.ts";
+import { FakeStream, feedOf, Live, settle, setup } from "./testing.ts";
+
+const { observe } = await importRunes<typeof import("../testing/root.svelte.ts")>(
+    import.meta.resolve("../testing/root.svelte.ts"),
+);
 
 Deno.test("the connection is reconnected after the stream ends, with every current subscription", async () => {
-    const { live, streams, connects, changes } = setup();
+    const { live, streams, connects } = setup();
+    const states = observe(() => live.state);
     live.subscribe({ stream: "user" });
     live.start();
     await settle();
@@ -17,11 +22,8 @@ Deno.test("the connection is reconnected after the stream ends, with every curre
 
     assertEquals(streams.length, 2);
     assertEquals(connects[1], [{ stream: "user" }, { stream: "hashtag", tag: "cats" }]);
-    assertEquals(changes.map(({ state }) => state), [
-        "open",
-        "reconnecting",
-        "open",
-    ]);
+    assertEquals(states.seen, ["connecting", "open", "reconnecting", "open"]);
+    states.stop();
     live.close();
 });
 
@@ -69,22 +71,22 @@ Deno.test("reconnects wait a random share of the delay, from half of it up to al
 });
 
 Deno.test("a failed connect is kept as the error and tried again, and a connect clears it", async () => {
-    const { live, changes } = setup(["fail", "fail"]);
+    const { live, connects } = setup(["fail", "fail"]);
+    const { seen, stop } = observe(() => [live.state, live.error]);
 
     live.start();
     await settle();
 
-    assertEquals(changes.map(({ state, error }) => [state, error]), [
-        ["reconnecting", "refused"],
-        ["reconnecting", "refused"],
-        ["open", undefined],
-    ]);
-    assertEquals(live.state, "open");
+    assertEquals(connects.length, 3);
+    assert(seen.some(([state, error]) => state === "reconnecting" && error === "refused"));
+    assertEquals([live.state, live.error], ["open", undefined]);
+    stop();
     live.close();
 });
 
 Deno.test("a stream that fails while iterated is closed and reconnected", async () => {
-    const { live, streams, changes } = setup();
+    const { live, streams } = setup();
+    const { seen, stop } = observe(() => [live.state, live.error]);
     live.start();
     await settle();
 
@@ -93,12 +95,13 @@ Deno.test("a stream that fails while iterated is closed and reconnected", async 
 
     assertEquals(streams.length, 2);
     assert(
-        changes.some(({ state, error }) =>
+        seen.some(([state, error]) =>
             state === "reconnecting" && error === "Not a streaming event"
         ),
     );
     assertEquals(live.error, undefined);
     assertEquals(streams[0]?.closes, 1);
+    stop();
     live.close();
 });
 
@@ -233,7 +236,6 @@ const sleepy = (plan: "fail"[]) => {
             return new Promise(() => {});
         },
         random: () => 1,
-        onChange: () => {},
     });
 
     return { live, connects, delays };
@@ -302,7 +304,6 @@ Deno.test("closing while connecting closes the stream that connects and doesn't 
         connect: () => new Promise((resolve) => open = resolve),
         store: new Store(),
         sleep: () => Promise.resolve(),
-        onChange: () => {},
     });
     live.start();
     await settle();

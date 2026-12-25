@@ -119,7 +119,7 @@ const reconnect = new Reconnect({
     session,
     instance,
     live: () => runtime.current?.live?.state,
-    wake: () => runtime.current?.live?.live.wake(),
+    wake: () => runtime.current?.live?.wake(),
 });
 const composer = new ComposerHost(session);
 const report = new DialogHost<ReportTarget>(session);
@@ -145,7 +145,7 @@ const outbox = new Outbox({
     announce,
 });
 const pageRefresh = new PageRefresh({
-    wake: () => runtime.current?.live?.live.wake(),
+    wake: () => runtime.current?.live?.wake(),
     announce,
     toasts,
 });

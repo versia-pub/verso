@@ -11,7 +11,7 @@ import type {
     Notification,
     PageQuery,
 } from "../../api/mod.ts";
-import type { Live } from "../../live/live.ts";
+import type { Live } from "../../live/live.svelte.ts";
 import type { Page } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
 import { GROUPED_TYPES } from "../../store/groups.ts";

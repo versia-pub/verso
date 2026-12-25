@@ -58,7 +58,7 @@ $effect(() => {
     const { live, client, store } = app;
     if (live === undefined || client === undefined || store === undefined) return;
 
-    return follow(timeline, live.live, store.store, client);
+    return follow(timeline, live, store.store, client);
 });
 
 // Nothing fed the feed while the page was away. Home's stream stays open across pages.

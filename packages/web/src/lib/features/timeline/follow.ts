@@ -2,7 +2,7 @@
  * Keeps a timeline's feed up to date while its page is open.
  * @module
  */
-import type { Live } from "../../live/live.ts";
+import type { Live } from "../../live/live.svelte.ts";
 import type { Store } from "../../store/store.ts";
 import type { Client } from "../../api/mod.ts";
 import { feedName, loader, subscription, type TimelineKind } from "./sources.ts";

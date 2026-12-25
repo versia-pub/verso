@@ -6,7 +6,12 @@ import type { Closed, PageQuery, StreamEvent, Subscription } from "../api/mod.ts
 import { groupResults, notificationGroup, status } from "../api/testing.ts";
 import type { Feed } from "../store/feed.ts";
 import { Store } from "../store/store.ts";
-import { Live, type LiveContext, type LiveSnapshot, type LiveStream } from "./live.ts";
+import { importRunes } from "../testing/runes.ts";
+import type { LiveContext, LiveStream } from "./live.svelte.ts";
+
+export const { Live } = await importRunes<typeof import("./live.svelte.ts")>(
+    import.meta.resolve("./live.svelte.ts"),
+);
 
 /** Lets what a `Live` started run until it waits for the stream. */
 export const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -71,12 +76,11 @@ const describe = ({ stream, tag, list }: Subscription): string =>
     [stream, tag ?? list].filter((part) => part !== undefined).join(" ");
 
 type Setup = {
-    live: Live;
+    live: InstanceType<typeof Live>;
     store: Store;
     streams: FakeStream[];
     connects: (readonly Subscription[])[];
     delays: number[];
-    changes: LiveSnapshot[];
     clock: { now: number };
 };
 
@@ -92,7 +96,6 @@ export const setup = (
     const streams: FakeStream[] = [];
     const connects: (readonly Subscription[])[] = [];
     const delays: number[] = [];
-    const changes: LiveSnapshot[] = [];
     const clock = { now: 0 };
     const live = new Live({
         connect: (subscriptions) => {
@@ -114,10 +117,9 @@ export const setup = (
         },
         random,
         now: () => clock.now,
-        onChange: (snapshot) => changes.push(snapshot),
     });
 
-    return { live, store, streams, connects, delays, changes, clock };
+    return { live, store, streams, connects, delays, clock };
 };
 
 /** A feed of `store` with one status or notification group, and the queries its loads were given. */

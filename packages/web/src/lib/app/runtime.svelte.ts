@@ -10,8 +10,7 @@ import { NotificationsState } from "../features/notifications/notifications.svel
 import { feedName } from "../features/timeline/sources.ts";
 import { type LiveAccount, startAccount } from "../live/account.ts";
 import { startGuest } from "../live/guest.ts";
-import type { LiveContext } from "../live/live.ts";
-import type { LiveState } from "../live/state.svelte.ts";
+import type { Live, LiveContext } from "../live/live.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
 import type { StatusLookup } from "../store/lookup.ts";
@@ -26,7 +25,7 @@ export type Services = {
     readonly client: Client;
     readonly store: StoreState;
     readonly lookup: StatusLookup;
-    readonly live?: LiveState;
+    readonly live?: Live;
     readonly actions?: StatusActions;
     readonly polls?: PollActions;
     readonly reactions?: ReactionActions;
@@ -97,7 +96,7 @@ const runAccount = (
         requestCount,
     );
     state = notifications;
-    const keepUpToDate = notifications.keepUpToDate(account.live.live);
+    const keepUpToDate = notifications.keepUpToDate(account.live);
     void notifications.start();
 
     return {

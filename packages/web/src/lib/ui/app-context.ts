@@ -12,7 +12,7 @@ import type { ListsState } from "../features/lists/lists-state.svelte.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { ReportTarget } from "../features/report/report.ts";
 import type { SearchState } from "../features/search/search-state.svelte.ts";
-import type { LiveState } from "../live/state.svelte.ts";
+import type { Live } from "../live/live.svelte.ts";
 import type { Preferences } from "../session/preferences/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
@@ -59,7 +59,7 @@ export type App = {
     /** The current account's store once it is known, or a signed-out visitor's. */
     readonly store: StoreState | undefined;
     /** The current account's live connection, once the account is known. None when signed out. */
-    readonly live: LiveState | undefined;
+    readonly live: Live | undefined;
     /** The current account's unread count, follow requests and mentions, once it is known. */
     readonly notifications: NotificationsState | undefined;
     /** The current account's lists, once it is known. None when signed out. */

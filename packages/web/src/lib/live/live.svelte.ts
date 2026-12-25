@@ -24,13 +24,6 @@ export type LiveStream =
 
 export type ConnectionState = "connecting" | "open" | "reconnecting" | "closed";
 
-/** What the UI reads of the connection at one moment. */
-export type LiveSnapshot = {
-    readonly state: ConnectionState;
-    /** The message of the last failure or refused subscription, until the next connect. */
-    readonly error: string | undefined;
-};
-
 /** What `Live` works with. */
 export type LiveContext = {
     /** Opens the WebSocket with `subscriptions` subscribed to. */
@@ -53,7 +46,6 @@ export type LiveContext = {
     readonly onNotification?: (notification: Notification) => void;
     /** Called each time the connection opens, as what came before it was missed. */
     readonly onOpen?: () => void;
-    readonly onChange: (snapshot: LiveSnapshot) => void;
 };
 
 /** The feeds of a subscription that its events are added to. */
@@ -88,8 +80,9 @@ export class Live {
     readonly #random: () => number;
     readonly #now: () => number;
     readonly #entries = new Map<string, Entry>();
-    #state: ConnectionState = "connecting";
-    #error: string | undefined;
+    state = $state<ConnectionState>("connecting");
+    /** The message of the last failure or refused subscription, until the next connect. */
+    error = $state<string>();
     /** The open WebSocket, if there is one. */
     #stream: LiveStream | undefined;
     #started = false;
@@ -106,14 +99,6 @@ export class Live {
         this.#now = context.now ?? Date.now;
     }
 
-    get state(): ConnectionState {
-        return this.#state;
-    }
-
-    get error(): string | undefined {
-        return this.#error;
-    }
-
     /** Connects with every current subscription, and reconnects when the connection ends. */
     start(): void {
         if (this.#started) return;
@@ -126,8 +111,7 @@ export class Live {
     close(): void {
         if (this.#closed) return;
         this.#closed = true;
-        this.#state = "closed";
-        this.#changed();
+        this.state = "closed";
 
         const stream = this.#stream;
         this.#stream = undefined;
@@ -182,8 +166,7 @@ export class Live {
             }
             if (this.#closed) return;
 
-            this.#state = "reconnecting";
-            this.#changed();
+            this.state = "reconnecting";
             await this.#backoff();
         }
     }
@@ -198,7 +181,7 @@ export class Live {
         try {
             stream = await this.#context.connect([...sent.values()]);
         } catch (error) {
-            this.#error = messageOf(error);
+            this.error = messageOf(error);
             return undefined;
         }
 
@@ -208,8 +191,8 @@ export class Live {
         }
 
         this.#stream = stream;
-        this.#error = undefined;
-        this.#state = "open";
+        this.error = undefined;
+        this.state = "open";
 
         // Streams subscribed to or left while connecting.
         for (const [key, { subscription }] of this.#entries) {
@@ -230,8 +213,6 @@ export class Live {
             this.#fail(error);
         }
 
-        this.#changed();
-
         return stream;
     }
 
@@ -246,7 +227,7 @@ export class Live {
                 }
             }
         } catch (error) {
-            this.#error = messageOf(error);
+            this.error = messageOf(error);
         }
 
         if (!this.#closed) this.#end(stream);
@@ -376,11 +357,6 @@ export class Live {
     }
 
     #fail(error: unknown): void {
-        this.#error = messageOf(error);
-        this.#changed();
-    }
-
-    #changed(): void {
-        this.#context.onChange({ state: this.#state, error: this.#error });
+        this.error = messageOf(error);
     }
 }

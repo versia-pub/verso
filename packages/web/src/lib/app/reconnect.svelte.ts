@@ -3,7 +3,7 @@
  * @module
  */
 import { untrack } from "svelte";
-import type { ConnectionState } from "../live/live.ts";
+import type { ConnectionState } from "../live/live.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { InstanceState } from "./instance.svelte.ts";
 

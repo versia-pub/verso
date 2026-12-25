@@ -1,8 +1,7 @@
 import { assertEquals } from "@std/assert";
 import type { Status } from "../api/mod.ts";
 import { Store } from "../store/store.ts";
-import { Live } from "./live.ts";
-import { emptyFeed, FakeStream, settle, update } from "./testing.ts";
+import { emptyFeed, FakeStream, Live, settle, update } from "./testing.ts";
 
 /** A started `Live` whose home feed gets updates once `open` is called. */
 const held = async () => {
@@ -18,7 +17,6 @@ const held = async () => {
 
             return gate.promise;
         },
-        onChange: () => {},
     });
     const home = emptyFeed(store);
     live.subscribe({ stream: "user" }, { statuses: home });

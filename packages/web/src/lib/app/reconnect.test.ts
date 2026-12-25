@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import type { Instance } from "../api/mod.ts";
 import { credentialAccount } from "../api/testing.ts";
-import type { ConnectionState } from "../live/live.ts";
+import type { ConnectionState } from "../live/live.svelte.ts";
 import { settle } from "../live/testing.ts";
 import { addAccount } from "../session/accounts.ts";
 import { testContext } from "../session/testing.ts";

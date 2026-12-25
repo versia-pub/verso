@@ -11,15 +11,14 @@ import { PollActions } from "../store/poll-actions.ts";
 import { ReactionActions } from "../store/reaction-actions.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
 import { StoreState } from "../store/state.svelte.ts";
-import type { LiveContext } from "./live.ts";
-import { LiveState } from "./state.svelte.ts";
+import { Live, type LiveContext } from "./live.svelte.ts";
 
 /** An account's store and its open connection, with the home and notifications feeds subscribed. */
 export type LiveAccount = {
     /** The client that makes requests as the account. */
     readonly client: Client;
     readonly store: StoreState;
-    readonly live: LiveState;
+    readonly live: Live;
     /** The feed of all notification groups. */
     readonly notifications: Feed;
     /** Favourites, boosts and bookmarks statuses as the account. */
@@ -53,7 +52,7 @@ export const startAccount = (
 ): LiveAccount => {
     const client = createClient(origin, { token });
     const { store, lookup } = storeWithLookup(client.statuses, onLookupError);
-    const live = new LiveState({
+    const live = new Live({
         store,
         fetchGroup: (key) => client.groupedNotifications.get(key),
         connect: (subscribe) => client.streaming.connect({ subscribe, url }),
@@ -71,17 +70,17 @@ export const startAccount = (
                 expand_accounts: "partial_avatars",
             })).body,
     );
-    live.live.subscribe({ stream: "user" }, {
+    live.subscribe({ stream: "user" }, {
         statuses: store.feed(
             "home",
             async (query) => (await client.timelines.home(query)).items,
         ),
         notifications,
     });
-    live.live.start();
+    live.start();
 
     const wake = (): void => {
-        if (document.visibilityState === "visible") live.live.wake();
+        if (document.visibilityState === "visible") live.wake();
     };
     addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
@@ -104,7 +103,7 @@ export const startAccount = (
         stop: () => {
             removeEventListener("online", wake);
             document.removeEventListener("visibilitychange", wake);
-            live.live.close();
+            live.close();
         },
     };
 };

@@ -3,8 +3,7 @@ import type { Notification, StreamEvent } from "../api/mod.ts";
 import { account } from "../../../../client-api/testing.ts";
 import { groupResults, notification, notificationGroup, status } from "../api/testing.ts";
 import { Store } from "../store/store.ts";
-import { Live } from "./live.ts";
-import { emptyFeed, FakeStream, feedOf, settle, setup, update } from "./testing.ts";
+import { emptyFeed, FakeStream, feedOf, Live, settle, setup, update } from "./testing.ts";
 
 Deno.test("an update adds the status to the store and the feed of its stream", async () => {
     const { live, store, streams } = setup();
@@ -431,7 +430,6 @@ Deno.test("subscriptions made while connecting are sent once connected", async (
         connect: () => new Promise((resolve) => open = resolve),
         store: new Store(),
         sleep: () => Promise.resolve(),
-        onChange: () => {},
     });
     const gone = live.subscribe({ stream: "public" });
     live.start();
@@ -481,8 +479,8 @@ Deno.test("starting twice connects once", async () => {
     live.close();
 });
 
-Deno.test("closing twice reports closed once and closes the stream once", async () => {
-    const { live, streams, changes } = setup();
+Deno.test("closing twice stays closed and closes the stream once", async () => {
+    const { live, streams } = setup();
     live.start();
     await settle();
 
@@ -490,6 +488,6 @@ Deno.test("closing twice reports closed once and closes the stream once", async 
     live.close();
     await settle();
 
-    assertEquals(changes.filter(({ state }) => state === "closed").length, 1);
+    assertEquals(live.state, "closed");
     assertEquals(streams[0]?.closes, 1);
 });

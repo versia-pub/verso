@@ -6,8 +6,8 @@ import { createClient, type Instance, type Notification, type Status } from "../
 import { credentialAccount, groupResults, notification } from "../api/testing.ts";
 import type { SavedHome } from "../app/launch.ts";
 import type { LiveAccount } from "../live/account.ts";
-import type { LiveContext } from "../live/live.ts";
-import { FakeStream } from "../live/testing.ts";
+import type { LiveContext } from "../live/live.svelte.ts";
+import { FakeStream, Live } from "../live/testing.ts";
 import { addAccount, type StoredAccount, switchTo } from "../session/accounts.ts";
 import { testContext } from "../session/testing.ts";
 import { StatusActions } from "../store/actions.ts";
@@ -25,9 +25,6 @@ const { Session } = await importRunes<typeof import("../session/state.svelte.ts"
 );
 const { StoreState } = await importRunes<typeof import("../store/state.svelte.ts")>(
     import.meta.resolve("../store/state.svelte.ts"),
-);
-const { LiveState } = await importRunes<typeof import("../live/state.svelte.ts")>(
-    import.meta.resolve("../live/state.svelte.ts"),
 );
 const { Cell, inRoot } = await importRunes<typeof import("./root.svelte.ts")>(
     import.meta.resolve("./root.svelte.ts"),
@@ -160,13 +157,13 @@ export const world = (options: Options = {}): World => {
         const { store: plain, lookup } = storeWithLookup(client.statuses, onLookupError);
         const store = new StoreState(plain);
         const stream = new FakeStream();
-        const live = new LiveState({
+        const live = new Live({
             store: store.store,
             connect: () => Promise.resolve(stream),
             onNotification,
             onOpen,
         });
-        live.live.start();
+        live.start();
         store.store.feed("home", async (query) => (await client.timelines.home(query)).items);
         log.push(`start ${token}`);
         started.push({
