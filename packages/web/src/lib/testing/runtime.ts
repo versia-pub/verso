@@ -12,6 +12,7 @@ import { addAccount, type StoredAccount, switchTo } from "../session/accounts.ts
 import { testContext } from "../session/testing.ts";
 import { StatusActions } from "../store/actions.ts";
 import { PollActions } from "../store/poll-actions.ts";
+import { ReactionActions } from "../store/reaction-actions.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
 import { storeWithLookup } from "../store/lookup.ts";
 import { importRunes } from "./runes.ts";
@@ -189,6 +190,7 @@ export const world = (options: Options = {}): World => {
             ),
             actions: new StatusActions(store.store, client.statuses),
             polls: new PollActions(store.store, client.polls),
+            reactions: new ReactionActions(store.store, client.statuses),
             relationships: new RelationshipActions(store.store, client.accounts),
             lookup,
             stop: () => log.push(`stop ${token}`),

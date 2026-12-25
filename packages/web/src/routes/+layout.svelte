@@ -168,6 +168,9 @@ provideApp({
     get polls() {
         return runtime.current?.polls;
     },
+    get reactions() {
+        return runtime.current?.reactions;
+    },
     get relationships() {
         return runtime.current?.relationships;
     },

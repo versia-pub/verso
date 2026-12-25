@@ -2,9 +2,10 @@
  * What the statuses and notifications of a list take from the app.
  * @module
  */
-import type { Status } from "../../api/mod.ts";
+import { ApiError, type Status } from "../../api/mod.ts";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import { actionTarget, type StatusAction } from "../../store/actions.ts";
+import type { ReactionEmoji } from "../../store/reaction-actions.ts";
 import type { App } from "../../ui/app-context.ts";
 import { brandIcon } from "../../ui/brand.ts";
 import { actionError } from "../../ui/status/labels.ts";
@@ -86,5 +87,32 @@ export const voteOf = (
         };
 
         await toasts.act(vote(), "Couldn't vote. Try again.");
+    });
+};
+
+/**
+ * Adds or takes back the viewer's reaction to the status a boost shows, and tells them if the
+ * server refused. Undefined until the account is checked.
+ */
+export const reactOf = (
+    app: Pick<App, "reactions" | "toasts">,
+): ((status: Status, emoji: ReactionEmoji, on: boolean) => void) | undefined => {
+    const { reactions, toasts } = app;
+
+    return reactions && ((status, emoji, on) => {
+        const react = async (): Promise<void> => {
+            try {
+                await reactions.set((status.reblog ?? status).id, emoji, on);
+            } catch (thrown) {
+                if (!on || !(thrown instanceof ApiError) || thrown.status !== 422) throw thrown;
+
+                toasts.show("This server can't use that emoji in reactions.", "error");
+            }
+        };
+        const failed = on
+            ? "Couldn't react. Try again."
+            : "Couldn't remove your reaction. Try again.";
+
+        void toasts.act(react(), failed);
     });
 };

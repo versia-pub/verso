@@ -1,10 +1,12 @@
 import { assertEquals } from "@std/assert";
-import type { Status } from "../../api/mod.ts";
+import { ApiError, type Status } from "../../api/mod.ts";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import type { StatusActions } from "../../store/actions.ts";
 import type { PollActions, VoteOutcome } from "../../store/poll-actions.ts";
+import type { ReactionActions } from "../../store/reaction-actions.ts";
 import type { App } from "../../ui/app-context.ts";
 import type { ComposerTarget } from "../compose/target.ts";
+import { settle } from "../../live/testing.ts";
 import { Toasts } from "../../ui/toasts.ts";
 import type { ToastsState } from "../../ui/toasts.svelte.ts";
 import {
@@ -12,6 +14,7 @@ import {
     instanceIconOf,
     pendingOf,
     quoteOf,
+    reactOf,
     replyOf,
     toggleOf,
     voteOf,
@@ -196,6 +199,99 @@ Deno.test("a failed vote says so as an error, and doesn't reject", async () => {
 Deno.test("voting is off until the account is checked", () => {
     assertEquals(
         voteOf({ polls: undefined, toasts: undefined as unknown as ToastsState }),
+        undefined,
+    );
+});
+
+const reacting = (set: ReactionActions["set"]) => {
+    const shown: string[] = [];
+    const toasts = new Toasts();
+    toasts.show = (message, kind = "info") => shown.push(`${kind}: ${message}`);
+
+    return {
+        run: reactOf({
+            reactions: { set } as ReactionActions,
+            toasts: toasts as unknown as ToastsState,
+        }),
+        shown,
+    };
+};
+
+Deno.test("a reaction is set on the status a boost shows", () => {
+    const made: unknown[] = [];
+    const { run } = reacting((id, emoji, on) => {
+        made.push([id, emoji, on]);
+        return Promise.resolve();
+    });
+
+    run?.(
+        status({ id: "boost", reblog: status({ id: "boosted" }) as Status["reblog"] }),
+        { name: "👍" },
+        true,
+    );
+
+    assertEquals(made, [["boosted", { name: "👍" }, true]]);
+});
+
+Deno.test("a reaction that works says nothing", async () => {
+    const { run, shown } = reacting(() => Promise.resolve());
+
+    run?.(status({ id: "1" }), { name: "👍" }, true);
+    await settle();
+
+    assertEquals(shown, []);
+});
+
+const refused = new ApiError(422, "Refused", undefined, undefined);
+const broken = new ApiError(500, "Broken", undefined, undefined);
+
+const reactionFailures = [
+    {
+        name: "a refused emoji",
+        thrown: refused,
+        on: true,
+        message: "error: This server can't use that emoji in reactions.",
+    },
+    {
+        name: "a server error adding",
+        thrown: broken,
+        on: true,
+        message: "error: Couldn't react. Try again.",
+    },
+    {
+        name: "being offline adding",
+        thrown: new TypeError("offline"),
+        on: true,
+        message: "error: Couldn't react. Try again.",
+    },
+    {
+        name: "a server error taking back",
+        thrown: broken,
+        on: false,
+        message: "error: Couldn't remove your reaction. Try again.",
+    },
+    {
+        name: "a 422 taking back",
+        thrown: refused,
+        on: false,
+        message: "error: Couldn't remove your reaction. Try again.",
+    },
+];
+
+for (const { name, thrown, on, message } of reactionFailures) {
+    Deno.test(`a reaction failing from ${name} shows one message, and doesn't reject`, async () => {
+        const { run, shown } = reacting(() => Promise.reject(thrown));
+
+        run?.(status({ id: "1" }), { name: "👍" }, on);
+        await settle();
+
+        assertEquals(shown, [message]);
+    });
+}
+
+Deno.test("reacting is off until the account is checked", () => {
+    assertEquals(
+        reactOf({ reactions: undefined, toasts: undefined as unknown as ToastsState }),
         undefined,
     );
 });

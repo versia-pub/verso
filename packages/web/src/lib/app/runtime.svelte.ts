@@ -15,6 +15,7 @@ import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
 import type { StatusLookup } from "../store/lookup.ts";
 import type { PollActions } from "../store/poll-actions.ts";
+import type { ReactionActions } from "../store/reaction-actions.ts";
 import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 import type { SavedHome } from "./launch.ts";
@@ -27,6 +28,7 @@ export type Services = {
     readonly live?: LiveState;
     readonly actions?: StatusActions;
     readonly polls?: PollActions;
+    readonly reactions?: ReactionActions;
     readonly relationships?: RelationshipActions;
     readonly notifications?: NotificationsState;
 };
@@ -103,6 +105,7 @@ const runAccount = (
             live: account.live,
             actions: account.actions,
             polls: account.polls,
+            reactions: account.reactions,
             relationships: account.relationships,
             lookup: account.lookup,
             notifications,
