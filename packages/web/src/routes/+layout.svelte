@@ -42,6 +42,7 @@ import { EmojiState } from "../lib/features/emoji/emoji-state.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
 import type { HistoryTarget } from "../lib/features/history/history.ts";
 import type { ReportTarget } from "../lib/features/report/report.ts";
+import { SearchState } from "../lib/features/search/search-state.svelte.ts";
 import SettingsMenu from "../lib/features/settings/settings-menu.svelte";
 import { showPosted } from "../lib/features/timeline/posted.ts";
 import { navEntries, type NavEntry, visibleEntries, youEntry } from "../lib/routes/nav.ts";
@@ -151,6 +152,18 @@ const pageRefresh = new PageRefresh({
     announce,
     toasts,
 });
+const search = new SearchState({
+    client: () => runtime.current?.client,
+    store: () => runtime.current?.store,
+    signedIn: () => session.signedIn,
+    origin: location.origin,
+    domain: () => instance.current?.domain,
+});
+
+$effect(() => {
+    const id = session.currentId;
+    untrack(() => search.useAccount(id));
+});
 
 provideApp({
     session,
@@ -193,6 +206,7 @@ provideApp({
     report,
     history: editHistory,
     outbox,
+    search,
     preferences,
     topBar: pageTopBar,
     refresh: pageRefresh,

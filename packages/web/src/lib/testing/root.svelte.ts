@@ -9,6 +9,13 @@ export const inRoot = (run: () => void): () => void =>
         run();
     });
 
+/** What `read` gives inside a `$derived`, where Svelte forbids writing state. */
+export const derive = <T>(read: () => T): T => {
+    const value = $derived.by(read);
+
+    return value;
+};
+
 /** Runs `read` in an effect. `seen` has what it read each time it ran, and `stop` ends it. */
 export const observe = <T>(read: () => T): { readonly seen: T[]; readonly stop: () => void } => {
     const seen: T[] = [];

@@ -10,6 +10,7 @@ import type { EmojiState } from "../features/emoji/emoji-state.svelte.ts";
 import type { HistoryTarget } from "../features/history/history.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { ReportTarget } from "../features/report/report.ts";
+import type { SearchState } from "../features/search/search-state.svelte.ts";
 import type { LiveState } from "../live/state.svelte.ts";
 import type { Preferences } from "../session/preferences/state.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
@@ -66,6 +67,8 @@ export type App = {
     readonly history: { open(target: HistoryTarget): void };
     /** The posts being sent or failed. */
     readonly outbox: Outbox;
+    /** What the search field holds. */
+    readonly search: SearchState;
     /** The viewer's settings, from this device and their account. */
     readonly preferences: Preferences;
     /** What the page asks the phone top bar to show. */
