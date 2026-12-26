@@ -34,7 +34,8 @@ let { checked, onChange, ...rest }: Props = $props();
     }
 
     .switch__input {
-        --switch-fill: var(--border);
+        --switch-fill: var(--surface);
+        --switch-edge: var(--control-border);
         --switch-label: var(--text);
         position: relative;
         width: 2.75rem;
@@ -43,7 +44,7 @@ let { checked, onChange, ...rest }: Props = $props();
         border-radius: var(--radius-pill);
         appearance: none;
         background: var(--switch-fill);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 60%, transparent);
+        box-shadow: inset 0 0 0 1px var(--switch-edge);
         cursor: inherit;
         transition: background-color var(--duration-fast) var(--ease-out);
 
@@ -54,18 +55,24 @@ let { checked, onChange, ...rest }: Props = $props();
             inset-inline-start: 3px;
             width: 1.25rem;
             border-radius: 50%;
-            background: var(--surface);
-            box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 60%, transparent);
-            transition: inset-inline-start var(--duration-fast) var(--ease-out);
+            background: var(--muted);
+            scale: 0.8;
+            transition:
+                inset-inline-start var(--duration-fast) var(--ease-out),
+                scale var(--duration-fast) var(--ease-out),
+                background-color var(--duration-fast) var(--ease-out);
         }
 
         &:checked {
             --switch-fill: var(--accent);
+            --switch-edge: transparent;
             --switch-label: var(--on-accent);
         }
 
         &:checked::after {
             inset-inline-start: calc(100% - 3px - 1.25rem);
+            background: var(--on-accent);
+            scale: 1;
         }
 
         &:focus-visible {
