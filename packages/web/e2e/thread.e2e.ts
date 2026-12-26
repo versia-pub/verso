@@ -167,7 +167,7 @@ test("on a phone the opened post stays below the top bar when its ancestors come
     expect(before).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0) - 1);
 });
 
-test("a post opened directly starts at the top of the window, with its ancestors above", async ({ page }) => {
+test("a post opened directly starts right under the header, with its ancestors above", async ({ page }) => {
     const { acct, ids, texts } = await chain(page);
 
     await page.goto(`/@${acct}/${ids[1]}`);
@@ -175,7 +175,9 @@ test("a post opened directly starts at the top of the window, with its ancestors
     const root = page.getByRole("article").filter({ hasText: texts[0] });
 
     await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
-    expect(Math.abs(await topOf(page.locator(".thread__main")))).toBeLessThanOrEqual(1);
+    const header = await page.locator(".thread-header").boundingBox();
+    const under = (header?.y ?? 0) + (header?.height ?? 0);
+    expect(Math.abs(await topOf(page.locator(".thread__main")) - under)).toBeLessThanOrEqual(1);
     expect(await topOf(root)).toBeLessThan(0);
 
     await page.evaluate(() => globalThis.scrollTo(0, 0));
@@ -463,6 +465,33 @@ test("on a phone, Back on a post opened directly goes to Home", async ({ page })
     await back.click();
 
     await expect(page).toHaveURL(/\/$/);
+});
+
+test("Back in the header goes back in history", async ({ page }) => {
+    const { ids, texts } = await chain(page);
+    const back = page.locator(".thread-header").getByRole("link", { name: "Back" });
+
+    await page.goto("/");
+    await expect(page.getByRole("article").filter({ hasText: texts[2] })).toBeVisible();
+    const index = await page.evaluate(() => navigation.currentEntry?.index);
+    await openFromHome(page, texts[1], ids[1]);
+    await back.click();
+
+    await expect(page).toHaveURL(/\/$/);
+    // A link push would leave the index above where it started.
+    expect(await page.evaluate(() => navigation.currentEntry?.index)).toBe(index);
+});
+
+test("focus on Back in the header leaves a scrolled thread where it is", async ({ page }) => {
+    const { acct, ids } = await chain(page);
+    await page.goto(`/@${acct}/${ids[1]}`);
+    await expect(page.getByRole("article")).toHaveCount(3);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    const before = await scrollY(page);
+
+    await page.locator(".thread-header").getByRole("link", { name: "Back" }).focus();
+
+    expect(await scrollY(page)).toBe(before);
 });
 
 test("tapping a link inside a post doesn't open the post", async ({ page }) => {

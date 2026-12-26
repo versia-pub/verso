@@ -9,6 +9,8 @@
     ::view-transition-new(root),
     ::view-transition-old(top-bar),
     ::view-transition-new(top-bar),
+    ::view-transition-old(thread-header),
+    ::view-transition-new(thread-header),
     ::view-transition-old(tab-bar),
     ::view-transition-new(tab-bar),
     ::view-transition-old(new-post),
@@ -24,6 +26,7 @@
     }
 
     ::view-transition-group(top-bar),
+    ::view-transition-group(thread-header),
     ::view-transition-group(tab-bar),
     ::view-transition-group(new-post) {
         animation: none;

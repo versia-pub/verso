@@ -114,6 +114,7 @@
         --safe-bottom: env(safe-area-inset-bottom, 0px);
         --safe-left: env(safe-area-inset-left, 0px);
         --size-top-bar: calc(3.375rem + env(safe-area-inset-top));
+        --size-thread-header: calc(var(--size-target) + 2 * var(--space-1));
         --size-tab-bar: 4rem;
         --focus-width: 3px;
 

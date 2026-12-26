@@ -21,6 +21,7 @@ import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
+import ThreadHeader from "./thread-header.svelte";
 import {
     cachedThread,
     cacheThread,
@@ -138,7 +139,7 @@ const arrive = (node: Element, reply: boolean): TransitionConfig =>
     reply && lateFor === id ? reveal(node) : { duration: 0 };
 
 // Puts the opened post at `from`, where it was before the ancestors came in, or else at the top of
-// the window, under the top bar on phones, so no part of the post above it shows.
+// the window, under the header or the phone's top bar, so no part of the post above it shows.
 const holdFocal = (from: number | undefined): void => {
     const to = main?.getBoundingClientRect().top;
     if (to === undefined) return;
@@ -177,7 +178,8 @@ afterNavigate(({ type, from, to }) => {
 </li>
 {/snippet}
 
-<Sheet class="thread-page" title={missing ? title : "Thread"} tabTitle={title} hideTitle flush>
+<Sheet class="thread-page" title={missing ? title : "Post"} tabTitle={title} hideTitle flush>
+    <ThreadHeader />
     {#if access === "ready" && !missing && shown !== undefined}
         {#if roomAbove}
             <div class="thread__room"></div>
@@ -271,7 +273,7 @@ afterNavigate(({ type, from, to }) => {
 
     /* Room for the page to scroll the opened post up to where it sits without ancestors. */
     .thread__main--below {
-        min-height: 100dvh;
+        min-height: calc(100dvh - var(--size-thread-header));
     }
 
     @media (width < 43.75em) {

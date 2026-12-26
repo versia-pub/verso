@@ -8,7 +8,12 @@ import { prefersReducedMotion } from "svelte/motion";
 import { type Move, type Travel, travelling } from "./view-transition.ts";
 
 // The bars that the travelling element passes under are named too, so they paint over it.
-const BARS = { ".top-bar": "top-bar", ".tab-bar": "tab-bar", ".app-shell__fab": "new-post" };
+const BARS = {
+    ".top-bar": "top-bar",
+    ".thread-header": "thread-header",
+    ".tab-bar": "tab-bar",
+    ".app-shell__fab": "new-post",
+};
 
 // A link to a profile in these isn't in a row, so no avatar on the page travels from it.
 const NAVS = ".tab-bar, .account-menu, .search-bar";
@@ -145,12 +150,16 @@ export const transitionNavigation = (
         named.push(element);
     };
 
+    const nameBars = (): void => {
+        for (const [selector, as] of Object.entries(BARS)) {
+            name(document.querySelector<HTMLElement>(selector), as);
+        }
+    };
+
     clearNames = clear;
     const [element, as] = elementOf(travel, target);
     name(element, as);
-    for (const [selector, as] of Object.entries(BARS)) {
-        name(document.querySelector<HTMLElement>(selector), as);
-    }
+    nameBars();
 
     return new Promise((resolve) => {
         releaseOlder = resolve;
@@ -165,7 +174,11 @@ export const transitionNavigation = (
                 return;
             }
 
-            if (clearNames === clear) name(elementOf(travel)[0], as);
+            if (clearNames !== clear) return;
+
+            name(elementOf(travel)[0], as);
+            // Again, as the new page can have a bar that the old one hadn't.
+            nameBars();
         });
 
         for (const promise of [transition.ready, transition.updateCallbackDone]) {
