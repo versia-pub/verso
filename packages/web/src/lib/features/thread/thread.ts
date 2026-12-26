@@ -2,7 +2,8 @@
  * Loading a status together with the posts it replies to and the replies under it.
  * @module
  */
-import { ApiError, type Client, type Status } from "../../api/mod.ts";
+import type { Client, Status } from "../../api/mod.ts";
+import { ifFound } from "../../errors.ts";
 import type { PageProblem } from "../../load/page-load.svelte.ts";
 import type { Store } from "../../store/store.ts";
 
@@ -24,22 +25,19 @@ export const loadThread = async (
 ): Promise<Thread | undefined> => {
     const { statuses } = client;
 
-    try {
-        const [status, context] = await Promise.all([
-            statuses.get(id, { signal }),
-            statuses.context(id, { signal }),
-        ]);
+    const found = await ifFound(Promise.all([
+        statuses.get(id, { signal }),
+        statuses.context(id, { signal }),
+    ]));
+    if (found === undefined) return undefined;
 
-        return {
-            ancestors: store.addStatuses(context.ancestors),
-            focal: store.addStatus(status),
-            descendants: store.addStatuses(context.descendants),
-        };
-    } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return undefined;
+    const [status, context] = found;
 
-        throw error;
-    }
+    return {
+        ancestors: store.addStatuses(context.ancestors),
+        focal: store.addStatus(status),
+        descendants: store.addStatuses(context.descendants),
+    };
 };
 
 type Reply = Pick<Status, "id" | "in_reply_to_id" | "created_at">;

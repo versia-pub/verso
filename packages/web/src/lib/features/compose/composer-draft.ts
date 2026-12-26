@@ -2,7 +2,8 @@
  * Where a composer's draft starts, and how it changes hands.
  * @module
  */
-import { ApiError, type Client, type Status, type Visibility } from "../../api/mod.ts";
+import type { Client, Status, Visibility } from "../../api/mod.ts";
+import { ifFound } from "../../errors.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { ComposerTarget } from "./target.ts";
 import { isEmpty } from "./autosave.ts";
@@ -115,13 +116,7 @@ const fetchStatus = async (
 ): Promise<Status | undefined> => {
     if (statusId === null) return undefined;
 
-    try {
-        return await client.statuses.get(statusId);
-    } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return undefined;
-
-        throw error;
-    }
+    return await ifFound(client.statuses.get(statusId));
 };
 
 /** What opens the status `id`, which `accountId` posted, to edit it. Nothing if it is gone. */

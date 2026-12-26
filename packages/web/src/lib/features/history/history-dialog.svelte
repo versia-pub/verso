@@ -1,7 +1,7 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import { afterNavigate } from "$app/navigation";
-import { ApiError } from "../../api/mod.ts";
+import { ifFound } from "../../errors.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import type { LoadStatus } from "../../load/task.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
@@ -36,14 +36,8 @@ afterNavigate(({ from, to }) => {
 const load = new PageLoad({
     key: () => (app.client === undefined ? undefined : target.id),
     scope: () => app.client,
-    load: async (key, signal) => {
-        try {
-            return await app.client?.statuses.history(key, { signal });
-        } catch (thrown) {
-            if (thrown instanceof ApiError && thrown.status === 404) return undefined;
-            throw thrown;
-        }
-    },
+    load: async (key, signal) =>
+        app.client && await ifFound(app.client.statuses.history(key, { signal })),
 });
 // The status region comes once the dialog shows, so a screen reader announces what arrives in it.
 let opened = $state(false);

@@ -2,7 +2,8 @@
  * Loading the account of a profile page, and what the page shows while it loads.
  * @module
  */
-import { type Account, ApiError, type Client } from "../../api/mod.ts";
+import type { Account, Client } from "../../api/mod.ts";
+import { ifFound } from "../../errors.ts";
 import type { PageProblem } from "../../load/page-load.svelte.ts";
 import type { Store } from "../../store/store.ts";
 import { movedTo } from "./profile-state.ts";
@@ -30,11 +31,7 @@ export const loadProfile = async (
     signal?: AbortSignal,
 ): Promise<LoadedProfile | undefined> => {
     const { accounts } = client;
-    const account = await accounts.lookup(acct, { signal }).catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 404) return undefined;
-
-        throw error;
-    });
+    const account = await ifFound(accounts.lookup(acct, { signal }));
     if (account === undefined) return undefined;
 
     const id = store.addAccount(account);

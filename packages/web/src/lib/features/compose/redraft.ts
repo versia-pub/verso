@@ -3,6 +3,7 @@
  * @module
  */
 import { ApiError, type Client } from "../../api/mod.ts";
+import { ifFound } from "../../errors.ts";
 import { oncePerId } from "../../once-per-id.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { StatusActions } from "../../store/actions.ts";
@@ -40,11 +41,7 @@ const prepare = async (
     id: string,
     { client, accountId, limits }: Redrafting,
 ): Promise<Prepared | undefined> => {
-    const status = await client.statuses.get(id).catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 404) return undefined;
-
-        throw error;
-    });
+    const status = await ifFound(client.statuses.get(id));
     if (status === undefined) return undefined;
 
     // Imported on use, as they bring the editor with them.
