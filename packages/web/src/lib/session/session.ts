@@ -3,8 +3,9 @@
  * @module
  */
 import { ApiError, type CredentialAccount } from "../api/mod.ts";
+import { wait } from "../timers.ts";
 import { currentAccount, listAccounts, removeAccount } from "./accounts.ts";
-import { clientFor, clientId, type SessionContext, wait } from "./context.ts";
+import { clientFor, clientId, type SessionContext } from "./context.ts";
 
 const attempts = 3;
 

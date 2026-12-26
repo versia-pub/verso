@@ -3,6 +3,7 @@
  * @module
  */
 import type { Status } from "../api/mod.ts";
+import { within } from "../timers.ts";
 
 // Past this, holding back the whole page is worse than a parent that opens late.
 const PATIENCE = 500;
@@ -23,14 +24,5 @@ export const awaitParents = async (
     const ids = parentIdsOf(statuses);
     if (ids.length === 0) return;
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, PATIENCE);
-    });
-
-    try {
-        await Promise.race([load(ids), late]);
-    } finally {
-        clearTimeout(timer);
-    }
+    await within(load(ids), PATIENCE);
 };

@@ -7,7 +7,7 @@ import { ApiError, type Status } from "../api/mod.ts";
 import { messageOf } from "../errors.ts";
 import type { Submitted } from "../features/compose/submit.ts";
 import type { StoredAccount } from "../session/accounts.ts";
-import { wait } from "../session/context.ts";
+import { wait } from "../timers.ts";
 import type { ComposerTarget } from "../features/compose/target.ts";
 import type { Toasts } from "../ui/toasts.ts";
 

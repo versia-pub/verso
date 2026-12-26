@@ -5,7 +5,7 @@
  */
 import type { Account, Client } from "../../api/mod.ts";
 import { shared } from "../../load/shared.ts";
-import { wait } from "../../session/context.ts";
+import { wait } from "../../timers.ts";
 import type { Emoji, EmojiCatalog } from "../emoji/emoji-catalog.ts";
 import { pickedEmoji } from "../emoji/emoji-pick.ts";
 import type { SkinTone } from "../emoji/skin-tone.ts";

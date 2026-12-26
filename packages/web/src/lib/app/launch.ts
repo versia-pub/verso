@@ -3,6 +3,7 @@
  * @module
  */
 import type { CredentialAccount, Instance, Status } from "../api/mod.ts";
+import { within } from "../timers.ts";
 import type { LaunchStore } from "./launch-store.ts";
 
 /** What a launch shows before the server answers. */
@@ -57,16 +58,8 @@ export const readLaunch = async (
 
     // Without its record a launch is only slower, so the store's failures are ignored.
     const record = read(store, accountId, version).catch(() => undefined);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => resolve(undefined), PATIENCE);
-    });
 
-    try {
-        return await Promise.race([record, late]);
-    } finally {
-        clearTimeout(timer);
-    }
+    return await within(record, PATIENCE);
 };
 
 /** Gives the saved home statuses once: to the first account that runs, if they are its own. */

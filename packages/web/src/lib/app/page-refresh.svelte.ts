@@ -2,6 +2,7 @@
  * The refresh the open page offers, which a pull or a click on its nav link runs.
  * @module
  */
+import { wait } from "../timers.ts";
 import { useApp } from "../ui/app-context.ts";
 import type { Toasts } from "../ui/toasts.ts";
 
@@ -20,8 +21,6 @@ type Options = {
     toasts: Pick<Toasts, "show">;
     wait?: (ms: number) => Promise<void>;
 };
-
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Runs the refresh of the page that is open. */
 export class PageRefresh {
@@ -44,12 +43,12 @@ export class PageRefresh {
         const refresh = this.current;
         if (refresh === undefined || this.running) return;
 
-        const { wake, announce, toasts, wait = sleep } = this.#options;
+        const { wake, announce, toasts, wait: sleep = wait } = this.#options;
         this.#going = refresh;
         wake();
         announce("Refreshing…");
-        const late = wait(MAX_MS).then(() => "Timed out");
-        const [problem] = await Promise.all([Promise.race([refresh(), late]), wait(MIN_MS)]);
+        const late = sleep(MAX_MS).then(() => "Timed out");
+        const [problem] = await Promise.all([Promise.race([refresh(), late]), sleep(MIN_MS)]);
 
         // The viewer has left the page, so its outcome is no news to them.
         if (this.current !== refresh) return;

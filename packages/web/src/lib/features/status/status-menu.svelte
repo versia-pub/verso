@@ -4,6 +4,7 @@ import { navigating } from "$app/state";
 import type { AccountMute, Status } from "../../api/mod.ts";
 import { hasEarlierEntry } from "../../app/back.ts";
 import { deviceStore } from "../../session/stored.ts";
+import { wait } from "../../timers.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { useMenu } from "../../ui/menu/menu-context.ts";
 import { ConfirmPanel, MenuContent } from "../../ui/menu/mod.ts";
@@ -143,7 +144,7 @@ const goBack = async (): Promise<void> => {
     history.back();
     await popped;
     // Kit sets `navigating` a few microtasks after the event.
-    await new Promise((resolve) => setTimeout(resolve));
+    await wait(0);
     await navigating.complete;
 };
 

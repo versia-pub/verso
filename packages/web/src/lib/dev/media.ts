@@ -3,6 +3,7 @@
  * @module
  */
 import type { Client, MediaAttachment } from "../api/mod.ts";
+import { wait } from "../timers.ts";
 import { makePicture, type PictureOptions } from "./picture.ts";
 
 /** How long and how often to look, in milliseconds. */
@@ -23,7 +24,7 @@ export const waitFor = async <T>(
         if (found !== undefined) return found;
 
         if (Date.now() >= until) throw new Error(`Gave up waiting for ${what}.`);
-        await new Promise((resolve) => setTimeout(resolve, patience.intervalMs));
+        await wait(patience.intervalMs);
     }
 };
 

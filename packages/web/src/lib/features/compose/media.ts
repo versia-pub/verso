@@ -3,7 +3,7 @@
  * @module
  */
 import type { Client, MediaAttachment } from "../../api/mod.ts";
-import { wait } from "../../session/context.ts";
+import { wait } from "../../timers.ts";
 import { type Focus, focusParam } from "./focus.ts";
 
 /** The calls uploads make. */

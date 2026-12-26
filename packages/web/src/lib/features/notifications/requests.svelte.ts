@@ -7,6 +7,7 @@ import type { Account, Notification, PageQuery } from "../../api/mod.ts";
 import { type Page, PagedList } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
 import type { Store } from "../../store/store.ts";
+import { wait } from "../../timers.ts";
 
 /** What `FollowRequests` works with. */
 export type RequestsContext = {
@@ -24,8 +25,6 @@ export type RequestsContext = {
 
 /** How long an answered request stays listed, in milliseconds. */
 const HOLD = 1000;
-
-const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, HOLD));
 
 /** How the viewer answered a request. */
 export type Outcome = "accepted" | "declined";
@@ -131,7 +130,7 @@ export class FollowRequests {
 
     /** After the hold, drops the notifications `keys` and the request of `id` unless it was asked again. */
     async #release(id: string, hold: symbol, keys: readonly string[]): Promise<void> {
-        await (this.#context.hold ?? wait)();
+        await (this.#context.hold?.() ?? wait(HOLD));
 
         this.#context.feed?.remove(keys);
         if (this.#holds.get(id) === hold) {

@@ -4,7 +4,8 @@
  */
 import { z } from "zod";
 import { ApiError, type Client } from "../../api/mod.ts";
-import { type KeyValueStore, wait } from "../context.ts";
+import { wait } from "../../timers.ts";
+import type { KeyValueStore } from "../context.ts";
 import {
     preferenceDefinitions,
     type PreferenceKey,

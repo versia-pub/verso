@@ -3,8 +3,8 @@
  * @module
  */
 import type { Account, Client, Tag } from "../../api/mod.ts";
-import { wait } from "../../session/context.ts";
 import type { StoreState } from "../../store/state.svelte.ts";
+import { wait } from "../../timers.ts";
 import { findsPeople, readText, type SearchText } from "./query.ts";
 import { SearchResults } from "./results.svelte.ts";
 

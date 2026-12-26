@@ -4,6 +4,7 @@
  */
 import type { CredentialAccount } from "../api/mod.ts";
 import { isUnreached, messageOf } from "../errors.ts";
+import { wait } from "../timers.ts";
 import { currentAccount, listAccounts, type StoredAccount, switchTo } from "./accounts.ts";
 import type { SessionContext } from "./context.ts";
 import { startLogin } from "./login.ts";
@@ -91,7 +92,7 @@ export class Session {
         const forgotten = (): Promise<void> => {
             this.#assignStored();
 
-            return new Promise((resolve) => setTimeout(resolve));
+            return wait(0);
         };
 
         return this.#act(() => logout(this.#context, id, forgotten), false);

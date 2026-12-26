@@ -12,10 +12,10 @@ import type {
     Subscription,
 } from "../api/mod.ts";
 import { messageOf } from "../errors.ts";
-import { wait } from "../session/context.ts";
 import type { Feed } from "../store/feed.ts";
 import { GROUPED_TYPES } from "../store/groups.ts";
 import type { Store } from "../store/store.ts";
+import { wait } from "../timers.ts";
 
 /** The part of a `Stream` that `Live` uses, so tests can pass a fake. */
 export type LiveStream =
