@@ -7,7 +7,15 @@ import type { KeyValueStore } from "../../session/context.ts";
 import type { ComposerTarget } from "./target.ts";
 import type { App } from "../../ui/app-context.ts";
 import { isEmpty } from "./autosave.ts";
-import { deleteDraft, type Draft, saveDraft, storedAt } from "./drafts.ts";
+import {
+    deleteDraft,
+    deleteUnlessChanged,
+    type Draft,
+    notKeptMessage,
+    notRemovedMessage,
+    saveDraft,
+    storedAt,
+} from "./drafts.ts";
 import type { Emoji } from "../emoji/emoji-catalog.ts";
 import type { ComposeLimits } from "./limits.ts";
 import { previewStatus } from "./preview.ts";
@@ -96,8 +104,7 @@ export const handOff = (draft: Draft, options: HandOffOptions): void => {
     const createdAt = new Date().toISOString();
     let saved = false;
 
-    const warn = (message = "Couldn't keep your draft on this device."): void =>
-        void toasts.show(message, "error");
+    const warn = (message = notKeptMessage): void => void toasts.show(message, "error");
     /** What the outbox shows of `next`, and what opens it again. */
     const shown = (next: Draft) => ({
         status: previewStatus(next, { id, account, createdAt, emojis, target }),
@@ -139,11 +146,9 @@ export const handOff = (draft: Draft, options: HandOffOptions): void => {
         // Before the outbox lets go of it, so it never flashes in Drafts.
         try {
             if (saved) deleteDraft(store, accountId, id);
-            if (left !== undefined && storedAt(store, accountId, draft.id) === left) {
-                deleteDraft(store, accountId, draft.id);
-            }
+            deleteUnlessChanged(store, accountId, draft.id, left);
         } catch {
-            warn("Couldn't remove the sent draft from this device.");
+            warn(notRemovedMessage);
         }
 
         return result;

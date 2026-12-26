@@ -7,7 +7,14 @@ import { failureReason } from "../../app/outbox.svelte.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { Store } from "../../store/store.ts";
 import type { App } from "../../ui/app-context.ts";
-import { deleteDraft, type Draft, saveDraft, storedAt } from "./drafts.ts";
+import {
+    deleteUnlessChanged,
+    type Draft,
+    notKeptMessage,
+    notRemovedMessage,
+    saveDraft,
+    storedAt,
+} from "./drafts.ts";
 import { toStatusUpdate, trackSave } from "./edit.ts";
 
 /** What saving an edit reads of the app. */
@@ -43,7 +50,7 @@ export const saveEdit = async (draft: Draft, options: SaveEditOptions): Promise<
         saveDraft(store, accountId, draft);
         stored = true;
     } catch {
-        toasts.show("Couldn't keep your draft on this device.", "error");
+        toasts.show(notKeptMessage, "error");
     }
     // This save, or the older one that stays if it failed.
     const version = storedAt(store, accountId, draft.id);
@@ -59,12 +66,9 @@ export const saveEdit = async (draft: Draft, options: SaveEditOptions): Promise<
     }
 
     try {
-        // Another tab may have changed it since, which is then kept.
-        if (version !== undefined && storedAt(store, accountId, draft.id) === version) {
-            deleteDraft(store, accountId, draft.id);
-        }
+        deleteUnlessChanged(store, accountId, draft.id, version);
     } catch {
-        toasts.show("Couldn't remove the sent draft from this device.", "error");
+        toasts.show(notRemovedMessage, "error");
     }
     // The app's store is the current account's.
     if (accountId === session.currentId) app.store?.store.addStatus(status);

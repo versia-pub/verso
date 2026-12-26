@@ -3,7 +3,7 @@
  * @module
  */
 import type { Client } from "../../api/mod.ts";
-import { deleteDraft, type Draft, emptyDraft, listDrafts } from "./drafts.ts";
+import { deleteDraft, type Draft, emptyDraft, listDrafts, notKeptMessage } from "./drafts.ts";
 import { deviceStore } from "../../session/stored.ts";
 import { otherDrafts } from "./draft-list.ts";
 import {
@@ -462,6 +462,6 @@ export class ComposerState {
         if (this.#warned) return;
 
         this.#warned = true;
-        this.#app.toasts.show("Couldn't keep your draft on this device.", "error");
+        this.#app.toasts.show(notKeptMessage, "error");
     }
 }

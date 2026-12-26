@@ -222,6 +222,30 @@ Deno.test("a draft that can't be saved is said so and still posted", async () =>
     assertEquals(c.posted.length, 1);
 });
 
+Deno.test("the old copy of a draft that couldn't be saved again goes once it is posted", async () => {
+    const store = memoryStore();
+    let full = false;
+    using c = await composer({
+        store: {
+            ...store,
+            setItem: (key, value) => {
+                if (full) throw new Error("full");
+                store.setItem(key, value);
+            },
+        },
+        routes: { [statuses]: { body: status() } },
+    });
+    c.state.change({ text: "Hi" });
+    c.state.flush();
+
+    full = true;
+    c.state.post();
+    full = false;
+    await c.settled();
+
+    assertEquals([c.posted.length, saved(c)], [1, []]);
+});
+
 Deno.test("an unsaved scheduled post that fails can be edited from the draft in memory", async () => {
     using c = await composer({ store: fullStore(), routes: { [statuses]: refused } });
     c.state.change({ text: "Hi", scheduledAt: minutesAhead(60) });

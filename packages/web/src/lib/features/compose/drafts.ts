@@ -143,3 +143,21 @@ export const deleteDraft = (store: KeyValueStore, accountId: string, id: string)
 
     kept.set(kept.get().filter((draft) => draft.id !== id));
 };
+
+/** Deletes the draft `id` like `deleteDraft`, unless another tab has saved it since `version`. */
+export const deleteUnlessChanged = (
+    store: KeyValueStore,
+    accountId: string,
+    id: string,
+    version: string | undefined,
+): void => {
+    if (version !== undefined && storedAt(store, accountId, id) === version) {
+        deleteDraft(store, accountId, id);
+    }
+};
+
+/** What to say when a draft can't be saved. */
+export const notKeptMessage = "Couldn't keep your draft on this device.";
+
+/** What to say when a draft that was sent can't be deleted. */
+export const notRemovedMessage = "Couldn't remove the sent draft from this device.";
