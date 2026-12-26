@@ -30,7 +30,10 @@ test("every seed runs against the real server and makes what the menu promises",
     const { remoteDomain } = await import("../src/lib/dev/domains.ts");
     const { createRemoteCast } = await import("../src/lib/dev/remote-cast.ts");
     const { createPhotos } = await import("../src/lib/dev/photos.ts");
-    const { runEverything } = await import("../src/lib/dev/seeds.ts");
+    const { runEverything, seedGroups } = await import("../src/lib/dev/seeds.ts");
+    const { viewerPosts } = await import("../src/lib/dev/seeds-stairs-posts.ts");
+    const { ferryQuestion } = await import("../src/lib/dev/seeds-stairs-thread.ts");
+    const { lists } = await import("../src/lib/dev/seeds-stairs-activity.ts");
 
     await logIn(page, newUsername("viewer"));
     const client = createClient(baseURL, { token: await tokenOf(page) });
@@ -45,11 +48,13 @@ test("every seed runs against the real server and makes what the menu promises",
     });
     const remote = createRemoteCast(control);
     const stage = { client, me, cast, remote, photos };
-    const failed = (await runEverything(stage)).map(({ seed, error }) =>
-        `${seed.id}: ${String(error)}`
-    );
+    const run = async (groups: typeof seedGroups): Promise<string[]> =>
+        (await runEverything(stage, () => {}, groups)).map(({ seed, error }) =>
+            `${seed.id}: ${String(error)}`
+        );
 
-    expect(failed).toEqual([]);
+    // Under the Stairs unlocks the viewer, which accepts the requests the others leave.
+    expect(await run(seedGroups.filter((group) => group.id !== "stairs"))).toEqual([]);
 
     const notified = async (): Promise<Set<Notification["type"]>> => {
         const seen = new Set<Notification["type"]>();
@@ -126,6 +131,38 @@ test("every seed runs against the real server and makes what the menu promises",
 
     // The job that ends polls runs every minute.
     await expect.poll(async () => (await notified()).has("poll"), { timeout: 120_000 }).toBe(true);
+
+    const stairs = seedGroups.filter((group) => group.id === "stairs");
+    expect(await run(stairs)).toEqual([]);
+    expect(await run(stairs)).toEqual([]);
+
+    const newest = async (accountId: string, text: string): Promise<Status> => {
+        for await (const status of await client.accounts.statuses(accountId, { limit: 40 })) {
+            if (status.content.includes(text)) return status;
+        }
+
+        throw new Error(`No post of the account says "${text}"`);
+    };
+    const mika = await client.accounts.lookup(`mika@${remoteDomain}`);
+    const question = await client.statuses.context((await newest(mika.id, ferryQuestion)).id);
+    expect(question.ancestors).toHaveLength(2);
+    expect(question.descendants).toHaveLength(11);
+    expect((await newest(me.id, viewerPosts.dinner.status)).poll?.votes_count).toBe(7);
+    const pictures = await newest(me.id, viewerPosts.pictures.status);
+    expect(pictures.media_attachments.filter((media) => media.description)).toHaveLength(4);
+
+    const made = await client.lists.list();
+    expect(made).toHaveLength(lists.length);
+    for (const { title, members } of lists) {
+        const list = made.find((other) => other.title === title);
+        if (list === undefined) throw new Error(`No list is called "${title}"`);
+
+        const { items } = await client.lists.accounts(list.id, { limit: 0 });
+        expect(items.map((account) => account.username).toSorted()).toEqual(members.toSorted());
+    }
+
+    const asking = (await client.followRequests.list()).items.map((account) => account.username);
+    expect(asking.toSorted()).toEqual(["juno", "priya"]);
 });
 
 test("the built app has no debug menu", async ({ page }) => {

@@ -7,6 +7,7 @@ import { mediaSeeds } from "./seeds-media.ts";
 import { profileSeeds } from "./seeds-profiles.ts";
 import { remoteSeeds } from "./seeds-remote.ts";
 import { socialSeeds } from "./seeds-social.ts";
+import { stairsSeeds } from "./seeds-stairs.ts";
 import { textSeeds } from "./seeds-text.ts";
 import type { Seed, SeedGroup, Stage } from "./stage.ts";
 
@@ -23,6 +24,8 @@ export const seedGroups: readonly SeedGroup[] = [
     { id: "requests", label: "Follow requests", seeds: requestSeeds },
     { id: "remote", label: "Remote", seeds: remoteSeeds },
     { id: "profiles", label: "Profiles", seeds: profileSeeds },
+    // Last, so its posts are the newest in Home.
+    { id: "stairs", label: "Under the Stairs", seeds: stairsSeeds },
 ];
 
 /** A seed that failed. */
