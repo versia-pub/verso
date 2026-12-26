@@ -3,8 +3,10 @@ import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 
 type Props = HTMLAttributes<HTMLElement> & {
-    /** The heading. */
+    /** The heading, which is also the tab's title unless `tabTitle` is given. */
     title: string;
+    /** The tab's title, when it says more than the heading. */
+    tabTitle?: string;
     /** Hides the heading from sight, for a page whose own content names it. */
     hideTitle?: boolean;
     /** Takes away the padding that rows running to the sheet's edges bring themselves. */
@@ -14,6 +16,7 @@ type Props = HTMLAttributes<HTMLElement> & {
 
 let {
     title,
+    tabTitle = title,
     hideTitle = false,
     flush = false,
     children,
@@ -21,6 +24,10 @@ let {
     ...rest
 }: Props = $props();
 </script>
+
+<svelte:head>
+    <title>{tabTitle} - Verso</title>
+</svelte:head>
 
 <section {...rest} class={["sheet", flush && "sheet--flush", className]}>
     <h1 class="sheet__title visually-hidden-narrow" class:visually-hidden={hideTitle}>{title}</h1>

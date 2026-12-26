@@ -13,10 +13,6 @@ type Props = {
 let { title, header, children }: Props = $props();
 </script>
 
-<svelte:head>
-    <title>{title} - Verso</title>
-</svelte:head>
-
 <Sheet class="timeline-page" {title} hideTitle flush>
     {@render header()}
     {@render children()}

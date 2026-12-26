@@ -36,10 +36,6 @@ const tabs = $derived([
 ]);
 </script>
 
-<svelte:head>
-    <title>Notifications - Verso</title>
-</svelte:head>
-
 <Sheet title="Notifications" hideTitle flush aria-busy={app.session.loading}>
     {#if !app.session.expectsSignedIn}
         <LoginPrompt title="Log in to see your notifications" />

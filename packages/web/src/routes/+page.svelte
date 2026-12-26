@@ -29,12 +29,6 @@ const title = $derived(instance === undefined ? "Home" : `Welcome to ${instance.
     <TimelineHeader current="/explore/local" />
 {/snippet}
 
-<svelte:head>
-    {#if state === "login"}
-        <title>{title} - Verso</title>
-    {/if}
-</svelte:head>
-
 {#if session.expectsSignedIn}
     <TimelinePage timeline={home} title="Home" header={homeHeader} />
 {:else if state === "login"}

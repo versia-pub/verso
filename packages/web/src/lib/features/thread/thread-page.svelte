@@ -165,10 +165,6 @@ afterNavigate(({ type, from, to }) => {
 });
 </script>
 
-<svelte:head>
-    <title>{title} - Verso</title>
-</svelte:head>
-
 {#snippet row(status: Status, i: number)}
     <li
     class="thread__item"
@@ -187,7 +183,7 @@ afterNavigate(({ type, from, to }) => {
 </li>
 {/snippet}
 
-<Sheet class="thread-page" title={missing ? title : "Thread"} hideTitle flush>
+<Sheet class="thread-page" title={missing ? title : "Thread"} tabTitle={title} hideTitle flush>
     {#if access === "ready" && !missing && shown !== undefined}
         {#if roomAbove}
             <div class="thread__room"></div>

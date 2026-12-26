@@ -186,10 +186,6 @@ $effect(() => {
 });
 </script>
 
-<svelte:head>
-    <title>{pageTitle} - Verso</title>
-</svelte:head>
-
 {#if backdrop !== undefined}
     <!-- A new image fades in after it loads, so another account's replaces it instead of reusing it. -->
     {#key backdrop}
@@ -197,7 +193,7 @@ $effect(() => {
     {/key}
 {/if}
 
-<Sheet title={missing ? pageTitle : plainName} hideTitle flush>
+<Sheet title={missing ? pageTitle : plainName} tabTitle={pageTitle} hideTitle flush>
     {#if account !== undefined}
         <ProfileHeader
             {account}

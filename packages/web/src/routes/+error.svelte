@@ -14,10 +14,6 @@ const title = $derived(missing ? "Page not found" : "Couldn't load the page");
 usePageTopBar(() => ({ title }));
 </script>
 
-<svelte:head>
-    <title>{title} - Verso</title>
-</svelte:head>
-
 <Sheet {title} hideTitle flush>
     {#if missing}
         <NotFound icon={FileX} {title} />
