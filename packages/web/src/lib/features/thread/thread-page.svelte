@@ -173,7 +173,7 @@ afterNavigate(({ type, from, to }) => {
         joinBelow={joins[i + 1] ?? false}
         showParent={false}
         focal={status.id === id}
-        replyShown={status.in_reply_to_id !== id}
+        replyShown={status.in_reply_to_id !== id && !(status.id === id && roomAbove)}
         pending={pendingById.get(status.id)}
     />
     {#if status.id === id && app.session.signedIn && !pendingById.has(status.id)}
