@@ -285,6 +285,13 @@ afterNavigate(({ type, from, to }) => {
         min-height: calc(100dvh - var(--size-thread-header));
     }
 
+    /* Right under the header, without the room that the scroll padding leaves for a focus ring. */
+    @media (width >= 43.75em) {
+        .thread__main {
+            scroll-margin-block-start: calc(-1 * var(--ring-room));
+        }
+    }
+
     @media (width < 43.75em) {
         .thread__main--below {
             min-height: calc(100dvh - var(--size-top-bar));

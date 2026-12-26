@@ -33,7 +33,12 @@ import BackButton from "../../ui/back-button.svelte";
     .thread-header :global(.thread-header__back) {
         margin-inline-start: calc(var(--post-inset) - (var(--size-target) - 20px) / 2 - 20px / 6);
         /* It sits in the page's scroll padding, so focus would scroll the page to clear it. */
-        scroll-margin-block-start: calc(-1 * var(--size-thread-header));
+        scroll-margin-block-start: calc(-1 * (var(--size-thread-header) + var(--ring-room)));
+
+        /* The ring fits between the button and the window's top. */
+        &:focus-visible {
+            outline-offset: 1px;
+        }
     }
 
     /* The phone's top bar has the same. */
@@ -43,10 +48,12 @@ import BackButton from "../../ui/back-button.svelte";
         }
     }
 
-    /* Keeps a focused element, and the opened post scrolled to the top, clear of the header. */
+    /* Keeps a focused element and its ring clear of the header. */
     @media (width >= 43.75em) {
         :global(:root:has(.thread-header)) {
-            scroll-padding-block-start: var(--size-thread-header);
+            --ring-room: calc(var(--focus-width) + 2px);
+
+            scroll-padding-block-start: calc(var(--size-thread-header) + var(--ring-room));
         }
     }
 }
