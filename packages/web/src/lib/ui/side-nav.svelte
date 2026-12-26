@@ -44,8 +44,6 @@ let {
 
 const current = $derived(currentEntry(entries, pathname));
 const title = $derived(instance?.title ?? "Verso");
-// About what fits on one line of the column at the full size.
-const longTitle = $derived(Array.from(title).length > 14);
 </script>
 
 <header {...rest} class="side-nav">
@@ -53,7 +51,7 @@ const longTitle = $derived(Array.from(title).length > 14);
         <div class="side-nav__brand">
             <BrandMark {instance} />
             <div class="side-nav__names">
-                <p class="side-nav__title" class:side-nav__title--long={longTitle} {title}>
+                <p class="side-nav__title" {title}>
                     {title}
                 </p>
                 {#if instance !== undefined && instance.domain !== title}
@@ -151,10 +149,6 @@ const longTitle = $derived(Array.from(title).length > 14);
         line-clamp: 2;
         overflow: hidden;
         text-wrap: balance;
-
-        &.side-nav__title--long {
-            font-size: var(--text-md);
-        }
     }
 
     .side-nav__domain {

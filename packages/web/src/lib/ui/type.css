@@ -1,0 +1,339 @@
+/* The one place that assigns type: every class that needs a font is listed under its style. */
+@layer type {
+    /* Title */
+    .settings-menu__title,
+    .welcome__title,
+    .profile-header__name,
+    .profile-skeleton__name,
+    .sheet__title,
+    .callback__title,
+    .status-media__more,
+    .brand-mark--letter.brand-mark--large {
+        font: var(--type-title);
+        letter-spacing: -0.01em;
+    }
+
+    /* Heading */
+    :where(h1, h2, h3, h4),
+    .title,
+    .brand-mark--letter,
+    .side-nav__title {
+        font: var(--type-heading);
+    }
+
+    /* Lead */
+    .status__layout--focal .status-content__text,
+    .skeleton-post--focal .skeleton-post__text {
+        font: var(--type-lead);
+    }
+
+    /* The headings, tables and code of a formatted post are drawn for text of this size. */
+    .status__layout--focal .status-content__text:has(h1, h2, h3, h4, h5, h6, table, pre) {
+        font: var(--type-text);
+    }
+
+    /* Text */
+    body,
+    .input,
+    .profile-note__input,
+    .status-content__text,
+    .status-card,
+    .status-quote,
+    .profile-page__bio,
+    .profile-header__handle,
+    .profile-skeleton__handle,
+    .profile-skeleton__body,
+    .profile-moved__text,
+    .notification-sentence,
+    .reply-row,
+    .editor,
+    .search-field__input,
+    .search-list__row,
+    .media-viewer__caption,
+    .number-stepper__unit,
+    .poll-option,
+    .welcome__text {
+        font: var(--type-text);
+    }
+
+    /* Name */
+    .person__name,
+    .status-author__name,
+    .account-menu__name,
+    .skeleton-post__name,
+    .skeleton-request__name,
+    .list-row__head,
+    .list-row__title,
+    .tag-row__name,
+    .settings-row__label,
+    .settings-list__label,
+    .empty-state__title,
+    .menu-panel__title,
+    .search-list__title,
+    .search-looking__text,
+    .status-card__title,
+    .status-content__summary,
+    .status-content__spoiler,
+    .spoiler-field__input,
+    .profile-counts__count,
+    .poll-results__percent,
+    .number-stepper__field,
+    .swatch-picker__swatch--custom {
+        font: var(--type-name);
+    }
+
+    /* UI */
+    .side-nav__link,
+    .app-shell__skip {
+        font: var(--type-ui);
+    }
+
+    /* Small text */
+    .account-handle,
+    .account-menu__acct,
+    .status-author__address,
+    .side-nav__domain,
+    .profile-person__bio,
+    .profile-chips,
+    .profile-counts,
+    .profile-fields__name,
+    .profile-fields__value,
+    .profile-background,
+    .list-row__names,
+    .tag-row__uses,
+    .settings-row__description,
+    .settings-list__summary,
+    .settings__note,
+    .option-text__description,
+    .checkbox,
+    .radio,
+    .error-text,
+    .dialog-frame__intro,
+    .menu-panel__text,
+    .empty-state__hint,
+    .list-notice,
+    .toasts__item,
+    .search-list__note,
+    .search-list__sub,
+    .search-skeleton__lines,
+    .relative-time,
+    .notification-time,
+    .notification-sentence--above,
+    .notification-summary__excerpt,
+    .status-line,
+    .status-header,
+    .status-header__link,
+    .status-compact-head,
+    .status-compact__textless,
+    .status-card__domain,
+    .status-card__description,
+    .status-focal-meta,
+    .status-poll__meta,
+    .poll-option-list__more,
+    .status-thumbs__note,
+    .status-media__caption,
+    .status__quote-notice,
+    .status__reply,
+    .report-subject,
+    .load-state__text,
+    .history-version__heading,
+    .history-dialog__message,
+    .list-delete__text,
+    .lists-panel__text,
+    .members-line,
+    .welcome__note,
+    .count-ring,
+    .composer-quote__notice,
+    .composer-body__reply,
+    .fixed-poll__note,
+    .alt-help,
+    .alt-help__list,
+    .focus-picker__hint,
+    .poll-editor__hint,
+    .link-field__error,
+    .drafts-panel__time,
+    .media-viewer__counter,
+    .emoji-preview__hint,
+    .emoji-preview__text,
+    .profile-skeleton__counts,
+    .skeleton-post__time,
+    .skeleton-post__handle,
+    .skeleton-post__meta,
+    .skeleton-notification__excerpt,
+    .skeleton-notification__above,
+    .skeleton-request__handle {
+        font: var(--type-text-sm);
+    }
+
+    /* Small name */
+    .suggestion-row__name,
+    .emoji-preview__label,
+    .history-version__label,
+    .drafts-panel__kind,
+    .alt-help__tips {
+        font: var(--type-name-sm);
+    }
+
+    /* Small UI */
+    .button,
+    .tab,
+    .menu-item,
+    .segmented-control__segment,
+    .editor-popup__option,
+    .account-picker__button,
+    .account-picker__static,
+    .schedule-chip,
+    .status-reactions__reaction,
+    .status-actions__action,
+    .status-media__cover-label,
+    .group-label,
+    .field__label,
+    .alt-field__label,
+    .crop-previews__label,
+    .menu-label,
+    .pending-footer__posting,
+    .pending-footer__error,
+    .notification-request__outcome,
+    .notifications-panel__all,
+    .report-reasons__reason > .radio {
+        font: var(--type-ui-sm);
+    }
+
+    /* Label */
+    .chip,
+    .scope-chip,
+    .image-label,
+    .count-badge,
+    .tab-bar__tab,
+    .avatar-stack__more,
+    .profile-note__head,
+    .profile-note__label,
+    .settings-menu__note {
+        font: var(--type-label);
+    }
+
+    /* Enlarged text would make "Notifications" overlap its neighbours on a narrow phone. */
+    .tab-bar__tab {
+        font-size: min(var(--text-xs), 3.75vw);
+    }
+
+    /* Code */
+    .markdown-field,
+    .status-html pre {
+        font: var(--type-code);
+    }
+
+    /* iOS zooms into a field under 16px when it takes focus. */
+    @media (pointer: coarse) {
+        .markdown-field {
+            font: var(--type-text);
+            font-family: var(--font-mono);
+        }
+    }
+
+    /* What people write */
+    .status-html h1 {
+        font: var(--type-heading);
+    }
+
+    .status-html :is(h2, dt) {
+        font: var(--type-name);
+    }
+
+    .status-html :is(h3, h4, h5, h6, th) {
+        font: var(--type-name-sm);
+    }
+
+    /* No larger than the excerpt, which can be small text. */
+    .status-content__excerpt.status-html :is(h1, h2, h3, h4, h5, h6) {
+        font: inherit;
+        font-weight: var(--weight-name);
+    }
+
+    .status-html :is(table, figcaption) {
+        font: var(--type-text-sm);
+    }
+
+    .status-html summary {
+        font: var(--type-ui);
+    }
+
+    /* Inside a line of text: the weight, the family or a relative size */
+    strong,
+    b,
+    .notification-name,
+    .profile-chips__text--time {
+        font-weight: var(--weight-name);
+    }
+
+    ::placeholder {
+        font-weight: var(--weight-text);
+    }
+
+    a:where(:not([class])),
+    .mention,
+    .status-focal-meta__original {
+        font-weight: var(--weight-ui);
+    }
+
+    .notification-sentence--above .notification-name,
+    .status-html .mention--lead {
+        font-weight: inherit;
+    }
+
+    code,
+    kbd,
+    samp {
+        font-family: var(--font-mono);
+        font-size: var(--text-inline);
+    }
+
+    pre code {
+        font: inherit;
+    }
+
+    /* Below the `font` rules, which turn ligatures back on. */
+    .status-html :is(code, kbd, samp, pre),
+    .markdown-field {
+        font-variant-ligatures: none;
+    }
+
+    small {
+        font-size: var(--text-inline);
+    }
+
+    sub,
+    sup {
+        font-size: var(--text-inline-sm);
+        line-height: 0;
+    }
+
+    rt {
+        font-size: var(--text-inline-sm);
+    }
+
+    /* Emoji and signs used as pictures are sized like icons */
+    .emoji-grid__char,
+    .emoji-preview__tone,
+    .emoji-preview__option,
+    .suggestion-row__emoji,
+    .notification-icon__text {
+        font-size: var(--size-icon);
+        line-height: 1;
+    }
+
+    .emoji-preview__char {
+        font-size: var(--size-icon-lg);
+        line-height: 1;
+    }
+
+    .notification-icon--badge .notification-icon__text {
+        font-size: var(--text-xs);
+    }
+
+    .avatar {
+        font-family: var(--font-display);
+        font-weight: var(--weight-title);
+        line-height: 1;
+    }
+}

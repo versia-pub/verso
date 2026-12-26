@@ -101,7 +101,6 @@ const { session } = useApp();
         font-size: var(--text-xl);
         font-weight: 700;
         line-height: var(--leading-tight);
-        letter-spacing: var(--tracking-heading);
         text-wrap: balance;
     }
 

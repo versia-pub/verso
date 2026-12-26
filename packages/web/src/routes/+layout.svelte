@@ -6,6 +6,7 @@ import "../lib/ui/tokens.css";
 import "../lib/ui/base.css";
 import "../lib/ui/popover-surface.css";
 import "../lib/ui/view-transition.css";
+import "../lib/ui/type.css";
 import { untrack } from "svelte";
 import { version } from "$app/env";
 import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";

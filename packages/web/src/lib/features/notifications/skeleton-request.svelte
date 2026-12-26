@@ -23,7 +23,9 @@ const shape = $derived(SHAPES[index % SHAPES.length]);
         <div class="skeleton-request__who">
             <SkeletonAvatar />
             <div class="skeleton-request__text">
-                <SkeletonBar width={shape.name} />
+                <div class="skeleton-request__name">
+                    <SkeletonBar width={shape.name} />
+                </div>
                 <div class="skeleton-request__handle">
                     <SkeletonBar width={shape.handle} />
                 </div>

@@ -43,7 +43,6 @@ onMount(async () => {
     .callback__title {
         margin: 0 0 var(--space-3);
         font-size: var(--text-xl);
-        letter-spacing: var(--tracking-heading);
     }
 }
 </style>

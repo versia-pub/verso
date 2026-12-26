@@ -164,7 +164,6 @@ const local = $derived(!account.acct.includes("@"));
         font-family: var(--font-display);
         font-size: var(--text-xl);
         font-weight: 600;
-        letter-spacing: var(--tracking-heading);
         line-height: var(--leading-tight);
         overflow-wrap: anywhere;
         text-wrap: balance;

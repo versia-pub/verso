@@ -193,7 +193,6 @@ const start = (groups: readonly SeedGroup[]): void => {
         margin: 0;
         font-family: var(--font-display);
         font-size: var(--text-md);
-        letter-spacing: var(--tracking-heading);
     }
 
     /* Scrolls by itself, so the status and failures stay in view. The padding keeps focus rings whole. */

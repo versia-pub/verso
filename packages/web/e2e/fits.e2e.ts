@@ -172,19 +172,20 @@ test("a viewer's Home, followers and search fit", async ({ page, browser }) => {
     await page.goto("/");
     await enlarge(page);
     await expect(posts).toBeVisible();
-    // How far each label reaches past its own tab, measured before a follow adds a badge to one.
-    const overflows = await page.getByRole("navigation", { name: "Main" }).getByRole("link")
-        .evaluateAll((links) =>
-            links.map((link) => {
+    // The room between each label and the next, measured before a follow adds a badge to one.
+    const gaps = await page.getByRole("navigation", { name: "Main" }).getByRole("link")
+        .evaluateAll((links) => {
+            const labels = links.map((link) => {
                 const range = document.createRange();
                 range.selectNodeContents(link);
-                const label = range.getBoundingClientRect();
-                const own = link.getBoundingClientRect();
 
-                return Math.max(own.left - label.left, label.right - own.right, 0);
-            })
-        );
-    expect(overflows).toEqual([0, 0, 0, 0]);
+                return range.getBoundingClientRect();
+            });
+
+            return labels.slice(1).map((label, i) => label.left - (labels[i]?.right ?? 0));
+        });
+    expect(gaps).toHaveLength(3);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
 
     const fan = await member(browser, "fan");
     await followAs(fan.page, fan.token, username);

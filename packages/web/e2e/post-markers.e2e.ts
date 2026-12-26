@@ -89,7 +89,8 @@ test("a post's own page says who can see it in words, with Edited as the button"
             const x = left + width / 2;
             const middle = top + height / 2;
 
-            return [-12, 12].map((y) => button.contains(document.elementFromPoint(x, middle + y)));
+            // The first and the last pixel of the 24 around the middle.
+            return [-12, 11].map((y) => button.contains(document.elementFromPoint(x, middle + y)));
         });
     // The page's transition covers it at first.
     await expect.poll(reached).toEqual([true, true]);

@@ -1,5 +1,5 @@
 /* Also in app.html: components load before this file, and the first mention sets the order. */
-@layer tokens, base, components;
+@layer tokens, base, components, type;
 
 @layer tokens {
     :root {
@@ -73,10 +73,29 @@
         --text-xl: 1.75rem;
         --leading: 1.5;
         --leading-tight: 1.15;
-        --tracking-heading: -0.01em;
+        --weight-text: 400;
+        --weight-ui: 500;
+        --weight-name: 600;
+        --weight-title: 700;
+        /* Code and `<small>` in running text. The smaller one is for `sub`, `sup` and `rt`. */
+        --text-inline: 0.875em;
+        --text-inline-sm: 0.7em;
         --underline-offset: 0.15em;
         --emoji-height: 1.2em;
         --emoji-shift: -0.25em;
+
+        /* The text styles, which `type.css` assigns. */
+        --type-title: var(--weight-title) var(--text-xl) / calc(8 / 7) var(--font-display);
+        --type-heading: var(--weight-title) var(--text-lg) / 1.4 var(--font-display);
+        --type-lead: var(--weight-text) var(--text-lg) / 1.4 var(--font-body);
+        --type-text: var(--weight-text) var(--text-md) / 1.5 var(--font-body);
+        --type-name: var(--weight-name) var(--text-md) / 1.25 var(--font-body);
+        --type-ui: var(--weight-ui) var(--text-md) / 1.5 var(--font-body);
+        --type-text-sm: var(--weight-text) var(--text-sm) / calc(10 / 7) var(--font-body);
+        --type-name-sm: var(--weight-name) var(--text-sm) / calc(10 / 7) var(--font-body);
+        --type-ui-sm: var(--weight-ui) var(--text-sm) / calc(10 / 7) var(--font-body);
+        --type-label: var(--weight-ui) var(--text-xs) / calc(4 / 3) var(--font-body);
+        --type-code: var(--weight-text) var(--text-sm) / calc(10 / 7) var(--font-mono);
 
         --space-0: 0.125rem;
         --space-1: 0.25rem;

@@ -47,7 +47,6 @@
             font-family: var(--font-display);
             font-size: var(--text-lg);
             line-height: var(--leading-tight);
-            letter-spacing: var(--tracking-heading);
         }
 
         & blockquote {

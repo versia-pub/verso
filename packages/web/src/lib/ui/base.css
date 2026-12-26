@@ -57,7 +57,6 @@
 
     a {
         color: var(--link);
-        font-weight: 600;
         text-decoration-thickness: from-font;
         text-underline-offset: var(--underline-offset);
     }
@@ -74,7 +73,6 @@
         font-family: var(--font-display);
         font-size: var(--text-lg);
         font-weight: 700;
-        letter-spacing: var(--tracking-heading);
         line-height: var(--leading-tight);
     }
 

@@ -53,7 +53,6 @@ let {
         margin: 0 0 var(--space-2);
         font-size: var(--text-xl);
         font-weight: 700;
-        letter-spacing: var(--tracking-heading);
     }
 
     .sheet__body > :global(:first-child) {
