@@ -2,6 +2,34 @@
  * The config of a throwaway instance for the end-to-end tests and the dev server.
  * @module
  */
+import { localDomain, remoteDomain } from "../src/lib/dev/domains.ts";
+
+/** What each instance says about itself, as TOML tables. */
+const about: Readonly<Record<string, string>> = {
+    [localDomain]: `
+[instance]
+name = "Under the Stairs"
+description = "A small server for friends and friends of friends. Mostly trains and gardening."
+contact = { account = "nour", email = "nour@local.test" }
+rules = [
+    { id = "pictures", text = "Add alt text to images.", hint = "If you’re not sure what to write, ask in the replies." },
+    { id = "ads", text = "No ads. Bots should post unlisted." },
+    { id = "harassment", text = "No harassment or hate speech." },
+]
+
+[instance.privacy_policy]
+text = "We store what you post and your account settings. Logs are deleted after 7 days."
+updated = 2026-12-01
+
+[instance.terms_of_service]
+text = "Follow the rules. Accounts that break them can be limited or removed."
+updated = 2026-12-01
+`,
+    [remoteDomain]: `
+[instance]
+name = "Remote test"
+`,
+};
 
 /** What differs between the instances a dev server runs. */
 export type InstanceOptions = {
@@ -39,4 +67,4 @@ dev_login = true
 
 [logging]
 level = "warning"
-`;
+${about[domain] ?? ""}`;

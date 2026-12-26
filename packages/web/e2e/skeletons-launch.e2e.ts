@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { describeAs, expect, test } from "./fixtures.ts";
 import { freshViewer, hold, main, rows } from "./skeleton-fixtures.ts";
 
 const boxOf = async (locator: Locator): Promise<number[]> => {
@@ -11,6 +11,8 @@ const boxOf = async (locator: Locator): Promise<number[]> => {
 for (const width of [1280, 390]) {
     test(`a signed-out visitor's posts stay put when the welcome arrives at ${width} wide`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
+        // The placeholder has room for one line of each.
+        await describeAs(page, { title: "local.test", description: "" });
         const releaseInstance = await hold(page, "**/api/v2/instance");
         const releasePosts = await hold(page, /\/api\/v1\/timelines\/public/);
         await page.goto("/");

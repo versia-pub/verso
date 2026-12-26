@@ -7,7 +7,7 @@ export const hold = async (page: Page, url: string | RegExp): Promise<() => void
     const release = Promise.withResolvers<void>();
     await page.route(url, async (route) => {
         await release.promise;
-        await route.continue();
+        await route.fallback();
     });
 
     return release.resolve;
