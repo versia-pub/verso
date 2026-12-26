@@ -3,15 +3,18 @@
  * directory in a temp dir, removed when it stops. It serves the web app from `packages/web/build`.
  * With `VERSO_DEV_REMOTE_PORT` it also runs a second instance, `remote.test`, next to the first,
  * `local.test`, and the two reach each other over a fake network. Versia needs a name with a dot.
- * With `VERSO_DEV_CONTROL_PORT` too, the browser can reach `remote.test` through a control server.
+ * With `VERSO_DEV_CONTROL_PORT` too, the browser can reach `remote.test` through a control server,
+ * which also serves the seeds' photos from the folder at the absolute path `VERSO_DEV_PHOTOS`.
  * @module
  */
+import { isAbsolute } from "node:path";
 import { parseConfig } from "../app/config/config.ts";
 import { setUpLogging } from "../app/kernel/logging.ts";
 import { run, runMigrations } from "../app/run.ts";
 import { configFor } from "../packages/web/dev/config.ts";
 import { serveControl } from "../packages/web/dev/control.ts";
 import { devNetwork } from "../packages/web/dev/network.ts";
+import { withPages } from "../packages/web/dev/pages.ts";
 import { remoteAccess } from "../packages/web/dev/remote.ts";
 import { localDomain, remoteDomain, remoteOrigin } from "../packages/web/src/lib/dev/domains.ts";
 
@@ -21,6 +24,23 @@ const portOf = (name: string): number => {
     if (!Number.isInteger(port)) throw new Error(`${name} is not set to a port`);
 
     return port;
+};
+
+/** Reads the folder in `VERSO_DEV_PHOTOS`, if it is set, or throws. */
+const photosFolder = async (): Promise<string | undefined> => {
+    const path = Deno.env.get("VERSO_DEV_PHOTOS");
+    if (path === undefined) return undefined;
+
+    const found = isAbsolute(path) && await Deno.stat(path).then(
+        (info) => info.isDirectory,
+        (error) => {
+            if (error instanceof Deno.errors.NotFound) return false;
+            throw error;
+        },
+    );
+    if (!found) throw new Error(`VERSO_DEV_PHOTOS isn't an absolute path to a folder: ${path}`);
+
+    return path;
 };
 
 const port = portOf("VERSO_DEV_PORT");
@@ -34,6 +54,8 @@ const controlPort = Deno.env.has("VERSO_DEV_CONTROL_PORT")
 if (controlPort !== undefined && remotePort === undefined) {
     throw new Error("VERSO_DEV_CONTROL_PORT needs VERSO_DEV_REMOTE_PORT");
 }
+
+const photos = await photosFolder();
 
 const directory = await Deno.makeTempDir({ prefix: "verso-e2e-" });
 
@@ -63,14 +85,17 @@ const configs = await Promise.all(instances.map(async (instance) => {
 
 const webRoot = new URL("../packages/web/build/", import.meta.url);
 // An instance is reached at its domain and, in development, at its origin's host.
-const network = devNetwork(
-    Object.fromEntries(
-        instances.flatMap((instance) =>
-            [instance.domain, new URL(instance.origin).hostname].map((
-                host,
-            ) => [host, instance.port])
+const network = withPages(
+    devNetwork(
+        Object.fromEntries(
+            instances.flatMap((instance) =>
+                [instance.domain, new URL(instance.origin).hostname].map((
+                    host,
+                ) => [host, instance.port])
+            ),
         ),
     ),
+    photos,
 );
 
 let control: Deno.HttpServer | undefined;
@@ -93,7 +118,7 @@ try {
     if (signalled) code = 0;
     else if (migrated) {
         if (controlPort !== undefined && remotePort !== undefined) {
-            control = serveControl(controlPort, remoteAccess(remotePort));
+            control = serveControl(controlPort, remoteAccess(remotePort), photos);
         }
 
         // Each stops on SIGINT or SIGTERM.
