@@ -1,15 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { withMedia } from "./media-fixtures.ts";
+import { settled, withMedia } from "./media-fixtures.ts";
 
 // Headless Chromium hides scrollbars, which would leave no gutter beside a dialog.
 test.use({
     viewport: { width: 1280, height: 800 },
     launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] },
 });
-
-const settled = (page: Page) =>
-    page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 
 /** The colours of a screenshot of the window at each point. */
 const coloursAt = async (page: Page, points: [x: number, y: number][]): Promise<number[][]> => {

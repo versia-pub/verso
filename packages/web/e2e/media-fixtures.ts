@@ -118,5 +118,12 @@ export const uploadRed = async (
 
 /** Waits for running animations, since a dialog that is still opening isn't where it ends up. */
 export const settled = async (page: Page): Promise<void> => {
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    await page.evaluate(() =>
+        Promise.allSettled(
+            document.getAnimations()
+                // One that follows a scroller never finishes.
+                .filter((animation) => animation.timeline instanceof DocumentTimeline)
+                .map((animation) => animation.finished),
+        )
+    );
 };

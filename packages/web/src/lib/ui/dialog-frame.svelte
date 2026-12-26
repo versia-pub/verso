@@ -5,6 +5,7 @@ the body's least height before the title scrolls with it, and `--dialog-gap`, be
 -->
 <script lang="ts">
 import type { Snippet } from "svelte";
+import ScrollFade from "./scroll-fade.svelte";
 
 type Props = {
     /** The title gets `{id}-title` and the intro `{id}-intro`, for the dialog to point at. */
@@ -37,15 +38,15 @@ let { id, title, intro, bodyLabel, actions, picture, children, footer }: Props =
 
     {@render picture?.()}
 
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex: The keyboard scrolls the body, and Safari doesn't focus scrollers. -->
-    <div
+    <!-- With a label the keyboard scrolls it, as Safari doesn't focus scrollers by itself. -->
+    <ScrollFade
         class="dialog-frame__body"
         role={bodyLabel === undefined ? undefined : "region"}
         aria-label={bodyLabel}
         tabindex={bodyLabel === undefined ? undefined : 0}
     >
         {@render children()}
-    </div>
+    </ScrollFade>
 
     {#if footer !== undefined}
         <footer class="dialog-frame__footer">{@render footer()}</footer>
@@ -92,22 +93,20 @@ let { id, title, intro, bodyLabel, actions, picture, children, footer }: Props =
         font-size: var(--text-meta);
     }
 
-    .dialog-frame__body {
+    .dialog-frame > :global(.dialog-frame__body) {
         grid-area: body;
         display: flex;
         flex-direction: column;
         gap: var(--dialog-gap, 0);
         min-block-size: var(--dialog-body-min, 10rem);
         padding: var(--space-1) var(--dialog-inset) var(--space-4);
-        overflow-y: auto;
+        /* So that a wheel over it can scroll the whole frame, which keeps it from the page. */
+        overscroll-behavior: auto;
 
         /* Inside the dialog, which clips the ring. */
         &:focus-visible {
             outline-offset: calc(-1 * var(--focus-width));
-        }
-
-        &:has(+ .dialog-frame__footer) {
-            padding-block-end: var(--space-2);
+            mask-image: none;
         }
 
         /* What doesn't fit scrolls rather than squashes, and long content doesn't widen it. */
@@ -115,6 +114,10 @@ let { id, title, intro, bodyLabel, actions, picture, children, footer }: Props =
             flex-shrink: 0;
             min-inline-size: 0;
         }
+    }
+
+    .dialog-frame > :global(.dialog-frame__body:has(+ .dialog-frame__footer)) {
+        padding-block-end: var(--space-2);
     }
 
     .dialog-frame__footer {
@@ -127,7 +130,7 @@ let { id, title, intro, bodyLabel, actions, picture, children, footer }: Props =
             --dialog-inset: var(--space-4);
         }
 
-        .dialog-frame__body:last-child,
+        .dialog-frame > :global(.dialog-frame__body:last-child),
         .dialog-frame__footer {
             padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
         }
@@ -135,9 +138,9 @@ let { id, title, intro, bodyLabel, actions, picture, children, footer }: Props =
 
     /* Too short to pin the header and footer, so they scroll with the body as one. */
     @media (height < 30em) {
-        .dialog-frame__body {
+        .dialog-frame > :global(.dialog-frame__body) {
             min-block-size: auto;
-            overflow-y: visible;
+            overflow: visible;
         }
     }
 }
