@@ -1,12 +1,11 @@
 <script lang="ts">
-import { tick, untrack } from "svelte";
-import type { TransitionConfig } from "svelte/transition";
+import { untrack } from "svelte";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import FeedRow from "../../ui/feed-row.svelte";
-import { collapse, grow } from "../../ui/motion.ts";
-import { focusAfterAnswer } from "./answered.ts";
+import { grow } from "../../ui/motion.ts";
+import { collapseAnswered, focusAfterAnswer } from "./answered.svelte.ts";
 import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
@@ -110,41 +109,18 @@ $effect(() => {
     untrack(() => void notifications.unread.markRead(id));
 });
 
-// Whether `key` is a follow request still to answer, which `focusAfterAnswer` may move focus to.
-const openRequest = (key: string): boolean => {
+// Whether the follow request of the group `key` is answered, or undefined for any other group.
+const answered = (key: string): boolean | undefined => {
     const group = app.store?.group(key);
+    if (group?.type !== "follow_request") return undefined;
 
-    return group?.type === "follow_request" &&
-        notifications.requests.outcome(group.sample_account_ids[0]) === undefined;
+    return notifications.requests.outcome(group.sample_account_ids[0]) !== undefined;
 };
-
-// The groups of answered requests that left the list, which collapse as they go.
-const collapsing = new Set<string>();
-
-// Runs before the rows are removed. A transition can't read this safely, since its component may be going.
-$effect.pre(() => {
-    const ids = new Set(feedState.ids);
-    for (const key of shownKeys) {
-        const group = ids.has(key) ? undefined : app.store?.group(key);
-        if (
-            group?.type === "follow_request" &&
-            notifications.requests.outcome(group.sample_account_ids[0])
-        ) {
-            collapsing.add(key);
-        }
-    }
+const leave = collapseAnswered({
+    ids: () => feedState.ids,
+    answered: (key) => answered(key) === true,
+    focus: () => (isEmpty ? emptyText : list),
 });
-
-// Focus in a collapsing row goes to the list, or to the empty text.
-const leave = (node: HTMLElement, key: string): TransitionConfig => {
-    if (!collapsing.delete(key)) return { duration: 0 };
-
-    if (node.contains(document.activeElement)) {
-        void tick().then(() => (isEmpty ? emptyText : list)?.focus({ preventScroll: true }));
-    }
-
-    return collapse(node);
-};
 </script>
 
 <svelte:window
@@ -184,7 +160,7 @@ const leave = (node: HTMLElement, key: string): TransitionConfig => {
         <li
             class="notification-list__item"
             data-id={key}
-            data-feed-keep={openRequest(key) ? "" : undefined}
+            data-feed-keep={answered(key) === false ? "" : undefined}
             out:leave|global={key}
         >
             <FeedRow id={key}>

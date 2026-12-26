@@ -1,13 +1,10 @@
 <script lang="ts">
-import { tick } from "svelte";
-import type { TransitionConfig } from "svelte/transition";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
-import { collapse } from "../../ui/motion.ts";
 import PagedListView from "../../ui/paged-list-view.svelte";
 import { personOf } from "../../ui/person.ts";
 import { domainOf } from "../status/app-status.ts";
-import { focusAfterAnswer } from "./answered.ts";
+import { collapseAnswered, focusAfterAnswer } from "./answered.svelte.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
 import NotificationRequest from "./notification-request.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
@@ -31,30 +28,11 @@ const requests = () => notifications.requests;
 const ids = $derived(requests().ids.slice(0, limit));
 const empty = $derived(ids.length === 0);
 
-// The requests that were answered and then left the list, which collapse as they go.
-const collapsing = new Set<string>();
-let listed: readonly string[] = [];
-
-// Runs before the rows are removed. A transition can't read this safely, since its component may be going.
-$effect.pre(() => {
-    const { ids } = requests();
-    for (const id of listed) {
-        if (!ids.includes(id) && requests().outcome(id) !== undefined) collapsing.add(id);
-    }
-
-    listed = ids;
+const leave = collapseAnswered({
+    ids: () => requests().ids,
+    answered: (id) => requests().outcome(id) !== undefined,
+    focus: () => (empty ? text : list),
 });
-
-// Focus in a collapsing row goes to the text, or to the list.
-const leave = (node: HTMLElement, id: string): TransitionConfig => {
-    if (!collapsing.delete(id)) return { duration: 0 };
-
-    if (node.contains(document.activeElement)) {
-        void tick().then(() => (empty ? text : list)?.focus({ preventScroll: !empty }));
-    }
-
-    return collapse(node);
-};
 </script>
 
 {#snippet row(id: string)}
