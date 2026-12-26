@@ -44,7 +44,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
 >
     <legend class="report-reasons__legend field__label">What's wrong?</legend>
     {#if reasonError !== undefined}
-        <p class="report-reasons__error" id={reasonError}>Choose a reason.</p>
+        <p class="error-text report-reasons__error" id={reasonError}>Choose a reason.</p>
     {/if}
     {#each reasonsFor(rules) as { value, label, hint } (value)}
         <div class="report-reasons__reason" class:report-reasons__reason--chosen={reason === value}>
@@ -67,7 +67,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
                 >
                     <legend class="visually-hidden">Broken rules</legend>
                     {#if rulesError !== undefined}
-                        <p class="report-reasons__error" id={rulesError}>Choose at least one rule.</p>
+                        <p class="error-text report-reasons__error" id={rulesError}>Choose at least one rule.</p>
                     {/if}
                     {#each rules as rule (rule.id)}
                         <Checkbox
@@ -165,9 +165,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
     }
 
     .report-reasons__error {
-        margin: 0 0 var(--space-1);
-        color: var(--danger);
-        font-size: var(--text-meta);
+        margin-block-end: var(--space-1);
     }
 }
 </style>

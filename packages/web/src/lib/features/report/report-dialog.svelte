@@ -141,7 +141,7 @@ const send = async (): Promise<void> => {
             {/if}
 
             {#snippet footer()}
-                <p class="report-dialog__failure" role="alert">{failure}</p>
+                <p class="error-text report-dialog__failure" role="alert">{failure}</p>
                 <div class="report-dialog__actions">
                     <Button variant="ghost" onclick={close}>Cancel</Button>
                     <Button variant="danger" type="submit" aria-disabled={sending}>Report</Button>
@@ -170,14 +170,8 @@ const send = async (): Promise<void> => {
         }
     }
 
-    .report-dialog__failure {
-        margin: 0;
-        color: var(--danger);
-        font-size: var(--text-meta);
-
-        &:not(:empty) {
-            margin-block-end: var(--space-2);
-        }
+    .report-dialog__failure:not(:empty) {
+        margin-block-end: var(--space-2);
     }
 
     .report-dialog__actions {

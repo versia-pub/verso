@@ -96,6 +96,13 @@
         font-weight: 700;
     }
 
+    /* Says what went wrong, beside a field or a form's buttons. */
+    .error-text {
+        margin: 0;
+        color: var(--danger);
+        font-size: var(--text-meta);
+    }
+
     .truncate {
         overflow: hidden;
         text-overflow: ellipsis;
