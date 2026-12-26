@@ -157,7 +157,7 @@ const answer = async (accept: boolean): Promise<void> => {
 
     .notification-request__who {
         --size-avatar: var(--post-avatar);
-        --cover-ring-offset: 2px;
+        --cover-ring-offset: var(--focus-offset);
 
         /* Keeps the compact name's link off the buttons. */
         position: relative;

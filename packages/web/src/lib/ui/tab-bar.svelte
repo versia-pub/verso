@@ -64,7 +64,7 @@ const current = $derived(currentEntry(entries, pathname));
         display: flex;
         height: calc(var(--size-tab-bar) + env(safe-area-inset-bottom));
         padding: var(--space-2) var(--space-2) env(safe-area-inset-bottom);
-        border-top: 1px solid var(--border);
+        border-top: var(--line) solid var(--border);
         background: var(--surface);
     }
 
@@ -107,7 +107,7 @@ const current = $derived(currentEntry(entries, pathname));
 
     .tab-bar__tab:focus-visible .tab-bar__pill {
         outline: var(--focus-width) solid var(--focus-ring);
-        outline-offset: 2px;
+        outline-offset: var(--focus-offset);
     }
 
     /* Over the icon's top corner, and inside the pill's round end. */
@@ -126,7 +126,7 @@ const current = $derived(currentEntry(entries, pathname));
 
         /* Forced colors drop the background, so the border shows the state there. */
         @media (forced-colors: active) {
-            border: 1px solid Highlight;
+            border: var(--line) solid Highlight;
         }
     }
 

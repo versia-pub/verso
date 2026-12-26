@@ -86,7 +86,7 @@ const any = $derived(
         height: 0.625rem;
         border-radius: var(--radius-pill);
         background: var(--role-color, var(--muted));
-        outline: 1px solid var(--image-outline);
+        outline: var(--line) solid var(--image-outline);
     }
 }
 </style>

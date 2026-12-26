@@ -61,12 +61,12 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         &:has(:checked) {
             background: var(--surface);
             color: var(--text);
-            box-shadow: 0 0 0 1px var(--border);
+            box-shadow: 0 0 0 var(--line-box) var(--border);
         }
 
         &:has(:focus-visible) {
             outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: 2px;
+            outline-offset: var(--focus-offset);
         }
 
         @media (hover: hover) {

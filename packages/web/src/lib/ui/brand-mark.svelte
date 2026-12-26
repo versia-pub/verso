@@ -40,9 +40,12 @@ const classes = $derived(["brand-mark", size === "large" && "brand-mark--large",
     }
 
     .brand-mark--letter {
+        --edge: var(--border);
+
         align-items: center;
         justify-content: center;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         background: var(--surface);
         color: var(--text);
         font-family: var(--font-display);

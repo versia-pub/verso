@@ -66,15 +66,16 @@ export const focus = (): void => list?.focus({ preventScroll: true });
     }
 
     .poll-results__option {
+        /* Forced colors drop the backgrounds, so the border shows the row there. */
+        --edge: transparent;
+
         position: relative;
         flex-wrap: wrap;
-        /* Forced colors drop the backgrounds, so the border shows the row there. */
-        border-color: transparent;
         background: var(--soft);
         overflow: hidden;
 
         &.poll-results__option--own.poll-results__option--untold {
-            border-color: var(--accent);
+            --edge: var(--accent);
         }
     }
 

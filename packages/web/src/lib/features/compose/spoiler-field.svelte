@@ -34,7 +34,7 @@ export const focus = (): void => field?.focus();
     .spoiler-field {
         display: flex;
         align-items: center;
-        border-block-end: 1px solid var(--border);
+        border-block-end: var(--line) solid var(--border);
         color: var(--muted);
 
         &:focus-within {

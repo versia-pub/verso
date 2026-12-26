@@ -1,13 +1,15 @@
 @layer components {
     .popover-surface {
+        --edge: var(--pop-border);
+
         position: fixed;
         inset: auto;
         margin: 0;
         overflow-y: auto;
-        border: 1px solid var(--pop-border);
+        border: var(--line) solid var(--edge);
         background: var(--surface);
         color: var(--text);
-        box-shadow: var(--shadow-pop);
+        box-shadow: var(--edge-ring), var(--shadow-pop);
         overscroll-behavior: contain;
 
         &:popover-open {

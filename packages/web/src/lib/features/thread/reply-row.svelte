@@ -53,7 +53,7 @@ const label = $derived(
         gap: var(--post-gap);
         width: 100%;
         padding: var(--row-pad) var(--post-inset);
-        border-top: 1px solid var(--border);
+        border-top: var(--line) solid var(--border);
         color: var(--muted);
         font-size: var(--text-md);
         text-align: start;

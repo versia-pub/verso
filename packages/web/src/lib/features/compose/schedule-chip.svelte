@@ -41,6 +41,8 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
 <style>
 @layer components {
     .schedule-chip {
+        --edge: var(--border);
+
         display: inline-flex;
         align-items: center;
         flex: none;
@@ -48,14 +50,15 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
         max-width: 100%;
         min-height: var(--size-target);
         padding-inline: var(--space-3) var(--space-1);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-pill);
         background: var(--soft);
         color: var(--text);
         font-size: var(--text-sm);
 
         &.schedule-chip--soon {
-            border-color: var(--danger);
+            --edge: var(--danger);
             color: var(--danger);
         }
     }
@@ -66,7 +69,7 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
 
     /* Outranks the button's colour on hover and press, so the X keeps the chip's. */
     .schedule-chip :global(.button.schedule-chip__clear) {
-        margin-block: -1px;
+        margin-block: calc(-1 * var(--line));
         color: inherit;
     }
 }

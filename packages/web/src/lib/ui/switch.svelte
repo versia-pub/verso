@@ -44,7 +44,7 @@ let { checked, onChange, ...rest }: Props = $props();
         border-radius: var(--radius-pill);
         appearance: none;
         background: var(--switch-fill);
-        box-shadow: inset 0 0 0 1px var(--switch-edge);
+        box-shadow: inset 0 0 0 var(--line-box) var(--switch-edge);
         cursor: inherit;
         transition: background-color var(--duration-fast) var(--ease-out);
 
@@ -77,7 +77,7 @@ let { checked, onChange, ...rest }: Props = $props();
 
         &:focus-visible {
             outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: 2px;
+            outline-offset: var(--focus-offset);
         }
     }
 

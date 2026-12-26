@@ -140,8 +140,8 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         width: 100%;
         height: 100%;
         border-radius: inherit;
-        outline: 1px solid var(--image-outline);
-        outline-offset: -1px;
+        outline: var(--line) solid var(--image-outline);
+        outline-offset: calc(-1 * var(--line));
         object-fit: cover;
     }
 
@@ -251,7 +251,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         &:focus-visible {
             outline: var(--focus-width) solid var(--on-image);
             outline-offset: 0;
-            box-shadow: 0 0 0 calc(var(--focus-width) + 2px) var(--image-label);
+            box-shadow: 0 0 0 calc(var(--focus-width) + var(--focus-offset)) var(--image-label);
         }
     }
 

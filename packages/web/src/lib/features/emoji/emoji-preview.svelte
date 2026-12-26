@@ -81,7 +81,7 @@ let { emoji, tone, onTone }: Props = $props();
         gap: var(--space-3);
         min-block-size: var(--size-row);
         padding: var(--space-1) var(--space-2) var(--space-1) var(--emoji-inset);
-        border-block-start: 1px solid var(--border);
+        border-block-start: var(--line) solid var(--border);
     }
 
     /* The tone glyph sits 0.625rem inside its button, and ends on the inset. */
@@ -138,7 +138,7 @@ let { emoji, tone, onTone }: Props = $props();
         place-items: center;
         inline-size: var(--size-target);
         block-size: var(--size-target);
-        border: 1px solid transparent;
+        border: var(--line) solid transparent;
         border-radius: var(--radius-md);
         font-size: 1.25rem;
         line-height: 1;

@@ -35,8 +35,9 @@ let { people, size, more = 0 }: Props = $props();
 
     .avatar-stack__item {
         display: inline-flex;
-        border: var(--stack-border, 2px) solid var(--stack-ring, var(--surface));
-        border-radius: calc(var(--stack-avatar) * var(--avatar-round) + var(--stack-border, 2px));
+        border: var(--stack-border, var(--line-strong)) solid var(--stack-ring, var(--surface));
+        border-radius: calc(var(--stack-avatar) * var(--avatar-round) + var(--stack-border,
+            var(--line-strong)));
         background: var(--stack-ring, var(--surface));
         transition: border-color var(--duration-fast) var(--ease-out),
             background-color var(--duration-fast) var(--ease-out);

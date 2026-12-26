@@ -259,12 +259,15 @@ afterNavigate(() => {
         isolation: isolate;
 
         &::before {
+            --edge: var(--border);
+
             content: "";
             position: absolute;
             inset-block: 0;
             inset-inline: calc(-1 * var(--space-3));
             z-index: -1;
-            border: 1px solid var(--border);
+            border: var(--line) solid var(--edge);
+            box-shadow: var(--edge-ring);
             border-radius: var(--radius-lg);
             background: var(--surface);
             opacity: 0;
@@ -301,7 +304,10 @@ afterNavigate(() => {
 
     /* The page behind a calm notice is nearly its colour. */
     .app-shell__alerts :global(.list-notice:not(.list-notice--danger)) {
-        border: 1px solid var(--border);
+        --edge: var(--border);
+
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
     }
 
     /* Wraps beside the button, until it would be too narrow to read. */

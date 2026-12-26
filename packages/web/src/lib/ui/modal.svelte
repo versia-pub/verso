@@ -86,16 +86,17 @@ $effect(() => {
         /* How far below its place it starts when it opens and ends when it closes. */
         --modal-rise: 12px;
         --modal-fall: 8px;
+        --edge: var(--pop-border);
 
         flex-direction: column;
         width: min(var(--modal-width), calc(100% - 2 * var(--space-4)));
         max-width: none;
         padding: 0;
-        border: 1px solid var(--pop-border);
+        border: var(--line) solid var(--edge);
         border-radius: var(--radius-lg);
         background: var(--surface);
         color: var(--text);
-        box-shadow: var(--shadow-pop);
+        box-shadow: var(--edge-ring), var(--shadow-pop);
         overflow: hidden;
 
         /*

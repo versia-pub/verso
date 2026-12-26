@@ -185,8 +185,8 @@ const animate = (video: HTMLVideoElement): void => {
         position: relative;
         overflow: hidden;
         border-radius: var(--radius-md);
-        outline: 1px solid var(--image-outline);
-        outline-offset: -1px;
+        outline: var(--line) solid var(--image-outline);
+        outline-offset: calc(-1 * var(--line));
     }
 
     .status-media__grid {
@@ -354,12 +354,12 @@ const animate = (video: HTMLVideoElement): void => {
 
     .status-media :global(.status-media__hide) {
         --button-fill: color-mix(in srgb, var(--surface) 85%, transparent);
+        --edge: transparent;
 
         position: absolute;
         inset-block-start: var(--space-2);
         inset-inline-start: var(--space-2);
         max-inline-size: calc(100% - 2 * var(--space-2));
-        border-color: transparent;
     }
 }
 </style>

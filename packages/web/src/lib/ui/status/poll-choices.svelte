@@ -66,7 +66,7 @@ const choose = (index: number, checked: boolean): void => {
 
         &:has(:global(:focus-visible)) {
             outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: 2px;
+            outline-offset: var(--focus-offset);
         }
 
         &:has(:global([aria-disabled="true"])) {

@@ -144,12 +144,14 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
     .format-bubble {
         --bubble-bg: var(--on-accent);
         --bubble-text: var(--on-inverse);
+        --edge: color-mix(in srgb, var(--bubble-text) 14%, transparent);
 
         /* Its width doesn't depend on where it was last, and leaves 8px at both sides. */
         inline-size: max-content;
         max-inline-size: calc(100% - 16px);
         padding: var(--space-1);
-        border: 1px solid color-mix(in srgb, var(--bubble-text) 14%, transparent);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring), var(--shadow-pop);
         border-radius: var(--radius-lg);
         background: var(--bubble-bg);
         color: var(--bubble-text);

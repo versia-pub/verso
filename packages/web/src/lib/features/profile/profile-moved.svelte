@@ -25,7 +25,7 @@ let { account, moved }: Props = $props();
 @layer components {
     .profile-moved {
         margin-block-start: var(--space-3);
-        border-block: 1px solid var(--border);
+        border-block: var(--line) solid var(--border);
         background: var(--soft);
     }
 

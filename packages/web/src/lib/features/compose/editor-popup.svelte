@@ -117,7 +117,7 @@ $effect(() => {
 
             /* Forced colors drop the background. */
             @media (forced-colors: active) {
-                outline: 1px solid Highlight;
+                outline: var(--line) solid Highlight;
             }
         }
 

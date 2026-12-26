@@ -65,7 +65,7 @@ const split = $derived(limitOptions(options, limit));
         block-size: var(--poll-option-list-marker);
         /* Centred on the option's first line. */
         margin-block-start: calc((1lh - var(--poll-option-list-marker)) / 2);
-        border: 2px solid var(--muted);
+        border: var(--line-strong) solid var(--muted);
         border-radius: 50%;
 
         &.poll-option-list__marker--multiple {

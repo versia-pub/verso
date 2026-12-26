@@ -111,7 +111,7 @@ const menu = findMenu();
 
             /* Forced colors drop the background, so the border shows the state there. */
             @media (forced-colors: active) {
-                border: 1px solid Highlight;
+                border: var(--line) solid Highlight;
             }
         }
 

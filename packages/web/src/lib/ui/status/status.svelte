@@ -236,8 +236,8 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         &.status__layout--join-below::after {
             content: "";
             position: absolute;
-            inset-inline-start: calc(var(--post-inset) + var(--post-avatar) / 2 - 1px);
-            width: 2px;
+            inset-inline-start: calc(var(--post-inset) + var(--post-avatar) / 2 - var(--line));
+            width: var(--line-strong);
             background: var(--border);
         }
 
@@ -295,9 +295,12 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
     }
 
     .status__quote-notice {
+        --edge: var(--border);
+
         margin: 0;
         padding: var(--space-3);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         color: var(--muted);
         font-size: var(--text-sm);

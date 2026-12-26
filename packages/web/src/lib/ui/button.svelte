@@ -96,8 +96,10 @@ let {
     .button--icon-soft {
         --button-fill: var(--soft);
         --button-label: var(--text);
+        --edge: var(--border);
 
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
     }
 
     /* `--surface` is the light end of the danger colour in dark mode and the dark end in light mode. */
@@ -120,7 +122,7 @@ let {
         .button--accent,
         .button--strong,
         .button--danger {
-            border: 1px solid;
+            border: var(--line-strong) solid;
         }
     }
 
@@ -166,7 +168,7 @@ let {
     }
 
     .button--icon {
-        border: 1px solid transparent;
+        border: var(--line) solid transparent;
         color: var(--muted);
     }
 
@@ -174,7 +176,7 @@ let {
         --button-hover-tint: color-mix(in srgb, currentcolor 16%, transparent);
         --button-press-tint: color-mix(in srgb, currentcolor 24%, transparent);
 
-        border: 1px solid transparent;
+        border: var(--line) solid transparent;
         color: inherit;
 
         /* Inset, as its surface is only a little wider and the page around it has another colour. */

@@ -5,7 +5,7 @@
     .menu-separator {
         margin: var(--space-1) var(--space-3);
         border: 0;
-        border-block-start: 1px solid var(--border);
+        border-block-start: var(--line) solid var(--border);
     }
 }
 </style>

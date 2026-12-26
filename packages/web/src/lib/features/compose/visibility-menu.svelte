@@ -58,8 +58,11 @@ const current = $derived(visibilityLabel(value));
 @layer components {
     /* Three classes beat the button's own rules. */
     :global(.button.button--ghost.visibility-menu__button) {
+        --edge: var(--border);
+
         position: relative;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
     }
 
     :global(.button.button--ghost.visibility-menu__button[aria-expanded="true"]:not(:active)) {

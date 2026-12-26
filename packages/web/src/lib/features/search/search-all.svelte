@@ -193,8 +193,8 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
 
     /* Each part ends with its line, which the next row's own top line lies on. */
     .search-all__people {
-        margin-block-end: -1px;
-        border-bottom: 1px solid var(--border);
+        margin-block-end: calc(-1 * var(--line));
+        border-bottom: var(--line) solid var(--border);
     }
 
     /* One line of chips: the ones that don't fit wrap out of sight, whole, and show on focus. */
@@ -206,9 +206,9 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         gap: var(--space-4) var(--space-2);
         overflow: hidden;
         block-size: var(--search-all-chip);
-        margin-block-end: -1px;
+        margin-block-end: calc(-1 * var(--line));
         padding: var(--space-2) var(--post-inset);
-        border-block: 1px solid var(--border);
+        border-block: var(--line) solid var(--border);
         box-sizing: content-box;
     }
 
@@ -217,9 +217,12 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         min-width: 0;
 
         & :global(.chip) {
+            --edge: var(--border);
+
             block-size: var(--search-all-chip);
             padding-inline: var(--space-4);
-            border: 1px solid var(--border);
+            border: var(--line) solid var(--edge);
+            box-shadow: var(--edge-ring);
             border-radius: var(--radius-pill);
             font-weight: 600;
         }
@@ -228,7 +231,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
     .search-all__no-posts {
         margin: 0;
         padding: var(--space-4) var(--post-inset);
-        border-top: 1px solid var(--border);
+        border-top: var(--line) solid var(--border);
         color: var(--muted);
     }
 

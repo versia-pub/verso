@@ -59,6 +59,8 @@ $effect(() => {
 @layer components {
     /* Under the field and as wide, by the variables of `search-bar.svelte`. */
     .search-drop {
+        --edge: var(--pop-border);
+
         position: absolute;
         inset-block-start: calc(100% + 6px);
         inset-inline-end: var(--search-bar-inset);
@@ -66,11 +68,11 @@ $effect(() => {
         max-block-size: calc(100dvh - var(--search-drop-top, 0px) - var(--space-4));
         overflow-y: auto;
         padding-block: var(--space-1) calc(var(--space-1) + var(--search-drop-covered, 0px));
-        border: 1px solid var(--pop-border);
+        border: var(--line) solid var(--edge);
         border-radius: var(--radius-lg);
         background: var(--surface);
         color: var(--text);
-        box-shadow: var(--shadow-pop);
+        box-shadow: var(--edge-ring), var(--shadow-pop);
         overscroll-behavior: contain;
 
         &[hidden] {

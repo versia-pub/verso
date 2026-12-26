@@ -228,8 +228,8 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         }
 
         &.composer-body--dragging {
-            outline: 2px dashed var(--focus-ring);
-            outline-offset: -2px;
+            outline: var(--line-strong) dashed var(--focus-ring);
+            outline-offset: calc(-1 * var(--focus-offset));
             background: var(--accent-soft);
         }
     }

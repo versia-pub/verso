@@ -101,7 +101,7 @@ usePageRefresh(() => {
 
     /* Closes the last row. */
     .lists-index {
-        border-bottom: 1px solid var(--border);
+        border-bottom: var(--line) solid var(--border);
     }
 }
 </style>

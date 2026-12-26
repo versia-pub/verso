@@ -75,6 +75,8 @@ export const blur = (): void => input?.blur();
 @layer components {
     /* Grows from the magnifier toward the start, by the variables of `search-bar.svelte`. */
     .search-field {
+        --edge: transparent;
+
         position: absolute;
         inset-block: 0;
         inset-inline-end: var(--search-bar-inset);
@@ -82,7 +84,8 @@ export const blur = (): void => input?.blur();
         inline-size: var(--search-bar-rest);
         height: var(--size-target);
         margin-block: auto;
-        border: 1px solid transparent;
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         /* The input's padding is wider than the magnifier, and would widen the page. */
         overflow: clip;
@@ -91,8 +94,9 @@ export const blur = (): void => input?.blur();
     }
 
     .search-field.search-field--open {
+        --edge: var(--control-border);
+
         inline-size: var(--search-bar-width);
-        border-color: var(--control-border);
         background: var(--surface);
         pointer-events: auto;
     }
@@ -100,7 +104,8 @@ export const blur = (): void => input?.blur();
     .search-field.search-field--moves {
         transition:
             background-color var(--duration-travel) var(--ease-out),
-            border-color var(--duration-travel) var(--ease-out);
+            border-color var(--duration-travel) var(--ease-out),
+            box-shadow var(--duration-travel) var(--ease-out);
     }
 
     .search-field:has(.search-field__input:focus) {
@@ -184,7 +189,8 @@ export const blur = (): void => input?.blur();
                 inline-size var(--duration-travel) var(--ease-out),
                 inset-inline-end var(--duration-travel) var(--ease-out),
                 background-color var(--duration-travel) var(--ease-out),
-                border-color var(--duration-travel) var(--ease-out);
+                border-color var(--duration-travel) var(--ease-out),
+                box-shadow var(--duration-travel) var(--ease-out);
         }
 
         .search-field--moves .search-field__glass {

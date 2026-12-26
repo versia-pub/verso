@@ -266,7 +266,7 @@ afterNavigate(({ type, from, to }) => {
 
     /* Without a row or a skeleton below to draw the line under it. */
     .thread__main > .thread__list:last-child > .thread__item:last-child :global(.reply-row) {
-        border-bottom: 1px solid var(--border);
+        border-bottom: var(--line) solid var(--border);
     }
 
     /* Inset, so the sheet doesn't clip the ring after focus lands here. */

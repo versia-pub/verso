@@ -31,13 +31,15 @@ const name = $derived(nameOf(status.account));
 <style>
 @layer components {
     .status-quote {
-        --cover-ring-offset: 2px;
+        --cover-ring-offset: var(--focus-offset);
+        --edge: var(--border);
 
         container-type: inline-size;
         position: relative;
         min-width: 0;
         padding: var(--space-3);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         color: var(--text);
         font-weight: 400;

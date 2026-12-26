@@ -47,8 +47,8 @@ const initial = $derived(Array.from(name.replace(/^@/, ""))[0]?.toUpperCase() ??
         height: 100%;
         border-radius: inherit;
         object-fit: cover;
-        outline: 1px solid var(--image-outline);
-        outline-offset: -1px;
+        outline: var(--line) solid var(--image-outline);
+        outline-offset: calc(-1 * var(--line));
     }
 }
 </style>

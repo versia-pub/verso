@@ -126,7 +126,15 @@
         --size-top-bar: calc(var(--size-row) + env(safe-area-inset-top));
         --size-thread-header: var(--size-row);
         --size-tab-bar: 4rem;
-        --focus-width: 3px;
+
+        /* Between things: rows, bars, columns. */
+        --line: 1px;
+        --line-half: 0.5px;
+        /* Around things, where it is drawn as one shadow. A border needs `--edge-ring`. */
+        --line-box: 1.5px;
+        --line-strong: 2px;
+        --focus-width: 2px;
+        --focus-offset: 2px;
 
         --duration-fast: 120ms;
         --duration-press: 150ms;
@@ -143,6 +151,14 @@
             1.039, 1.04, 1.037, 1.032, 1.027, 1.021, 1.016, 1.012, 1.008, 1.005, 1
         );
         --scale-press: 0.96;
+    }
+
+    /* A box is a 1px border in `--edge` and this ring around it, as many screens round a 1.5px
+       border down to 1px but not a shadow. */
+    *,
+    ::before,
+    ::after {
+        --edge-ring: 0 0 0 var(--line-half) var(--edge, transparent);
     }
 
     @media (width < 43.75em) {

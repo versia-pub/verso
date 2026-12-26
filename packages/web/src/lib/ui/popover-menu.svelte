@@ -233,7 +233,7 @@ const isSheet = (): boolean => !anchored && isPhone();
             flex-direction: column;
             max-height: calc(100dvh - var(--space-6) - env(safe-area-inset-top));
             padding-block-end: env(safe-area-inset-bottom);
-            border-block-start: 1px solid var(--pop-border);
+            border-block-start: var(--line) solid var(--pop-border);
             border-radius: var(--radius-lg) var(--radius-lg) 0 0;
             background: var(--surface);
             box-shadow: var(--shadow-pop);

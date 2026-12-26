@@ -31,9 +31,9 @@ $effect(() => {
         align-items: center;
         gap: var(--post-gap);
         min-height: var(--size-row);
-        margin-block-end: -1px;
+        margin-block-end: calc(-1 * var(--line));
         padding-inline: var(--post-inset);
-        border-block: 1px solid var(--border);
+        border-block: var(--line) solid var(--border);
     }
 
     /* As wide as an avatar, so the text is on the names' edge. */

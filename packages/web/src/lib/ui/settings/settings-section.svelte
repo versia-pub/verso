@@ -29,8 +29,11 @@ const headingId = $props.id();
 <style>
 @layer components {
     .settings-section {
+        --edge: var(--border);
+
         padding: var(--space-5);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-lg);
         background: var(--surface);
         /* Clear of the window's edge when the page scrolls the section into view. */
@@ -61,7 +64,7 @@ const headingId = $props.id();
     }
 
     .settings-section__rows > :global(* + *) {
-        border-block-start: 1px solid var(--border);
+        border-block-start: var(--line) solid var(--border);
     }
 
     /* The page header names the section, and its title would repeat it. */

@@ -116,9 +116,12 @@ const failed = new SvelteSet<string>();
     }
 
     .status-reactions__reaction--button {
+        --edge: var(--border);
+
         position: relative;
         padding-inline: 0.625rem;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         background: var(--surface);
         transition:
             background-color var(--duration-fast) var(--ease-out),
@@ -132,11 +135,10 @@ const failed = new SvelteSet<string>();
         }
 
         &.status-reactions__reaction--me {
-            padding-inline: calc(0.625rem - 1px);
-            border: 2px solid color-mix(in srgb, var(--accent) 70%, var(--text));
+            --edge: color-mix(in srgb, var(--accent) 70%, var(--text));
 
             @media (forced-colors: active) {
-                border-color: Highlight;
+                --edge: Highlight;
             }
         }
 

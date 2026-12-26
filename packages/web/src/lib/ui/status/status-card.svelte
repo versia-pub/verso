@@ -27,9 +27,12 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
 @layer components {
     .status-card {
         --status-card-image: var(--size-thumb);
+        --edge: var(--border);
+
         display: flex;
         overflow: hidden;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         color: var(--text);
         font-weight: 400;
@@ -41,7 +44,7 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
         flex: none;
         width: var(--status-card-image);
         object-fit: cover;
-        border-inline-end: 1px solid var(--border);
+        border-inline-end: var(--line) solid var(--border);
     }
 
     .status-card__text {

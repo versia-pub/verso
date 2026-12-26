@@ -56,13 +56,16 @@ let { groups, summary }: Props = $props();
     }
 
     .settings-list__rows {
+        --edge: var(--border);
+
         overflow: hidden;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-lg);
         background: var(--surface);
 
         & > li + li {
-            border-block-start: 1px solid var(--border);
+            border-block-start: var(--line) solid var(--border);
         }
 
         /* Passes the corners on to the rows, whose focus ring follows them. */

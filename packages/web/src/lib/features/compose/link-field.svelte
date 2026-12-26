@@ -56,11 +56,14 @@ $effect(() => field?.focus());
     }
 
     .link-field__input {
+        --edge: var(--on-inverse);
+
         box-sizing: border-box;
         width: min(20rem, calc(100vw - 2 * var(--space-5)));
         min-height: var(--size-target);
         padding: 0 var(--space-3);
-        border: 1px solid var(--on-inverse);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         background: transparent;
         color: inherit;
@@ -71,7 +74,7 @@ $effect(() => field?.focus());
         }
 
         &[aria-invalid="true"] {
-            border-color: var(--accent);
+            --edge: var(--accent);
         }
 
         &:focus-visible {

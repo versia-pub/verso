@@ -163,7 +163,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
         gap: var(--space-2);
 
         & + & {
-            border-block-start: 1px solid var(--border);
+            border-block-start: var(--line) solid var(--border);
         }
     }
 
@@ -192,8 +192,8 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
 
             /* Forced colors drop the background, so the outline shows the state there. */
             @media (forced-colors: active) {
-                outline: 2px solid Highlight;
-                outline-offset: -2px;
+                outline: var(--line-strong) solid Highlight;
+                outline-offset: calc(-1 * var(--focus-offset));
             }
         }
     }

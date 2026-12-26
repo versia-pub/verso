@@ -52,7 +52,7 @@
 
         & blockquote {
             padding-inline-start: var(--space-3);
-            border-inline-start: 3px solid var(--accent);
+            border-inline-start: var(--line-strong) solid var(--accent);
             color: var(--muted);
         }
 
@@ -100,7 +100,7 @@
 
         & hr {
             border: 0;
-            border-block-start: 1px solid var(--border);
+            border-block-start: var(--line) solid var(--border);
         }
     }
 }

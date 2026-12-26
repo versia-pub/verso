@@ -67,7 +67,7 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
 
         &:focus-visible {
             outline: var(--focus-width) solid var(--on-image);
-            outline-offset: 2px;
+            outline-offset: var(--focus-offset);
         }
     }
 }

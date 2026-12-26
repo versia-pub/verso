@@ -185,7 +185,7 @@ export const pickMedia = (): void => {
     /* The first button ends 4px inside the phone's dialog, which would clip a wider focus ring. */
     @media (width < 43.75em) {
         .composer-tools :global(.button--icon:focus-visible) {
-            outline-offset: 1px;
+            outline-offset: var(--line);
         }
     }
 

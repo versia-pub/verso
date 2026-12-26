@@ -132,7 +132,10 @@ const unfocus = (text: HTMLElement): void => {
     }
 
     .status-content__warning :global(.status-content__toggle) {
-        border: 1px solid var(--border);
+        --edge: var(--border);
+
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
     }
 
     .status-content__body {

@@ -84,13 +84,16 @@ let {
 
         @media (hover: hover) {
             &:not(:disabled, [aria-disabled="true"]):hover {
-                border-color: var(--muted);
+                --edge: var(--muted);
             }
         }
     }
 
     .list-notice.list-notice--danger {
-        border: 1px solid var(--danger);
+        --edge: var(--danger);
+
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         background: color-mix(in srgb, var(--danger) 10%, var(--surface));
         color: var(--text);
     }

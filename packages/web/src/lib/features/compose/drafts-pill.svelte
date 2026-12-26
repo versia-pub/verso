@@ -63,11 +63,11 @@ export const focus = (): void => button?.focus();
     @media (width < 43.75em) {
         :global(.button.button--soft.drafts-pill) {
             --button-fill: transparent;
+            --edge: transparent;
 
             position: relative;
             width: var(--size-target);
             padding: 0;
-            border-color: transparent;
             border-radius: var(--radius-md);
         }
 

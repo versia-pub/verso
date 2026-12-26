@@ -112,7 +112,7 @@
     /* A list with a line above each row. A parent that draws its own line there hides the first one
        with `--first-divider`. */
     .rows > * {
-        border-top: 1px solid var(--row-divider, var(--border));
+        border-top: var(--line) solid var(--row-divider, var(--border));
     }
 
     .rows > :first-child {
@@ -163,11 +163,14 @@
     }
 
     .input {
+        --edge: var(--control-border);
+
         box-sizing: border-box;
         inline-size: 100%;
         min-block-size: var(--size-field);
         padding-inline: var(--space-3);
-        border: 1px solid var(--control-border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         background: var(--surface);
         color: var(--text);
@@ -216,7 +219,7 @@
 
     :focus-visible {
         outline: var(--focus-width) solid var(--focus-ring);
-        outline-offset: 2px;
+        outline-offset: var(--focus-offset);
     }
 
     /* Not while focused, so a skip link shows when tabbed to. */

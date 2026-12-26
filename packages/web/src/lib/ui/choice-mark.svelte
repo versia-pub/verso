@@ -36,7 +36,7 @@ let { type, checked, ...rest }: Props = $props();
         inline-size: var(--size-icon);
         block-size: var(--size-icon);
         margin: 0;
-        border: 2px solid var(--muted);
+        border: var(--line-strong) solid var(--muted);
         border-radius: var(--radius-pill);
         appearance: none;
         background: var(--choice-mark-fill);

@@ -40,12 +40,15 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
 <style>
 @layer components {
     .scope-chip {
+        --edge: var(--border);
+
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
         padding: 0 var(--space-2);
         min-height: var(--size-icon-lg);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-pill);
         color: var(--muted);
         font-size: var(--text-xs);
@@ -55,6 +58,7 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out),
             border-color var(--duration-fast) var(--ease-out),
+            box-shadow var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:active {
@@ -63,14 +67,18 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
     }
 
     .scope-chip--device {
-        border-color: var(--accent);
+        --edge: var(--accent);
+
         background: var(--accent-soft);
         color: var(--text);
     }
 
     .scope-chip--all {
+        --edge: var(--muted);
+
         border-style: dashed;
-        border-color: var(--muted);
+        /* The ring would fill the gaps between the dashes. */
+        box-shadow: none;
         background: transparent;
     }
 

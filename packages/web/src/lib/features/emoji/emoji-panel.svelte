@@ -117,7 +117,7 @@ export const focus = (): void => panel?.focus();
             min-height: 0;
             margin: 0;
             padding-block-end: env(safe-area-inset-bottom);
-            border-width: 1px 0 0;
+            border-width: var(--line) 0 0;
             border-radius: var(--radius-lg) var(--radius-lg) 0 0;
             position-try-fallbacks: none;
 

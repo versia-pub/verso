@@ -187,7 +187,7 @@ const keyOf = (item: PickerItem): string =>
 
             /* Forced colors drop the background, so the outline shows the cell there. */
             @media (forced-colors: active) {
-                outline: 2px solid Highlight;
+                outline: var(--line-strong) solid Highlight;
             }
         }
 

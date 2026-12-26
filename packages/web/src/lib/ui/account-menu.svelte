@@ -60,7 +60,7 @@ const detail = $derived(
     /* Wider than the button by its padding and border, so its rows line up with the button's edges. */
     @supports (anchor-name: --x) {
         .account-menu :global(.popover-menu) {
-            --popover-outset: calc(var(--space-2) + 1px);
+            --popover-outset: calc(var(--space-1) + var(--line));
             --popover-width: calc(anchor-size(width) + 2 * var(--popover-outset));
             /* Physical, like the `left` that places it. */
             margin-left: calc(-1 * var(--popover-outset));
@@ -68,13 +68,16 @@ const detail = $derived(
     }
 
     .account-menu__button {
+        --edge: var(--border);
+
         display: flex;
         align-items: center;
         gap: var(--space-3);
         min-width: 0;
         min-height: var(--size-target);
         padding: var(--space-2);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-lg);
         background: var(--surface);
         color: var(--text);

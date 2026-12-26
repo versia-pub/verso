@@ -39,8 +39,11 @@ let {
 <style>
 @layer components {
     .sheet {
+        --edge: var(--border);
+
         padding: var(--space-5);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-lg);
         background: var(--surface);
         flex: 1 0 auto;

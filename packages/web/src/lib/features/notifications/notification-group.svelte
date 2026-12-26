@@ -94,7 +94,7 @@ const person = (accountId: string): Person =>
             position: absolute;
             inset-block: 0;
             inset-inline-start: 0;
-            width: 3px;
+            width: var(--line-strong);
             /* In light, `--accent` is too faint on `--surface` to see. */
             background: light-dark(var(--focus-ring), var(--accent));
             opacity: 0;

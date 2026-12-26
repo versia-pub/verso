@@ -62,7 +62,7 @@ const faces = $derived(
 @layer components {
     .members-line {
         --skeleton-mask: none;
-        --stack-border: 2px;
+        --stack-border: var(--line-strong);
 
         display: flex;
         flex-wrap: wrap;
@@ -71,9 +71,9 @@ const faces = $derived(
         gap: var(--space-2);
         min-height: var(--size-touch);
         /* The first post's own line lies on this one. */
-        margin-block-end: -1px;
+        margin-block-end: calc(-1 * var(--line));
         padding: var(--space-1) var(--post-inset);
-        border-bottom: 1px solid var(--border);
+        border-bottom: var(--line) solid var(--border);
         color: var(--muted);
         font-size: var(--text-sm);
 

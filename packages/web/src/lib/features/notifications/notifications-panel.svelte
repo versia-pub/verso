@@ -80,11 +80,14 @@ const select = (tab: string): void => {
 <style>
 @layer components {
     .notifications-panel {
+        --edge: var(--border);
+
         display: flex;
         flex-direction: column;
         height: calc(100dvh - 2 * var(--space-5));
         overflow: clip;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-lg);
         background: var(--surface);
     }
@@ -93,7 +96,7 @@ const select = (tab: string): void => {
         flex: none;
         padding: calc((var(--size-row) - var(--size-touch)) / 2)
             calc(var(--post-inset) - var(--tab-pad));
-        border-bottom: 1px solid var(--border);
+        border-bottom: var(--line) solid var(--border);
     }
 
     .notifications-panel__scroll {
@@ -113,7 +116,7 @@ const select = (tab: string): void => {
     .notifications-panel__footer {
         flex: none;
         padding: var(--space-3) var(--post-inset);
-        border-top: 1px solid var(--border);
+        border-top: var(--line) solid var(--border);
     }
 
     /* A hit area that takes no space, so the footer's padding stays even. */

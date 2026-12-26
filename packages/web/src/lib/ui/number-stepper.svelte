@@ -95,18 +95,21 @@ const commit = (input: HTMLInputElement): void => {
 @layer components {
     /* One shape: the buttons fill its ends, and the dividers are the fields' own borders. */
     .number-stepper {
+        --edge: var(--border);
+
         display: inline-flex;
         align-items: stretch;
         block-size: var(--size-field);
         max-inline-size: 100%;
         overflow: hidden;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         background: var(--surface);
 
         &:has(.number-stepper__input:focus-visible) {
             outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: 2px;
+            outline-offset: var(--focus-offset);
         }
     }
 
@@ -162,7 +165,7 @@ const commit = (input: HTMLInputElement): void => {
         box-sizing: content-box;
         inline-size: calc((var(--digits) + var(--unit-chars) + 1) * 1ch);
         padding-inline: var(--space-3);
-        border-inline: 1px solid var(--border);
+        border-inline: var(--line) solid var(--border);
         font-weight: 600;
     }
 

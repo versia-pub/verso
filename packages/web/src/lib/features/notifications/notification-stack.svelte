@@ -37,7 +37,7 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
 <style>
 @layer components {
     .notification-stack {
-        --stack-border: 2px;
+        --stack-border: var(--line-strong);
         --stack-tint: color-mix(in srgb, var(--accent) 24%, var(--surface));
 
         position: relative;

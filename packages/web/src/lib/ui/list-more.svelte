@@ -26,7 +26,7 @@ let { onload, loading, label, watch }: Props = $props();
         display: flex;
         justify-content: center;
         padding-block: var(--space-4);
-        border-top: 1px solid var(--border);
+        border-top: var(--line) solid var(--border);
     }
 }
 </style>

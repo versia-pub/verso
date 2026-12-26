@@ -103,13 +103,16 @@ const tick = (ruleId: string, ticked: boolean): void => {
 
     .report-reasons__reason {
         --report-reasons-inset: var(--space-3);
+        --edge: var(--border);
 
         min-inline-size: 0;
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         transition:
             background-color var(--duration-fast) var(--ease-out),
-            border-color var(--duration-fast) var(--ease-out);
+            border-color var(--duration-fast) var(--ease-out),
+            box-shadow var(--duration-fast) var(--ease-out);
 
         & > :global(.radio) {
             gap: var(--space-3);
@@ -119,7 +122,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
 
         &:has(> :global(.radio :focus-visible)) {
             outline: var(--focus-width) solid var(--focus-ring);
-            outline-offset: 2px;
+            outline-offset: var(--focus-offset);
         }
 
         /* The row has the ring. */
@@ -138,7 +141,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
         }
 
         &.report-reasons__reason--chosen {
-            border-color: var(--accent);
+            --edge: var(--accent);
             background: color-mix(in srgb, var(--accent) 12%, transparent);
         }
     }

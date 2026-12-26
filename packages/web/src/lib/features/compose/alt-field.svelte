@@ -61,7 +61,7 @@ export const focus = (): void => {
     }
 
     .alt-field__input {
-        --alt-field-frame: calc(2 * var(--space-3) + 2px);
+        --alt-field-frame: calc(2 * var(--space-3) + 2 * var(--line));
 
         min-block-size: calc(var(--alt-field-rows, 4) * 1lh + var(--alt-field-frame));
         max-block-size: calc(var(--alt-field-max-rows, 8) * 1lh + var(--alt-field-frame));
@@ -72,9 +72,9 @@ export const focus = (): void => {
 
         /* One ring, in place of the border. */
         &:focus-visible {
-            border-color: transparent;
-            outline: 2px solid var(--focus-ring);
-            outline-offset: -2px;
+            --edge: transparent;
+            outline: var(--line-strong) solid var(--focus-ring);
+            outline-offset: calc(-1 * var(--focus-offset));
         }
 
         /* It takes the column's free height, and its text scrolls inside. */

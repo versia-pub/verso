@@ -129,7 +129,7 @@ const app = useApp();
 
     .search-list__rule {
         margin: var(--space-1) var(--space-4);
-        border-block-start: 1px solid var(--border);
+        border-block-start: var(--line) solid var(--border);
     }
 
     .search-list__row {
@@ -148,13 +148,16 @@ const app = useApp();
     }
 
     .search-list__tile {
+        --edge: var(--border);
+
         display: flex;
         flex: none;
         align-items: center;
         justify-content: center;
         width: var(--avatar-size);
         height: var(--avatar-size);
-        border: 1px solid var(--border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: calc(var(--avatar-round) * 100%);
         background: var(--surface);
         color: var(--muted);
@@ -178,13 +181,16 @@ const app = useApp();
 
     /* The return key, on the row Enter opens. */
     .search-list__key {
+        --edge: var(--control-border);
+
         display: none;
         flex: none;
         align-items: center;
         justify-content: center;
         width: var(--size-control-sm);
         height: var(--size-icon-lg);
-        border: 1px solid var(--control-border);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-sm);
         background: var(--surface);
     }
@@ -200,7 +206,7 @@ const app = useApp();
 
             /* Forced colors drop the background. */
             @media (forced-colors: active) {
-                outline: 1px solid Highlight;
+                outline: var(--line) solid Highlight;
             }
         }
 

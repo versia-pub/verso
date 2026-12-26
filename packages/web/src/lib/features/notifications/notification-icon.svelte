@@ -122,7 +122,7 @@ const Glyph = $derived(glyphs[icon]);
         inset-inline-end: -6px;
         width: var(--size-icon-lg);
         height: var(--size-icon-lg);
-        border: 2px solid var(--surface);
+        border: var(--line-strong) solid var(--surface);
         border-radius: 50%;
 
         &.notification-icon--like {

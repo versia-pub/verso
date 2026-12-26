@@ -97,8 +97,8 @@ let { src, focus, onReset }: Props = $props();
         inline-size: 100%;
         block-size: 100%;
         border-radius: inherit;
-        outline: 1px solid var(--image-outline);
-        outline-offset: -1px;
+        outline: var(--line) solid var(--image-outline);
+        outline-offset: calc(-1 * var(--line));
         object-fit: cover;
     }
 }

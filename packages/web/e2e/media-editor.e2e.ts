@@ -89,10 +89,10 @@ test("the ring stays whole in a corner, where the crops still go all the way", a
 
     await expect(editor.locator(".crop-previews__image").first())
         .toHaveAttribute("style", /object-position: 0% 0%/);
-    // The outline that focus draws reaches 8px past the ring.
+    // The outline that focus draws reaches 7px past the ring.
     const marker = await boxOf(ring(editor));
-    expect(marker.x - picture.x).toBeCloseTo(8, 0);
-    expect(marker.y - picture.y).toBeCloseTo(8, 0);
+    expect(marker.x - picture.x).toBeCloseTo(7, 0);
+    expect(marker.y - picture.y).toBeCloseTo(7, 0);
 });
 
 test("the hint leaves a picture too short for it and the ring at 200% text", async ({ page }) => {

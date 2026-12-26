@@ -134,7 +134,7 @@ const status = $derived.by((): LoadStatus => {
     }
 
     .history-dialog__version + .history-dialog__version {
-        border-block-start: 1px solid var(--border);
+        border-block-start: var(--line) solid var(--border);
     }
 }
 </style>

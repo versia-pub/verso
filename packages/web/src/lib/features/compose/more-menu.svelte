@@ -207,7 +207,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
             inline-size: var(--size-icon-lg);
             block-size: var(--size-icon-lg);
             /* Centres it on the 16px icon, from inside the field's border and padding. */
-            margin-inline: 0 calc(var(--space-2) - var(--space-3) - 1px);
+            margin-inline: 0 calc(var(--space-2) - var(--space-3) - var(--line));
             padding: 0;
             /* Hides the glyph only: opacity would take the keyboard focus ring with it. */
             background: none;

@@ -163,7 +163,7 @@ const removeOption = (index: number): void => {
         inline-size: var(--poll-marker);
         block-size: var(--poll-marker);
         margin-block: auto;
-        border: 2px solid var(--muted);
+        border: var(--line-strong) solid var(--muted);
         border-radius: 50%;
         pointer-events: none;
         transition: border-radius var(--duration-base) var(--ease-out);

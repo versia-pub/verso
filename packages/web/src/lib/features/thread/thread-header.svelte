@@ -20,12 +20,12 @@ import BackButton from "../../ui/back-button.svelte";
         height: var(--size-thread-header);
         background: var(--surface);
         /* Not a border, so it adds no height and covers the first row's top. */
-        box-shadow: 0 1px var(--border);
+        box-shadow: 0 var(--line) var(--border);
 
         /* Forced colours drop shadows. */
         @media (forced-colors: active) {
-            margin-block-end: -1px;
-            border-block-end: 1px solid;
+            margin-block-end: calc(-1 * var(--line));
+            border-block-end: var(--line) solid;
         }
     }
 
@@ -37,7 +37,7 @@ import BackButton from "../../ui/back-button.svelte";
 
         /* The ring fits between the button and the window's top. */
         &:focus-visible {
-            outline-offset: 1px;
+            outline-offset: var(--line);
         }
     }
 
@@ -51,7 +51,7 @@ import BackButton from "../../ui/back-button.svelte";
     /* Keeps a focused element and its ring clear of the header. */
     @media (width >= 43.75em) {
         :global(:root:has(.thread-header)) {
-            --ring-room: calc(var(--focus-width) + 2px);
+            --ring-room: calc(var(--focus-width) + var(--focus-offset));
 
             scroll-padding-block-start: calc(var(--size-thread-header) + var(--ring-room));
         }

@@ -150,9 +150,9 @@ $effect(() => {
 @layer components {
     /* Its line is the one the first row's own top line lies on. */
     .search-page__tabs {
-        margin-block-end: -1px;
+        margin-block-end: calc(-1 * var(--line));
         padding-inline: var(--post-inset);
-        border-bottom: 1px solid var(--border);
+        border-bottom: var(--line) solid var(--border);
     }
 
     /* The labels are on the text's edge, so the tabs' fill hangs outside it. */

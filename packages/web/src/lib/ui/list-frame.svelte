@@ -159,7 +159,7 @@ const footerTarget = (): HTMLElement | undefined =>
     .list-frame__end {
         margin: 0;
         padding: var(--space-5) var(--post-inset) var(--space-2);
-        border-top: 1px solid var(--border);
+        border-top: var(--line) solid var(--border);
         color: var(--muted);
         text-align: center;
     }

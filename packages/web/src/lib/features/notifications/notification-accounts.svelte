@@ -75,7 +75,7 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
     /* The name's link covers the item, so it is at least as tall as a target. */
     .notification-accounts__item {
         --avatar-size: var(--size-avatar-sm);
-        --cover-ring-offset: 2px;
+        --cover-ring-offset: var(--focus-offset);
 
         position: relative;
         display: flex;
