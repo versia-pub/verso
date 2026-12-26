@@ -118,6 +118,7 @@ $effect(() => {
 
         &::backdrop {
             opacity: 0;
+            background: var(--scrim);
             backdrop-filter: blur(0);
             transition:
                 opacity var(--duration-exit) var(--ease-out),
@@ -126,7 +127,7 @@ $effect(() => {
 
         &[open]::backdrop {
             opacity: 1;
-            backdrop-filter: blur(var(--modal-blur));
+            backdrop-filter: blur(8px);
             transition:
                 opacity var(--duration-base) var(--ease-out),
                 backdrop-filter var(--duration-base) var(--ease-out);
@@ -149,42 +150,30 @@ $effect(() => {
         /* The gap above and below it, which the consumer sets. */
         margin: var(--modal-gap) auto auto;
         max-height: calc(100dvh - 2 * var(--modal-gap));
-
-        &::backdrop {
-            --modal-blur: 8px;
-
-            background: var(--scrim);
-        }
     }
 
     .modal--sheet {
         margin: auto;
         max-height: calc(100dvh - 2 * var(--space-5));
-
-        &::backdrop {
-            --modal-blur: 0px;
-
-            background: color-mix(in srgb, var(--scrim) 60%, transparent);
-        }
     }
 
     /* No backdrop covers the scrollbar's gutter, which only the root's colour paints. */
-    :global(html):has(.modal--page) {
+    :global(html):has(.modal) {
         transition: background-color var(--duration-exit) var(--ease-out);
     }
 
-    :global(html):has(.modal--page[open]) {
+    :global(html):has(.modal[open]) {
         --gutter-dim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), var(--bg));
 
         background-color: var(--gutter-dim);
         transition-duration: var(--duration-base);
     }
 
-    /* A sheet's backdrop, 60% of the scrim, over the page's. */
+    /* A sheet's backdrop over the page's. */
     :global(html):has(.modal--page[open]):has(.modal--sheet[open]) {
         background-color: color-mix(
             in srgb,
-            var(--scrim-color) calc(0.6 * var(--scrim-alpha)),
+            var(--scrim-color) var(--scrim-alpha),
             var(--gutter-dim)
         );
     }
