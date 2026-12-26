@@ -229,7 +229,7 @@ const start = (groups: readonly SeedGroup[]): void => {
 
     .debug-menu__status {
         /* Keeps its line when empty, so the buttons below don't move. */
-        min-height: calc(var(--leading) * 1em);
+        min-height: 1lh;
         color: var(--muted);
     }
 
