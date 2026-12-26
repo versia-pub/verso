@@ -194,18 +194,16 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
         else unstyle();
     };
 
-    node.addEventListener("touchstart", ontouchstart, { passive: true });
-    node.addEventListener("touchmove", ontouchmove, { passive: false });
-    node.addEventListener("touchend", ontouchend);
-    node.addEventListener("touchcancel", drop);
-    node.addEventListener("beforetoggle", onbeforetoggle);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    node.addEventListener("touchstart", ontouchstart, { passive: true, signal });
+    node.addEventListener("touchmove", ontouchmove, { passive: false, signal });
+    node.addEventListener("touchend", ontouchend, { signal });
+    node.addEventListener("touchcancel", drop, { signal });
+    node.addEventListener("beforetoggle", onbeforetoggle, { signal });
 
     return () => {
-        node.removeEventListener("touchstart", ontouchstart);
-        node.removeEventListener("touchmove", ontouchmove);
-        node.removeEventListener("touchend", ontouchend);
-        node.removeEventListener("touchcancel", drop);
-        node.removeEventListener("beforetoggle", onbeforetoggle);
+        listeners.abort();
         reset();
     };
 };

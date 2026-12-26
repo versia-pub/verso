@@ -113,26 +113,23 @@ export const listenForPull = ({ ready, move, release }: PullOptions): () => void
         release(ended.offset >= HOLD);
     };
 
+    const listeners = new AbortController();
+    const { signal } = listeners;
+
     // Only at the top, so that scrolling further down never waits for script.
     const onscroll = (): void => {
         if (globalThis.scrollY <= 0) {
-            document.addEventListener("touchmove", ontouchmove, { passive: false });
+            document.addEventListener("touchmove", ontouchmove, { passive: false, signal });
         } else {
             document.removeEventListener("touchmove", ontouchmove);
         }
     };
 
-    document.addEventListener("touchstart", ontouchstart, { passive: true });
-    document.addEventListener("touchend", ontouchend);
-    document.addEventListener("touchcancel", drop);
-    globalThis.addEventListener("scroll", onscroll, { passive: true });
+    document.addEventListener("touchstart", ontouchstart, { passive: true, signal });
+    document.addEventListener("touchend", ontouchend, { signal });
+    document.addEventListener("touchcancel", drop, { signal });
+    globalThis.addEventListener("scroll", onscroll, { passive: true, signal });
     onscroll();
 
-    return () => {
-        document.removeEventListener("touchstart", ontouchstart);
-        document.removeEventListener("touchmove", ontouchmove);
-        document.removeEventListener("touchend", ontouchend);
-        document.removeEventListener("touchcancel", drop);
-        globalThis.removeEventListener("scroll", onscroll);
-    };
+    return () => listeners.abort();
 };

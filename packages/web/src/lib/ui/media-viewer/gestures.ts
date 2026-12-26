@@ -349,31 +349,21 @@ export const gestures = (host: Host): Attachment<HTMLElement> => (stage) => {
     // The browser would drag the picture away from under a mouse pan.
     const ondragstart = (event: Event): void => event.preventDefault();
 
-    stage.addEventListener("pointerdown", ondown);
-    stage.addEventListener("pointermove", onmove);
-    stage.addEventListener("pointerup", onend);
-    stage.addEventListener("pointercancel", onend);
-    stage.addEventListener("lostpointercapture", onend);
-    stage.addEventListener("dblclick", ondblclick);
-    stage.addEventListener("wheel", onwheel, { passive: false });
-    stage.addEventListener("gesturestart", ongesturestart);
-    stage.addEventListener("gesturechange", ongesturechange);
-    stage.addEventListener("gestureend", ongestureend);
-    stage.addEventListener("dragstart", ondragstart);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    stage.addEventListener("pointerdown", ondown, { signal });
+    stage.addEventListener("pointermove", onmove, { signal });
+    stage.addEventListener("pointerup", onend, { signal });
+    stage.addEventListener("pointercancel", onend, { signal });
+    stage.addEventListener("lostpointercapture", onend, { signal });
+    stage.addEventListener("dblclick", ondblclick, { signal });
+    stage.addEventListener("wheel", onwheel, { passive: false, signal });
+    stage.addEventListener("gesturestart", ongesturestart, { signal });
+    stage.addEventListener("gesturechange", ongesturechange, { signal });
+    stage.addEventListener("gestureend", ongestureend, { signal });
+    stage.addEventListener("dragstart", ondragstart, { signal });
 
-    return () => {
-        stage.removeEventListener("pointerdown", ondown);
-        stage.removeEventListener("pointermove", onmove);
-        stage.removeEventListener("pointerup", onend);
-        stage.removeEventListener("pointercancel", onend);
-        stage.removeEventListener("lostpointercapture", onend);
-        stage.removeEventListener("dblclick", ondblclick);
-        stage.removeEventListener("wheel", onwheel);
-        stage.removeEventListener("gesturestart", ongesturestart);
-        stage.removeEventListener("gesturechange", ongesturechange);
-        stage.removeEventListener("gestureend", ongestureend);
-        stage.removeEventListener("dragstart", ondragstart);
-    };
+    return () => listeners.abort();
 };
 
 /** Keeps the view in range when the slide or its picture changes size. */
