@@ -54,8 +54,8 @@ import BackButton from "./back-button.svelte";
 import Button from "./button.svelte";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "./menu/mod.ts";
 import NavIcon from "./nav-icon.svelte";
-import { nameOf } from "./status/name.ts";
 import TimelineSwitcher from "./timeline-switcher.svelte";
+import { viewerOf } from "./viewer.ts";
 
 type Props = HTMLAttributes<HTMLElement> & {
     session: Session;
@@ -74,9 +74,7 @@ const action = $derived(content.action);
 const visitor = $derived(!session.expectsSignedIn);
 const searches = $derived(content.search === true || content.results === true);
 
-const name = $derived(
-    session.account === undefined ? session.current?.acct : nameOf(session.account),
-);
+const viewer = $derived(viewerOf(session));
 const current = $derived(currentEntry(entries, pathname));
 </script>
 
@@ -124,8 +122,8 @@ const current = $derived(currentEntry(entries, pathname));
     {:else}
         <Menu>
             <MenuTrigger variant="icon" class="top-bar__button" aria-label="Menu">
-                {#if name !== undefined}
-                    <Avatar {name} src={session.account?.avatar_static} />
+                {#if viewer !== undefined}
+                    <Avatar name={viewer.name} src={viewer.src} />
                 {:else}
                     <NavIcon icon="menu" size={24} />
                 {/if}

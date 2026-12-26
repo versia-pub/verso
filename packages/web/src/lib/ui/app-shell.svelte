@@ -15,11 +15,11 @@ import NavIcon from "./nav-icon.svelte";
 import PullRefresh from "./pull-refresh.svelte";
 import { scrolledTo, type ScrollHide, shownAt } from "./scroll-hide.ts";
 import SideNav from "./side-nav.svelte";
-import { nameOf } from "./status/name.ts";
 import TabBar from "./tab-bar.svelte";
 import ToastList from "./toasts.svelte";
 import type { Toasts } from "./toasts.ts";
 import TopBar, { type TopBarContent } from "./top-bar.svelte";
+import { viewerOf } from "./viewer.ts";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
     session: Session;
@@ -82,12 +82,7 @@ const tabs = $derived([
     ...entries.filter(({ phone }) => phone === "tab"),
     ...(you === undefined ? [] : [youEntry(you)]),
 ]);
-const viewer = $derived(
-    you === undefined ? undefined : {
-        name: session.account === undefined ? you : nameOf(session.account),
-        src: session.account?.avatar_static,
-    },
-);
+const viewer = $derived(you === undefined ? undefined : viewerOf(session));
 const menu = $derived(entries.filter(({ phone }) => phone === "menu"));
 const onrefresh = $derived(refresh.current && (() => void refresh.run()));
 
