@@ -199,7 +199,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
 
     /* One line of chips: the ones that don't fit wrap out of sight, whole, and show on focus. */
     .search-all__tags {
-        --search-all-chip: max(var(--size-target), 2.75rem);
+        --search-all-chip: var(--size-touch);
 
         display: flex;
         flex-wrap: wrap;

@@ -17,7 +17,7 @@ type Props = {
 
 let { people, count, expanded, controls, ontoggle }: Props = $props();
 
-const avatarSize = 30;
+const avatarSize = 32;
 const shown = $derived(stackOf(people));
 const hidden = $derived(hiddenCount(count - 1, shown.length));
 </script>

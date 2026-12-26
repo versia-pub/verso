@@ -126,7 +126,7 @@ const removeOption = (index: number): void => {
 <style>
 @layer components {
     .poll-editor {
-        --poll-marker: 16px;
+        --poll-marker: var(--size-icon-sm);
         display: grid;
         gap: var(--space-2);
         min-inline-size: 0;

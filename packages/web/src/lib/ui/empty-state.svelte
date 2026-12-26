@@ -43,8 +43,8 @@ let { icon: Icon, title, hint, children, class: className, ...rest }: Props = $p
     .empty-state__icon {
         display: grid;
         place-items: center;
-        inline-size: 48px;
-        block-size: 48px;
+        inline-size: var(--size-touch);
+        block-size: var(--size-touch);
         margin-block-end: var(--space-1);
         border-radius: 50%;
         background: var(--soft);

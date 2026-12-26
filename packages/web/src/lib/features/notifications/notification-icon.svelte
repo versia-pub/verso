@@ -89,8 +89,8 @@ const Glyph = $derived(glyphs[icon]);
         flex: none;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 30px;
+        width: var(--size-control-sm);
+        height: var(--size-control-sm);
         border-radius: var(--radius-md);
         background: var(--notification-icon-bg);
         color: var(--notification-icon-color);
@@ -120,8 +120,8 @@ const Glyph = $derived(glyphs[icon]);
         position: absolute;
         inset-block-end: -6px;
         inset-inline-end: -6px;
-        width: 24px;
-        height: 24px;
+        width: var(--size-icon-lg);
+        height: var(--size-icon-lg);
         border: 2px solid var(--surface);
         border-radius: 50%;
 
@@ -152,8 +152,8 @@ const Glyph = $derived(glyphs[icon]);
     }
 
     .notification-icon__emoji {
-        width: 1.25rem;
-        height: 1.25rem;
+        width: var(--size-icon);
+        height: var(--size-icon);
         object-fit: contain;
     }
 

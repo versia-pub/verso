@@ -16,7 +16,7 @@ type Props = HTMLButtonAttributes & {
         | "icon"
         | "icon-soft"
         | "icon-inverse";
-    /** `small` is a 36px button with text, which keeps a 44px press area. */
+    /** `small` is a lower button with text, pressed over the full `--size-target`. */
     size?: "small";
     /** Rounds its ends fully. */
     pill?: boolean;
@@ -134,7 +134,7 @@ let {
     .button--small {
         --button-padding: var(--space-3);
 
-        min-height: 36px;
+        min-height: calc(var(--size-target) - var(--space-1));
         font-size: var(--text-sm);
     }
 

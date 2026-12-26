@@ -102,7 +102,7 @@ const failed = new SvelteSet<string>();
         align-items: center;
         gap: 0.375rem;
         min-width: 0;
-        min-height: 2rem;
+        min-height: var(--size-control-sm);
         padding: 0 calc(0.625rem + 1px);
         border-radius: var(--radius-pill);
         background: var(--soft);
@@ -131,7 +131,6 @@ const failed = new SvelteSet<string>();
             inset: -0.1875rem 0;
         }
 
-        /* The thicker border tells yours apart without its color. */
         &.status-reactions__reaction--me {
             padding-inline: calc(0.625rem - 1px);
             border: 2px solid color-mix(in srgb, var(--accent) 70%, var(--text));
@@ -162,8 +161,8 @@ const failed = new SvelteSet<string>();
     }
 
     .status-reactions__emoji {
-        width: 1.125rem;
-        height: 1.125rem;
+        width: 1rem;
+        height: 1rem;
         object-fit: contain;
     }
 }

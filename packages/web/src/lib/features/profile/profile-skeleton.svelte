@@ -145,7 +145,7 @@ const app = useApp();
     .profile-skeleton__tab {
         display: flex;
         align-items: center;
-        min-height: 2.75rem;
+        min-height: var(--size-touch);
         padding-inline: var(--tab-pad);
     }
 

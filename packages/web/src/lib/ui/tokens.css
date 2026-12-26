@@ -74,32 +74,48 @@
         --leading-tight: 1.15;
         --tracking-heading: -0.01em;
 
+        --space-0: 0.125rem;
         --space-1: 0.25rem;
         --space-2: 0.5rem;
         --space-3: 0.75rem;
         --space-4: 1rem;
         --space-5: 1.5rem;
         --space-6: 2rem;
+        --space-7: 3rem;
 
         --radius-sm: 4px;
         --radius-md: 8px;
         --radius-lg: 12px;
         --radius-pill: 999px;
 
-        --size-target: 44px;
+        /* In px where larger text needs the room: icons, controls and pictures. */
+        --size-icon-sm: 16px;
+        --size-icon: 20px;
+        --size-icon-lg: 24px;
+        --size-control-sm: 32px;
+        --size-control: 36px;
+        --size-touch: 44px;
+        --size-fab: 56px;
+        --size-thumb: 112px;
+        --size-row: 3.5rem;
+        /* The height of a control and of a field. Touch screens get `--size-touch` below. */
+        --size-target: var(--size-control);
+        --size-field: var(--size-control);
         /* The height of a post's row of actions, which a post still being sent keeps. */
         --size-action: 2rem;
+        --size-avatar-sm: 32px;
         --size-avatar: 40px;
+        --size-avatar-lg: 96px;
         /* The corner radius of an avatar as a share of its size. */
-        --avatar-round: 0.27;
+        --avatar-round: 0.25;
         /* The padding, gap and avatar of a post, and the block padding of a row of people or
            notifications, shared so they line up. */
-        --post-inset: 1.25rem;
-        --row-pad: 0.875rem;
-        --post-gap: 0.875rem;
-        --post-avatar: 44px;
+        --post-inset: var(--space-5);
+        --row-pad: var(--space-3);
+        --post-gap: var(--space-3);
+        --post-avatar: var(--size-avatar);
         /* A row of tabs takes this back from its inset, so a tab's text is on the post inset. */
-        --tab-pad: 0.75rem;
+        --tab-pad: var(--space-3);
         /* The text of the post its page is about. */
         --post-focal-text: var(--text-lg);
         /* For scripts, which can't read `env()`. */
@@ -107,8 +123,8 @@
         --safe-right: env(safe-area-inset-right, 0px);
         --safe-bottom: env(safe-area-inset-bottom, 0px);
         --safe-left: env(safe-area-inset-left, 0px);
-        --size-top-bar: calc(3.375rem + env(safe-area-inset-top));
-        --size-thread-header: calc(var(--size-target) + 2 * var(--space-1));
+        --size-top-bar: calc(var(--size-row) + env(safe-area-inset-top));
+        --size-thread-header: var(--size-row);
         --size-tab-bar: 4rem;
         --focus-width: 3px;
 
@@ -131,9 +147,16 @@
 
     @media (width < 43.75em) {
         :root {
-            --post-inset: 1rem;
-            --post-avatar: 40px;
+            --size-avatar-lg: 80px;
+            --post-inset: var(--space-4);
             --post-focal-text: 1.125rem;
+        }
+    }
+
+    @media (pointer: coarse) {
+        :root {
+            --size-target: var(--size-touch);
+            --size-field: var(--size-touch);
         }
     }
 

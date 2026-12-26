@@ -115,52 +115,63 @@ test("a boost of an edited post has the markers of the original", async ({ page,
     await expect(historyButton(article)).toBeVisible();
 });
 
-test("the press targets of the pencil and the time meet between them without overlapping", async ({ page }) => {
-    await logIn(page, newUsername("targets"));
-    const token = await tokenOf(page);
-    const text = newText("changed");
-    const { id } = await post(page, token, newText("draft"), { visibility: "private" });
-    await edit(page, token, id, text);
-    await page.goto("/");
+for (
+    const { pointer, touch, target, icon } of [
+        { pointer: "mouse", touch: false, target: 36, icon: "icon" },
+        // There are no tooltips without hover, so the pencil's target covers the icon.
+        { pointer: "finger", touch: true, target: 44, icon: "pencil" },
+    ]
+) {
+    test.describe(`with a ${pointer}`, () => {
+        test.use({ hasTouch: touch, isMobile: touch });
 
-    const hits = await historyButton(postWith(page, text)).evaluate((pencil) => {
-        pencil.scrollIntoView({ block: "center" });
-        const header = pencil.closest("header");
-        const time = header?.querySelector(".status-header__link");
-        const icon = header?.querySelector("[role='img']");
-        if (!time || !icon) throw new Error("The header has no time or icon");
+        test("the press targets of the pencil and the time meet between them without overlapping", async ({ page }) => {
+            await logIn(page, newUsername("targets"));
+            const token = await tokenOf(page);
+            const text = newText("changed");
+            const { id } = await post(page, token, newText("draft"), { visibility: "private" });
+            await edit(page, token, id, text);
+            await page.goto("/");
 
-        const box = pencil.getBoundingClientRect();
-        const x = box.left + box.width / 2;
-        const y = box.top + box.height / 2;
-        const at = (left: number, top: number): string => {
-            const hit = document.elementFromPoint(left, top);
-            if (pencil.contains(hit)) return "pencil";
-            if (time.contains(hit)) return "time";
+            const hits = await historyButton(postWith(page, text)).evaluate((pencil, target) => {
+                pencil.scrollIntoView({ block: "center" });
+                const header = pencil.closest("header");
+                const time = header?.querySelector(".status-header__link");
+                const icon = header?.querySelector("[role='img']");
+                if (!time || !icon) throw new Error("The header has no time or icon");
 
-            return icon.contains(hit) ? "icon" : "other";
-        };
-        const iconBox = icon.getBoundingClientRect();
+                const box = pencil.getBoundingClientRect();
+                const x = box.left + box.width / 2;
+                const y = box.top + box.height / 2;
+                const at = (left: number, top: number): string => {
+                    const hit = document.elementFromPoint(left, top);
+                    if (pencil.contains(hit)) return "pencil";
+                    if (time.contains(hit)) return "time";
 
-        return {
-            // The gap is 8px, so each target has 4px of it.
-            beforeHalf: at(box.right + 3, y),
-            afterHalf: at(box.right + 5, y),
-            top: at(x, y - 21),
-            bottom: at(x, y + 21),
-            // 44px from the time's start, where its target ends.
-            timeEnd: at(box.right + 4 + 43, y),
-            icon: at(iconBox.left + 8, y),
-        };
+                    return icon.contains(hit) ? "icon" : "other";
+                };
+                const iconBox = icon.getBoundingClientRect();
+
+                return {
+                    // The gap is 8px, so each target has 4px of it.
+                    beforeHalf: at(box.right + 3, y),
+                    afterHalf: at(box.right + 5, y),
+                    top: at(x, y - target / 2 + 1),
+                    bottom: at(x, y + target / 2 - 1),
+                    // Just inside the end of the time's target, which starts 4px after the pencil.
+                    timeEnd: at(box.right + 4 + target - 1, y),
+                    icon: at(iconBox.left + 8, y),
+                };
+            }, target);
+
+            expect(hits).toEqual({
+                beforeHalf: "pencil",
+                afterHalf: "time",
+                top: "pencil",
+                bottom: "pencil",
+                timeEnd: "time",
+                icon,
+            });
+        });
     });
-
-    expect(hits).toEqual({
-        beforeHalf: "pencil",
-        afterHalf: "time",
-        top: "pencil",
-        bottom: "pencil",
-        timeEnd: "time",
-        // It has its own tooltip, so it is above the pencil's target.
-        icon: "icon",
-    });
-});
+}

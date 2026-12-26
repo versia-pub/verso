@@ -86,13 +86,11 @@ usePageRefresh(() => {
         display: flex;
         align-items: center;
         gap: var(--space-2);
-        margin-block-end: var(--space-2);
         padding-inline-end: var(--post-inset);
 
         & :global(.timeline-name) {
             flex: 1;
             min-inline-size: 0;
-            margin: 0;
         }
 
         /* The phone's top bar has the name and the button. */

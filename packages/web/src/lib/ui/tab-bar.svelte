@@ -55,7 +55,7 @@ const current = $derived(currentEntry(entries, pathname));
     .tab-bar {
         --tab-bar-tab-width: 64px;
         --tab-bar-pill-width: 56px;
-        --tab-bar-pill-height: 30px;
+        --tab-bar-pill-height: var(--size-control-sm);
         position: fixed;
         -webkit-touch-callout: none;
         user-select: none;

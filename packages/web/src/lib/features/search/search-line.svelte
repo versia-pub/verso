@@ -33,7 +33,9 @@ usePageTopBar(() => ({ results: true }));
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 var(--space-2) var(--space-2);
+        min-height: var(--size-row);
+        /* The arrow and the field are on the posts' edges, and the buttons hang outside. */
+        padding-inline: calc(var(--post-inset) - (var(--size-target) - 20px) / 2);
     }
 
     @media (width < 43.75em) {

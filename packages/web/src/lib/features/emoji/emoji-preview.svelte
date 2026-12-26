@@ -79,7 +79,7 @@ let { emoji, tone, onTone }: Props = $props();
         flex: none;
         align-items: center;
         gap: var(--space-3);
-        min-block-size: 3.5rem;
+        min-block-size: var(--size-row);
         padding: var(--space-1) var(--space-2) var(--space-1) var(--emoji-inset);
         border-block-start: 1px solid var(--border);
     }

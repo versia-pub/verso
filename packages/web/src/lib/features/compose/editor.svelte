@@ -165,7 +165,7 @@ const mount: Attachment<HTMLElement> = (node) => {
     }
 
     .editor__surface :global(.ProseMirror) {
-        min-height: 3rem;
+        min-height: var(--space-7);
         max-height: 50dvh;
         overflow-y: auto;
         overscroll-behavior: contain;

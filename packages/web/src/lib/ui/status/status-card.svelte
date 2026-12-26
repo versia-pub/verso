@@ -26,7 +26,7 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
 <style>
 @layer components {
     .status-card {
-        --status-card-image: 112px;
+        --status-card-image: var(--size-thumb);
         display: flex;
         overflow: hidden;
         border: 1px solid var(--border);

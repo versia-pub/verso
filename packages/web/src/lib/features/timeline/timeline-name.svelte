@@ -14,8 +14,8 @@ let { name }: Props = $props();
     .timeline-name {
         display: flex;
         align-items: center;
-        min-height: var(--size-target);
-        margin: 0 0 var(--space-2);
+        min-height: var(--size-row);
+        margin: 0;
         padding-inline: var(--post-inset);
         overflow-wrap: anywhere;
 

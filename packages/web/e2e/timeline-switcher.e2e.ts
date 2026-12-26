@@ -314,7 +314,8 @@ test.describe("a visitor's bar on a phone", () => {
         const hit = await logInButton(page).evaluate((element) => {
             const { x, y, width } = element.getBoundingClientRect();
 
-            return element.contains(document.elementFromPoint(x + width / 2, y - 3));
+            // It is drawn 40px high and pressed over 44px.
+            return element.contains(document.elementFromPoint(x + width / 2, y - 1));
         });
 
         expect(hit).toBe(true);

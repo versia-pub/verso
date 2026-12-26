@@ -289,8 +289,8 @@ const current = $derived(currentEntry(entries, pathname));
         .top-bar :global(.top-bar__login) {
             --button-padding: 0;
 
-            width: 36px;
-            height: 36px;
+            width: var(--size-control);
+            height: var(--size-control);
 
             & :global(svg) {
                 display: block;

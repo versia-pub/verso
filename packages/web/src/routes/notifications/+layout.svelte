@@ -36,7 +36,13 @@ const tabs = $derived([
 ]);
 </script>
 
-<Sheet title="Notifications" hideTitle flush aria-busy={app.session.loading}>
+<Sheet
+    class="notifications"
+    title="Notifications"
+    hideTitle
+    flush
+    aria-busy={app.session.loading}
+>
     {#if !app.session.expectsSignedIn}
         <LoginPrompt title="Log in to see your notifications" />
     {:else}
@@ -55,8 +61,13 @@ const tabs = $derived([
 
 <style>
 @layer components {
+    :global(.notifications) {
+        --sheet-top: 0;
+    }
+
     .notifications__tabs {
-        padding: 0 calc(var(--post-inset) - var(--tab-pad)) var(--space-2);
+        padding: calc((var(--size-row) - var(--size-touch)) / 2)
+            calc(var(--post-inset) - var(--tab-pad));
     }
 
     .notifications__tabs :global(.link-tabs) {

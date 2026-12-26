@@ -54,7 +54,11 @@ $effect(() => {
         position: relative;
         z-index: 3;
         display: flex;
-        padding: 0 var(--space-2) var(--space-2);
+        align-items: center;
+        min-height: var(--size-row);
+        /* The title and the magnifier are on the posts' edges, and their buttons hang outside. */
+        padding-inline: calc(var(--post-inset) - var(--space-3))
+            calc(var(--post-inset) - (var(--size-target) - 20px) / 2);
     }
 
     @media (width < 43.75em) {

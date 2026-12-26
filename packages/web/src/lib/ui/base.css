@@ -139,7 +139,7 @@
         }
     }
 
-    /* A target of at least 44px both ways around a smaller control. */
+    /* A target of at least `--size-target` both ways around a smaller control. */
     .hit-area {
         position: relative;
 
@@ -165,7 +165,7 @@
     .input {
         box-sizing: border-box;
         inline-size: 100%;
-        min-block-size: var(--size-target);
+        min-block-size: var(--size-field);
         padding-inline: var(--space-3);
         border: 1px solid var(--control-border);
         border-radius: var(--radius-md);

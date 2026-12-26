@@ -15,8 +15,8 @@
     }
 
     .skeleton-actions__action {
-        inline-size: 20px;
-        block-size: 20px;
+        inline-size: var(--size-icon);
+        block-size: var(--size-icon);
         border-radius: 50%;
         background: var(--skeleton);
 

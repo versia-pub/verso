@@ -91,7 +91,8 @@ const select = (tab: string): void => {
 
     .notifications-panel__tabs {
         flex: none;
-        padding: var(--space-2) calc(var(--post-inset) - var(--tab-pad));
+        padding: calc((var(--size-row) - var(--size-touch)) / 2)
+            calc(var(--post-inset) - var(--tab-pad));
         border-bottom: 1px solid var(--border);
     }
 
@@ -115,7 +116,7 @@ const select = (tab: string): void => {
         border-top: 1px solid var(--border);
     }
 
-    /* A 44px hit area that takes no space, so the footer's padding stays even. */
+    /* A hit area that takes no space, so the footer's padding stays even. */
     .notifications-panel__all {
         position: relative;
         text-decoration: none;

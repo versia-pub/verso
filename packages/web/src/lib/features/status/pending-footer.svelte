@@ -88,7 +88,7 @@ const retry = (): void => {
         & :global(svg) {
             flex: none;
             /* Centres it on the first line. */
-            margin-block-start: calc((1lh - 1rem) / 2);
+            margin-block-start: calc((1lh - var(--size-icon-sm)) / 2);
         }
     }
 

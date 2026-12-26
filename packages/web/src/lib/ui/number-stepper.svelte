@@ -97,7 +97,7 @@ const commit = (input: HTMLInputElement): void => {
     .number-stepper {
         display: inline-flex;
         align-items: stretch;
-        block-size: var(--size-target);
+        block-size: var(--size-field);
         max-inline-size: 100%;
         overflow: hidden;
         border: 1px solid var(--border);

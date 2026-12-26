@@ -236,7 +236,7 @@ const turnsOn =
             transition: background-color var(--duration-fast) var(--ease-out);
         }
 
-        /* A 44px-tall target as wide as the hover box, so neighbouring targets don't overlap. */
+        /* A full-height target as wide as the hover box, so neighbouring targets don't overlap. */
         &::after {
             content: "";
             position: absolute;

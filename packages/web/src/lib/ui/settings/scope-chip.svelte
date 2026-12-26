@@ -44,7 +44,7 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
         align-items: center;
         gap: var(--space-1);
         padding: 0 var(--space-2);
-        min-height: 1.5rem;
+        min-height: var(--size-icon-lg);
         border: 1px solid var(--border);
         border-radius: var(--radius-pill);
         color: var(--muted);

@@ -148,13 +148,13 @@ const tick = (ruleId: string, ticked: boolean): void => {
         margin: 0;
         padding: 0 var(--report-reasons-inset) var(--space-2);
         /* Under the reason's label, past the radio and its gap. */
-        padding-inline-start: calc(var(--report-reasons-inset) + 20px + var(--space-3));
+        padding-inline-start: calc(var(--report-reasons-inset) + var(--size-icon) + var(--space-3));
         border: 0;
 
         /* The box sits on the first line, with one line still a full target. */
         & > :global(.checkbox) {
             align-items: flex-start;
-            padding-block: calc((var(--size-target) - 20px) / 2);
+            padding-block: calc((var(--size-target) - var(--size-icon)) / 2);
         }
     }
 

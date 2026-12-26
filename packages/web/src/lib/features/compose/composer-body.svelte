@@ -224,7 +224,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         & :global(.ProseMirror) {
             flex: 1 0 auto;
             max-height: none;
-            min-height: 3rem;
+            min-height: var(--space-7);
         }
 
         &.composer-body--dragging {
@@ -247,7 +247,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         /* A height the viewer chose holds a longer text, which scrolls above the media. */
         &:global([data-resized]) {
             position: relative;
-            min-height: 3rem;
+            min-height: var(--space-7);
             /* The scrollbar sits at the dialog's edge. */
             margin-inline: calc(-1 * var(--composer-inset));
             padding-inline: var(--composer-inset);

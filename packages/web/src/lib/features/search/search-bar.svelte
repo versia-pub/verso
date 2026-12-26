@@ -255,11 +255,11 @@ const carried = untrack(() => carryField(page.url.pathname, expanded));
 @layer components {
     /* The slot of the button. The field and the drop-down are placed by these variables. */
     .search-bar {
-        /* The magnifier alone: 12px before it, and it ends where the field does. */
+        /* The magnifier alone, which ends where the field does. */
         --search-bar-rest: 32px;
         --search-bar-width: min(25rem, 100cqi - 10rem);
         /* From the slot's end to the field's, which keeps the magnifier mid-button. */
-        --search-bar-inset: 0.75rem;
+        --search-bar-inset: calc((var(--size-target) - 20px) / 2);
 
         position: relative;
         flex: none;
@@ -270,7 +270,9 @@ const carried = untrack(() => carryField(page.url.pathname, expanded));
 
     /* The results' line has the arrow before the field, which takes the rest of it. */
     .search-bar.search-bar--results {
-        --search-bar-width: calc(100cqi - 4.25rem);
+        --search-bar-width: calc(
+            100cqi - var(--search-bar-inset) - var(--size-target) - var(--space-2)
+        );
     }
 
     .search-bar :global(.search-bar__back) {

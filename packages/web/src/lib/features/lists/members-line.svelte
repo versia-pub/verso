@@ -69,7 +69,7 @@ const faces = $derived(
         align-items: center;
         align-content: center;
         gap: var(--space-2);
-        min-height: 3rem;
+        min-height: var(--size-touch);
         /* The first post's own line lies on this one. */
         margin-block-end: -1px;
         padding: var(--space-1) var(--post-inset);

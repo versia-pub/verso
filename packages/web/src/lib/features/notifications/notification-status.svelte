@@ -50,7 +50,7 @@ const openMenu = (x: number, y: number): void => actions?.openAt(x, y);
         width: 100%;
     }
 
-    /* The 44px target reaches 6px above the 32px buttons, 2px past the gap, so it stays off the text. */
+    /* Keeps the buttons' press areas off the text. */
     .notification-status__actions {
         margin-block-start: 0.125rem;
     }

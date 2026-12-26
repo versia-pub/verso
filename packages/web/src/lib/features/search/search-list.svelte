@@ -133,11 +133,11 @@ const app = useApp();
     }
 
     .search-list__row {
-        --avatar-size: 32px;
+        --avatar-size: var(--size-avatar-sm);
         display: flex;
         align-items: center;
         gap: var(--space-3);
-        min-height: 48px;
+        min-height: var(--size-touch);
         margin: 2px var(--space-2);
         padding: var(--space-1) var(--space-2);
         border-radius: var(--radius-sm);
@@ -182,8 +182,8 @@ const app = useApp();
         flex: none;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 24px;
+        width: var(--size-control-sm);
+        height: var(--size-icon-lg);
         border: 1px solid var(--control-border);
         border-radius: var(--radius-sm);
         background: var(--surface);
@@ -216,8 +216,8 @@ const app = useApp();
 
     @media (width < 43.75em) {
         .search-list__row {
-            --avatar-size: 40px;
-            min-height: 52px;
+            --avatar-size: var(--size-avatar);
+            min-height: var(--size-row);
         }
     }
 }

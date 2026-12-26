@@ -203,7 +203,7 @@ afterNavigate(() => {
 <style>
 @layer components {
     .app-shell {
-        --fab-size: 56px;
+        --fab-size: var(--size-fab);
         --app-shell-bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
         --app-shell-aside-min: 0px;
         --app-shell-end: max(var(--space-5), env(safe-area-inset-bottom));

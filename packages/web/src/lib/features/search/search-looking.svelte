@@ -30,7 +30,7 @@ $effect(() => {
         display: flex;
         align-items: center;
         gap: var(--post-gap);
-        min-height: 3.5rem;
+        min-height: var(--size-row);
         margin-block-end: -1px;
         padding-inline: var(--post-inset);
         border-block: 1px solid var(--border);

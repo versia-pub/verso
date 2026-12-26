@@ -204,8 +204,8 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
 
         .more-menu__date-input::-webkit-calendar-picker-indicator {
             box-sizing: border-box;
-            inline-size: 24px;
-            block-size: 24px;
+            inline-size: var(--size-icon-lg);
+            block-size: var(--size-icon-lg);
             /* Centres it on the 16px icon, from inside the field's border and padding. */
             margin-inline: 0 calc(var(--space-2) - var(--space-3) - 1px);
             padding: 0;

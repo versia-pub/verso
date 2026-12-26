@@ -117,7 +117,7 @@ const wheel: Attachment<HTMLElement> = (node) => {
         display: grid;
         flex: 1 0 2rem;
         place-items: center;
-        block-size: 2rem;
+        block-size: var(--size-control-sm);
         border: 1px solid transparent;
         border-radius: var(--radius-md);
         color: var(--muted);
@@ -158,8 +158,8 @@ const wheel: Attachment<HTMLElement> = (node) => {
     }
 
     .emoji-jump-bar__image {
-        inline-size: 1.25rem;
-        block-size: 1.25rem;
+        inline-size: var(--size-icon);
+        block-size: var(--size-icon);
         object-fit: contain;
     }
 }

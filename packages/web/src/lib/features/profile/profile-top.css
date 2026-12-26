@@ -24,7 +24,7 @@
     }
 
     .profile-top__avatar {
-        --avatar-size: 6rem;
+        --avatar-size: var(--size-avatar-lg);
 
         flex: none;
         margin-block-start: calc(-1 * (var(--avatar-size) / 2 + var(--avatar-ring) +
@@ -37,10 +37,6 @@
     }
 
     @media (width < 43.75em) {
-        .profile-top__avatar {
-            --avatar-size: 5rem;
-        }
-
         /* The sheet runs to the window's edges, so the banner does too. */
         .profile-top__banner {
             border-radius: 0;

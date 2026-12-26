@@ -135,7 +135,7 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
             }
         }
 
-        /* A 44px target that ends halfway to the time, and has the rest towards the row's start. */
+        /* A target that ends halfway to the time, and has the rest towards the row's start. */
         &::after {
             content: "";
             position: absolute;

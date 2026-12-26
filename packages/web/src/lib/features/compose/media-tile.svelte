@@ -228,8 +228,8 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         z-index: 1;
         display: grid;
         place-items: center;
-        width: 28px;
-        height: 28px;
+        width: var(--size-control-sm);
+        height: var(--size-control-sm);
         border-radius: 50%;
         background: var(--image-label);
         color: var(--on-inverse);
