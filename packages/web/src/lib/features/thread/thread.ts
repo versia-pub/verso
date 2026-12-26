@@ -114,7 +114,7 @@ export const shownThread = (
 export const replyPlaceholders = (replies: number): number => Math.max(0, Math.min(replies, 3));
 
 /** What the page says while it waits in `phase`. */
-export const phaseMessage = (phase: Phase): string | undefined => {
+export const phaseMessage = (phase: Phase | "failed" | "login"): string | undefined => {
     if (phase === "post-loading") return "Loading post…";
     if (phase === "replies-loading") return "Loading replies…";
 

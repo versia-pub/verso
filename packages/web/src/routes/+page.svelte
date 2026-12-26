@@ -23,7 +23,7 @@ const title = $derived(instance === undefined ? "Home" : `Welcome to ${instance.
 {/snippet}
 
 {#snippet welcomeAndHeader()}
-    {#if instance !== undefined || state === "waiting"}
+    {#if instance !== undefined || state === "loading"}
         <Welcome {instance} />
     {/if}
     <TimelineHeader current="/explore/local" />

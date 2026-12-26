@@ -8,7 +8,7 @@ import { type ReadApp, readState } from "../timeline/access.ts";
 import type { SearchText } from "./query.ts";
 
 /** Loading, failed to load, needs a login, not allowed, or ready to search. */
-export type SearchAccess = "waiting" | "failed" | "login" | "forbidden" | "ready";
+export type SearchAccess = "loading" | "failed" | "login" | "forbidden" | "ready";
 
 /** The part of the app that decides whether the viewer may search. */
 export type SearchApp = ReadApp & {
@@ -21,7 +21,7 @@ export type SearchApp = ReadApp & {
 export const searchAccess = (app: SearchApp): SearchAccess => {
     // Only for what is still loading or failed: its "login" is about reading posts.
     const read = readState(app);
-    if (read === "waiting" || read === "failed") return read;
+    if (read === "loading" || read === "failed") return read;
 
     const { signedIn, account } = app.session;
     // The server decides for an account that couldn't be checked.

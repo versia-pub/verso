@@ -49,14 +49,7 @@ export const loadProfile = async (
 };
 
 /** What a profile page shows. */
-export type Phase = "missing" | "loading" | "failed" | "ready";
-
-/** What the page says while it waits in `phase`. */
-export const phaseMessage = (phase: Phase): string | undefined => {
-    if (phase === "loading") return "Loading profile…";
-
-    return undefined;
-};
+export type Phase = "missing" | "loading" | "account-failed" | "ready";
 
 /**
  * Whether a stored account shows while its profile loads. A limited account waits for the
@@ -89,5 +82,5 @@ export const phaseOf = (
     if (found === "missing") return "missing";
     if (loadedFor?.key === acct || cached) return "ready";
 
-    return found === "failed" ? "failed" : "loading";
+    return found === "failed" ? "account-failed" : "loading";
 };

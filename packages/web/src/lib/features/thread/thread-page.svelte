@@ -94,6 +94,9 @@ const thread = $derived(load.loaded?.value);
 const cached = $derived(app.store?.status(id) !== undefined);
 const shown = $derived(shownThread(id, thread, cached));
 const phase = $derived(phaseOf(id, thread, cached, load.problem));
+const shows = $derived(
+    access === "ready" ? phase : access === "loading" ? "post-loading" : access,
+);
 const lookup = (ids: readonly string[]) => ids.flatMap((each) => app.store?.status(each) ?? []);
 const ancestors = $derived(lookup(shown?.ancestors ?? []));
 const pending = $derived(pendingOf(app));
@@ -117,23 +120,15 @@ const roomAbove = $derived(
     thread?.focal !== id && phase !== "replies-failed" && ancestors.length === 0 &&
         (focal?.in_reply_to_id ?? null) !== null,
 );
-const missing = $derived(access === "ready" && phase === "missing");
+const missing = $derived(shows === "missing");
 const title = $derived(
     missing ? "Post not found" : focal === undefined ? "Post" : `Post by ${nameOf(focal.account)}`,
 );
 
-const message = $derived.by(() => {
-    if (access === "waiting") return "Loading post…";
-    // These show as an empty state inside the status region instead.
-    if (access === "failed" || access === "login") return undefined;
-
-    return phaseMessage(phase);
-});
+const message = $derived(phaseMessage(shows));
 // Nothing of the post to show yet, so its shape stands in.
-const postLoading = $derived(
-    access === "waiting" || (access === "ready" && phase === "post-loading"),
-);
-const repliesLoading = $derived(access === "ready" && phase === "replies-loading");
+const postLoading = $derived(shows === "post-loading");
+const repliesLoading = $derived(shows === "replies-loading");
 // The viewer's own replies show already.
 const awaited = $derived(
     repliesLoading ? replyPlaceholders((focal?.replies_count ?? 0) - extra.length) : 0,
@@ -227,23 +222,23 @@ afterNavigate(({ type, from, to }) => {
     <PageStatus
         {message}
         quiet={postLoading || repliesLoading}
-        failed={access === "ready" && phase === "post-failed"
+        failed={shows === "post-failed"
             ? "Couldn't load the post."
-            : access === "ready" && phase === "replies-failed"
+            : shows === "replies-failed"
             ? "Couldn't load the replies."
             : undefined}
         onretry={() => load.retry()}
     >
-        {#if access === "login"}
+        {#if shows === "login"}
             <LoginPrompt
                 title="Log in to see posts"
                 hint="This server only shows posts to people who are logged in."
             />
-        {:else if access === "failed"}
+        {:else if shows === "failed"}
             <EmptyState {...failedEmpty("Couldn't load the post")} />
         {:else if missing}
             <NotFound icon={MessageCircleX} {title} restricted />
-        {:else if phase === "ready"}
+        {:else if shows === "ready"}
             <span class="visually-hidden">Thread loaded</span>
         {/if}
     </PageStatus>

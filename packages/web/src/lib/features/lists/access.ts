@@ -19,7 +19,7 @@ type ListsApp = {
 export const viewerLists = ({ lists, session }: ListsApp): ListsState | undefined =>
     can("owner:list", session.account, []) ? lists : undefined;
 
-export type ListPhase = "signed-out" | "loading" | "ready" | "missing" | "failed";
+export type ListPhase = "login" | "loading" | "ready" | "missing" | "failed";
 
 /** What decides what a list's page or their index shows. */
 export type ListLookup = {
@@ -53,7 +53,7 @@ export const listsLookup = (
 
 export const listPhase = (lookup: ListLookup): ListPhase => {
     const { signedOut, access, forbidden, status, known, looked } = lookup;
-    if (signedOut) return "signed-out";
+    if (signedOut) return "login";
     if (known) return "ready";
     if (forbidden) return "missing";
     if (access === "failed" || status === "failed") return "failed";

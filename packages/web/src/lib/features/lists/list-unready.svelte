@@ -47,7 +47,7 @@ usePageTopBar(() => ({ title: NAME, back: phase === "missing" ? undefined : null
         <TimelineName name={NAME} />
     {/snippet}
 
-    {#if phase === "signed-out"}
+    {#if phase === "login"}
         <LoginPrompt title="Log in to see your lists" />
     {:else if phase === "missing"}
         <NotFound icon={ListIcon} title={missing} />

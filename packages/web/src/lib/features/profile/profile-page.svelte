@@ -24,7 +24,7 @@ import { domainOf } from "../status/app-status.ts";
 import { readState } from "../timeline/access.ts";
 import { backdropOf } from "./backdrop.ts";
 import { SUSPENDED } from "./empty.ts";
-import { acctOf, loadProfile, phaseMessage, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
+import { acctOf, loadProfile, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
 import ProfileBackground from "./profile-background.svelte";
 import ProfileChips from "./profile-chips.svelte";
 import ProfileCounts from "./profile-counts.svelte";
@@ -106,6 +106,7 @@ const cachedId = $derived.by(() => {
 });
 const shownId = $derived(shownIdOf(wanted, load.loaded, cachedId));
 const phase = $derived(phaseOf(wanted, load.loaded, load.problem, cachedId !== undefined));
+const shows = $derived(access === "ready" ? phase : access);
 const account = $derived(
     phase === "ready" && shownId !== undefined ? app.store?.account(shownId) : undefined,
 );
@@ -141,14 +142,8 @@ const plainName = $derived(account === undefined ? "Profile" : plainNameOf(accou
 const atOwn = $derived(wanted === app.session.current?.acct);
 usePageTopBar(() => ({ title: plainName, back: atOwn ? null : undefined }));
 
-const message = $derived.by(() => {
-    if (access === "waiting") return "Loading profile…";
-    // These show as an empty state inside the status region instead.
-    if (access === "failed" || access === "login") return undefined;
-
-    return phaseMessage(phase);
-});
-const missing = $derived(access === "ready" && phase === "missing");
+const message = $derived(shows === "loading" ? "Loading profile…" : undefined);
+const missing = $derived(shows === "missing");
 const pageTitle = $derived(
     missing
         ? "Account not found"
@@ -156,9 +151,7 @@ const pageTitle = $derived(
         ? "Profile"
         : `${plainName} (@${account.acct})`,
 );
-const loading = $derived(
-    account === undefined && (access === "waiting" || (access === "ready" && phase === "loading")),
-);
+const loading = $derived(account === undefined && shows === "loading");
 
 const toggleBackgrounds = (): void => {
     try {
@@ -261,15 +254,15 @@ $effect(() => {
     <PageStatus
         {message}
         quiet={loading}
-        failed={access === "ready" && phase === "failed" ? "Couldn't load the profile." : undefined}
+        failed={shows === "account-failed" ? "Couldn't load the profile." : undefined}
         onretry={() => load.retry()}
     >
-        {#if access === "login"}
+        {#if shows === "login"}
             <LoginPrompt
                 title="Log in to see profiles"
                 hint="This server only shows profiles to people who are logged in."
             />
-        {:else if access === "failed"}
+        {:else if shows === "failed"}
             <EmptyState {...failedEmpty("Couldn't load the profile")} />
         {:else if missing}
             <NotFound icon={UserX} title={pageTitle} restricted />

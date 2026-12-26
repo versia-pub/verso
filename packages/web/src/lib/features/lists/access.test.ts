@@ -64,7 +64,7 @@ const waiting: ListLookup = {
 };
 
 const cases: readonly [string, Partial<ListLookup>, ReturnType<typeof listPhase>][] = [
-    ["waits for the account", { access: "waiting" }, "loading"],
+    ["waits for the account", { access: "loading" }, "loading"],
     ["waits for the lists' first load", { status: "loading" }, "loading"],
     ["waits for lists not asked for yet", { status: "idle" }, "loading"],
     ["waits for a load of its own for a list that may be new", { status: "ready" }, "loading"],
@@ -76,7 +76,7 @@ const cases: readonly [string, Partial<ListLookup>, ReturnType<typeof listPhase>
     ["fails with the lists unloaded", { status: "failed", looked: true }, "failed"],
     ["fails with no account to load them for", { access: "failed" }, "failed"],
     ["misses a list for an account that may have none", { forbidden: true }, "missing"],
-    ["asks a visitor to log in", { signedOut: true }, "signed-out"],
+    ["asks a visitor to log in", { signedOut: true }, "login"],
 ];
 
 for (const [name, lookup, phase] of cases) {

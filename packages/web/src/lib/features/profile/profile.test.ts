@@ -4,7 +4,7 @@ import { relationship } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
 import type { PageProblem } from "../../load/page-load.svelte.ts";
 import { Store } from "../../store/store.ts";
-import { acctOf, loadProfile, phaseMessage, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
+import { acctOf, loadProfile, phaseOf, shownIdOf, showsEarly } from "./profile.ts";
 
 const apiError = (code: number): ApiError => new ApiError(code, "error", undefined, undefined);
 
@@ -127,7 +127,7 @@ Deno.test("the phase of a profile ignores what was loaded or found for another a
     assertEquals(phaseOf("alice", loaded, undefined), "ready");
     assertEquals(phaseOf("bob", loaded, undefined), "loading");
     assertEquals(phaseOf("bob", loaded, missing), "missing");
-    assertEquals(phaseOf("bob", loaded, failed), "failed");
+    assertEquals(phaseOf("bob", loaded, failed), "account-failed");
     assertEquals(phaseOf("alice", loaded, missing), "ready");
     assertEquals(phaseOf("alice", undefined, failed), "loading");
 });
@@ -139,13 +139,6 @@ Deno.test("a missing problem of the acct wins over a profile loaded for it", () 
     assertEquals(phaseOf("alice", loaded, missing), "missing");
 });
 
-Deno.test("only loading has a message", () => {
-    assertEquals(phaseMessage("loading"), "Loading profile…");
-    assertEquals(phaseMessage("missing"), undefined);
-    assertEquals(phaseMessage("failed"), undefined);
-    assertEquals(phaseMessage("ready"), undefined);
-});
-
 Deno.test("a stored account makes the page ready while it loads", () => {
     const failed: PageProblem<string> = { key: "alice", kind: "failed" };
     const missing: PageProblem<string> = { key: "alice", kind: "missing" };
@@ -153,7 +146,7 @@ Deno.test("a stored account makes the page ready while it loads", () => {
     assertEquals(phaseOf("alice", undefined, undefined, true), "ready");
     assertEquals(phaseOf("alice", undefined, failed, true), "ready");
     assertEquals(phaseOf("alice", undefined, undefined, false), "loading");
-    assertEquals(phaseOf("alice", undefined, failed, false), "failed");
+    assertEquals(phaseOf("alice", undefined, failed, false), "account-failed");
     assertEquals(phaseOf("alice", undefined, { ...failed, key: "bob" }, true), "ready");
     assertEquals(phaseOf("alice", undefined, missing, true), "missing");
 });

@@ -16,7 +16,7 @@ const signedIn = { loading: false, signedIn: true };
 Deno.test("waits while the session loads, even with an error", () => {
     const session = { loading: true, signedIn: true };
 
-    assertEquals(readState(app({ session, client: {}, errors: [{}] })), "waiting");
+    assertEquals(readState(app({ session, client: {}, errors: [{}] })), "loading");
 });
 
 Deno.test("a signed-in account is ready once it has a client", () => {
@@ -24,12 +24,12 @@ Deno.test("a signed-in account is ready once it has a client", () => {
 });
 
 Deno.test("a signed-in account waits for its client, and fails if there is an error", () => {
-    assertEquals(readState(app({ session: signedIn })), "waiting");
+    assertEquals(readState(app({ session: signedIn })), "loading");
     assertEquals(readState(app({ session: signedIn, errors: [{}] })), "failed");
 });
 
 Deno.test("a signed-out visitor waits for the instance, and fails if there is an error", () => {
-    assertEquals(readState(app({ instance: undefined })), "waiting");
+    assertEquals(readState(app({ instance: undefined })), "loading");
     assertEquals(readState(app({ instance: undefined, errors: [{}] })), "failed");
 });
 

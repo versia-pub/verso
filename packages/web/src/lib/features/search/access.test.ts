@@ -35,7 +35,7 @@ Deno.test("search waits for the session and says when it can't load", () => {
     const loading = { ...app, session: { ...app.session, loading: true } };
     const lost = { ...app, instance: undefined, errors: ["offline"] };
 
-    assertEquals(searchAccess(loading), "waiting");
+    assertEquals(searchAccess(loading), "loading");
     assertEquals(searchAccess(lost), "failed");
 });
 
