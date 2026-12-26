@@ -1,8 +1,24 @@
 /**
- * What a notification group says, as who did it and what they did.
+ * What a notification group says, as who did it, what they did and the icon for it.
  * @module
  */
 import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
+
+/** The icon a row shows, named like its file in `@lucide/svelte/icons`. */
+export type IconKey =
+    | "heart"
+    | "repeat"
+    | "smile-plus"
+    | "user-plus"
+    | "chart-bar"
+    | "pencil"
+    | "flag"
+    | "unlink"
+    | "shield-alert"
+    | "at-sign"
+    | "reply"
+    | "quote"
+    | "bell";
 
 /** What a group says. */
 export type Summary = {
@@ -12,65 +28,54 @@ export type Summary = {
     readonly others: number;
     /** What they did, like "liked your post", or the whole sentence if there are no actors. */
     readonly action: string;
+    readonly icon: IconKey;
+};
+
+type Entry = {
+    readonly icon: IconKey;
+    readonly action: string;
+    /** Whether the sentence names no account. */
+    readonly impersonal?: boolean;
 };
 
 /** How many accounts a summary names. */
 const NAMED = 2;
 
-/** The types whose sentence has no account in it. */
-const NO_ACTORS = new Set<NotificationType>([
-    "poll",
-    "severed_relationships",
-    "moderation_warning",
-]);
-
-/** Whether `status` replies to the viewer `viewerId`. */
-export const repliesToViewer = (status: Status | undefined, viewerId: string): boolean =>
-    status?.in_reply_to_account_id === viewerId;
-
-const actionOf = (
-    type: NotificationType,
-    status: Status | undefined,
-    viewerId: string,
-): string => {
-    switch (type) {
-        case "favourite":
-            return "liked your post";
-        case "reblog":
-            return "boosted your post";
-        case "reaction":
-            return "reacted to your post";
-        case "follow":
-            return "followed you";
-        case "follow_request":
-            return "asked to follow you";
-        case "mention":
-            return repliesToViewer(status, viewerId) ? "replied" : "mentioned you";
-        case "quote":
-            return "quoted your post";
-        case "status":
-            return "posted";
-        case "update":
-            return "edited a post";
-        case "quoted_update":
-            return "edited a post you quoted";
-        case "admin.sign_up":
-            return "signed up";
-        case "admin.report":
-            return "filed a report";
-        case "poll":
-            return status?.account.id === viewerId
-                ? "Your poll has ended"
-                : "A poll you voted in has ended";
-        case "severed_relationships":
-            return "You lost some follows or followers";
-        case "moderation_warning":
-            return "A moderator took action on your account";
-    }
-
-    const unhandled: never = type;
-
-    throw new Error(`Unhandled notification type ${unhandled}`);
+const ENTRIES: Readonly<
+    Record<NotificationType, Entry | ((status: Status | undefined, viewerId: string) => Entry)>
+> = {
+    favourite: { icon: "heart", action: "liked your post" },
+    reblog: { icon: "repeat", action: "boosted your post" },
+    reaction: { icon: "smile-plus", action: "reacted to your post" },
+    follow: { icon: "user-plus", action: "followed you" },
+    follow_request: { icon: "user-plus", action: "asked to follow you" },
+    mention: (status, viewerId) =>
+        status?.in_reply_to_account_id === viewerId
+            ? { icon: "reply", action: "replied" }
+            : { icon: "at-sign", action: "mentioned you" },
+    quote: { icon: "quote", action: "quoted your post" },
+    status: { icon: "bell", action: "posted" },
+    update: { icon: "pencil", action: "edited a post" },
+    quoted_update: { icon: "pencil", action: "edited a post you quoted" },
+    "admin.sign_up": { icon: "user-plus", action: "signed up" },
+    "admin.report": { icon: "flag", action: "filed a report" },
+    poll: (status, viewerId) => ({
+        icon: "chart-bar",
+        action: status?.account.id === viewerId
+            ? "Your poll has ended"
+            : "A poll you voted in has ended",
+        impersonal: true,
+    }),
+    severed_relationships: {
+        icon: "unlink",
+        action: "You lost some follows or followers",
+        impersonal: true,
+    },
+    moderation_warning: {
+        icon: "shield-alert",
+        action: "A moderator took action on your account",
+        impersonal: true,
+    },
 };
 
 /** What `group` says to the viewer `viewerId`, about `status` if it has one that is known. */
@@ -79,10 +84,14 @@ export const summary = (
     status: Status | undefined,
     viewerId: string,
 ): Summary => {
-    const action = actionOf(group.type, status, viewerId);
-    if (NO_ACTORS.has(group.type)) return { actors: [], others: 0, action };
+    const entry = ENTRIES[group.type];
+    const { icon, action, impersonal } = typeof entry === "function"
+        ? entry(status, viewerId)
+        : entry;
+    if (impersonal) return { actors: [], others: 0, action, icon };
 
     const actors = group.sample_account_ids.slice(0, NAMED);
+    const others = Math.max(0, group.notifications_count - actors.length);
 
-    return { actors, others: Math.max(0, group.notifications_count - actors.length), action };
+    return { actors, others, action, icon };
 };

@@ -13,7 +13,7 @@ import ShieldAlert from "@lucide/svelte/icons/shield-alert";
 import SmilePlus from "@lucide/svelte/icons/smile-plus";
 import Unlink from "@lucide/svelte/icons/unlink";
 import UserPlus from "@lucide/svelte/icons/user-plus";
-import type { IconKey } from "./row.ts";
+import type { IconKey } from "./summary.ts";
 
 const glyphs: Readonly<Record<IconKey, LucideIcon>> = {
     heart: Heart,

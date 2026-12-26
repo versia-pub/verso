@@ -20,8 +20,8 @@ export const GROUPED_TYPES: readonly NotificationType[] = [
     "reaction",
 ];
 
-// The types whose row shows the whole status, and with it the post it replies to.
-const WHOLE_STATUS_TYPES: readonly NotificationType[] = ["mention", "quote", "status"];
+/** The types whose row shows the whole status, and with it the post it replies to. */
+export const WHOLE_STATUS_TYPES: readonly NotificationType[] = ["mention", "quote", "status"];
 
 /** The statuses of `results` that a row shows as a whole post. */
 export const wholeStatusesOf = (results: GroupedNotificationsResults): Status[] => {

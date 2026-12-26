@@ -9,8 +9,8 @@ import NotificationRequest from "./notification-request.svelte";
 import NotificationSentence from "./notification-sentence.svelte";
 import NotificationSummary from "./notification-summary.svelte";
 import type { FollowRequests } from "./requests.svelte.ts";
-import { rowKind, typeIcon } from "./row.ts";
-import { repliesToViewer, summary } from "./summary.ts";
+import { rowKind } from "./row.ts";
+import { summary } from "./summary.ts";
 import { isUnread } from "./unread.svelte.ts";
 
 type Props = {
@@ -47,7 +47,6 @@ const person = (accountId: string): Person =>
 {#if group !== undefined}
     {@const kind = rowKind(group.type)}
     {@const said = summary(group, status, viewerId)}
-    {@const icon = typeIcon(group.type, repliesToViewer(status, viewerId))}
     {@const unread = marker !== undefined && isUnread(group, marker.id)}
 
     <div class="notification" class:notification--unread={unread}>
@@ -62,7 +61,7 @@ const person = (accountId: string): Person =>
                 <NotificationRequest
                     who={person(accountId)}
                     action={said.action}
-                    {icon}
+                    icon={said.icon}
                     {unread}
                     domain={domainOf(app)}
                     {requests}
@@ -75,7 +74,6 @@ const person = (accountId: string): Person =>
                 {group}
                 {status}
                 {said}
-                {icon}
                 {person}
                 {unread}
                 post={kind === "status"}

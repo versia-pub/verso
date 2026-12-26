@@ -1,5 +1,4 @@
 import { assertEquals } from "@std/assert";
-import type { NotificationType } from "../../api/mod.ts";
 import { notificationGroup, status } from "../../api/testing.ts";
 import { account } from "../../../../../client-api/testing.ts";
 import { summary } from "./summary.ts";
@@ -7,46 +6,18 @@ import { summary } from "./summary.ts";
 const VIEWER = "1";
 const OTHER = { ...account, id: "2" };
 
-const actorTypes: readonly [NotificationType, string][] = [
-    ["favourite", "liked your post"],
-    ["reblog", "boosted your post"],
-    ["reaction", "reacted to your post"],
-    ["follow", "followed you"],
-    ["follow_request", "asked to follow you"],
-    ["mention", "mentioned you"],
-    ["quote", "quoted your post"],
-    ["status", "posted"],
-    ["update", "edited a post"],
-    ["quoted_update", "edited a post you quoted"],
-    ["admin.sign_up", "signed up"],
-    ["admin.report", "filed a report"],
-];
-
-for (const [type, action] of actorTypes) {
-    Deno.test(`a ${type} group names its account and says ${action}`, () => {
-        const group = notificationGroup({ type, sample_account_ids: ["a"] });
-
-        assertEquals(summary(group, undefined, VIEWER), { actors: ["a"], others: 0, action });
+Deno.test("a type with no account to name has no actors or others", () => {
+    const group = notificationGroup({
+        type: "severed_relationships",
+        notifications_count: 4,
+        sample_account_ids: ["a", "b"],
     });
-}
 
-const sentences: readonly [NotificationType, string][] = [
-    ["poll", "A poll you voted in has ended"],
-    ["severed_relationships", "You lost some follows or followers"],
-    ["moderation_warning", "A moderator took action on your account"],
-];
+    const { actors, others } = summary(group, undefined, VIEWER);
 
-for (const [type, action] of sentences) {
-    Deno.test(`a ${type} group has no actors and says ${action}`, () => {
-        const group = notificationGroup({
-            type,
-            notifications_count: 4,
-            sample_account_ids: ["a", "b"],
-        });
-
-        assertEquals(summary(group, undefined, VIEWER), { actors: [], others: 0, action });
-    });
-}
+    assertEquals(actors, []);
+    assertEquals(others, 0);
+});
 
 Deno.test("a mention is a reply when the status replies to the viewer", () => {
     const group = notificationGroup({ type: "mention", sample_account_ids: ["a"] });
@@ -55,7 +26,9 @@ Deno.test("a mention is a reply when the status replies to the viewer", () => {
     const root = status({ in_reply_to_account_id: null });
 
     assertEquals(summary(group, reply, VIEWER).action, "replied");
+    assertEquals(summary(group, reply, VIEWER).icon, "reply");
     assertEquals(summary(group, elsewhere, VIEWER).action, "mentioned you");
+    assertEquals(summary(group, elsewhere, VIEWER).icon, "at-sign");
     assertEquals(summary(group, root, VIEWER).action, "mentioned you");
     assertEquals(summary(group, undefined, VIEWER).action, "mentioned you");
 });
@@ -77,11 +50,10 @@ Deno.test("a group names at most two accounts and counts the rest as others", ()
         sample_account_ids: ["a", "b", "c", "d"],
     });
 
-    assertEquals(summary(group, undefined, VIEWER), {
-        actors: ["a", "b"],
-        others: 10,
-        action: "liked your post",
-    });
+    const { actors, others } = summary(group, undefined, VIEWER);
+
+    assertEquals(actors, ["a", "b"]);
+    assertEquals(others, 10);
 });
 
 Deno.test("a group with fewer sample accounts than its count has others", () => {

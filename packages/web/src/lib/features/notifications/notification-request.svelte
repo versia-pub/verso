@@ -11,7 +11,7 @@ import NotificationIcon from "./notification-icon.svelte";
 import NotificationName from "./notification-name.svelte";
 import NotificationTime from "./notification-time.svelte";
 import type { FollowRequests } from "./requests.svelte.ts";
-import type { IconKey } from "./row.ts";
+import type { IconKey } from "./summary.ts";
 
 type Props = {
     /** The account asking to follow. */

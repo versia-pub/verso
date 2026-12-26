@@ -1,8 +1,9 @@
 /**
- * How a notification group is drawn as a row: its kind, icon, sentence, accounts and excerpt.
+ * How a notification group is drawn as a row: its kind, sentence, accounts and excerpt.
  * @module
  */
 import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
+import { WHOLE_STATUS_TYPES } from "../../store/groups.ts";
 import type { Person } from "../../ui/person.ts";
 import { counted } from "../../ui/status/labels.ts";
 import { clip, quoted } from "../../ui/status/plain-text.ts";
@@ -12,22 +13,6 @@ import type { Summary } from "./summary.ts";
 /** How a row is laid out: a status with a line above, a follow request, or a sentence. */
 export type RowKind = "status" | "request" | "summary";
 
-/** The icon a row shows, named like its file in `@lucide/svelte/icons`. */
-export type IconKey =
-    | "heart"
-    | "repeat"
-    | "smile-plus"
-    | "user-plus"
-    | "chart-bar"
-    | "pencil"
-    | "flag"
-    | "unlink"
-    | "shield-alert"
-    | "at-sign"
-    | "reply"
-    | "quote"
-    | "bell";
-
 /** How many avatars the stack shows. */
 const STACK = 4;
 
@@ -36,67 +21,10 @@ const EXCERPT = 90;
 
 /** What `type`'s row looks like. */
 export const rowKind = (type: NotificationType): RowKind => {
-    switch (type) {
-        case "mention":
-        case "quote":
-        case "status":
-            return "status";
-        case "follow_request":
-            return "request";
-        case "favourite":
-        case "reblog":
-        case "reaction":
-        case "follow":
-        case "poll":
-        case "update":
-        case "quoted_update":
-        case "admin.sign_up":
-        case "admin.report":
-        case "severed_relationships":
-        case "moderation_warning":
-            return "summary";
-    }
+    // The store loads the replied-to posts of the same list of types.
+    if (WHOLE_STATUS_TYPES.includes(type)) return "status";
 
-    const unhandled: never = type;
-
-    throw new Error(`Unhandled notification type ${unhandled}`);
-};
-
-/** The icon of `type`'s row. A mention shows a reply icon when `replied`. */
-export const typeIcon = (type: NotificationType, replied = false): IconKey => {
-    switch (type) {
-        case "favourite":
-            return "heart";
-        case "reblog":
-            return "repeat";
-        case "reaction":
-            return "smile-plus";
-        case "follow":
-        case "follow_request":
-        case "admin.sign_up":
-            return "user-plus";
-        case "poll":
-            return "chart-bar";
-        case "update":
-        case "quoted_update":
-            return "pencil";
-        case "admin.report":
-            return "flag";
-        case "severed_relationships":
-            return "unlink";
-        case "moderation_warning":
-            return "shield-alert";
-        case "mention":
-            return replied ? "reply" : "at-sign";
-        case "quote":
-            return "quote";
-        case "status":
-            return "bell";
-    }
-
-    const unhandled: never = type;
-
-    throw new Error(`Unhandled notification type ${unhandled}`);
+    return type === "follow_request" ? "request" : "summary";
 };
 
 /** `listed` followed by those of `more` it doesn't have, each account once. */
@@ -144,7 +72,9 @@ export type Piece =
     | { readonly type: "others"; readonly text: string };
 
 /** The sentence of `summary` in pieces, so each actor is a link of its own. */
-export const sentence = ({ actors, others, action }: Summary): readonly Piece[] => {
+export const sentence = (
+    { actors, others, action }: Omit<Summary, "icon">,
+): readonly Piece[] => {
     if (actors.length === 0) return [{ type: "text", text: action }];
 
     const pieces: Piece[] = [];

@@ -13,7 +13,7 @@ import NotificationSentence from "./notification-sentence.svelte";
 import NotificationStack from "./notification-stack.svelte";
 import NotificationStatus from "./notification-status.svelte";
 import NotificationTime from "./notification-time.svelte";
-import { accountCount, excerptLabel, type IconKey } from "./row.ts";
+import { accountCount, excerptLabel } from "./row.ts";
 import type { Summary } from "./summary.ts";
 
 type Props = {
@@ -21,7 +21,6 @@ type Props = {
     /** The status the group is about, once the store has it. */
     status: Status | undefined;
     said: Summary;
-    icon: IconKey;
     /** Looks up an account of the group. */
     person: (accountId: string) => Person;
     unread: boolean;
@@ -31,7 +30,7 @@ type Props = {
     loadAccounts: (groupKey: string) => Promise<Page<Account>>;
 };
 
-let { group, status, said, icon, person, unread, post, loadAccounts }: Props = $props();
+let { group, status, said, person, unread, post, loadAccounts }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
@@ -50,9 +49,9 @@ const lead = $derived(people.at(0));
         class:notification-summary__lead--tile={lead === undefined}>
         {#if lead !== undefined}
             <Avatar name={lead.name} src={lead.avatar} />
-            <NotificationIcon {icon} {emoji} variant="badge" />
+            <NotificationIcon icon={said.icon} {emoji} variant="badge" />
         {:else}
-            <NotificationIcon {icon} {emoji} />
+            <NotificationIcon icon={said.icon} {emoji} />
         {/if}
     </div>
     <div class="notification-summary__body">
