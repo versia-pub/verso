@@ -32,6 +32,11 @@
         animation: none;
     }
 
+    /* Solid at once on a page that brings it, so the post never shows through. */
+    ::view-transition-new(thread-header):only-child {
+        animation: none;
+    }
+
     /* The surface hides what the old page has under the post while it crosses. */
     ::view-transition-group(post) {
         animation-duration: var(--duration-travel);
