@@ -2,6 +2,8 @@
 import { type Snippet, tick } from "svelte";
 import type { HTMLDialogAttributes } from "svelte/elements";
 import Announcer from "./announcer.svelte";
+import { useApp } from "./app-context.ts";
+import ToastList from "./toasts.svelte";
 
 type Props = Omit<HTMLDialogAttributes, "open" | "onclick" | "onpointerdown"> & {
     /** Whether it is open. The dialog may close itself while this stays true, and it stays closed. */
@@ -30,6 +32,8 @@ let {
     onclose,
     ...rest
 }: Props = $props();
+
+const { toasts } = useApp();
 
 let pressedBackdrop = false;
 // The element's own state, since it can close itself while `open` stays true.
@@ -69,8 +73,11 @@ $effect(() => {
     }}
 >
     {@render children()}
-    <!-- A modal dialog makes the app shell inert, so its live region is silent while one is open. -->
-    {#if shown}<Announcer dialog={element} />{/if}
+    <!-- A modal dialog makes the app shell inert, so its toasts and live region are out of reach. -->
+    {#if shown}
+        <ToastList {toasts} />
+        <Announcer dialog={element} />
+    {/if}
 </dialog>
 
 <style>
@@ -144,6 +151,11 @@ $effect(() => {
                 backdrop-filter: blur(0);
             }
         }
+    }
+
+    /* Only the topmost dialog's toasts show, and the page's again as it closes. */
+    .modal:is(:not([open]), :has(:global(.modal[open]))) > :global(.toasts) {
+        display: none;
     }
 
     .modal--page {

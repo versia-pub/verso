@@ -6,7 +6,6 @@ import type { ComposerTarget } from "./target.ts";
 import Button from "../../ui/button.svelte";
 import Modal from "../../ui/modal.svelte";
 import { conceal, reveal, transitionsEnded } from "../../ui/motion.ts";
-import ToastList from "../../ui/toasts.svelte";
 import { ComposerState } from "./composer-state.svelte.ts";
 import ComposerBody from "./composer-body.svelte";
 import ComposerFooter from "./composer-footer.svelte";
@@ -311,7 +310,4 @@ const closeDrafts = async (): Promise<void> => {
             post={wide.current ? post : undefined}
         />
     {/if}
-
-    <!-- The page's own list is behind the dialog. -->
-    <ToastList toasts={app.toasts} />
 </Modal>

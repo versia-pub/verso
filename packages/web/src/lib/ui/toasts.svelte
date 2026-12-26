@@ -13,6 +13,17 @@ type Props = {
 
 let { toasts }: Props = $props();
 
+let root = $state<HTMLElement>();
+const newest = $derived(toasts.items.at(-1)?.id);
+
+// In the top layer they have one place in the window, whatever dialog they are in. Each new one
+// brings the list above what has opened since.
+$effect(() => {
+    void newest;
+    root?.hidePopover();
+    root?.showPopover();
+});
+
 // The ones a mouse is over, so a leave after a cancel doesn't release twice.
 const pointed = new Set<number>();
 
@@ -85,7 +96,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
 {/snippet}
 
 <!-- Live regions announce only what is added to them once they exist, and mustn't nest. -->
-<div class="toasts">
+<div class="toasts" popover="manual" bind:this={root}>
     <div class="toasts__region" role="status" aria-atomic="false">{@render list("info")}</div>
     <div class="toasts__region" role="alert" aria-atomic="false">{@render list("error")}</div>
 </div>
@@ -96,13 +107,17 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         --toasts-from: var(--space-2);
         position: fixed;
         inset-inline: 0;
-        bottom: var(--app-shell-bottom, var(--space-3));
-        z-index: 5;
+        inset-block: auto calc(env(safe-area-inset-bottom) + var(--space-3));
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: var(--space-2);
-        padding-inline: var(--space-3);
+        width: auto;
+        margin: 0;
+        padding: 0 var(--space-3);
+        border: 0;
+        background: none;
+        overflow: visible;
         pointer-events: none;
     }
 
@@ -160,8 +175,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         /* Under the top bar, clear of the buttons at the end of a page. */
         .toasts {
             --toasts-from: calc(-1 * var(--space-2));
-            top: calc(var(--size-top-bar) + var(--space-2));
-            bottom: auto;
+            inset-block: calc(var(--size-top-bar) + var(--space-2)) auto;
         }
     }
 }

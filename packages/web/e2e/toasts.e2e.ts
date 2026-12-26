@@ -18,7 +18,7 @@ const boxOf = async (locator: Locator) => {
     return box;
 };
 
-test("an error toast over the composer shows once, clear of the footer, and outlasts it", async ({ page }) => {
+test("an error toast over the composer shows once, and stays in its place as it closes", async ({ page }) => {
     await logIn(page, newUsername("toast"));
     await page.route("**/api/v1/instance/languages", (route) => route.abort());
     await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().click();
@@ -31,15 +31,13 @@ test("an error toast over the composer shows once, clear of the footer, and outl
     await expect(toasts.locator(".toasts__icon")).toBeVisible();
 
     await page.keyboard.press("Escape");
-    const toast = await boxOf(composer.locator(".toasts__item"));
-    const footer = await boxOf(composer.locator(".composer-dialog__footer"));
-
-    expect(toast.y + toast.height).toBeLessThanOrEqual(footer.y);
+    const over = await boxOf(composer.locator(".toasts__item"));
 
     await composer.getByRole("button", { name: "Close" }).click();
     await expect(composer).toBeHidden();
 
     await expect(toasts).toHaveText("Couldn't load the languages.");
+    expect(await boxOf(toasts)).toEqual(over);
     await page.getByRole("button", { name: "Dismiss" }).click();
     await expect(page.locator(".toasts__item")).toHaveCount(0);
 });
