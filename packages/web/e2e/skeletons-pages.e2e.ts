@@ -40,7 +40,7 @@ test("a thread opened by its address shows the post's shape, then the post", asy
     await page.goto(`/@${account.acct}/${id}`);
 
     const skeleton = main(page).locator(".skeleton");
-    const avatar = skeleton.locator(".skeleton-focal .skeleton-avatar");
+    const avatar = skeleton.locator(".skeleton-post--focal .skeleton-avatar");
     await expect(rows(main(page))).toHaveCount(4);
     await expect(skeleton.locator(".skeleton__fade")).toHaveCSS("opacity", "1");
     await expect(main(page).getByRole("status").getByText("Loading post…")).toHaveClass(HIDDEN);

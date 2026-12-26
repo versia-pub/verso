@@ -21,7 +21,6 @@ import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
-import SkeletonFocal from "./skeleton-focal.svelte";
 import {
     cachedThread,
     cacheThread,
@@ -212,7 +211,7 @@ afterNavigate(({ type, from, to }) => {
         <SkeletonRows count={4} bareFirst>
             {#snippet row(index)}
                 {#if index === 0}
-                    <SkeletonFocal />
+                    <SkeletonPost focal />
                 {:else}
                     <SkeletonPost index={index - 1} />
                 {/if}

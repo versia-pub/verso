@@ -1,0 +1,49 @@
+/* The top of a profile, which `profile-header.svelte` and `profile-skeleton.svelte` share. */
+@layer components {
+    .profile-top {
+        --avatar-ring: 4px;
+
+        display: grid;
+        gap: var(--space-3);
+    }
+
+    .profile-top__banner {
+        aspect-ratio: 3 / 1;
+        min-height: 6rem;
+        border-start-start-radius: calc(var(--radius-lg) - 1px);
+        border-start-end-radius: calc(var(--radius-lg) - 1px);
+    }
+
+    /* Starts at the banner's edge, with the avatar half over it and the button under it. */
+    .profile-top__bar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-block-start: calc(var(--space-3) * -1);
+        padding: var(--space-2) var(--post-inset) 0;
+    }
+
+    .profile-top__avatar {
+        --avatar-size: 6rem;
+
+        flex: none;
+        margin-block-start: calc(-1 * (var(--avatar-size) / 2 + var(--avatar-ring) +
+            var(--space-2)));
+        /* The picture is on the name's edge, and the ring outside it. */
+        margin-inline-start: calc(-1 * var(--avatar-ring));
+        padding: var(--avatar-ring);
+        border-radius: calc(var(--avatar-size) * var(--avatar-round) + var(--avatar-ring));
+        background: var(--surface);
+    }
+
+    @media (width < 43.75em) {
+        .profile-top__avatar {
+            --avatar-size: 5rem;
+        }
+
+        /* The sheet runs to the window's edges, so the banner does too. */
+        .profile-top__banner {
+            border-radius: 0;
+        }
+    }
+}

@@ -14,6 +14,7 @@ import { hasOwnHeader } from "./account-text.ts";
 import FollowButton from "./follow-button.svelte";
 import ProfileBadges from "./profile-badges.svelte";
 import ProfileMenu from "./profile-menu.svelte";
+import "./profile-top.css";
 
 type Props = {
     account: Account;
@@ -50,8 +51,8 @@ const original = $derived(originalUrl(account.url, location.origin));
 const local = $derived(!account.acct.includes("@"));
 </script>
 
-<header class="profile-header" class:profile-header--dimmed={dimmed}>
-    <div class="profile-header__banner"
+<header class="profile-header profile-top" class:profile-header--dimmed={dimmed}>
+    <div class="profile-header__banner profile-top__banner"
         class:profile-header__banner--plain={!hasOwnHeader(account)}>
         {#if hasOwnHeader(account)}
             <picture>
@@ -63,8 +64,8 @@ const local = $derived(!account.acct.includes("@"));
                 alt="" loading="lazy" />
         {/if}
     </div>
-    <div class="profile-header__bar">
-        <div class="profile-header__avatar">
+    <div class="profile-header__bar profile-top__bar">
+        <div class="profile-header__avatar profile-top__avatar">
             <Avatar name={nameOf(account)} src={account.avatar_static}
                 data-avatar-header={avatarKey(account.acct)} />
         </div>
@@ -107,23 +108,15 @@ const local = $derived(!account.acct.includes("@"));
 <style>
 @layer components {
     .profile-header {
-        --avatar-ring: 4px;
-
-        display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-3);
     }
 
     /* The header image is as wide as the sheet, and runs up through the sheet's top padding. */
     .profile-header__banner {
         /* Without a width, large text widens the banner past the screen through its least height. */
         width: 100%;
-        aspect-ratio: 3 / 1;
-        min-height: 6rem;
         margin-block-start: calc(var(--space-2) * -1);
         overflow: hidden;
-        border-start-start-radius: calc(var(--radius-lg) - 1px);
-        border-start-end-radius: calc(var(--radius-lg) - 1px);
         background: var(--soft);
 
         &.profile-header__banner--plain {
@@ -152,33 +145,14 @@ const local = $derived(!account.acct.includes("@"));
         }
     }
 
-    /* Starts at the banner's edge, with the avatar half over it and the button under it. */
     .profile-header__bar {
-        display: flex;
         flex-wrap: wrap;
-        align-items: flex-end;
-        justify-content: space-between;
         gap: var(--space-3);
-        margin-block-start: calc(var(--space-3) * -1);
-        padding: var(--space-2) var(--post-inset) 0;
     }
 
     .profile-header__actions {
         display: flex;
         gap: var(--space-2);
-    }
-
-    .profile-header__avatar {
-        --avatar-size: 6rem;
-
-        flex: none;
-        margin-block-start: calc(-1 * (var(--avatar-size) / 2 + var(--avatar-ring) +
-            var(--space-2)));
-        /* The picture is on the name's edge, and the ring outside it. */
-        margin-inline-start: calc(-1 * var(--avatar-ring));
-        padding: var(--avatar-ring);
-        border-radius: calc(var(--avatar-size) * var(--avatar-round) + var(--avatar-ring));
-        background: var(--surface);
     }
 
     .profile-header__identity {
@@ -230,15 +204,6 @@ const local = $derived(!account.acct.includes("@"));
     }
 
     @media (width < 43.75em) {
-        .profile-header__avatar {
-            --avatar-size: 5rem;
-        }
-
-        /* The sheet runs to the window's edges, so the image does too. */
-        .profile-header__banner {
-            border-radius: 0;
-        }
-
         .profile-header__image--background {
             display: block;
         }
