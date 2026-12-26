@@ -28,14 +28,14 @@ export const waitFor = async <T>(
     }
 };
 
-/** Uploads a picture as the owner of `client` and waits until it is processed. */
-export const uploadPicture = async (
+/** Uploads `file` as the owner of `client` and waits until it is processed. */
+export const uploadFile = async (
     client: Client,
-    picture: PictureOptions,
+    file: Blob,
     description?: string,
     patience?: Patience,
 ): Promise<MediaAttachment> => {
-    const upload = await client.media.upload({ file: makePicture(picture), description });
+    const upload = await client.media.upload({ file, description });
 
     return await waitFor(`the upload ${upload.id} to be processed`, async () => {
         const media = await client.media.get(upload.id);
@@ -43,6 +43,14 @@ export const uploadPicture = async (
         return media.url === null ? undefined : media;
     }, patience);
 };
+
+/** Uploads a picture as the owner of `client` and waits until it is processed. */
+export const uploadPicture = (
+    client: Client,
+    picture: PictureOptions,
+    description?: string,
+    patience?: Patience,
+): Promise<MediaAttachment> => uploadFile(client, makePicture(picture), description, patience);
 
 /**
  * The shortcode of the custom emoji `shortcode` that the owner of `client` may use, which is made

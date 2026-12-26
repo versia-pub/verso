@@ -20,6 +20,10 @@ The dev server also starts two throwaway instances that federate with each other
 `remote.test`. The debug menu at the bottom of every page fills them with test posts, notifications
 and follow requests. The dev server doesn't serve the pages Verso renders.
 
+To have the seeds use photos in place of generated pictures, set `VERSO_DEV_PHOTOS` to the absolute
+path of a folder of `<name>.jpg` files. The names are in `people.ts` and `stage.ts` in
+`packages/web/src/lib/dev`. A photo that's missing is generated.
+
 ### Posting
 
 The composer closes as soon as a post is sent, and

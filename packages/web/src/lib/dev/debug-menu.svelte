@@ -7,6 +7,7 @@ import Button from "../ui/button.svelte";
 import { useApp } from "../ui/app-context.ts";
 import { Menu, MenuContent, MenuTrigger } from "../ui/menu/mod.ts";
 import { createCast } from "./cast.ts";
+import { createPhotos } from "./photos.ts";
 import { makePicture } from "./picture.ts";
 import { createRemoteCast } from "./remote-cast.ts";
 import { Overrides } from "./overrides.svelte.ts";
@@ -17,13 +18,16 @@ import StatesPanel from "./states-panel.svelte";
 
 const { session, client, store } = $derived(useApp());
 const origin = location.origin;
+// The control server is behind the dev server's proxy.
+const control = `${origin}/_dev`;
+const photos = createPhotos(control);
 // One cast per page load, which every run shares.
 const cast = createCast({
     origin,
     signIn: createSignIn({ origin, visit: async (url) => (await fetch(url)).url }),
+    photos,
 });
-// The control server is behind the dev server's proxy.
-const remote = createRemoteCast(`${origin}/_dev`);
+const remote = createRemoteCast(control);
 const seeding = new Seeding();
 const signedClient = (): Client => {
     if (client === undefined) throw new Error("Not signed in.");
@@ -60,7 +64,7 @@ const start = (groups: readonly SeedGroup[]): void => {
     const me = session.account;
     if (seeding.running || me === undefined || client === undefined) return;
 
-    void seeding.run(groups, { client, me, cast, remote });
+    void seeding.run(groups, { client, me, cast, remote, photos });
 };
 </script>
 

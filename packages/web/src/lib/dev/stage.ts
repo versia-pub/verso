@@ -4,7 +4,8 @@
  */
 import type { Client, CredentialAccount, MediaAttachment, Status } from "../api/mod.ts";
 import type { Cast, CastName, Member } from "./cast.ts";
-import { uploadPicture } from "./media.ts";
+import { uploadFile, uploadPicture } from "./media.ts";
+import type { Photos } from "./photos.ts";
 import type { Colour } from "./picture.ts";
 
 /** Where a seed acts: the viewer, who is signed in to the app, and the cast on both instances. */
@@ -14,6 +15,7 @@ export type Stage = {
     readonly cast: Cast;
     /** The cast on the second instance, `remote.test`. */
     readonly remote: Cast;
+    readonly photos: Photos;
 };
 
 /** One thing to fill the instance with, which can be run again and again. */
@@ -74,3 +76,48 @@ export const photo = (
 
     return uploadPicture(member.client, { ...shapes[shape], from, to }, description);
 };
+
+/** The photos posts show: what each is of, and the colours of the picture made if it is missing. */
+const scenes = {
+    waves: {
+        description: "Turquoise surf running up a white beach, seen from above.",
+        from: [20, 110, 160],
+        to: [210, 225, 235],
+    },
+    pier: {
+        description: "A wooden jetty running into still water at sunset.",
+        from: [150, 120, 180],
+        to: [30, 60, 70],
+    },
+    lake: {
+        description: "A grassy lake shore with snowy mountains behind.",
+        from: [70, 150, 210],
+        to: [80, 110, 40],
+    },
+    dunes: {
+        description: "Footprints through sand dunes with dry grass in low sun.",
+        from: [200, 180, 140],
+        to: [70, 70, 80],
+    },
+    petals: {
+        description: "Yellow sunflower petals against a pale blue sky.",
+        from: [250, 200, 80],
+        to: [200, 225, 230],
+    },
+} as const satisfies Record<string, { description: string; from: Colour; to: Colour }>;
+
+/** A photo a post can show. */
+export type Scene = keyof typeof scenes;
+
+/** Uploads the photo of each of `names` as the owner of `client`, described, and gives their ids. */
+export const attach = (
+    stage: Stage,
+    client: Client,
+    names: readonly Scene[],
+): Promise<string[]> =>
+    Promise.all(names.map(async (name) => {
+        const { description, from, to } = scenes[name];
+        const file = await stage.photos(name, { width: 1200, height: 900, from, to });
+
+        return (await uploadFile(client, file, description)).id;
+    }));

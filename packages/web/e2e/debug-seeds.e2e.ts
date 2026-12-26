@@ -29,18 +29,22 @@ test("every seed runs against the real server and makes what the menu promises",
     const { createSignIn } = await import("../src/lib/dev/sign-in.ts");
     const { remoteDomain } = await import("../src/lib/dev/domains.ts");
     const { createRemoteCast } = await import("../src/lib/dev/remote-cast.ts");
+    const { createPhotos } = await import("../src/lib/dev/photos.ts");
     const { runEverything } = await import("../src/lib/dev/seeds.ts");
 
     await logIn(page, newUsername("viewer"));
     const client = createClient(baseURL, { token: await tokenOf(page) });
     const me = await client.accounts.verifyCredentials();
     const visit = async (url: URL) => (await page.request.get(url.href)).url();
+    const control = `http://localhost:${controlPort}`;
+    const photos = createPhotos(control);
     const cast = createCast({
         origin: baseURL,
         signIn: createSignIn({ origin: baseURL, visit }),
+        photos,
     });
-    const remote = createRemoteCast(`http://localhost:${controlPort}`);
-    const stage = { client, me, cast, remote };
+    const remote = createRemoteCast(control);
+    const stage = { client, me, cast, remote, photos };
     const failed = (await runEverything(stage)).map(({ seed, error }) =>
         `${seed.id}: ${String(error)}`
     );

@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { type Cast, createCast } from "./cast.ts";
 import { remoteDomain, remoteOrigin } from "./domains.ts";
+import { createPhotos } from "./photos.ts";
 import type { SignIn } from "./sign-in.ts";
 
 const Token = z.object({ token: z.string() });
@@ -52,5 +53,6 @@ export const createRemoteCast = (control: string, fetchPage: typeof fetch = fetc
     createCast({
         origin: remoteOrigin,
         signIn: signInThrough(control, fetchPage),
+        photos: createPhotos(control, fetchPage),
         fetch: throughControl(control, fetchPage),
     });

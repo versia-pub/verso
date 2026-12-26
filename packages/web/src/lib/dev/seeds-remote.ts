@@ -2,45 +2,12 @@
  * Seeds of people and posts from the second dev instance, `remote.test`.
  * @module
  */
-import type { Account, Status } from "../api/mod.ts";
+import type { Status } from "../api/mod.ts";
+import { followedRemote, knownTo, viewerThere } from "./across.ts";
 import type { CastName, Member } from "./cast.ts";
-import { waitFor } from "./media.ts";
-import { localDomain, remoteDomain } from "./domains.ts";
 import { photo, type Seed, type Stage, viewerPost } from "./stage.ts";
 
 const hour = 3600;
-
-/** The viewer's account, as the second instance sees it. */
-const viewerThere = (stage: Stage, member: Member): Promise<Account> =>
-    member.client.accounts.lookup(`${stage.me.acct}@${localDomain}`);
-
-/** The account of `member` here, which the first instance fetches if it doesn't know it. */
-const hereOf = (stage: Stage, member: Member): Promise<Account> =>
-    stage.client.accounts.lookup(`${member.username}@${remoteDomain}`);
-
-/** A member of the remote cast, whom the viewer follows once they have accepted. */
-const followedRemote = async (stage: Stage, name: CastName): Promise<Member> => {
-    const member = await stage.remote.member(name);
-    const account = await hereOf(stage, member);
-
-    await stage.client.accounts.follow(account.id);
-    await waitFor(`${member.username} to accept the follow`, async () => {
-        const [relationship] = await stage.client.accounts.relationships([account.id]);
-
-        return relationship.following ? relationship : undefined;
-    });
-
-    return member;
-};
-
-/** The viewer's `post`, as the second instance knows it. */
-const postThere = async (member: Member, post: Status): Promise<Status> => {
-    const found = await member.client.search({ q: post.uri, type: "statuses", resolve: true });
-    const [status] = found.statuses;
-    if (status === undefined) throw new Error("The second instance can't find the viewer's post.");
-
-    return status;
-};
 
 /** Has the remote cast members named in `people` do something to a new post of the viewer. */
 const toViewerPost = async <T>(
@@ -54,7 +21,7 @@ const toViewerPost = async <T>(
     for (const [name, detail] of people) {
         const member = await stage.remote.member(name);
 
-        await act(member, await postThere(member, post), detail);
+        await act(member, await knownTo(member.client, post), detail);
     }
 };
 
