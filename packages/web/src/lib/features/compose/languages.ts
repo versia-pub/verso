@@ -2,7 +2,8 @@
  * The languages a status may be written in.
  * @module
  */
-import type { Client, Language } from "../../api/mod.ts";
+import type { Client } from "../../api/mod.ts";
+import { shared } from "../../load/shared.ts";
 
 /** A language as the picker lists it. */
 export type LanguageOption = { code: string; name: string };
@@ -49,19 +50,5 @@ export const languageOptions = (
 
 type LanguagesApi = Pick<Client["instance"], "languages">;
 
-/** A loader that asks the API once, and again only after a failed request. */
-export const createLanguageLoader = (): (api: LanguagesApi) => Promise<Language[]> => {
-    let loaded: Promise<Language[]> | undefined;
-
-    return (api) => {
-        loaded ??= api.languages().catch((error: unknown) => {
-            loaded = undefined;
-            throw error;
-        });
-
-        return loaded;
-    };
-};
-
 /** The languages the instance offers, requested once for the life of the app. */
-export const loadLanguages = createLanguageLoader();
+export const loadLanguages = shared((api: LanguagesApi) => api.languages());

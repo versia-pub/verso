@@ -3,6 +3,7 @@
  * @module
  */
 import type { Client, CustomEmoji } from "../../api/mod.ts";
+import { shared } from "../../load/shared.ts";
 import { compare, rank, type Ranked } from "./emoji-rank.ts";
 import type { Toned } from "./skin-tone.ts";
 
@@ -167,8 +168,23 @@ export const rowsOf = <T>(items: readonly T[], columns: number): T[][] => {
 export class EmojiCatalog {
     readonly #api: EmojiCatalogApi;
     readonly #loaders: Required<EmojiCatalogLoaders>;
-    #custom?: Promise<CustomEmoji[]>;
-    #unicode?: Promise<UnicodeData>;
+
+    readonly #customEmojis = shared(async (): Promise<CustomEmoji[]> => {
+        const custom = await this.#api.emojis.list();
+        this.loadedCustom = custom.map(pickerEmoji);
+
+        return custom;
+    });
+
+    readonly #unicodeData = shared(async (): Promise<UnicodeData> => {
+        const [compact, messages, shortcodes] = await Promise.all([
+            this.#loaders.loadCompact(),
+            this.#loaders.loadMessages(),
+            this.#loaders.loadShortcodes(),
+        ]);
+
+        return toUnicodeData(compact, messages, shortcodes);
+    });
 
     /** The instance's custom emoji, once a load of them has finished. */
     loadedCustom: readonly Emoji[] = [];
@@ -242,35 +258,5 @@ export class EmojiCatalog {
         }
 
         return found.sort(compare).map(({ emoji }) => emoji);
-    }
-
-    // The loads are shared by every call. A failed one is dropped, so the next call retries.
-    #customEmojis(): Promise<CustomEmoji[]> {
-        this.#custom ??= this.#api.emojis.list().then((custom) => {
-            this.loadedCustom = custom.map(pickerEmoji);
-
-            return custom;
-        }).catch((error) => {
-            this.#custom = undefined;
-
-            throw error;
-        });
-
-        return this.#custom;
-    }
-
-    #unicodeData(): Promise<UnicodeData> {
-        this.#unicode ??= Promise.all([
-            this.#loaders.loadCompact(),
-            this.#loaders.loadMessages(),
-            this.#loaders.loadShortcodes(),
-        ]).then(([compact, messages, shortcodes]) => toUnicodeData(compact, messages, shortcodes))
-            .catch((error) => {
-                this.#unicode = undefined;
-
-                throw error;
-            });
-
-        return this.#unicode;
     }
 }

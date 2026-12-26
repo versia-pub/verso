@@ -4,6 +4,7 @@
  * @module
  */
 import type { Account, Client } from "../../api/mod.ts";
+import { shared } from "../../load/shared.ts";
 import { wait } from "../../session/context.ts";
 import type { Emoji, EmojiCatalog } from "../emoji/emoji-catalog.ts";
 import { pickedEmoji } from "../emoji/emoji-pick.ts";
@@ -69,7 +70,12 @@ export class Suggestions {
     readonly #recent: () => Emoji[];
     readonly #catalog: () => EmojiCatalog | undefined;
     readonly #tone: () => SkinTone;
-    #followed?: Promise<readonly Account[]>;
+
+    readonly #followedAccounts = shared(async (): Promise<readonly Account[]> => {
+        const page = await this.#api.accounts.following(this.#accountId, { limit: followingLimit });
+
+        return page.items;
+    });
 
     constructor(
         api: SuggestionsApi,
@@ -171,16 +177,5 @@ export class Suggestions {
         const tone = this.#tone();
 
         return found.slice(0, emojiLimit).map((emoji) => asEmoji(pickedEmoji(emoji, tone)));
-    }
-
-    #followedAccounts(): Promise<readonly Account[]> {
-        this.#followed ??= this.#api.accounts.following(this.#accountId, { limit: followingLimit })
-            .then((page) => page.items).catch((error) => {
-                this.#followed = undefined;
-
-                throw error;
-            });
-
-        return this.#followed;
     }
 }

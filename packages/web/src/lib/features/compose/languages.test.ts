@@ -1,5 +1,5 @@
-import { assertEquals, assertRejects } from "@std/assert";
-import { createLanguageLoader, languageName, languageOptions } from "./languages.ts";
+import { assertEquals } from "@std/assert";
+import { languageName, languageOptions } from "./languages.ts";
 
 const all = [
     { code: "fr", name: "French" },
@@ -27,31 +27,6 @@ Deno.test("names come from the locale, and from the server when it has none", ()
 
     assertEquals(others.find((option) => option.code === "fr")?.name, "Französisch");
     assertEquals(others.find((option) => option.code === "not a code")?.name, "Made Up");
-});
-
-Deno.test("the languages are requested once", async () => {
-    let calls = 0;
-    const api = { languages: () => (calls++, Promise.resolve(all)) };
-    const load = createLanguageLoader();
-
-    await load(api);
-    const again = await load(api);
-
-    assertEquals(again, all);
-    assertEquals(calls, 1);
-});
-
-Deno.test("a failed request is tried again", async () => {
-    let calls = 0;
-    const api = {
-        languages: () =>
-            ++calls === 1 ? Promise.reject(new Error("offline")) : Promise.resolve(all),
-    };
-    const load = createLanguageLoader();
-
-    await assertRejects(() => load(api), Error, "offline");
-
-    assertEquals(await load(api), all);
 });
 
 Deno.test("a language's name comes from the locale, or is the fallback when it has none", () => {
