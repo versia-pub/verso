@@ -5,7 +5,7 @@ import { fade, fly, type TransitionConfig } from "svelte/transition";
 // These match --duration-exit, --duration-base, --duration-spring and --ease-out in tokens.css.
 export const EXIT = 150;
 export const BASE = 200;
-const SPRING = 350;
+const SPRING = 220;
 export const EASE_OUT = "cubic-bezier(0.2, 0, 0, 1)";
 
 /** The duration for a Svelte transition: none when the viewer prefers reduced motion. */

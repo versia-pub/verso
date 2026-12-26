@@ -9,7 +9,7 @@ export const THRESHOLD = 6;
 /** How long a finger rests on a tile before it is a drag, so scrolling still works. */
 export const HOLD_MS = 300;
 /** Matches --duration-spring in tokens.css. */
-export const SETTLE_MS = 350;
+export const SETTLE_MS = 220;
 
 /** Resolves on the next frame that is drawn. */
 export const frame = (): Promise<void> =>

@@ -8,6 +8,7 @@ import { keepFocus } from "../../ui/keep-focus.ts";
 import { conceal, motionMs } from "../../ui/motion.ts";
 import { capitalised, mediaNoun } from "../../ui/status/labels.ts";
 import type { ComposerState } from "./composer-state.svelte.ts";
+import { SETTLE_MS } from "./media-drag-geometry.ts";
 import { TileDrag } from "./media-drag.svelte.ts";
 import MediaEditor from "./media-editor.svelte";
 import { type MediaAction, pendingStatus } from "./media-labels.ts";
@@ -135,7 +136,7 @@ const afterUpload = (): HTMLElement | undefined => {
                     style:translate={drag.id === item.id ? `${drag.x}px ${drag.y}px` : undefined}
                     data-media-id={item.id}
                     data-media={item.id}
-                    animate:flipTile={{ duration: motionMs(350) }}
+                    animate:flipTile={{ duration: motionMs(SETTLE_MS) }}
                     out:conceal
                     onoutrostart={(event) => event.currentTarget.setAttribute("inert", "")}
                 >

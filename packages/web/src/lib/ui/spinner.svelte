@@ -12,7 +12,7 @@ let { size }: Props = $props();
 @layer components {
     .spinner {
         display: flex;
-        animation: spinner-turn 0.9s linear infinite;
+        animation: spinner-turn var(--duration-loop) linear infinite;
     }
 
     @keyframes spinner-turn {

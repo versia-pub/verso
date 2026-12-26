@@ -50,7 +50,7 @@ onDestroy(() => {
 
     .skeleton__pulse {
         mask-image: var(--skeleton-mask, linear-gradient(#000 65%, transparent));
-        animation: skeleton-pulse 1.6s ease-in-out infinite;
+        animation: skeleton-pulse var(--duration-loop) ease-in-out infinite;
 
         /* The shapes are only backgrounds, which forced colours take away. */
         @media (forced-colors: active) {
