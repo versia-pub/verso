@@ -34,7 +34,6 @@ const remote = $derived(acct.includes("@"));
         min-width: 0;
         overflow: hidden;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     /* Shrinks first, ahead of the domain. */

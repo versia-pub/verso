@@ -66,7 +66,6 @@ let {
         padding: 0 var(--button-padding);
         border: 0;
         border-radius: var(--radius-md);
-        font-weight: 600;
         text-decoration: none;
         cursor: pointer;
         transition:
@@ -137,7 +136,6 @@ let {
         --button-padding: var(--space-3);
 
         min-height: calc(var(--size-target) - var(--space-1));
-        font-size: var(--text-sm);
     }
 
     .button--pill {

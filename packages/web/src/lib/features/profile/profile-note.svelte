@@ -105,14 +105,12 @@ const focus = (field: HTMLTextAreaElement): void => {
         align-items: center;
         gap: var(--space-2);
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .profile-note__label {
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
-        font-weight: 600;
     }
 
     .profile-note__input {
@@ -125,8 +123,6 @@ const focus = (field: HTMLTextAreaElement): void => {
         border-radius: var(--radius-md);
         background: transparent;
         color: var(--text);
-        font: inherit;
-        font-size: var(--text-md);
         field-sizing: content;
         resize: none;
         overflow-wrap: anywhere;

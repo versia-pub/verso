@@ -56,8 +56,6 @@ let { people, size, more = 0 }: Props = $props();
         padding-inline: var(--space-2);
         border-radius: calc(var(--stack-avatar) * var(--avatar-round));
         background: var(--stack-more-bg, var(--soft));
-        font-size: var(--text-sm);
-        font-weight: 600;
         transition: background-color var(--duration-fast) var(--ease-out);
     }
 }

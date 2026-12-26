@@ -59,7 +59,6 @@ const media = $derived(compactMedia(status));
     .status-thumbs__note {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 }
 </style>

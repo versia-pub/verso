@@ -97,10 +97,6 @@ const { session } = useApp();
     }
 
     .welcome__title {
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        line-height: var(--leading-tight);
         text-wrap: balance;
     }
 
@@ -114,7 +110,6 @@ const { session } = useApp();
     .welcome__note {
         margin-block-start: var(--space-3);
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .welcome :global(.welcome__login),

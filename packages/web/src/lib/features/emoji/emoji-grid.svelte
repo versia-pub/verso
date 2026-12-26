@@ -196,11 +196,6 @@ const keyOf = (item: PickerItem): string =>
         }
     }
 
-    .emoji-grid__char {
-        font-size: 1.5rem;
-        line-height: 1;
-    }
-
     .emoji-grid__image {
         inline-size: 1.75rem;
         block-size: 1.75rem;

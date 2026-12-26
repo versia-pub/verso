@@ -52,7 +52,6 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         padding: 0 var(--space-3);
         border-radius: calc(var(--radius-md) - var(--space-1));
         color: var(--muted);
-        font-weight: 600;
         cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),

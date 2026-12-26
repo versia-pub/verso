@@ -145,21 +145,12 @@ const Glyph = $derived(glyphs[icon]);
             width: 14px;
             height: 14px;
         }
-
-        .notification-icon__text {
-            font-size: 12px;
-        }
     }
 
     .notification-icon__emoji {
         width: var(--size-icon);
         height: var(--size-icon);
         object-fit: contain;
-    }
-
-    .notification-icon__text {
-        font-size: var(--text-md);
-        line-height: 1;
     }
 }
 </style>

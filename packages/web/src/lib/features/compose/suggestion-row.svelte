@@ -52,21 +52,14 @@ const app = useApp();
         min-width: 0;
     }
 
-    .suggestion-row__name {
-        font-weight: 600;
-    }
-
     .suggestion-row__name--account {
         color: var(--text);
-        font-family: var(--font-display);
     }
 
     .suggestion-row__emoji {
         flex: none;
         width: 1.5rem;
         height: 1.5rem;
-        font-size: 1.25rem;
-        line-height: 1.5rem;
         text-align: center;
         object-fit: contain;
     }

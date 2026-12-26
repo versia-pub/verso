@@ -104,7 +104,6 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-1) var(--space-3);
-        font-weight: 600;
     }
 
     /* Takes the line's spare room, so what follows is at its end or else on its own line. */
@@ -112,15 +111,12 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
         flex: 1 0 auto;
         max-width: 100%;
         color: var(--text);
-        font-family: var(--font-display);
-        font-size: var(--text-md);
         overflow-wrap: anywhere;
     }
 
     .list-row__names {
         margin: var(--space-1) 0 0;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .list-row__loading {

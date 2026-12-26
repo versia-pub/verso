@@ -29,8 +29,6 @@ let { id, description, children }: Props = $props();
 
     .option-text__description {
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 400;
     }
 }
 </style>

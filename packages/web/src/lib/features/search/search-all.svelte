@@ -224,7 +224,6 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
             border: var(--line) solid var(--edge);
             box-shadow: var(--edge-ring);
             border-radius: var(--radius-pill);
-            font-weight: 600;
         }
     }
 

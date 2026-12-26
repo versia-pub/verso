@@ -84,7 +84,6 @@ $effect(() => field?.focus());
 
     .link-field__error {
         margin: var(--space-1) 0 0;
-        font-size: var(--text-sm);
 
         &:empty {
             display: none;

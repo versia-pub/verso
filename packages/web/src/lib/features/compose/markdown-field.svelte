@@ -98,8 +98,6 @@ const onPaste = (event: ClipboardEvent): void => {
         outline: none;
         background: transparent;
         color: var(--text);
-        font: inherit;
-        font-family: var(--font-mono);
         field-sizing: content;
         overflow-wrap: anywhere;
         resize: none;

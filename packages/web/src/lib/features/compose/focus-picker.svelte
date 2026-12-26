@@ -178,8 +178,6 @@ const choose = (event: PointerEvent): void => {
         border-radius: var(--radius-pill);
         background: var(--image-label);
         color: var(--on-image);
-        font-size: var(--text-sm);
-        font-weight: 600;
         pointer-events: none;
         transition: opacity var(--duration-exit) var(--ease-out);
 

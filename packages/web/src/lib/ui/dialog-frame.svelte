@@ -96,7 +96,6 @@ let { id, title, heading, intro, bodyLabel, actions, picture, children, footer }
     .dialog-frame__intro {
         margin: var(--space-1) 0 0;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .dialog-frame > :global(.dialog-frame__body) {

@@ -261,7 +261,6 @@ const animate = (video: HTMLVideoElement): void => {
         overflow-y: auto;
         background: rgb(18 10 23 / 0.85);
         color: var(--on-image);
-        font-size: var(--text-sm);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
 
@@ -279,9 +278,6 @@ const animate = (video: HTMLVideoElement): void => {
         justify-content: center;
         background: var(--image-dim);
         color: var(--on-image);
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
         text-decoration: none;
     }
 
@@ -327,7 +323,6 @@ const animate = (video: HTMLVideoElement): void => {
         gap: var(--space-2);
         min-height: var(--size-target);
         padding: 0 var(--space-4);
-        font-weight: 600;
         transition: scale var(--duration-press) var(--ease-out);
     }
 

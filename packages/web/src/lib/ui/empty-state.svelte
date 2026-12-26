@@ -55,7 +55,6 @@ let { icon: Icon, title, hint, children, class: className, ...rest }: Props = $p
         margin: 0;
         max-inline-size: 100%;
         color: var(--text);
-        font-weight: 600;
         /* A title may quote what was searched for, which can be one long word. */
         overflow-wrap: anywhere;
     }
@@ -64,7 +63,6 @@ let { icon: Icon, title, hint, children, class: className, ...rest }: Props = $p
         margin: 0;
         max-inline-size: 28ch;
         color: var(--muted);
-        font-size: var(--text-sm);
         overflow-wrap: anywhere;
         text-wrap: balance;
     }

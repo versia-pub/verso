@@ -76,7 +76,6 @@ const textless = $derived(textOnly ? textlessLabel(status) : undefined);
     .status-compact__textless {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 }
 </style>

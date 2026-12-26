@@ -161,10 +161,6 @@ const local = $derived(!account.acct.includes("@"));
 
     .profile-header__name {
         margin: 0;
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 600;
-        line-height: var(--leading-tight);
         overflow-wrap: anywhere;
         text-wrap: balance;
         white-space: pre-line;
@@ -177,7 +173,6 @@ const local = $derived(!account.acct.includes("@"));
         gap: var(--space-1);
         margin: var(--space-1) 0 0;
         color: var(--muted);
-        font-size: var(--text-md);
     }
 
     .profile-header__user {

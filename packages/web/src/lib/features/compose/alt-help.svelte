@@ -68,8 +68,6 @@ $effect(() => {
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-3);
-        font-size: var(--text-sm);
-        line-height: 1.25rem;
 
         @media (width < 43.75em) {
             --popover-width: 100vw;
@@ -90,8 +88,6 @@ $effect(() => {
     .alt-help__tips {
         flex: none;
         margin-inline-start: auto;
-        font-weight: 600;
-        line-height: inherit;
         text-decoration: underline;
         text-underline-offset: var(--underline-offset);
     }
@@ -101,8 +97,6 @@ $effect(() => {
         gap: var(--space-1);
         padding-block: var(--space-1);
         padding-inline: var(--space-5) var(--space-2);
-        font-size: var(--text-sm);
-        line-height: var(--leading);
         list-style: disc;
     }
 }

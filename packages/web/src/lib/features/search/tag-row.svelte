@@ -61,16 +61,11 @@ let { tag, peak }: Props = $props();
 
     .tag-row__name {
         color: var(--text);
-        font-family: var(--font-display);
-        font-size: var(--text-md);
-        font-weight: 600;
         overflow-wrap: anywhere;
     }
 
     .tag-row__uses {
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
     }
 
     .tag-row__week {

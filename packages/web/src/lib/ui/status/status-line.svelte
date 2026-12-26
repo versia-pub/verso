@@ -30,8 +30,6 @@ let { icon: Icon, id, href, children }: Props = $props();
         padding: var(--space-3) var(--post-inset) 0
             calc(var(--post-inset) + var(--post-avatar) + var(--post-gap));
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 600;
         overflow-wrap: anywhere;
     }
 

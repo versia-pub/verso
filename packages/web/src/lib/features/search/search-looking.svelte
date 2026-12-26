@@ -48,8 +48,6 @@ $effect(() => {
     .search-looking__text {
         min-width: 0;
         margin: 0;
-        font-size: var(--text-md);
-        font-weight: 600;
         overflow-wrap: anywhere;
     }
 }

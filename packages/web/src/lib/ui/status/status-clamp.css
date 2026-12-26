@@ -29,7 +29,6 @@
         /* Full width, so a short right-to-left warning still starts at the right. */
         flex: 1;
         margin: 0;
-        font-weight: 600;
     }
 
     /* Plain lines of one size, as the clamp counts lines and not heights. The second class puts
@@ -45,11 +44,6 @@
 
         & > * + :where(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4, h5, h6) {
             margin-block-start: var(--space-1);
-        }
-
-        & :where(h1, h2, h3, h4, h5, h6) {
-            font: inherit;
-            font-weight: 600;
         }
 
         & :where(ul, ol) {

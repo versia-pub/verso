@@ -269,7 +269,6 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
 
     .status__layout--focal {
         row-gap: var(--space-2);
-        --status-text: var(--post-focal-text);
     }
 
     .status__layout--wide > .status__main {
@@ -303,13 +302,11 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .status__reply {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
         overflow-wrap: anywhere;
     }
 }

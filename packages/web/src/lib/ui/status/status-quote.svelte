@@ -42,7 +42,6 @@ const name = $derived(nameOf(status.account));
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         color: var(--text);
-        font-weight: 400;
         transition: background-color var(--duration-fast) var(--ease-out);
     }
 

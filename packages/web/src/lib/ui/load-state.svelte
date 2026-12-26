@@ -59,7 +59,6 @@ const retry = (): void => {
     .load-state__text {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 }
 </style>

@@ -59,10 +59,6 @@ const role = $derived(app.session.account?.role.name ?? "");
     .settings-menu__title {
         margin: var(--space-2) 0 var(--space-3);
         padding-inline: var(--side-nav-inset);
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 700;
-        line-height: var(--leading-tight);
     }
 
     .settings-menu__group {
@@ -83,7 +79,6 @@ const role = $derived(app.session.account?.role.name ?? "");
         margin: var(--space-2) 0 0;
         padding-inline: var(--side-nav-inset);
         color: var(--muted);
-        font-size: var(--text-xs);
     }
 }
 </style>

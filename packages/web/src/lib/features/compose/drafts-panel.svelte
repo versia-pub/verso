@@ -201,11 +201,6 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
     .drafts-panel__kind,
     .drafts-panel__time {
         color: var(--muted);
-        font-size: var(--text-sm);
-    }
-
-    .drafts-panel__kind {
-        font-weight: 600;
     }
 
     .drafts-panel__excerpt {

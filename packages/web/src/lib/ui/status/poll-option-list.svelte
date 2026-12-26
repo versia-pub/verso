@@ -54,7 +54,6 @@ const split = $derived(limitOptions(options, limit));
     .poll-option-list__more {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .poll-option-list__marker {

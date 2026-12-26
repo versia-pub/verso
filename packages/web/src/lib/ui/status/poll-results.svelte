@@ -117,7 +117,6 @@ export const focus = (): void => list?.focus({ preventScroll: true });
         position: relative;
         flex: none;
         margin-inline-start: auto;
-        font-weight: 600;
     }
 }
 </style>

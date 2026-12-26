@@ -58,7 +58,6 @@ let { src, focus, onReset }: Props = $props();
 
     .crop-previews__label {
         margin: 0;
-        line-height: 1.25rem;
     }
 
     /* Reset's label ends on the column's edge. */

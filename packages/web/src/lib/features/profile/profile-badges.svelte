@@ -70,7 +70,6 @@ const any = $derived(
         flex-wrap: wrap;
         gap: var(--space-2);
         padding: 0 var(--post-inset);
-        font-weight: 600;
         overflow-wrap: anywhere;
     }
 

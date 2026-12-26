@@ -72,10 +72,6 @@ const shape = $derived(SHAPES[index % SHAPES.length]);
         min-width: 0;
     }
 
-    .skeleton-request__handle {
-        font-size: var(--text-sm);
-    }
-
     .skeleton-request__actions {
         display: flex;
         flex: none;

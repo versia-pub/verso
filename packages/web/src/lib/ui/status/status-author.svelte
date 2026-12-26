@@ -63,14 +63,11 @@ const linked = $derived(size !== "compact" && size !== "full");
         width: 8ch;
         overflow: clip;
         color: var(--text);
-        font-family: var(--font-display);
-        font-weight: 600;
 
         &:any-link {
             /* Above the press targets of the time and the pencil, which can reach over its end. */
             position: relative;
             z-index: 1;
-            font-size: var(--text-md);
             text-decoration: none;
         }
 
@@ -114,7 +111,6 @@ const linked = $derived(size !== "compact" && size !== "full");
             width: auto;
             min-width: 0;
             overflow: visible;
-            font-size: var(--text-lg);
             overflow-wrap: anywhere;
             text-align: left;
             text-wrap: balance;

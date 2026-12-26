@@ -48,13 +48,6 @@ const classes = $derived(["brand-mark", size === "large" && "brand-mark--large",
         box-shadow: var(--edge-ring);
         background: var(--surface);
         color: var(--text);
-        font-family: var(--font-display);
-        font-size: var(--text-lg);
-        font-weight: 700;
-
-        &.brand-mark--large {
-            font-size: var(--text-xl);
-        }
     }
 }
 </style>

@@ -180,7 +180,6 @@ const removeOption = (index: number): void => {
         display: flex;
         align-items: center;
         color: var(--muted);
-        font-size: var(--text-sm);
         pointer-events: none;
     }
 
@@ -190,7 +189,6 @@ const removeOption = (index: number): void => {
 
     .poll-editor :global(.poll-editor__add) {
         justify-self: start;
-        font-size: var(--text-sm);
     }
 
     .poll-editor__settings {

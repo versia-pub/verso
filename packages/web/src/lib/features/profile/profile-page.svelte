@@ -294,7 +294,6 @@ $effect(() => {
 
     .profile-page__bio {
         max-inline-size: 65ch;
-        font-size: var(--text-md);
         overflow-wrap: anywhere;
     }
 

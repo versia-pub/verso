@@ -62,12 +62,6 @@ const retry = (): void => {
         outline-offset: 0;
     }
 
-    .pending-footer__posting,
-    .pending-footer__error {
-        font-size: var(--text-sm);
-        font-weight: 600;
-    }
-
     /* As tall as the row of actions, so nothing below moves when the post lands. */
     .pending-footer__posting {
         display: flex;

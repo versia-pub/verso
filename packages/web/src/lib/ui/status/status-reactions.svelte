@@ -107,8 +107,6 @@ const failed = new SvelteSet<string>();
         border-radius: var(--radius-pill);
         background: var(--soft);
         color: var(--text);
-        font-size: var(--text-sm);
-        font-weight: 600;
 
         &.status-reactions__reaction--me {
             background: color-mix(in srgb, var(--accent) 26%, var(--surface));

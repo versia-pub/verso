@@ -120,7 +120,6 @@ const vote = async (event: SubmitEvent): Promise<void> => {
         gap: var(--space-1);
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
 
         /* Each part brings its own dot, so a wrapped line starts with one rather than ending in one. */
         & > * + *::before {

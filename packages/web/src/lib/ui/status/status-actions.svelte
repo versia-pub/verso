@@ -218,8 +218,6 @@ const turnsOn =
         gap: var(--space-1);
         min-height: var(--size-action);
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 600;
         text-decoration: none;
         transition:
             color var(--duration-fast) var(--ease-out),

@@ -35,7 +35,6 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         color: var(--text);
-        font-weight: 400;
         text-decoration: none;
         transition: background-color var(--duration-fast) var(--ease-out);
     }
@@ -57,18 +56,12 @@ const domain = $derived(URL.canParse(card.url) ? new URL(card.url).hostname : ca
 
     .status-card__domain {
         color: var(--muted);
-        font-size: var(--text-sm);
-    }
-
-    .status-card__title {
-        font-weight: 600;
     }
 
     .status-card__description {
         display: -webkit-box;
         overflow: hidden;
         color: var(--muted);
-        font-size: var(--text-sm);
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         line-clamp: 2;

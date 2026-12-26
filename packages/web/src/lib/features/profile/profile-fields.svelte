@@ -51,8 +51,6 @@ let { account }: Props = $props();
 
     .profile-fields__name {
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 600;
         overflow-wrap: anywhere;
         white-space: pre-line;
     }
@@ -62,7 +60,6 @@ let { account }: Props = $props();
         align-items: flex-start;
         gap: var(--space-2);
         margin: 0;
-        font-size: var(--text-md);
     }
 
     .profile-fields__html {

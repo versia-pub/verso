@@ -52,17 +52,6 @@ export const focus = (): void => field?.focus();
         outline: none;
         background: transparent;
         color: var(--text);
-        font: inherit;
-
-        @media (width >= 43.75em) {
-            font-size: var(--text-md);
-            line-height: 1.5;
-        }
-
-        /* Below 16px iOS zooms the page on focus. */
-        @media (width < 43.75em) {
-            font-size: var(--text-md);
-        }
 
         &::placeholder {
             color: var(--muted);

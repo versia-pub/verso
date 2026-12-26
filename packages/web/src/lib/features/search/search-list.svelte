@@ -119,7 +119,6 @@ const app = useApp();
         margin: 0;
         padding: var(--space-3) var(--space-4) var(--space-2);
         color: var(--muted);
-        font-size: var(--text-sm);
         overflow-wrap: anywhere;
     }
 
@@ -142,8 +141,6 @@ const app = useApp();
         padding: var(--space-1) var(--space-3);
         border-radius: var(--radius-md);
         color: var(--text);
-        font-weight: 400;
-        line-height: 1.3;
         text-decoration: none;
     }
 
@@ -170,13 +167,8 @@ const app = useApp();
         min-width: 0;
     }
 
-    .search-list__title {
-        font-weight: 600;
-    }
-
     .search-list__sub {
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     /* The return key, on the row Enter opens. */

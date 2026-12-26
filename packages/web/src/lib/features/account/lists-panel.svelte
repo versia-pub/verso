@@ -147,7 +147,6 @@ const create = async (event: SubmitEvent): Promise<void> => {
     .lists-panel__text {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .lists-panel__body {

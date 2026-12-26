@@ -35,7 +35,6 @@ let { account, domain, fullHandle = false, end }: Props = $props();
         align-items: center;
         gap: var(--space-2);
         min-width: 0;
-        font-size: var(--text-sm);
 
         /* Less than an avatar (1.25rem), an 8ch name (4.8125), the gaps (1.5) and a time like
            "30 Sept" (4.4375): the handle and time take a second line. */

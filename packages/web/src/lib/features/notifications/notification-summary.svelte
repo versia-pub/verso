@@ -147,8 +147,6 @@ const lead = $derived(people.at(0));
         position: relative;
         max-width: 100%;
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 400;
         text-decoration: none;
 
         &:hover,

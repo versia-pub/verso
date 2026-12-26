@@ -82,10 +82,6 @@ const chips = $derived(
         white-space: pre-line;
     }
 
-    .profile-chips__text--time {
-        font-weight: 600;
-    }
-
     .profile-chips__detail {
         min-width: 0;
         color: var(--muted);

@@ -51,9 +51,6 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-pill);
         color: var(--muted);
-        font-size: var(--text-xs);
-        font-weight: 600;
-        line-height: 1;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out),

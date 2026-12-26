@@ -17,8 +17,6 @@ let { who }: Props = $props();
 @layer components {
     /* A name in a sentence reads as text; the underline shows it is a link on hover. */
     .notification-name {
-        font-weight: 600;
-
         &:any-link {
             /* Above the time's hit area, which reaches into the line over it. */
             position: relative;

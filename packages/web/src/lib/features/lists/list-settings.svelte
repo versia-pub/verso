@@ -91,13 +91,6 @@ const choose = (value: string): void => {
         padding-block: var(--space-2);
     }
 
-    /* Quieter than on a settings page, as the people come first. */
-    .list-settings :global(.settings-row__label) {
-        font-family: var(--font-body);
-        font-size: var(--text-md);
-        font-weight: 600;
-    }
-
     .list-settings :global(.settings-row__description) {
         margin-block-start: 0;
     }

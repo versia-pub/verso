@@ -76,9 +76,6 @@ const current = $derived(currentEntry(entries, pathname));
         gap: var(--space-1);
         min-width: var(--tab-bar-tab-width);
         color: var(--muted);
-        /* Large text must not make "Notifications" overlap its neighbours on a narrow phone. */
-        font-size: min(var(--text-xs), 3.4vw);
-        font-weight: 600;
         text-decoration: none;
         transition: color var(--duration-fast) var(--ease-out);
 

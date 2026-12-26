@@ -22,7 +22,6 @@
         /* The mentions a reply opens with name who it answers, so they sit back from the words. */
         & a.mention--lead {
             color: var(--mention-lead);
-            font-weight: inherit;
         }
 
         & .emoji {
@@ -38,27 +37,10 @@
             content: "…";
         }
 
-        & h1,
-        & h2,
-        & h3,
-        & h4,
-        & h5,
-        & h6 {
-            font-family: var(--font-display);
-            font-size: var(--text-lg);
-            line-height: var(--leading-tight);
-        }
-
         & blockquote {
             padding-inline-start: var(--space-3);
             border-inline-start: var(--line-strong) solid var(--accent);
             color: var(--muted);
-        }
-
-        & code,
-        & pre {
-            font-family: var(--font-mono);
-            font-size: 0.9em;
         }
 
         & code {

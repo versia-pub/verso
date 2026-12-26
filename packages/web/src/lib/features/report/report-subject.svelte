@@ -40,7 +40,6 @@ const handle = $derived(`@${target.account.acct}`);
         padding: var(--space-3);
         border-radius: var(--radius-md);
         background: var(--soft);
-        font-size: var(--text-sm);
 
         /* A chip's own fill is the card's. */
         & :global(.status-author__domain) {

@@ -74,10 +74,6 @@ const shape = $derived(shapes[index % shapes.length]);
         min-width: 0;
     }
 
-    .skeleton-notification__excerpt {
-        font-size: var(--text-sm);
-    }
-
     .skeleton-notification__actions {
         margin-block-start: var(--space-0);
     }
@@ -88,7 +84,6 @@ const shape = $derived(shapes[index % shapes.length]);
         gap: var(--space-1);
         padding: var(--space-3) var(--post-inset) 0;
         padding-inline-start: calc(var(--post-inset) + var(--post-avatar) + var(--post-gap));
-        font-size: var(--text-sm);
     }
 }
 </style>

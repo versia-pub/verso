@@ -117,7 +117,6 @@ const tick = (ruleId: string, ticked: boolean): void => {
         & > :global(.radio) {
             gap: var(--space-3);
             padding: var(--space-2) var(--report-reasons-inset);
-            font-weight: 600;
         }
 
         &:has(> :global(.radio :focus-visible)) {

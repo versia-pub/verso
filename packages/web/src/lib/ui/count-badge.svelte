@@ -25,10 +25,6 @@ let { count, class: className, ...rest }: Props = $props();
         border-radius: var(--radius-pill);
         background: var(--count-badge-fill, var(--accent));
         color: var(--count-badge-text, var(--on-accent));
-        font-size: var(--text-xs);
-        font-variant-numeric: tabular-nums;
-        font-weight: 600;
-        line-height: 1;
     }
 }
 </style>

@@ -43,7 +43,6 @@ let { lookingOn }: Props = $props();
     .search-skeleton__lines {
         flex: 1;
         min-width: 0;
-        font-size: var(--text-sm);
     }
 }
 </style>

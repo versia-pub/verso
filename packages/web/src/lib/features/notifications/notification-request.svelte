@@ -198,7 +198,6 @@ const answer = async (accept: boolean): Promise<void> => {
         margin: var(--space-2) 0 0 var(--notification-request-text);
         border-radius: var(--radius-md);
         color: var(--muted);
-        font-weight: 600;
 
         @container (inline-size >= 30rem) {
             flex: none;

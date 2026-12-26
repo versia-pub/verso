@@ -16,8 +16,6 @@ let { at }: Props = $props();
 @layer components {
     .relative-time {
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 500;
         white-space: nowrap;
     }
 }

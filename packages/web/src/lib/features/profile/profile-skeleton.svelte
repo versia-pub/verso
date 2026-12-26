@@ -106,14 +106,8 @@ const app = useApp();
         padding-inline: var(--post-inset);
     }
 
-    .profile-skeleton__name {
-        font-size: var(--text-xl);
-        line-height: var(--leading-tight);
-    }
-
     .profile-skeleton__handle {
         margin-block-start: var(--space-1);
-        font-size: var(--text-md);
     }
 
     .profile-skeleton__body {
@@ -121,14 +115,12 @@ const app = useApp();
         gap: var(--space-4);
         margin-block: var(--space-3) var(--space-5);
         padding-inline: var(--post-inset);
-        font-size: var(--text-md);
     }
 
     .profile-skeleton__counts {
         display: flex;
         flex-wrap: wrap;
         gap: 0 var(--space-5);
-        font-size: var(--text-sm);
     }
 
     .profile-skeleton__count {

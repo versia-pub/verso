@@ -166,7 +166,6 @@ const commit = (input: HTMLInputElement): void => {
         inline-size: calc((var(--digits) + var(--unit-chars) + 1) * 1ch);
         padding-inline: var(--space-3);
         border-inline: var(--line) solid var(--border);
-        font-weight: 600;
     }
 
     /* A width in `ch`, since `field-sizing` isn't in Firefox: the number and unit centre as a pair. */
@@ -179,7 +178,6 @@ const commit = (input: HTMLInputElement): void => {
         appearance: textfield;
         background: transparent;
         color: var(--text);
-        font: inherit;
         text-align: end;
 
         &:focus {
@@ -195,7 +193,6 @@ const commit = (input: HTMLInputElement): void => {
 
     .number-stepper__unit {
         color: var(--muted);
-        font-weight: 400;
     }
 }
 </style>

@@ -36,14 +36,11 @@ let { at, href, visibility }: Props = $props();
     .notification-time {
         flex: none;
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 500;
         white-space: nowrap;
     }
 
     .notification-time__link {
         color: inherit;
-        font-weight: inherit;
         text-decoration: none;
 
         &:hover {

@@ -79,28 +79,20 @@ const shape = $derived(focal ? FOCAL : SHAPES[index % SHAPES.length]);
         align-items: center;
         column-gap: var(--space-1);
         min-height: var(--post-avatar);
-        line-height: 1.35;
     }
 
     .skeleton-post__name {
         flex: 1 1 0;
         min-width: 0;
-        font-size: var(--text-md);
-    }
-
-    .skeleton-post--focal .skeleton-post__name {
-        font-size: var(--text-lg);
     }
 
     .skeleton-post__time {
         margin-inline-start: auto;
-        font-size: var(--text-sm);
     }
 
     .skeleton-post__handle {
         flex-basis: 100%;
         min-width: 0;
-        font-size: var(--text-sm);
     }
 
     .skeleton-post__text,
@@ -111,14 +103,6 @@ const shape = $derived(focal ? FOCAL : SHAPES[index % SHAPES.length]);
 
     .skeleton-post__text {
         padding-block-start: var(--space-1);
-    }
-
-    .skeleton-post--focal .skeleton-post__text {
-        font-size: var(--post-focal-text);
-    }
-
-    .skeleton-post__meta {
-        font-size: var(--text-sm);
     }
 }
 </style>

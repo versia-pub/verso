@@ -80,7 +80,6 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
         align-items: center;
         gap: var(--space-1);
         color: var(--muted);
-        font-size: var(--text-sm);
 
         /* The handle and domain take a line under the name. */
         &.status-header--stacked,
@@ -93,7 +92,6 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
         &.status-header--stacked {
             align-content: center;
             min-height: var(--post-avatar);
-            line-height: 1.35;
         }
 
         /* Less than an 8ch name (5.5rem), a 3ch domain (1.75), the gaps (0.75) and a date (5.25),
@@ -147,9 +145,8 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
 
     .status-header__link {
         min-width: 0;
-        /* The underline's colour, and a line no taller than the time's. */
+        /* The underline's colour. */
         color: var(--muted);
-        font-size: var(--text-sm);
         text-align: end;
         text-decoration: none;
 

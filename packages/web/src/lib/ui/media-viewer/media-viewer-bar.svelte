@@ -83,8 +83,6 @@ let {
 
     .media-viewer__counter {
         margin: 0;
-        font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
         text-align: center;
     }
 }

@@ -92,14 +92,11 @@ const detail = $derived(
 
     .account-menu__name {
         display: block;
-        font-family: var(--font-display);
-        font-weight: 600;
     }
 
     .account-menu__acct {
         display: block;
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .account-menu__button[aria-expanded="true"] {

@@ -51,7 +51,6 @@ const original = $derived(originalUrl(status.url, location.origin));
         display: grid;
         gap: var(--space-2);
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .status-focal-meta__line {

@@ -258,7 +258,6 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
 
     .composer-body__reply {
         margin: 0;
-        font-size: var(--text-sm);
     }
 
     .composer-body__reply--gone {
@@ -269,13 +268,6 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         .composer-body {
             /* A zero basis would ignore the height the text asks for. */
             flex: 1 1 auto;
-        }
-    }
-
-    @media (width < 43.75em) {
-        .composer-body {
-            /* iOS zooms into a field under 16px when it takes focus. */
-            font-size: var(--text-md);
         }
     }
 }

@@ -51,8 +51,6 @@ const href = $derived(link ? who.href : undefined);
 
     .person__name {
         color: var(--text);
-        font-family: var(--font-display);
-        font-weight: 600;
         /* A right-to-left name is cut at its own end, but starts where the others do. */
         text-align: left;
 

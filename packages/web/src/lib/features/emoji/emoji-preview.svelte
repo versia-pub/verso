@@ -101,13 +101,10 @@ let { emoji, tone, onTone }: Props = $props();
 
     .emoji-preview__hint {
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     .emoji-preview__char {
         flex: none;
-        font-size: 1.75rem;
-        line-height: 1;
     }
 
     .emoji-preview__image {
@@ -120,12 +117,6 @@ let { emoji, tone, onTone }: Props = $props();
     .emoji-preview__text {
         display: grid;
         min-inline-size: 0;
-        font-size: var(--text-sm);
-        line-height: var(--leading-tight);
-    }
-
-    .emoji-preview__label {
-        font-weight: 600;
     }
 
     .emoji-preview__code {
@@ -140,8 +131,6 @@ let { emoji, tone, onTone }: Props = $props();
         block-size: var(--size-target);
         border: var(--line) solid transparent;
         border-radius: var(--radius-md);
-        font-size: 1.25rem;
-        line-height: 1;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
@@ -163,8 +152,6 @@ let { emoji, tone, onTone }: Props = $props();
         inline-size: var(--size-target);
         block-size: var(--size-target);
         border-radius: var(--radius-md);
-        font-size: 1.25rem;
-        line-height: 1;
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);

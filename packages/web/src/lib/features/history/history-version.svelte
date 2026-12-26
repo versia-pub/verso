@@ -50,13 +50,10 @@ const empty = $derived(
     .history-version__heading {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 500;
     }
 
     .history-version__label {
         color: var(--text);
-        font-weight: 600;
     }
 
     .history-version__empty {

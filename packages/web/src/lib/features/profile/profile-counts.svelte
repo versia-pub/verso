@@ -60,7 +60,6 @@ const people = $derived([
         flex-wrap: wrap;
         gap: 0 var(--space-5);
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     /* Each is tall enough to press, and the row wraps between them. */
@@ -71,12 +70,10 @@ const people = $derived([
 
     .profile-counts__count {
         color: var(--text);
-        font-weight: 600;
     }
 
     .profile-counts__link {
         color: inherit;
-        font-weight: inherit;
         text-decoration: none;
 
         &:hover,

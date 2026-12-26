@@ -121,13 +121,11 @@ let { groups, summary }: Props = $props();
     .settings-list__label {
         flex: 1;
         min-width: 0;
-        font-weight: 600;
     }
 
     .settings-list__summary {
         min-width: 0;
         color: var(--muted);
-        font-size: var(--text-sm);
         text-align: end;
         overflow-wrap: anywhere;
     }

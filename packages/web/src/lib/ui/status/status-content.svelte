@@ -122,7 +122,6 @@ const unfocus = (text: HTMLElement): void => {
     .status-content__spoiler {
         flex: 1 1 12ch;
         margin: 0;
-        font-weight: 600;
         overflow-wrap: anywhere;
     }
 
@@ -161,7 +160,6 @@ const unfocus = (text: HTMLElement): void => {
     }
 
     .status-content__text {
-        font-size: var(--status-text, inherit);
         overflow-wrap: anywhere;
     }
 }

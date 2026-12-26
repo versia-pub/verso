@@ -75,7 +75,6 @@ const faces = $derived(
         padding: var(--space-1) var(--post-inset);
         border-bottom: var(--line) solid var(--border);
         color: var(--muted);
-        font-size: var(--text-sm);
 
         /* Up to the title, over the space under the timeline's line. */
         @media (width >= 43.75em) {

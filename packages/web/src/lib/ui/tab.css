@@ -8,8 +8,6 @@
         border-radius: var(--radius-md);
         background: transparent;
         color: var(--muted);
-        font: inherit;
-        font-weight: 600;
         text-decoration: none;
         transition:
             background-color var(--duration-fast) var(--ease-out),

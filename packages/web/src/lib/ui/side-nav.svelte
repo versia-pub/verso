@@ -139,10 +139,6 @@ const title = $derived(instance?.title ?? "Verso");
     }
 
     .side-nav__title {
-        font-family: var(--font-display);
-        font-size: var(--text-lg);
-        font-weight: 700;
-        line-height: var(--leading-tight);
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -153,7 +149,6 @@ const title = $derived(instance?.title ?? "Verso");
 
     .side-nav__domain {
         color: var(--muted);
-        font-size: var(--text-sm);
     }
 
     /* The padding leaves room for the focus ring, which the scroll container would clip. */
@@ -178,7 +173,6 @@ const title = $derived(instance?.title ?? "Verso");
         padding: 0 var(--side-nav-inset);
         border-radius: var(--radius-md);
         color: var(--text);
-        font-weight: 600;
         text-decoration: none;
         transition:
             background-color var(--duration-fast) var(--ease-out),

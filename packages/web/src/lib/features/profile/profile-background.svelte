@@ -32,14 +32,12 @@ let { account, hidden, ontoggle }: Props = $props();
     .profile-background {
         margin: calc(var(--space-3) * -1) 0 0;
         color: var(--muted);
-        font-size: var(--text-sm);
         overflow-wrap: anywhere;
     }
 
     /* Tall enough to press, like the counts above. */
     .profile-background__button {
         padding: var(--space-2) 0;
-        font: inherit;
         text-decoration: underline;
         text-underline-offset: var(--underline-offset);
     }

@@ -43,8 +43,6 @@ $effect(() => {
         margin-inline-start: auto;
         min-inline-size: 1.5rem;
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
     }
 
     .count-ring--over {

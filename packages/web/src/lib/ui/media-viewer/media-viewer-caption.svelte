@@ -30,8 +30,6 @@ let { text, element = $bindable(null) }: Props = $props();
         padding: var(--space-1) var(--space-2);
         overflow-y: auto;
         overscroll-behavior: contain;
-        font-size: var(--text-md);
-        line-height: 1.5;
         text-align: start;
         white-space: pre-wrap;
         text-wrap: pretty;

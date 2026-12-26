@@ -56,10 +56,6 @@ export const focus = (): void => {
         gap: var(--space-2);
     }
 
-    .alt-field__label {
-        line-height: 1.25rem;
-    }
-
     .alt-field__input {
         --alt-field-frame: calc(2 * var(--space-3) + 2 * var(--line));
 

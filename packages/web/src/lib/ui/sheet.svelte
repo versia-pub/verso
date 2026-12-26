@@ -51,8 +51,6 @@ let {
 
     .sheet__title {
         margin: 0 0 var(--space-2);
-        font-size: var(--text-xl);
-        font-weight: 700;
     }
 
     .sheet__body > :global(:first-child) {

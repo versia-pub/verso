@@ -107,8 +107,6 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
         border-style: dashed;
         border-color: var(--border);
         background: var(--swatch, var(--soft));
-        font-size: var(--text-lg);
-        font-weight: 600;
     }
 
     .swatch-picker__picker {
