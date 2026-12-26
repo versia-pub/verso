@@ -13,7 +13,7 @@ import type {
 import type { Live } from "../../live/live.svelte.ts";
 import type { Page } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
-import { GROUPED_TYPES, groupKeyOf } from "../../store/groups.ts";
+import { GROUPED_TYPES, groupKeyOf, loadGroups } from "../../store/groups.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
 import { FollowRequests } from "./requests.svelte.ts";
 import { Unread } from "./unread.svelte.ts";
@@ -38,13 +38,8 @@ export class NotificationsState {
 
     /** `feed` holds every notification group; `requestCount` is how many follow requests there are. */
     constructor(client: Client, store: StoreState, feed: Feed, requestCount: number) {
-        const load = async (query: PageQuery): Promise<GroupedNotificationsResults> =>
-            (await client.groupedNotifications.list({
-                ...query,
-                types: MENTION_TYPES,
-                grouped_types: GROUPED_TYPES,
-                expand_accounts: "partial_avatars",
-            })).body;
+        const load = (query: PageQuery): Promise<GroupedNotificationsResults> =>
+            loadGroups(client, { ...query, types: MENTION_TYPES });
 
         this.#client = client;
         this.#mentionsFeed = store.store.groupFeed(MENTIONS, load);

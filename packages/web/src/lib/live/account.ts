@@ -5,7 +5,7 @@
 import { type Client, createClient, type Notification } from "../api/mod.ts";
 import { StatusActions } from "../store/actions.ts";
 import type { Feed } from "../store/feed.ts";
-import { GROUPED_TYPES } from "../store/groups.ts";
+import { loadGroups } from "../store/groups.ts";
 import { type StatusLookup, storeWithLookup } from "../store/lookup.ts";
 import { PollActions } from "../store/poll-actions.ts";
 import { ReactionActions } from "../store/reaction-actions.ts";
@@ -61,15 +61,7 @@ export const startAccount = (
         delay,
     });
 
-    const notifications = store.groupFeed(
-        "notifications",
-        async (query) =>
-            (await client.groupedNotifications.list({
-                ...query,
-                grouped_types: GROUPED_TYPES,
-                expand_accounts: "partial_avatars",
-            })).body,
-    );
+    const notifications = store.groupFeed("notifications", (query) => loadGroups(client, query));
     live.subscribe({ stream: "user" }, {
         statuses: store.feed(
             "home",

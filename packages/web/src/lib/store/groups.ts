@@ -1,13 +1,15 @@
 /**
- * The logic of notification groups that doesn't need the store: their keys, their paging cursors
- * and how a live notification changes one.
+ * Notification groups apart from the store: their types and request, their keys, their paging
+ * cursors and how a live notification changes one.
  * @module
  */
 import type {
+    Client,
     GroupedNotificationsResults,
     Notification,
     NotificationGroup,
     NotificationType,
+    PageQuery,
     Status,
 } from "../api/mod.ts";
 import type { Cursors } from "./feed.ts";
@@ -22,6 +24,17 @@ export const GROUPED_TYPES: readonly NotificationType[] = [
 
 /** The types whose row shows the whole status, and with it the post it replies to. */
 export const WHOLE_STATUS_TYPES: readonly NotificationType[] = ["mention", "quote", "status"];
+
+/** Gets a page of the notification groups, grouped by `GROUPED_TYPES`. */
+export const loadGroups = async (
+    client: Pick<Client, "groupedNotifications">,
+    query: PageQuery & { readonly types?: readonly NotificationType[] },
+): Promise<GroupedNotificationsResults> =>
+    (await client.groupedNotifications.list({
+        ...query,
+        grouped_types: GROUPED_TYPES,
+        expand_accounts: "partial_avatars",
+    })).body;
 
 /** The statuses of `results` that a row shows as a whole post. */
 export const wholeStatusesOf = (results: GroupedNotificationsResults): Status[] => {
