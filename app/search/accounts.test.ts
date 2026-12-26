@@ -141,7 +141,6 @@ Deno.test("accounts the viewer follows or is followed by come first, then those 
     assertEquals(await test.find("ann", "carol"), ["anna", "annie", "anne", "annette"]);
     assertEquals(await test.find("ann", "alice", { limit: 2, offset: 1 }), ["annette", "anna"]);
     assertEquals(await test.find("ann", "alice", { following: true }), ["annie"]);
-    assertEquals(await test.find("a", "alice", { following: true }), []);
     assertEquals(await test.find("al", "alice", { following: true }), ["alice"]);
     // Following alice counts as much as being followed by her, so more followers win.
     await follow(test.ctx, "carol", "annette");
@@ -154,6 +153,14 @@ Deno.test("accounts the viewer follows or is followed by come first, then those 
     await updateProfile(test.ctx, "alice", { locked: true });
     await follow(test.ctx, "anna", "alice");
     assertEquals(await test.find("ann"), ["annie", "annette", "anna", "anne"]);
+});
+
+Deno.test("one letter finds names that start with it only among the accounts the viewer follows", async () => {
+    await using test = await openAnns();
+
+    assertEquals(await test.find("a", "alice", { following: true }), ["annie", "alice"]);
+    assertEquals(await test.find("a", "alice"), []);
+    assertEquals(await test.find("b", "alice", { following: true }), []);
 });
 
 Deno.test("the account at an address comes first, on the first page only", async () => {

@@ -34,7 +34,10 @@ export const accountIdsMatching = async (
 
     let query = ctx.db.selectFrom("accounts")
         .select("accounts.id")
-        .where(matching(ctx, accountIndex, "accounts.id", words))
+        .where(matching(ctx, accountIndex, "accounts.id", words, {
+            // Few enough accounts that one letter narrows them.
+            letterPrefixes: viewerId !== null && match.following,
+        }))
         .where("accounts.suspended_at", "is", null)
         .where("accounts.moved_to_account_id", "is", null);
 

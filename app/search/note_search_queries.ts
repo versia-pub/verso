@@ -67,7 +67,9 @@ const has = (ctx: Context, term: NoteTerm) => (eb: ExpressionBuilder<Database, "
     switch (term.kind) {
         case "words":
         case "phrase":
-            return matching(ctx, noteIndex, "notes.id", term.values, term.kind === "phrase");
+            return matching(ctx, noteIndex, "notes.id", term.values, {
+                phrase: term.kind === "phrase",
+            });
         case "hashtag":
             return usesAny(term.values)(eb);
         case "author":

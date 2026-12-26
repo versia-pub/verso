@@ -42,7 +42,8 @@ SQLite the plain table holds the reference and the FTS5 table only the words. Bo
 
 `matching` in `index_queries.ts` finds rows with words starting with each word searched for, so
 `verso soc` finds "Verso social". One-letter words only match whole words, since so many words start
-with any one letter. A phrase in quotes matches its words in order.
+with any one letter, except in a search of the accounts someone follows. A phrase in quotes matches
+its words in order.
 
 ## Statuses
 

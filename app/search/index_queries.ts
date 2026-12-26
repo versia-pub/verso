@@ -69,29 +69,33 @@ export const indexAccount = (
     words: readonly string[],
 ): Promise<void> => indexWords(ctx, accountIndex, accountId, words);
 
-/**
- * The shortest word matched as the start of words. A shorter one is matched only as a whole word,
- * since one letter starts most of them.
- */
-const minPrefixLength = 2;
+/** How words are matched. */
+export type Matching = {
+    /** Whether the words must come one after another, as whole words. */
+    readonly phrase?: boolean;
+    /**
+     * Whether one letter matches the words that start with it. It otherwise matches only as a whole
+     * word, since one letter starts most of them.
+     */
+    readonly letterPrefixes?: boolean;
+};
 
 /**
- * Whether the id in `column` is of something in `index` that has a word matching each of `words`: a
- * word that starts with it, or, if it's too short to be a prefix, the word itself. With `phrase`,
- * it has `words` one after another instead. Words are only letters and digits, so they never carry
- * query syntax.
+ * Whether the id in `column` is of something in `index` that has words starting with each of
+ * `words`, or matching them as `Matching` says. Words are only letters and digits, so they never
+ * carry query syntax.
  */
 export const matching = (
     ctx: Pick<Context, "db">,
     index: Index,
     column: string,
     words: readonly string[],
-    phrase = false,
+    { phrase = false, letterPrefixes = false }: Matching = {},
 ): Expression<SqlBool> => {
     const table = sql.table(index.table);
     const key = sql.ref(index.key);
 
-    const isPrefix = (word: string) => Array.from(word).length >= minPrefixLength;
+    const isPrefix = (word: string) => letterPrefixes || Array.from(word).length > 1;
 
     if (!usesSqlite(ctx.db)) {
         const query = phrase
