@@ -75,7 +75,7 @@ const detail = $derived(
         min-height: var(--size-target);
         padding: var(--space-2);
         border: 1px solid var(--border);
-        border-radius: var(--radius-xl);
+        border-radius: var(--radius-lg);
         background: var(--surface);
         color: var(--text);
         text-align: start;

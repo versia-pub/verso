@@ -15,7 +15,7 @@ let { children, ...rest }: Props = $props();
         margin: 0;
         padding: var(--space-2) var(--space-3) var(--space-1);
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
         font-weight: 600;
     }
 }

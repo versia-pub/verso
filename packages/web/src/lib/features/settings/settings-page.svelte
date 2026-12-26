@@ -135,7 +135,7 @@ $effect(() => {
     .settings__note {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .settings__cards {

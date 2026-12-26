@@ -180,7 +180,7 @@ const keyOf = (item: PickerItem): string =>
         display: grid;
         place-items: center;
         block-size: var(--emoji-cell);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
 
         &.emoji-grid__cell--active {
             background: var(--accent-soft);

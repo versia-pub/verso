@@ -46,7 +46,7 @@ let { type, checked, ...rest }: Props = $props();
             border-color var(--duration-fast) var(--ease-out);
 
         &[type="checkbox"] {
-            border-radius: var(--radius-xs);
+            border-radius: var(--radius-sm);
         }
 
         /* The clear border lets the fill and its hover reach the edge. */

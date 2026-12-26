@@ -80,7 +80,7 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
         align-items: center;
         gap: 0.375rem;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
 
         /* The handle and domain take a line under the name. */
         &.status-header--stacked,
@@ -125,7 +125,7 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
         position: relative;
         display: flex;
         flex: none;
-        border-radius: var(--radius-xs);
+        border-radius: var(--radius-sm);
         color: var(--muted);
         transition: color var(--duration-fast) var(--ease-out);
 

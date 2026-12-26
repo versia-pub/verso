@@ -46,11 +46,11 @@ const classes = $derived(["brand-mark", size === "large" && "brand-mark--large",
         background: var(--surface);
         color: var(--text);
         font-family: var(--font-display);
-        font-size: var(--text-xl);
+        font-size: var(--text-lg);
         font-weight: 700;
 
         &.brand-mark--large {
-            font-size: var(--text-2xl);
+            font-size: var(--text-xl);
         }
     }
 }

@@ -51,7 +51,7 @@ const original = $derived(originalUrl(status.url, location.origin));
         display: grid;
         gap: var(--space-2);
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .status-focal-meta__line {
@@ -69,7 +69,7 @@ const original = $derived(originalUrl(status.url, location.origin));
 
     .status-focal-meta__edited {
         position: relative;
-        border-radius: var(--radius-xs);
+        border-radius: var(--radius-sm);
         text-decoration: underline;
         text-underline-offset: 0.15em;
         transition: color var(--duration-fast) var(--ease-out);

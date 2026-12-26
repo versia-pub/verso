@@ -91,7 +91,7 @@ const Glyph = $derived(glyphs[icon]);
         justify-content: center;
         width: 30px;
         height: 30px;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         background: var(--notification-icon-bg);
         color: var(--notification-icon-color);
 
@@ -158,7 +158,7 @@ const Glyph = $derived(glyphs[icon]);
     }
 
     .notification-icon__text {
-        font-size: var(--text-lg);
+        font-size: var(--text-md);
         line-height: 1;
     }
 }

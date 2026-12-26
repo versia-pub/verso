@@ -101,7 +101,7 @@ let { emoji, tone, onTone }: Props = $props();
 
     .emoji-preview__hint {
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .emoji-preview__char {
@@ -120,7 +120,7 @@ let { emoji, tone, onTone }: Props = $props();
     .emoji-preview__text {
         display: grid;
         min-inline-size: 0;
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
         line-height: var(--leading-tight);
     }
 

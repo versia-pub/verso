@@ -170,7 +170,7 @@ const removeOption = (index: number): void => {
     }
 
     .poll-editor__marker--multiple {
-        border-radius: calc(var(--radius-xs) / 2);
+        border-radius: calc(var(--radius-sm) / 2);
     }
 
     .poll-editor__hint {
@@ -190,7 +190,7 @@ const removeOption = (index: number): void => {
 
     .poll-editor :global(.poll-editor__add) {
         justify-self: start;
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .poll-editor__settings {

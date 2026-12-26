@@ -93,9 +93,8 @@ $effect(() => {
         box-sizing: border-box;
         width: var(--list-width);
         max-height: 16rem;
-        padding: var(--space-2);
-        /* The rows' radius plus this padding, so the corners nest. */
-        border-radius: var(--radius-xl);
+        padding: var(--space-1);
+        border-radius: var(--radius-lg);
     }
 
     .editor-popup__option {

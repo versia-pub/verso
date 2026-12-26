@@ -51,7 +51,7 @@ const headingId = $props.id();
         justify-content: center;
         width: 2.25rem;
         height: 2.25rem;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         background: var(--accent-soft);
         color: var(--text);
     }

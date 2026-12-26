@@ -280,7 +280,7 @@ const animate = (video: HTMLVideoElement): void => {
         background: var(--image-dim);
         color: var(--on-image);
         font-family: var(--font-display);
-        font-size: var(--text-2xl);
+        font-size: var(--text-xl);
         font-weight: 700;
         text-decoration: none;
     }

@@ -52,7 +52,7 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
         border-radius: var(--radius-pill);
         background: var(--soft);
         color: var(--text);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
 
         &.schedule-chip--soon {
             border-color: var(--danger);

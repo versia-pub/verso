@@ -55,7 +55,7 @@ const bio = $derived(plainText(account.note));
 
     .profile-person__bio {
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .profile-person__action {

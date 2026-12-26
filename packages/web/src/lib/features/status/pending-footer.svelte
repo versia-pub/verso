@@ -58,7 +58,7 @@ const retry = (): void => {
 
     /* Close, so the ring clears the text above it and the divider below. */
     .pending-footer:focus-visible {
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         outline-offset: 0;
     }
 

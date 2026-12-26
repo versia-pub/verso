@@ -101,7 +101,7 @@ $effect(() => {
         gap: var(--space-1);
         padding-block: var(--space-1);
         padding-inline: var(--space-5) var(--space-2);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
         line-height: var(--leading);
         list-style: disc;
     }

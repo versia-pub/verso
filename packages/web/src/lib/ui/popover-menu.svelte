@@ -95,9 +95,8 @@ const isSheet = (): boolean => !anchored && isPhone();
 @layer components {
     .popover-menu {
         max-height: calc(100dvh - 2 * var(--space-4));
-        padding: var(--space-2);
-        /* The items' radius plus this padding, so the corners nest. */
-        border-radius: var(--radius-xl);
+        padding: var(--space-1);
+        border-radius: var(--radius-lg);
     }
 
     /* A menu above is as wide as its button unless its parent sets `--popover-width`, and stays on the page. */
@@ -235,7 +234,7 @@ const isSheet = (): boolean => !anchored && isPhone();
             max-height: calc(100dvh - var(--space-6) - env(safe-area-inset-top));
             padding-block-end: env(safe-area-inset-bottom);
             border-block-start: 1px solid var(--pop-border);
-            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
             background: var(--surface);
             box-shadow: var(--shadow-pop);
             transition: translate var(--duration-spring) var(--ease-out);
@@ -243,7 +242,7 @@ const isSheet = (): boolean => !anchored && isPhone();
 
         .popover-menu:not(.popover-menu--anchored) .popover-menu__body {
             min-height: 0;
-            /* The items' radius plus this padding, so the corners nest, with room for focus rings. */
+            /* Room for the items' focus rings. */
             padding: var(--space-2);
             overflow-y: auto;
             overscroll-behavior: contain;

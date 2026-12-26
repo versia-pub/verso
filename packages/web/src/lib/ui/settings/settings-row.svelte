@@ -70,14 +70,14 @@ const descriptionId = $derived(`${id}-description`);
 
     .settings-row__label {
         font-family: var(--font-display);
-        font-size: var(--text-base);
+        font-size: var(--text-md);
         font-weight: 700;
     }
 
     .settings-row__description {
         margin: var(--space-1) 0 0;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .settings-row__control {

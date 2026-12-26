@@ -192,7 +192,7 @@ const start = (groups: readonly SeedGroup[]): void => {
     .debug-menu__title {
         margin: 0;
         font-family: var(--font-display);
-        font-size: var(--text-lg);
+        font-size: var(--text-md);
         letter-spacing: var(--tracking-heading);
     }
 

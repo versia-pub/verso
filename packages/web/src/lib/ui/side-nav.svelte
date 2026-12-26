@@ -142,7 +142,7 @@ const longTitle = $derived(Array.from(title).length > 14);
 
     .side-nav__title {
         font-family: var(--font-display);
-        font-size: var(--text-xl);
+        font-size: var(--text-lg);
         font-weight: 700;
         line-height: var(--leading-tight);
         display: -webkit-box;
@@ -153,7 +153,7 @@ const longTitle = $derived(Array.from(title).length > 14);
         text-wrap: balance;
 
         &.side-nav__title--long {
-            font-size: var(--text-base);
+            font-size: var(--text-md);
         }
     }
 

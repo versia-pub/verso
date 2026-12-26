@@ -71,7 +71,7 @@ const shape = $derived(SHAPES[index % SHAPES.length]);
     }
 
     .skeleton-request__handle {
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .skeleton-request__actions {

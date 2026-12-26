@@ -140,7 +140,7 @@ const app = useApp();
         min-height: 48px;
         margin: 2px var(--space-2);
         padding: var(--space-1) var(--space-2);
-        border-radius: var(--radius-xs);
+        border-radius: var(--radius-sm);
         color: var(--text);
         font-weight: 400;
         line-height: 1.3;
@@ -185,7 +185,7 @@ const app = useApp();
         width: 30px;
         height: 24px;
         border: 1px solid var(--control-border);
-        border-radius: var(--radius-xs);
+        border-radius: var(--radius-sm);
         background: var(--surface);
     }
 

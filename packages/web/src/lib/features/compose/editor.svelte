@@ -151,7 +151,7 @@ const mount: Attachment<HTMLElement> = (node) => {
         min-width: 0;
 
         @media (width >= 43.75em) {
-            font-size: var(--text-lg);
+            font-size: var(--text-md);
             line-height: 1.5;
         }
     }

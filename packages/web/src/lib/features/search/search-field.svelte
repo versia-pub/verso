@@ -138,7 +138,7 @@ export const blur = (): void => input?.blur();
         border: 0;
         background: transparent;
         color: var(--text);
-        font-size: var(--text-base);
+        font-size: var(--text-md);
         text-overflow: ellipsis;
         opacity: 0;
         appearance: none;

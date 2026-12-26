@@ -41,7 +41,7 @@ const id = $props.id();
         align-items: center;
         gap: var(--space-2);
         min-block-size: var(--size-target);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
         cursor: pointer;
     }
 }

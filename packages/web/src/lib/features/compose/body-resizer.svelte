@@ -237,7 +237,7 @@ const onKey = (event: KeyboardEvent): void => {
         /* Inside the box, since the dialog's edge would clip an outer ring. */
         &:focus-visible {
             /* Not at rest: hit testing would cut the corners off the 24px target. */
-            border-radius: var(--radius-xs);
+            border-radius: var(--radius-sm);
             outline-offset: calc(-1 * var(--focus-width));
         }
 

@@ -258,7 +258,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
 
     .composer-body__reply {
         margin: 0;
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .composer-body__reply--gone {
@@ -275,7 +275,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
     @media (width < 43.75em) {
         .composer-body {
             /* iOS zooms into a field under 16px when it takes focus. */
-            font-size: var(--text-base);
+            font-size: var(--text-md);
         }
     }
 }

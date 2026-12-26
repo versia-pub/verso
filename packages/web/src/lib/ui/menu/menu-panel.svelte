@@ -49,7 +49,7 @@ const focusFirst = (panel: HTMLElement): void => {
     .menu-panel__title {
         margin: 0;
         font-family: var(--font-display);
-        font-size: var(--text-lg);
+        font-size: var(--text-md);
         font-weight: 700;
         overflow-wrap: anywhere;
     }
@@ -57,7 +57,7 @@ const focusFirst = (panel: HTMLElement): void => {
     .menu-panel__text {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .menu-panel__actions {

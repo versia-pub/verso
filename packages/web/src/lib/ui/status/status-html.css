@@ -45,7 +45,7 @@
         & h5,
         & h6 {
             font-family: var(--font-display);
-            font-size: var(--text-xl);
+            font-size: var(--text-lg);
             line-height: var(--leading-tight);
             letter-spacing: var(--tracking-heading);
         }
@@ -64,14 +64,14 @@
 
         & code {
             padding: 0.1em 0.3em;
-            border-radius: var(--radius-xs);
+            border-radius: var(--radius-sm);
             background: var(--soft);
         }
 
         & pre {
             overflow-x: auto;
             padding: var(--space-3);
-            border-radius: var(--radius-sm);
+            border-radius: var(--radius-md);
             background: var(--soft);
         }
 

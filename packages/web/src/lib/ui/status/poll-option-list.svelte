@@ -69,7 +69,7 @@ const split = $derived(limitOptions(options, limit));
         border-radius: 50%;
 
         &.poll-option-list__marker--multiple {
-            border-radius: calc(var(--radius-xs) / 2);
+            border-radius: calc(var(--radius-sm) / 2);
         }
     }
 }

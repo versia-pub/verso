@@ -60,7 +60,7 @@ const role = $derived(app.session.account?.role.name ?? "");
         margin: var(--space-2) 0 var(--space-3);
         padding-inline: var(--side-nav-inset);
         font-family: var(--font-display);
-        font-size: var(--text-2xl);
+        font-size: var(--text-xl);
         font-weight: 700;
         letter-spacing: var(--tracking-heading);
         line-height: var(--leading-tight);

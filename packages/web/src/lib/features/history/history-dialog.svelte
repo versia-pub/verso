@@ -126,7 +126,7 @@ const status = $derived.by((): LoadStatus => {
         margin: 0;
         padding-block: var(--space-3);
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .history-dialog__version {

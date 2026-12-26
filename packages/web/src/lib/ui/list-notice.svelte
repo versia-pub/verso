@@ -74,7 +74,7 @@ let {
         gap: var(--space-3);
         margin-block: var(--space-2);
         padding: var(--space-3) var(--space-4);
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         background: var(--soft);
     }
 

@@ -107,7 +107,7 @@ const app = useApp();
     }
 
     .profile-skeleton__name {
-        font-size: var(--text-2xl);
+        font-size: var(--text-xl);
         line-height: var(--leading-tight);
     }
 
@@ -121,14 +121,14 @@ const app = useApp();
         gap: var(--space-4);
         margin-block: var(--space-3) var(--space-5);
         padding-inline: var(--post-inset);
-        font-size: var(--text-base);
+        font-size: var(--text-md);
     }
 
     .profile-skeleton__counts {
         display: flex;
         flex-wrap: wrap;
         gap: 0 var(--space-5);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .profile-skeleton__count {

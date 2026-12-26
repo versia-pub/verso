@@ -92,7 +92,7 @@ $effect(() => {
         max-width: none;
         padding: 0;
         border: 1px solid var(--pop-border);
-        border-radius: var(--radius-xl);
+        border-radius: var(--radius-lg);
         background: var(--surface);
         color: var(--text);
         box-shadow: var(--shadow-pop);
@@ -231,7 +231,7 @@ $effect(() => {
             margin: auto 0 0;
             border-inline: 0;
             border-block-end: 0;
-            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
         }
     }
 }

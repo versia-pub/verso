@@ -119,7 +119,7 @@ const wheel: Attachment<HTMLElement> = (node) => {
         place-items: center;
         block-size: 2rem;
         border: 1px solid transparent;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         color: var(--muted);
         transition:
             background-color var(--duration-fast) var(--ease-out),

@@ -66,7 +66,7 @@ const avatarOf = (accountId: string): string | undefined =>
         min-width: 0;
         max-width: 100%;
         min-height: var(--size-target);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
         font-weight: 600;
     }
 

@@ -60,7 +60,7 @@ const people = $derived([
         flex-wrap: wrap;
         gap: 0 var(--space-5);
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     /* Each is tall enough to press, and the row wraps between them. */

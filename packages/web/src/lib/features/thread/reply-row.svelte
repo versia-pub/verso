@@ -55,7 +55,7 @@ const label = $derived(
         padding: var(--row-pad) var(--post-inset);
         border-top: 1px solid var(--border);
         color: var(--muted);
-        font-size: var(--text-base);
+        font-size: var(--text-md);
         text-align: start;
         transition: background-color var(--duration-fast) var(--ease-out);
 

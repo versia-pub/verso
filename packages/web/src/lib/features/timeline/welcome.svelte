@@ -98,7 +98,7 @@ const { session } = useApp();
 
     .welcome__title {
         font-family: var(--font-display);
-        font-size: var(--text-2xl);
+        font-size: var(--text-xl);
         font-weight: 700;
         line-height: var(--leading-tight);
         letter-spacing: var(--tracking-heading);

@@ -50,7 +50,7 @@ const media = $derived(compactMedia(status));
         display: block;
         width: 100%;
         height: 100%;
-        border-radius: var(--radius-xs);
+        border-radius: var(--radius-sm);
         object-fit: cover;
         outline: 1px solid var(--image-outline);
         outline-offset: -1px;

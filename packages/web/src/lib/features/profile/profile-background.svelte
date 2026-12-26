@@ -32,7 +32,7 @@ let { account, hidden, ontoggle }: Props = $props();
     .profile-background {
         margin: calc(var(--space-3) * -1) 0 0;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
         overflow-wrap: anywhere;
     }
 

@@ -300,7 +300,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         border: 1px solid var(--border);
         border-radius: var(--radius-md);
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .status__reply {

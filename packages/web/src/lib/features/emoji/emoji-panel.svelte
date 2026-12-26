@@ -82,7 +82,7 @@ export const focus = (): void => panel?.focus();
         margin: var(--space-2) 0;
         padding: 0;
         overflow: hidden;
-        border-radius: var(--radius-xl);
+        border-radius: var(--radius-lg);
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
 
         &:popover-open {
@@ -118,7 +118,7 @@ export const focus = (): void => panel?.focus();
             margin: 0;
             padding-block-end: env(safe-area-inset-bottom);
             border-width: 1px 0 0;
-            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
             position-try-fallbacks: none;
 
             /* It slides by its whole height at full opacity, with no overshoot that would show a gap. */

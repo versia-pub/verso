@@ -113,7 +113,7 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
         max-width: 100%;
         color: var(--text);
         font-family: var(--font-display);
-        font-size: var(--text-lg);
+        font-size: var(--text-md);
         overflow-wrap: anywhere;
     }
 

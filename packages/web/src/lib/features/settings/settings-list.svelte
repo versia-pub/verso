@@ -111,7 +111,7 @@ let { groups, summary }: Props = $props();
         justify-content: center;
         width: 2.25rem;
         height: 2.25rem;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         background: var(--accent-soft);
     }
 
@@ -124,7 +124,7 @@ let { groups, summary }: Props = $props();
     .settings-list__summary {
         min-width: 0;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
         text-align: end;
         overflow-wrap: anywhere;
     }

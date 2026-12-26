@@ -57,7 +57,7 @@ $effect(() => actions?.querySelector("button")?.focus({ preventScroll: true }));
     .list-delete__text {
         margin: 0;
         color: var(--muted);
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .list-delete__actions {

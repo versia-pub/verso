@@ -85,11 +85,11 @@ const shape = $derived(focal ? FOCAL : SHAPES[index % SHAPES.length]);
     .skeleton-post__name {
         flex: 1 1 0;
         min-width: 0;
-        font-size: var(--text-base);
+        font-size: var(--text-md);
     }
 
     .skeleton-post--focal .skeleton-post__name {
-        font-size: var(--text-xl);
+        font-size: var(--text-lg);
     }
 
     .skeleton-post__time {
@@ -100,7 +100,7 @@ const shape = $derived(focal ? FOCAL : SHAPES[index % SHAPES.length]);
     .skeleton-post__handle {
         flex-basis: 100%;
         min-width: 0;
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 
     .skeleton-post__text,
@@ -118,7 +118,7 @@ const shape = $derived(focal ? FOCAL : SHAPES[index % SHAPES.length]);
     }
 
     .skeleton-post__meta {
-        font-size: var(--text-meta);
+        font-size: var(--text-sm);
     }
 }
 </style>
