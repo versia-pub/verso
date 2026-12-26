@@ -123,6 +123,8 @@ export default defineConfig(({ command }) => ({
         }),
         ...(command === "serve" ? [throwawayVerso(), devJsonImports()] : [precompress()]),
     ],
+    // The page's policy blocks `data:` URLs, which Vite would make of small fonts and pictures.
+    build: { assetsInlineLimit: 0 },
     // The backend's origin is the dev server's, so the seeded app's redirect URI matches.
     server: {
         port: 5173,

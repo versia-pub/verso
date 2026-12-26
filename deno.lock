@@ -34,6 +34,7 @@
     "jsr:@std/toml@1.0.11": "1.0.11",
     "npm:@electric-sql/pglite@0.5.10": "0.5.10",
     "npm:@fontsource-variable/bricolage-grotesque@5.3.0": "5.3.0",
+    "npm:@fontsource-variable/jetbrains-mono@5.3.1": "5.3.1",
     "npm:@fontsource-variable/onest@5.3.1": "5.3.1",
     "npm:@lucide/svelte@1.77.0": "1.77.0_svelte@5.57.3",
     "npm:@playwright/test@1.64.1": "1.64.1",
@@ -229,6 +230,9 @@
     },
     "@fontsource-variable/bricolage-grotesque@5.3.0": {
       "integrity": "sha512-TLi9Q4hJjS2UvoTMRSS2nHu6c4R56lAw60NR9QYtVRCHn0XtsFpiEhNffZ8Glsoxu6wEEwLKBP8lb94J52PNBA=="
+    },
+    "@fontsource-variable/jetbrains-mono@5.3.1": {
+      "integrity": "sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg=="
     },
     "@fontsource-variable/onest@5.3.1": {
       "integrity": "sha512-xaaw6G4HDB2/RczsWLD/2bnib4ykmQlTlBUN3GOEOiyErilZukQWVJG95h9zwAy0i8KY+QzDa+COPfqhI72Acw=="
@@ -1225,6 +1229,7 @@
       "packages/web": {
         "dependencies": [
           "npm:@fontsource-variable/bricolage-grotesque@5.3.0",
+          "npm:@fontsource-variable/jetbrains-mono@5.3.1",
           "npm:@fontsource-variable/onest@5.3.1",
           "npm:@lucide/svelte@1.77.0",
           "npm:@playwright/test@1.64.1",

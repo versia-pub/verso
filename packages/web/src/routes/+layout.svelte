@@ -1,5 +1,6 @@
 <script lang="ts">
 import "@fontsource-variable/bricolage-grotesque/opsz.css";
+import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/onest";
 import "../lib/ui/tokens.css";
 import "../lib/ui/base.css";

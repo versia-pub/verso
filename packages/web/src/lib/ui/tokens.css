@@ -63,7 +63,8 @@
 
         --font-display: "Bricolage Grotesque Variable", "Avenir Next", "Segoe UI", system-ui, sans-serif;
         --font-body: "Onest Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-        --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+        --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+            monospace;
 
         --text-xs: 0.75rem;
         --text-sm: 0.875rem;
