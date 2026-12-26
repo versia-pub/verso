@@ -46,11 +46,11 @@ import LogIn from "@lucide/svelte/icons/log-in";
 import Plus from "@lucide/svelte/icons/plus";
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
-import { backTakesHistory } from "../app/back.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountActions from "./account-actions.svelte";
 import Avatar from "./avatar.svelte";
+import BackButton from "./back-button.svelte";
 import Button from "./button.svelte";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "./menu/mod.ts";
 import NavIcon from "./nav-icon.svelte";
@@ -78,18 +78,6 @@ const name = $derived(
     session.account === undefined ? session.current?.acct : nameOf(session.account),
 );
 const current = $derived(currentEntry(entries, pathname));
-
-const goBack = (event: MouseEvent): void => {
-    if (
-        back?.history !== true ||
-        !backTakesHistory(event, globalThis.navigation?.currentEntry?.index)
-    ) {
-        return;
-    }
-
-    event.preventDefault();
-    history.back();
-};
 </script>
 
 {#snippet heading()}
@@ -114,15 +102,13 @@ const goBack = (event: MouseEvent): void => {
     ]}
 >
     {#if back !== undefined}
-        <Button
-            variant="icon"
+        <BackButton
             class="top-bar__button top-bar__back"
             href={back.href}
-            aria-label={back.label}
-            onclick={goBack}
-        >
-            <NavIcon icon="arrow-left" size={24} />
-        </Button>
+            label={back.label}
+            history={back.history}
+            size={24}
+        />
     {/if}
     {#if visitor}
         {@render heading()}
