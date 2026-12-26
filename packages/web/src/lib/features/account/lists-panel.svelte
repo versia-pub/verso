@@ -1,15 +1,19 @@
 <script module lang="ts">
 import type { Client, List } from "../../api/mod.ts";
+import type { ListsState } from "../lists/lists-state.svelte.ts";
 import { ListMembership } from "../profile/list-membership.svelte.ts";
 
 /** The viewer's lists and which of them hold the account `accountId`, not loaded yet. */
-export const listsOf = (client: Client, accountId: string): ListMembership =>
-    new ListMembership({
-        lists: () => client.lists.list(),
-        accountLists: (id) => client.accounts.lists(id),
-        add: (listId, id) => client.lists.addAccounts(listId, [id]),
-        remove: (listId, id) => client.lists.removeAccounts(listId, [id]),
-    }, accountId);
+export const listsOf = (client: Client, lists: ListsState, accountId: string): ListMembership =>
+    new ListMembership(
+        {
+            accountLists: (id) => client.accounts.lists(id),
+            add: (listId, id) => client.lists.addAccounts(listId, [id]),
+            remove: (listId, id) => client.lists.removeAccounts(listId, [id]),
+        },
+        lists,
+        accountId,
+    );
 </script>
 
 <script lang="ts">

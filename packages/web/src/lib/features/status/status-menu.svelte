@@ -69,7 +69,7 @@ const load = $derived(
         relationshipLoad(authorId, app.store.store, app.client.accounts),
 );
 
-const membership = $derived(app.client && listsOf(app.client, authorId));
+const membership = $derived(app.client && app.lists && listsOf(app.client, app.lists, authorId));
 
 // It runs before the popover shows, so it never changes what is on screen as it fades out.
 const onBeforeToggle = (event: ToggleEvent): void => {

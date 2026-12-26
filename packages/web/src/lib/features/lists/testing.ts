@@ -54,3 +54,54 @@ export const answeringMembers = (...answers: Answer[]): Answering => {
 
     return { lists, store, asked };
 };
+
+type Call = { method: string; args: unknown[]; done: PromiseWithResolvers<unknown> };
+
+type OpenCalls = {
+    calls: Call[];
+    call: (method: string) => (...args: unknown[]) => Promise<unknown>;
+    /** The calls made to `method`, oldest first. */
+    open: (method: string) => Call[];
+};
+
+/** Fake calls that stay open until the test settles them. */
+export const openCalls = (): OpenCalls => {
+    const calls: Call[] = [];
+    const call = (method: string) => (...args: unknown[]) => {
+        const done = Promise.withResolvers<unknown>();
+        calls.push({ method, args, done });
+
+        return done.promise;
+    };
+    const open = (method: string) => calls.filter((c) => c.method === method);
+
+    return { calls, call, open };
+};
+
+/** Lets what a settled call leads to run. */
+export const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+type OpenLists = OpenCalls & Pick<Answering, "lists" | "store">;
+
+/** A state of lists whose requests stay open until the test settles them. */
+export const openLists = (): OpenLists => {
+    const calls = openCalls();
+    const { call } = calls;
+    const store = new StoreState(new Store());
+    const lists = new ListsState(
+        {
+            lists: {
+                list: call("lists"),
+                create: call("create"),
+                update: call("update"),
+                delete: call("delete"),
+                accounts: call("accounts"),
+                addAccounts: call("addAccounts"),
+                removeAccounts: call("removeAccounts"),
+            },
+        } as unknown as ConstructorParameters<typeof ListsState>[0],
+        store,
+    );
+
+    return { ...calls, lists, store };
+};

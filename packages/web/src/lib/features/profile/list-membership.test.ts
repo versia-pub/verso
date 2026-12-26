@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { flushSync } from "svelte";
 import type { List } from "../../api/mod.ts";
 import { importRunes } from "../../testing/runes.ts";
+import { openLists, settle } from "../lists/testing.ts";
 
 const { ListMembership } = await importRunes<typeof import("./list-membership.svelte.ts")>(
     import.meta.resolve("./list-membership.svelte.ts"),
@@ -18,27 +19,15 @@ const list = (id: string, title = `List ${id}`): List => ({
     exclusive: false,
 });
 
-type Call = { method: string; args: string[]; done: PromiseWithResolvers<unknown> };
-
-/** An api whose calls stay open until the test settles them. */
+/** A membership of the account "2" whose calls stay open until the test settles them. */
 const setup = () => {
-    const calls: Call[] = [];
-    const call = (method: string) => (...args: string[]) => {
-        const done = Promise.withResolvers<unknown>();
-        calls.push({ method, args, done });
-
-        return done.promise;
-    };
+    const { lists, calls, call, open } = openLists();
     const api = {
-        lists: call("lists"),
         accountLists: call("accountLists"),
         add: call("add"),
         remove: call("remove"),
     } as never as ConstructorParameters<typeof ListMembership>[0];
-    const membership = new ListMembership(api, "2");
-
-    /** The open calls to `method`, oldest first. */
-    const open = (method: string) => calls.filter((c) => c.method === method);
+    const membership = new ListMembership(api, lists, "2");
 
     /** Loads with lists a and b, of which the account is in the ones named. */
     const loaded = async (...member: string[]) => {
@@ -48,7 +37,7 @@ const setup = () => {
         await loading;
     };
 
-    return { membership, calls, open, loaded };
+    return { membership, lists, calls, open, loaded };
 };
 
 Deno.test("it is loading until both calls answer, then holds the lists in order and the ones the account is in", async () => {
@@ -250,6 +239,21 @@ Deno.test("a load that answers while a removal is pending keeps the account out 
     assertEquals(membership.has("a"), false);
 });
 
+Deno.test("a toggle that finishes while a load runs outlasts the older answer", async () => {
+    const { membership, open, loaded } = setup();
+    await loaded();
+    const loading = membership.load();
+    open("accountLists").at(-1)?.done.resolve([]);
+
+    const toggling = membership.toggle("a");
+    open("add")[0].done.resolve(undefined);
+    await toggling;
+    open("lists").at(-1)?.done.resolve([list("a"), list("b")]);
+    await loading;
+
+    assertEquals(membership.has("a"), true);
+});
+
 Deno.test("a reload keeps the loaded lists shown until it answers, then shows the answer", async () => {
     const { membership, open, loaded } = setup();
     await loaded("a");
@@ -282,4 +286,34 @@ Deno.test("an effect reading a list's membership reruns when it is toggled", asy
     stop();
 
     assertEquals(seen, [false, true]);
+});
+
+Deno.test("the panel's lists follow the ones made and deleted elsewhere", async () => {
+    const { membership, lists, open, loaded } = setup();
+    await loaded("a");
+
+    const made = lists.create({ title: "New" });
+    open("create")[0].done.resolve(list("c"));
+    await made;
+    const removed = lists.remove("a");
+    await settle();
+    open("delete")[0].done.resolve(undefined);
+    await removed;
+
+    assertEquals(membership.lists.map(({ id }) => id), ["b", "c"]);
+});
+
+Deno.test("shows no lists until it knows which ones hold the account", async () => {
+    const { membership, lists, open } = setup();
+    const listing = lists.task.run();
+    open("lists")[0].done.resolve([list("a")]);
+    await listing;
+
+    const loading = membership.load();
+
+    assertEquals(membership.lists, []);
+    open("lists")[1].done.resolve([list("a")]);
+    open("accountLists")[0].done.resolve([]);
+    await loading;
+    assertEquals(membership.lists.length, 1);
 });

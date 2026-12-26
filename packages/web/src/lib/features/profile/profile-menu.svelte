@@ -31,7 +31,7 @@ const rows: { lists?: HTMLElement; mute?: HTMLElement; block?: HTMLElement } = {
 let view = $state<"menu" | "lists" | "mute" | "block">("menu");
 
 const membership = $derived(
-    app.client === undefined ? undefined : listsOf(app.client, account.id),
+    app.client && app.lists && listsOf(app.client, app.lists, account.id),
 );
 const original = $derived(originalUrl(account.url, location.origin));
 const name = $derived(`@${account.acct}`);

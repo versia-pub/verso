@@ -5,11 +5,9 @@
 import type { Account, Client, Tag } from "../../api/mod.ts";
 import type { StoreState } from "../../store/state.svelte.ts";
 import { wait } from "../../timers.ts";
-import { findsPeople, readText, type SearchText } from "./query.ts";
+import { findsPeople, readText, SEARCH_PAUSE, type SearchText } from "./query.ts";
 import { SearchResults } from "./results.svelte.ts";
 
-/** How long typing pauses before a search. */
-const PAUSE = 150;
 /** How many of each kind are suggested. */
 const SUGGESTED = 5;
 
@@ -183,7 +181,7 @@ export class SearchState {
         found: Extract<SearchText, { kind: "text" | "address" }>,
         signal: AbortSignal,
     ): Promise<void> {
-        await (this.#options.sleep ?? wait)(PAUSE);
+        await (this.#options.sleep ?? wait)(SEARCH_PAUSE);
         if (signal.aborted) return;
 
         const client = this.#options.client();

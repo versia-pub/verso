@@ -1,7 +1,7 @@
-import { assertEquals } from "@std/assert";
-import type { List } from "../../api/mod.ts";
+import { assertEquals, assertRejects } from "@std/assert";
+import { ApiError, type List } from "../../api/mod.ts";
 import { importRunes } from "../../testing/runes.ts";
-import { answeringMembers, person } from "./testing.ts";
+import { answeringMembers, openLists, person, settle } from "./testing.ts";
 
 const { ListsState } = await importRunes<typeof import("./lists-state.svelte.ts")>(
     import.meta.resolve("./lists-state.svelte.ts"),
@@ -133,4 +133,136 @@ Deno.test("says when a refresh couldn't get a list's members", async () => {
     const { lists } = answeringMembers(new Error("offline"));
 
     assertEquals(await lists.refresh(["7"]), "Couldn't load members");
+});
+
+/** Lists loaded with "1", titled "Old", and its requests left open. */
+const loadedLists = async () => {
+    const held = openLists();
+    const loading = held.lists.task.run();
+    held.open("lists")[0].done.resolve([listOf("1", "Old")]);
+    await loading;
+
+    return held;
+};
+
+Deno.test("a list made before the lists were loaded doesn't pass for all of them", async () => {
+    const { lists, open } = openLists();
+
+    const made = lists.create({ title: "New" });
+    open("create")[0].done.resolve(listOf("2", "New"));
+
+    assertEquals((await made).id, "2");
+    assertEquals([lists.loaded, lists.lists.length], [false, 0]);
+});
+
+Deno.test("a load asked before a create doesn't undo it", async () => {
+    const { lists, open } = await loadedLists();
+    const loading = lists.task.run();
+
+    const made = lists.create({ title: "New" });
+    open("create")[0].done.resolve(listOf("2", "New"));
+    await made;
+    open("lists")[1].done.resolve([listOf("1", "Old")]);
+    await settle();
+
+    assertEquals(titles(lists.lists), ["Old", "New"]);
+    open("lists")[2].done.resolve([listOf("1", "Old"), listOf("2", "New")]);
+    await loading;
+    assertEquals(titles(lists.lists), ["Old", "New"]);
+});
+
+Deno.test("a load asked during an update waits for it, then asks", async () => {
+    const { lists, open } = await loadedLists();
+
+    const updated = lists.update("1", { title: "Renamed" });
+    const loading = lists.task.run();
+    await settle();
+
+    assertEquals([open("lists").length, ...titles(lists.lists)], [1, "Renamed"]);
+    open("update")[0].done.resolve(listOf("1", "Renamed"));
+    await updated;
+    await settle();
+    open("lists")[1].done.resolve([listOf("1", "Renamed")]);
+    await loading;
+    assertEquals(titles(lists.lists), ["Renamed"]);
+});
+
+Deno.test("a load asked before a remove doesn't bring the list back", async () => {
+    const { lists, open } = await loadedLists();
+    const loading = lists.task.run();
+
+    const removed = lists.remove("1");
+    await settle();
+    open("delete")[0].done.resolve(undefined);
+    await removed;
+    open("lists")[1].done.resolve([listOf("1", "Old")]);
+    await settle();
+
+    assertEquals(titles(lists.lists), []);
+    open("lists")[2].done.resolve([]);
+    await loading;
+});
+
+Deno.test("removing a list the server no longer has drops it", async () => {
+    const { lists, open } = await loadedLists();
+    const members = lists.members("1");
+
+    const removed = lists.remove("1");
+    await settle();
+    open("delete")[0].done.reject(new ApiError(404, "Record not found", undefined, undefined));
+    await removed;
+
+    assertEquals(lists.lists, []);
+    assertEquals(lists.members("1") === members, false);
+});
+
+Deno.test("a failed update puts back its own field, and leaves a newer one alone", async () => {
+    const { lists, open } = await loadedLists();
+
+    const renamed = lists.update("1", { title: "Renamed" });
+    const hidden = lists.update("1", { exclusive: true });
+    assertEquals([lists.find("1")?.title, lists.find("1")?.exclusive], ["Renamed", true]);
+    await settle();
+    open("update")[0].done.reject(new Error("refused"));
+
+    await assertRejects(() => renamed, Error, "refused");
+    assertEquals([lists.find("1")?.title, lists.find("1")?.exclusive], ["Old", true]);
+
+    await settle();
+    open("update")[1].done.resolve({ ...listOf("1", "Old"), exclusive: true });
+    await hidden;
+    assertEquals([lists.find("1")?.title, lists.find("1")?.exclusive], ["Old", true]);
+});
+
+Deno.test("quick updates of one field are sent in turn and end on the last", async () => {
+    const { lists, open } = await loadedLists();
+
+    const on = lists.update("1", { exclusive: true });
+    const off = lists.update("1", { exclusive: false });
+    await settle();
+
+    assertEquals(open("update").length, 1);
+    open("update")[0].done.resolve({ ...listOf("1", "Old"), exclusive: true });
+    await on;
+    assertEquals(lists.find("1")?.exclusive, false);
+
+    await settle();
+    open("update")[1].done.resolve(listOf("1", "Old"));
+    await off;
+    assertEquals(lists.find("1")?.exclusive, false);
+});
+
+Deno.test("a refused update puts back what the server last confirmed", async () => {
+    const { lists, open } = await loadedLists();
+
+    const first = lists.update("1", { title: "First" });
+    const second = lists.update("1", { title: "Second" });
+    await settle();
+    open("update")[0].done.resolve(listOf("1", "First"));
+    await first;
+    await settle();
+    open("update")[1].done.reject(new Error("refused"));
+
+    await assertRejects(() => second, Error, "refused");
+    assertEquals(titles(lists.lists), ["First"]);
 });

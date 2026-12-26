@@ -19,6 +19,9 @@ export type SearchText =
 /** The longest query the server takes. */
 const MAX_LENGTH = 500;
 
+/** How long typing pauses before a search. */
+export const SEARCH_PAUSE = 150;
+
 /** The shortest text that finds people for a visitor, as the server has it. */
 const VISITOR_MIN_LENGTH = 5;
 

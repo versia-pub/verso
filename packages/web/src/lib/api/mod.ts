@@ -4,7 +4,13 @@
  */
 import { Client } from "@versia/client-api";
 
-export { ApiError, createPkce, reportCommentLimit, shortcodePattern } from "@versia/client-api";
+export {
+    ApiError,
+    createPkce,
+    listTitleLimit,
+    reportCommentLimit,
+    shortcodePattern,
+} from "@versia/client-api";
 export type {
     Account,
     AccountMute,
@@ -16,6 +22,8 @@ export type {
     Instance,
     Language,
     List,
+    ListCreate,
+    ListUpdate,
     MediaAttachment,
     Notification,
     NotificationGroup,
