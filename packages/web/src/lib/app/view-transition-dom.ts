@@ -74,8 +74,12 @@ const elementOf = (
         ? [rowOf(travel.post, from), "post"]
         : [avatarOf(travel.avatar, from), "avatar"];
 
-// Skipped transitions reject with these. Anything else is a real error.
-const report = (error: unknown): void => {
+/** Whether a view transition can run: supported, on a visible page, with motion welcome. */
+export const canTransition = (): boolean =>
+    "startViewTransition" in document && !document.hidden && !prefersReducedMotion.current;
+
+/** Reports why a view transition failed, unless it was only skipped. */
+export const reportTransition = (error: unknown): void => {
     const skipped = error instanceof DOMException &&
         (error.name === "AbortError" || error.name === "InvalidStateError");
     if (!skipped) reportError(error);
@@ -89,9 +93,7 @@ let fading: ViewTransition | undefined;
  */
 export const crossfade = (update: () => void): void => {
     if (
-        fading !== undefined || clearNames !== undefined || !("startViewTransition" in document) ||
-        document.hidden ||
-        prefersReducedMotion.current
+        fading !== undefined || clearNames !== undefined || !canTransition()
     ) {
         update();
 
@@ -104,9 +106,9 @@ export const crossfade = (update: () => void): void => {
     fading = transition;
 
     for (const promise of [transition.ready, transition.updateCallbackDone]) {
-        promise.catch(report);
+        promise.catch(reportTransition);
     }
-    transition.finished.catch(report).finally(() => {
+    transition.finished.catch(reportTransition).finally(() => {
         root.classList.remove("crossfading");
         if (fading === transition) fading = undefined;
     });
@@ -124,8 +126,8 @@ export const transitionNavigation = (
     const travel = inNav ? undefined : travelling(navigation);
     // A history move the browser already animated, like a swipe back on iOS, isn't animated twice.
     if (
-        travel === undefined || !("startViewTransition" in document) || document.hidden ||
-        prefersReducedMotion.current || (navigation.delta !== undefined && browserTransition)
+        travel === undefined || !canTransition() ||
+        (navigation.delta !== undefined && browserTransition)
     ) return;
 
     clearNames?.();
@@ -167,9 +169,9 @@ export const transitionNavigation = (
         });
 
         for (const promise of [transition.ready, transition.updateCallbackDone]) {
-            promise.catch(report);
+            promise.catch(reportTransition);
         }
-        transition.finished.catch(report).finally(() => {
+        transition.finished.catch(reportTransition).finally(() => {
             clear();
             resolve();
         });
