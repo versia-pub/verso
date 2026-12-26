@@ -118,8 +118,8 @@ const Glyph = $derived(glyphs[icon]);
     /* A border, not a box-shadow ring, which lets the avatar show through where they meet. */
     .notification-icon.notification-icon--badge {
         position: absolute;
-        inset-block-end: -6px;
-        inset-inline-end: -6px;
+        inset-block-end: calc(-1 * var(--space-1));
+        inset-inline-end: calc(-1 * var(--space-1));
         width: var(--size-icon-lg);
         height: var(--size-icon-lg);
         border: var(--line-strong) solid var(--surface);

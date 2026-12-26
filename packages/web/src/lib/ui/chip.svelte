@@ -36,15 +36,15 @@ let { href, size = "small", children, class: className, ...rest }: Props = $prop
     }
 
     .chip--small {
-        gap: 0.25rem;
+        gap: var(--space-1);
         padding: 1px 0.5rem;
         font-size: var(--text-xs);
         font-weight: 600;
     }
 
     .chip--medium {
-        gap: 0.375rem;
-        padding: var(--space-1) 0.625rem;
+        gap: var(--space-1);
+        padding: var(--space-1) var(--space-2);
         font-size: var(--text-sm);
     }
 

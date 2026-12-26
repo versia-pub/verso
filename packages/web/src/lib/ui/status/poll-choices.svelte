@@ -53,7 +53,7 @@ const choose = (index: number, checked: boolean): void => {
 @layer components {
     .poll-choices {
         display: grid;
-        gap: 0.375rem;
+        gap: var(--space-1);
         min-inline-size: 0;
         margin: 0;
         padding: 0;

@@ -77,7 +77,7 @@ const shape = $derived(focal ? FOCAL : SHAPES[index % SHAPES.length]);
         flex-wrap: wrap;
         align-content: center;
         align-items: center;
-        column-gap: 0.375rem;
+        column-gap: var(--space-1);
         min-height: var(--post-avatar);
         line-height: 1.35;
     }

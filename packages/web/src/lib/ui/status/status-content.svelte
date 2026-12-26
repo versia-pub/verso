@@ -114,8 +114,8 @@ const unfocus = (text: HTMLElement): void => {
         align-items: center;
         gap: var(--space-1) var(--space-3);
         margin-block-start: var(--space-2);
-        padding: var(--space-2) var(--space-2) var(--space-2) 0.875rem;
-        border-radius: var(--radius-md);
+        padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+        border-radius: var(--radius-lg);
         background: var(--soft);
     }
 
@@ -141,7 +141,7 @@ const unfocus = (text: HTMLElement): void => {
     .status-content__body {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 0.625rem;
+        gap: var(--space-2);
         margin-block-start: var(--space-1);
 
         &[hidden] {
@@ -155,7 +155,7 @@ const unfocus = (text: HTMLElement): void => {
 
             @starting-style {
                 opacity: 0;
-                translate: 0 0.25rem;
+                translate: 0 var(--space-1);
             }
         }
     }

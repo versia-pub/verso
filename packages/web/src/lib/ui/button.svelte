@@ -57,7 +57,7 @@ let {
 <style>
 @layer components {
     .button {
-        --button-padding: 1.125rem;
+        --button-padding: var(--space-4);
         display: inline-flex;
         align-items: center;
         justify-content: center;

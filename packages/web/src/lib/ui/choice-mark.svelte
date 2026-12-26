@@ -82,8 +82,8 @@ let { type, checked, ...rest }: Props = $props();
     }
 
     .choice-mark__dot {
-        inline-size: 8px;
-        block-size: 8px;
+        inline-size: var(--space-2);
+        block-size: var(--space-2);
         border-radius: var(--radius-pill);
         background: currentColor;
     }

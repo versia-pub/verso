@@ -43,7 +43,7 @@ let { people, size, more = 0 }: Props = $props();
             background-color var(--duration-fast) var(--ease-out);
 
         &:not(:first-child) {
-            margin-inline-start: -0.5rem;
+            margin-inline-start: calc(-1 * var(--space-2));
         }
     }
 

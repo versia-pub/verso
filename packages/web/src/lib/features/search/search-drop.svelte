@@ -62,7 +62,7 @@ $effect(() => {
         --edge: var(--pop-border);
 
         position: absolute;
-        inset-block-start: calc(100% + 6px);
+        inset-block-start: calc(100% + var(--space-1));
         inset-inline-end: var(--search-bar-inset);
         inline-size: var(--search-bar-width);
         max-block-size: calc(100dvh - var(--search-drop-top, 0px) - var(--space-4));

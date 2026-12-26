@@ -82,8 +82,8 @@ const any = $derived(
     /* A role with no colour of its own has a muted dot. */
     .profile-badges__dot {
         flex: none;
-        width: 0.625rem;
-        height: 0.625rem;
+        width: var(--space-2);
+        height: var(--space-2);
         border-radius: var(--radius-pill);
         background: var(--role-color, var(--muted));
         outline: var(--line) solid var(--image-outline);

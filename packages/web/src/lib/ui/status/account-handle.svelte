@@ -30,7 +30,7 @@ const remote = $derived(acct.includes("@"));
     .account-handle {
         display: flex;
         align-items: center;
-        gap: 0.375rem;
+        gap: var(--space-1);
         min-width: 0;
         overflow: hidden;
         color: var(--muted);
@@ -44,8 +44,8 @@ const remote = $derived(acct.includes("@"));
 
     .account-handle :global(.account-handle__domain) {
         /* 3ch plus part of the padding, so a clipped domain still shows some text. */
-        min-width: calc(3ch + 0.25rem);
-        max-width: calc(14ch + 0.25rem);
+        min-width: calc(3ch + var(--space-1));
+        max-width: calc(14ch + var(--space-1));
         overflow: hidden;
         white-space: nowrap;
     }

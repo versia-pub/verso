@@ -108,7 +108,7 @@ const longTitle = $derived(Array.from(title).length > 14);
     .side-nav {
         --side-nav-width: 15rem;
         /* One inset for the brand tile and the nav icons, so they share an edge. */
-        --side-nav-inset: 0.875rem;
+        --side-nav-inset: var(--space-3);
         position: sticky;
         -webkit-touch-callout: none;
         user-select: none;

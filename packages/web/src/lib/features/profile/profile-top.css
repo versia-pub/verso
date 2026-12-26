@@ -1,7 +1,7 @@
 /* The top of a profile, which `profile-header.svelte` and `profile-skeleton.svelte` share. */
 @layer components {
     .profile-top {
-        --avatar-ring: 4px;
+        --avatar-ring: var(--space-1);
 
         display: grid;
         gap: var(--space-3);

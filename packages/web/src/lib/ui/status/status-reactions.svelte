@@ -83,8 +83,8 @@ const failed = new SvelteSet<string>();
     .status-reactions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.375rem;
-        margin-block-start: 0.375rem;
+        gap: var(--space-1);
+        margin-block-start: var(--space-1);
 
         &.status-reactions--empty {
             display: none;
@@ -100,10 +100,10 @@ const failed = new SvelteSet<string>();
     .status-reactions__reaction {
         display: inline-flex;
         align-items: center;
-        gap: 0.375rem;
+        gap: var(--space-1);
         min-width: 0;
         min-height: var(--size-control-sm);
-        padding: 0 calc(0.625rem + 1px);
+        padding: 0 calc(var(--space-2) + var(--line));
         border-radius: var(--radius-pill);
         background: var(--soft);
         color: var(--text);
@@ -119,7 +119,7 @@ const failed = new SvelteSet<string>();
         --edge: var(--border);
 
         position: relative;
-        padding-inline: 0.625rem;
+        padding-inline: var(--space-2);
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
         background: var(--surface);

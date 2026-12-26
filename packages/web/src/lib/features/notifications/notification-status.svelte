@@ -52,7 +52,7 @@ const openMenu = (x: number, y: number): void => actions?.openAt(x, y);
 
     /* Keeps the buttons' press areas off the text. */
     .notification-status__actions {
-        margin-block-start: 0.125rem;
+        margin-block-start: var(--space-0);
     }
 }
 </style>

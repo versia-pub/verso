@@ -57,7 +57,7 @@ export const focus = (): void => list?.focus({ preventScroll: true });
 @layer components {
     .poll-results {
         display: grid;
-        gap: 0.375rem;
+        gap: var(--space-1);
 
         /* Focused only by script, after a vote. */
         &:focus {

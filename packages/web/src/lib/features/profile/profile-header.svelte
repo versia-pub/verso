@@ -175,7 +175,7 @@ const local = $derived(!account.acct.includes("@"));
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-1) 0.375rem;
+        gap: var(--space-1);
         margin: var(--space-1) 0 0;
         color: var(--muted);
         font-size: var(--text-md);
@@ -199,7 +199,7 @@ const local = $derived(!account.acct.includes("@"));
         flex: none;
         width: 12px;
         height: 12px;
-        border-radius: 3px;
+        border-radius: var(--radius-sm);
         object-fit: cover;
     }
 

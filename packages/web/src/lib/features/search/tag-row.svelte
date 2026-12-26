@@ -74,13 +74,13 @@ let { tag, peak }: Props = $props();
     }
 
     .tag-row__week {
-        --tag-row-bar: 8px;
+        --tag-row-bar: var(--space-2);
         --tag-row-week-height: 36px;
 
         display: flex;
         flex: none;
         align-items: flex-end;
-        gap: 4px;
+        gap: var(--space-1);
         block-size: var(--tag-row-week-height);
         margin-inline-start: auto;
     }

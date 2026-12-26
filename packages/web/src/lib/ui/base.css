@@ -88,7 +88,7 @@
     }
 
     .image-label {
-        padding: 0.125rem 0.375rem;
+        padding: var(--space-0) var(--space-1);
         border-radius: var(--radius-sm);
         background: var(--image-label);
         color: var(--on-inverse);

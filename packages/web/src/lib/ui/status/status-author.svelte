@@ -131,7 +131,7 @@ const linked = $derived(size !== "compact" && size !== "full");
             flex-basis: 100%;
             order: 1;
             align-items: center;
-            gap: 0.375rem;
+            gap: var(--space-1);
             min-width: 0;
         }
     }
@@ -180,8 +180,8 @@ const linked = $derived(size !== "compact" && size !== "full");
     .status-author :global(.status-author__domain) {
         flex: 0 100 auto;
         /* 3ch plus part of the padding, so a clipped domain still shows some text. */
-        min-width: calc(3ch + 0.25rem);
-        max-width: calc(14ch + 0.25rem);
+        min-width: calc(3ch + var(--space-1));
+        max-width: calc(14ch + var(--space-1));
     }
 
     /* As the handle, so the two share what the time leaves. */

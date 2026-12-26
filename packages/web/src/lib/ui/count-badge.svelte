@@ -21,7 +21,7 @@ let { count, class: className, ...rest }: Props = $props();
         justify-content: center;
         min-width: 1rem;
         height: 1rem;
-        padding-inline: 0.25rem;
+        padding-inline: var(--space-1);
         border-radius: var(--radius-pill);
         background: var(--count-badge-fill, var(--accent));
         color: var(--count-badge-text, var(--on-accent));

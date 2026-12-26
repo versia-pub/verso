@@ -247,7 +247,7 @@ const watchTop = (element: HTMLElement) => {
 
         @starting-style {
             opacity: 0;
-            translate: 0 0.5rem;
+            translate: 0 var(--space-2);
             scale: 0.9;
         }
     }

@@ -84,8 +84,8 @@ $effect(() => {
 @layer components {
     .modal {
         /* How far below its place it starts when it opens and ends when it closes. */
-        --modal-rise: 12px;
-        --modal-fall: 8px;
+        --modal-rise: var(--space-3);
+        --modal-fall: var(--space-2);
         --edge: var(--pop-border);
 
         flex-direction: column;

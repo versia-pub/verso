@@ -78,7 +78,7 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
     .status-header {
         display: flex;
         align-items: center;
-        gap: 0.375rem;
+        gap: var(--space-1);
         color: var(--muted);
         font-size: var(--text-sm);
 
@@ -96,15 +96,15 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
             line-height: 1.35;
         }
 
-        /* Less than an 8ch name (5.5rem), a 3ch domain (1.75), the gaps (1.125) and a date (5.25):
-           the name takes a line of its own. Only a row's header has a container. */
+        /* Less than an 8ch name (5.5rem), a 3ch domain (1.75), the gaps (0.75) and a date (5.25),
+           with some to spare: the name takes a line of its own. Only a row's header has a container. */
         @container (width < 13.625rem) {
             flex-wrap: wrap;
             row-gap: 0;
         }
 
         /* Markers add up to 3rem (two 16px icons and two 8px gaps), so the name gives way down to
-           3.5ch (2.4rem): 2.4 + 1.75 + 1.125 + 3 + 5.25 = 13.53rem, which still fits. */
+           3.5ch (2.4rem): 2.4 + 1.75 + 0.75 + 3 + 5.25 = 13.15rem, which still fits. */
         &.status-header--marked :global(.status-author__name) {
             width: 3.5ch;
         }

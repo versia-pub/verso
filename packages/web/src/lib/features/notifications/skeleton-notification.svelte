@@ -79,7 +79,7 @@ const shape = $derived(shapes[index % shapes.length]);
     }
 
     .skeleton-notification__actions {
-        margin-block-start: 0.125rem;
+        margin-block-start: var(--space-0);
     }
 
     .skeleton-notification__above {

@@ -181,7 +181,7 @@ const animate = (video: HTMLVideoElement): void => {
 <style>
 @layer components {
     .status-media {
-        --status-media-gap: 6px;
+        --status-media-gap: var(--space-1);
         position: relative;
         overflow: hidden;
         border-radius: var(--radius-md);

@@ -349,7 +349,7 @@ const turnsOn =
 
     @keyframes status-actions-drop {
         from {
-            translate: 0 -0.25rem;
+            translate: 0 calc(-1 * var(--space-1));
         }
 
         to {
@@ -365,7 +365,7 @@ const turnsOn =
 
         to {
             opacity: 0;
-            transform: translateY(-0.875rem) scale(0);
+            transform: translateY(calc(-1 * var(--space-3))) scale(0);
         }
     }
 
