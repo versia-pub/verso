@@ -2,64 +2,41 @@
 import { afterNavigate } from "$app/navigation";
 import type { HistoryTarget } from "../features/history/history.ts";
 import type { ReportTarget } from "../features/report/report.ts";
-import { messageOf } from "../errors.ts";
-import type { Toasts } from "../ui/toasts.ts";
+import { useApp } from "../ui/app-context.ts";
 import type { DialogHost } from "./dialog-host.svelte.ts";
+import { lazyDialog } from "./lazy-dialog.svelte.ts";
 
 type Props = {
     report: DialogHost<ReportTarget>;
     editHistory: DialogHost<HistoryTarget>;
-    toasts: Toasts;
 };
 
-let { report, editHistory, toasts }: Props = $props();
+let { report, editHistory }: Props = $props();
 
-/** A dialog's component, imported the first time `host` has one to show. */
-const lazyDialog = <C>(
-    host: () => Pick<DialogHost<unknown>, "current" | "close">,
-    load: () => Promise<{ default: C }>,
-    failure: string,
-): { readonly component: C | undefined } => {
-    let component = $state.raw<C>();
-    // A new target while the import is pending must not report its failure twice.
-    const asked = $derived(host().current !== undefined);
+const { toasts } = useApp();
 
-    $effect(() => {
-        if (!asked || component !== undefined) return;
+const reportDialog = lazyDialog({
+    asked: () => report.current !== undefined,
+    load: () => import("../features/report/report-dialog.svelte"),
+    failure: "Couldn't open the report form",
+    close: () => report.close(),
+    toasts,
+});
+const historyDialog = lazyDialog({
+    asked: () => editHistory.current !== undefined,
+    load: () => import("../features/history/history-dialog.svelte"),
+    failure: "Couldn't open the edit history",
+    close: () => editHistory.close(),
+    toasts,
+});
 
-        load().then(
-            (module) => {
-                component = module.default;
-            },
-            (thrown: unknown) => {
-                toasts.show(`${failure}: ${messageOf(thrown)}`, "error");
-                host().close();
-            },
-        );
-    });
+// One still loading must not open over the next page.
+afterNavigate(({ from, to }) => {
+    if (from?.url?.pathname === to?.url.pathname) return;
 
-    // One still loading must not open over the next page.
-    afterNavigate(({ from, to }) => {
-        if (component === undefined && from?.url?.pathname !== to?.url.pathname) host().close();
-    });
-
-    return {
-        get component() {
-            return component;
-        },
-    };
-};
-
-const reportDialog = lazyDialog(
-    () => report,
-    () => import("../features/report/report-dialog.svelte"),
-    "Couldn't open the report form",
-);
-const historyDialog = lazyDialog(
-    () => editHistory,
-    () => import("../features/history/history-dialog.svelte"),
-    "Couldn't open the edit history",
-);
+    if (reportDialog.component === undefined) report.close();
+    if (historyDialog.component === undefined) editHistory.close();
+});
 </script>
 
 {#if report.current !== undefined && reportDialog.component !== undefined}

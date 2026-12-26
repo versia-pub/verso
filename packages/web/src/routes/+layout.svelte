@@ -24,6 +24,7 @@ import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { DialogHost } from "../lib/app/dialog-host.svelte.ts";
 import { Outbox } from "../lib/app/outbox.svelte.ts";
 import { InstanceState } from "../lib/app/instance.svelte.ts";
+import { lazyDialog } from "../lib/app/lazy-dialog.svelte.ts";
 import { LaunchSaver } from "../lib/app/launch-saver.svelte.ts";
 import { launchStore } from "../lib/app/launch-store.ts";
 import { savedHomeOnce } from "../lib/app/launch.ts";
@@ -423,28 +424,17 @@ $effect(() => {
 });
 
 // The viewer stays once loaded and shows the last media while it fades out, as `page.state` clears.
-type MediaViewerType = typeof import("../lib/ui/media-viewer/media-viewer.svelte").default;
-let MediaViewer = $state.raw<MediaViewerType>();
-let viewerLoading = false;
 let viewerMedia = $state.raw<App.PageState["media"]>();
 $effect(() => {
     if (page.state.media !== undefined) viewerMedia = page.state.media;
 });
 
-$effect(() => {
-    if (page.state.media === undefined || MediaViewer !== undefined || viewerLoading) return;
-
-    viewerLoading = true;
-    import("../lib/ui/media-viewer/media-viewer.svelte").then(
-        (module) => {
-            MediaViewer = module.default;
-        },
-        (thrown: unknown) => {
-            viewerLoading = false;
-            toasts.show(`Couldn't open the media: ${messageOf(thrown)}`, "error");
-            history.back();
-        },
-    );
+const mediaViewer = lazyDialog({
+    asked: () => page.state.media !== undefined,
+    load: () => import("../lib/ui/media-viewer/media-viewer.svelte"),
+    failure: "Couldn't open the media",
+    close: () => history.back(),
+    toasts,
 });
 </script>
 
@@ -476,9 +466,9 @@ $effect(() => {
             <ComposerDialog {target} {opener} onClose={composer.ended} />
         {/key}
     {/if}
-    <PageDialogs {report} {editHistory} {toasts} />
-    {#if MediaViewer !== undefined && viewerMedia !== undefined}
-        <MediaViewer
+    <PageDialogs {report} {editHistory} />
+    {#if mediaViewer.component !== undefined && viewerMedia !== undefined}
+        <mediaViewer.component
     items={viewerMedia.items}
     index={viewerMedia.index}
     open={page.state.media !== undefined}
