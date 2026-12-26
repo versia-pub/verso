@@ -329,7 +329,8 @@ const writeReply = async (page: Page, username: string, reply: string): Promise<
     const original = await post(page, await tokenOf(page), newText("original"));
     await page.goto(`/@${username}/${original.id}`);
     await expect(page.getByText("Thread loaded")).toBeAttached();
-    await page.getByRole("main").getByRole("button", { name: /^Reply to/ }).click();
+    await page.getByRole("main").getByRole("article").getByRole("button", { name: /^Reply to/ })
+        .click();
     const composer = page.getByRole("dialog", { name: "Reply" });
     const editor = composer.getByRole("textbox", { name: "Write a post" });
     await editor.focus();

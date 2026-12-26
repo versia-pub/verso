@@ -494,6 +494,20 @@ test("focus on Back in the header leaves a scrolled thread where it is", async (
     expect(await scrollY(page)).toBe(before);
 });
 
+test("the reply row of a post opens the composer to reply to it, and gets focus back", async ({ page }) => {
+    const { acct, ids, texts } = await chain(page);
+    await page.goto(`/@${acct}/${ids[2]}`);
+    const row = page.getByRole("button", { name: "Reply to your post…" });
+
+    await row.click();
+    const composer = page.getByRole("dialog", { name: "Reply" });
+    await expect(composer.getByText(new RegExp(`^Replying to .+: ${texts[2]}$`))).toHaveCount(1);
+    await page.keyboard.press("Escape");
+
+    await expect(composer).toBeHidden();
+    await expect(row).toBeFocused();
+});
+
 test("tapping a link inside a post doesn't open the post", async ({ page }) => {
     const { acct, texts } = await chain(page);
 

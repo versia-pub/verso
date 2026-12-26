@@ -21,6 +21,7 @@ import { joinsAbove } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
+import ReplyRow from "./reply-row.svelte";
 import ThreadHeader from "./thread-header.svelte";
 import {
     cachedThread,
@@ -175,6 +176,9 @@ afterNavigate(({ type, from, to }) => {
         replyShown={status.in_reply_to_id !== id}
         pending={pendingById.get(status.id)}
     />
+    {#if status.id === id && app.session.signedIn && !pendingById.has(status.id)}
+        <ReplyRow {status} />
+    {/if}
 </li>
 {/snippet}
 
@@ -258,6 +262,11 @@ afterNavigate(({ type, from, to }) => {
     /* Nothing to divide the first row from, and the line between two avatars replaces the divider. */
     .thread__item--bare {
         border-top: 0;
+    }
+
+    /* Without a row or a skeleton below to draw the line under it. */
+    .thread__main > .thread__list:last-child > .thread__item:last-child :global(.reply-row) {
+        border-bottom: 1px solid var(--border);
     }
 
     /* Inset, so the sheet doesn't clip the ring after focus lands here. */
