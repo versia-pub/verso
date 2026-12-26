@@ -1,6 +1,9 @@
 <script lang="ts">
+import UserPlus from "@lucide/svelte/icons/user-plus";
+import Users from "@lucide/svelte/icons/users";
 import { untrack } from "svelte";
 import { useApp } from "../../ui/app-context.ts";
+import Button from "../../ui/button.svelte";
 import type { TimelineKind } from "../timeline/sources.ts";
 import TimelineHeader from "../timeline/timeline-header.svelte";
 import TimelinePage from "../timeline/timeline-page.svelte";
@@ -63,13 +66,34 @@ $effect(() => {
 });
 
 const refreshMembers = async (): Promise<string | undefined> => await members?.refresh();
+
+const memberless = $derived(members?.accounts?.length === 0 && !members.more);
 </script>
 
+{#snippet addPeople()}
+    <Button variant="strong" onclick={() => app.listEditor.open({ id, addPeople: true })}>
+        <UserPlus size={20} aria-hidden="true" />
+        Add people
+    </Button>
+{/snippet}
+
 {#if phase === "ready" && list !== undefined}
-    <TimelinePage {timeline} title={list.title} onrefresh={refreshMembers}>
+    <TimelinePage
+    {timeline}
+    title={list.title}
+    empty={memberless
+        ? {
+            icon: Users,
+            title: "Nothing to read yet",
+            hint: "Add people you follow to see their posts here.",
+            children: addPeople,
+        }
+        : undefined}
+    onrefresh={refreshMembers}
+>
         {#snippet header()}
             <TimelineHeader current={listHref(id)} />
-            <MembersLine {members} />
+            <MembersLine {members} onedit={() => app.listEditor.open({ id })} />
         {/snippet}
     </TimelinePage>
 {:else if phase !== "ready"}

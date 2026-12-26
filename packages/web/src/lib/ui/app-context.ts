@@ -8,6 +8,7 @@ import type { Outbox } from "../app/outbox.svelte.ts";
 import type { ComposerTarget } from "../features/compose/target.ts";
 import type { EmojiState } from "../features/emoji/emoji-state.svelte.ts";
 import type { HistoryTarget } from "../features/history/history.ts";
+import type { ListTarget } from "../features/lists/list-target.ts";
 import type { ListsState } from "../features/lists/lists-state.svelte.ts";
 import type { NotificationsState } from "../features/notifications/notifications.svelte.ts";
 import type { ReportTarget } from "../features/report/report.ts";
@@ -23,6 +24,12 @@ import type { RelationshipActions } from "../store/relationship-actions.ts";
 import type { StoreState } from "../store/state.svelte.ts";
 import type { Toasts } from "./toasts.ts";
 
+/** A button at the end of the phone top bar, a plus. */
+export type TopBarAction = {
+    readonly label: string;
+    readonly onclick: () => void;
+};
+
 /**
  * What a page asks the phone top bar to show: a titled bar, the timeline on the page, or the search
  * field.
@@ -31,6 +38,7 @@ export type PageTopBarContent =
     | {
         readonly title: string;
         readonly back?: string;
+        readonly action?: TopBarAction;
         readonly timeline?: never;
         readonly results?: never;
     }
@@ -86,6 +94,8 @@ export type App = {
     readonly report: { open(target: ReportTarget): void };
     /** The dialog that shows what a post said before each edit, which the layout shows over the page. */
     readonly history: { open(target: HistoryTarget): void };
+    /** The dialog that makes, changes and deletes a list, which the layout shows over the page. */
+    readonly listEditor: { open(target: ListTarget): void };
     /** The posts being sent or failed. */
     readonly outbox: Outbox;
     /** What the search field holds. */

@@ -1,7 +1,10 @@
 <script lang="ts">
 import ListIcon from "@lucide/svelte/icons/list";
+import Plus from "@lucide/svelte/icons/plus";
 import { usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
+import { useApp } from "../../ui/app-context.ts";
+import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
 import TimelineName from "../timeline/timeline-name.svelte";
 import TimelineSheet from "../timeline/timeline-sheet.svelte";
@@ -17,6 +20,10 @@ let { lists }: Props = $props();
 
 const TITLE = "Lists";
 
+const app = useApp();
+
+const newList = (): void => app.listEditor.open({});
+
 /** The lists whose members this visit has asked for. */
 const asked = new Set<string>();
 
@@ -25,7 +32,12 @@ const ask = (id: string): void => {
     void lists.members(id).task.run();
 };
 
-usePageTopBar(() => ({ title: TITLE, back: null }));
+// Without lists, the empty state has the one button.
+usePageTopBar(() => ({
+    title: TITLE,
+    back: null,
+    action: lists.lists.length > 0 ? { label: "New list", onclick: newList } : undefined,
+}));
 usePageRefresh(() => {
     const shown = lists;
 
@@ -35,7 +47,15 @@ usePageRefresh(() => {
 
 <TimelineSheet title={TITLE}>
     {#snippet header()}
-        <TimelineName name={TITLE} />
+        <div class="lists-index__head">
+            <TimelineName name={TITLE} />
+            {#if lists.lists.length > 0}
+                <Button variant="soft" size="small" onclick={newList}>
+                    <Plus size={16} aria-hidden="true" />
+                    New list
+                </Button>
+            {/if}
+        </div>
     {/snippet}
 
     {#if lists.lists.length === 0}
@@ -43,7 +63,12 @@ usePageRefresh(() => {
             icon={ListIcon}
             title="No lists yet"
             hint="A list is a timeline of the people you pick. Only you can see it."
-        />
+        >
+            <Button variant="strong" onclick={newList}>
+                <Plus size={20} aria-hidden="true" />
+                New list
+            </Button>
+        </EmptyState>
     {:else}
         <ul class="lists-index rows" aria-label="Your lists">
             {#each lists.lists as list (list.id)}
@@ -57,6 +82,25 @@ usePageRefresh(() => {
 
 <style>
 @layer components {
+    .lists-index__head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-end: var(--space-2);
+        padding-inline-end: var(--post-inset);
+
+        & :global(.timeline-name) {
+            flex: 1;
+            min-inline-size: 0;
+            margin: 0;
+        }
+
+        /* The phone's top bar has the name and the button. */
+        @media (width < 43.75em) {
+            display: none;
+        }
+    }
+
     /* Closes the last row. */
     .lists-index {
         border-bottom: 1px solid var(--border);

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import type { ComponentProps, Snippet } from "svelte";
 import { untrack } from "svelte";
 import { navigating } from "$app/state";
 import { type Refresh, usePageRefresh } from "../../app/page-refresh.svelte.ts";
@@ -23,11 +23,13 @@ type Props = {
     title: string;
     /** The row above the statuses. */
     header: Snippet;
+    /** Says there are no statuses in place of the timeline's own words. */
+    empty?: ComponentProps<typeof EmptyState>;
     /** Gets what the page shows besides the posts, as part of its refresh. Keep it the same function. */
     onrefresh?: Refresh;
 };
 
-let { timeline, title, header, onrefresh }: Props = $props();
+let { timeline, title, header, empty, onrefresh }: Props = $props();
 
 const app = useApp();
 
@@ -81,7 +83,7 @@ $effect(() => {
         {#key feed}
             <Timeline
                 {feed}
-                empty={emptyOf(timeline)}
+                empty={empty ?? emptyOf(timeline)}
                 pending={timeline.kind === "home" ? pendingOf(app) : undefined}
             />
         {/key}

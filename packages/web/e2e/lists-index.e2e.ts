@@ -16,6 +16,7 @@ const row = (page: Page, title: string) =>
 const names = (page: Page, title: string) => row(page, title).locator("p");
 const faces = (page: Page, title: string) => row(page, title).locator(".avatar");
 const line = (page: Page) => main(page).locator(".members-line");
+const said = (page: Page) => line(page).locator("p");
 const listsLink = (page: Page) =>
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Lists" });
 
@@ -97,7 +98,7 @@ for (const [where, viewport] of [["a phone", phone], ["the desktop", desktop]] a
 
             release();
 
-            await expect(line(page)).toHaveText("Members: Noor");
+            await expect(said(page)).toHaveText("Members: Noor");
             await expect(line(page).locator(".avatar")).toHaveCount(1);
             const after = await first.boundingBox();
             expect(after?.y).toBe(before?.y);
@@ -113,7 +114,17 @@ test("says under a title that a list has no members", async ({ page }) => {
 
     await page.goto(`/lists/${id}`);
 
-    await expect(line(page)).toHaveText("No members yet");
+    await expect(said(page)).toHaveText("No members yet");
+});
+
+test("adds people to a list without members from its timeline", async ({ page }) => {
+    const token = await logInLister(page);
+    const id = await makeList(page, token, "Empty");
+    await page.goto(`/lists/${id}`);
+
+    await main(page).getByRole("button", { name: "Add people" }).click();
+
+    await expect(page.getByRole("searchbox", { name: "Add people you follow" })).toBeFocused();
 });
 
 test("opens a list from its row, and comes Back to the same place", async ({ page }) => {
@@ -198,7 +209,7 @@ test.describe("when members can't be loaded", () => {
 
         await row(page, "Flaky").getByRole("link", { name: "Flaky" }).click();
         await expect(page).toHaveURL(new RegExp(`/lists/${id}$`));
-        await expect(line(page)).toHaveText("Couldn't load members");
+        await expect(said(page)).toHaveText("Couldn't load members");
         await page.unroute(MEMBERS);
         await listsLink(page).click();
 
@@ -251,6 +262,7 @@ test("says there are no lists yet", async ({ page }) => {
     await expect(
         page.getByText("A list is a timeline of the people you pick. Only you can see it."),
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: "New list" })).toHaveCount(1);
 });
 
 test("asks a visitor to log in to see the lists", async ({ page }) => {

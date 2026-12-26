@@ -43,6 +43,7 @@ import {
 import { EmojiState } from "../lib/features/emoji/emoji-state.svelte.ts";
 import { messageOf } from "../lib/errors.ts";
 import type { HistoryTarget } from "../lib/features/history/history.ts";
+import type { ListTarget } from "../lib/features/lists/list-target.ts";
 import type { ReportTarget } from "../lib/features/report/report.ts";
 import SearchBar from "../lib/features/search/search-bar.svelte";
 import { SearchState } from "../lib/features/search/search-state.svelte.ts";
@@ -125,6 +126,7 @@ const reconnect = new Reconnect({
 const composer = new ComposerHost(session);
 const report = new DialogHost<ReportTarget>(session);
 const editHistory = new DialogHost<HistoryTarget>(session);
+const listEditor = new DialogHost<ListTarget>(session);
 const preferences = new Preferences({ session });
 const emoji = new EmojiState({
     store: deviceStore(),
@@ -206,6 +208,7 @@ provideApp({
     composer,
     report,
     history: editHistory,
+    listEditor,
     outbox,
     search,
     preferences,
@@ -313,11 +316,12 @@ const askedTopBar = $derived.by((): TopBarContent | undefined => {
     const asked = pageTopBar.current;
     if (asked === undefined || asked.title === undefined) return asked;
 
-    const { title, back } = asked;
+    const { title, back, action } = asked;
 
     return {
         title,
         back: back === undefined ? undefined : { href: back, label: "Back", history: true },
+        action,
     };
 });
 // A visitor's phone has no menu and often no tabs, so a page without Back would be a dead end.
@@ -466,7 +470,7 @@ const mediaViewer = lazyDialog({
             <ComposerDialog {target} {opener} onClose={composer.ended} />
         {/key}
     {/if}
-    <PageDialogs {report} {editHistory} />
+    <PageDialogs {report} {editHistory} {listEditor} />
     {#if mediaViewer.component !== undefined && viewerMedia !== undefined}
         <mediaViewer.component
     items={viewerMedia.items}

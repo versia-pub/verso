@@ -1,5 +1,7 @@
 <script lang="ts">
+import Pencil from "@lucide/svelte/icons/pencil";
 import AvatarStack from "../../ui/avatar-stack.svelte";
+import Button from "../../ui/button.svelte";
 import Skeleton from "../../ui/skeleton/skeleton.svelte";
 import SkeletonAvatar from "../../ui/skeleton/skeleton-avatar.svelte";
 import SkeletonBar from "../../ui/skeleton/skeleton-bar.svelte";
@@ -10,9 +12,11 @@ import MemberNames from "./member-names.svelte";
 type Props = {
     /** The list's members. A placeholder shows without them, and until they load. */
     members?: ListMembers;
+    /** Opens the list's settings. There is no button without it. */
+    onedit?: () => void;
 };
 
-let { members }: Props = $props();
+let { members, onedit }: Props = $props();
 
 const FACE = 24;
 
@@ -46,6 +50,12 @@ const faces = $derived(
             </div>
         </Skeleton>
     {/if}
+    {#if onedit !== undefined}
+        <Button variant="ghost" size="small" class="members-line__edit" onclick={onedit}>
+            <Pencil size={16} aria-hidden="true" />
+            Edit list
+        </Button>
+    {/if}
 </div>
 
 <style>
@@ -55,12 +65,14 @@ const faces = $derived(
         --stack-border: 2px;
 
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        align-content: center;
         gap: var(--space-2);
         min-height: 3rem;
         /* The first post's own line lies on this one. */
         margin-block-end: -1px;
-        padding-inline: var(--post-inset);
+        padding: var(--space-1) var(--post-inset);
         border-bottom: 1px solid var(--border);
         color: var(--muted);
         font-size: var(--text-meta);
@@ -78,10 +90,23 @@ const faces = $derived(
         margin-inline-start: calc(-1 * var(--stack-border));
     }
 
-    /* Not as wide as its names, as `MemberNames` cuts them to fit the width it is given. */
+    /* `MemberNames` cuts the names to fit. With less than 5rem for them, the button wraps. */
     .members-line__names {
-        flex: 1;
+        flex: 1 1 5rem;
+        min-inline-size: 0;
         margin: 0;
+    }
+
+    .members-line :global(.skeleton) {
+        flex: 1 1 5rem;
+        min-inline-size: 0;
+        overflow: hidden;
+    }
+
+    /* Its text ends on the inset, and the button's padding hangs outside, as the search's does. */
+    .members-line :global(.button.members-line__edit) {
+        flex: none;
+        margin-inline-end: calc(-1 * var(--space-3));
     }
 
     .members-line__placeholder {

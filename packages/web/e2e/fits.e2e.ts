@@ -255,6 +255,11 @@ test("lists with awkward titles show them in full and fit", async ({ page, brows
 
         await expect(main(page).locator(".members-line")).toContainText("Members:");
         await expectFits(page, page.locator("body"), `/lists/${id}`);
+
+        await main(page).getByRole("button", { name: "Edit list" }).click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog.getByRole("button", { name: /^Remove / })).toBeVisible();
+        await expectFits(page, dialog, `the list dialog of /lists/${id}`);
     }
 });
 

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { logInLister } from "./lists-fixtures.ts";
 import { settled, withMedia } from "./media-fixtures.ts";
 
 // Headless Chromium hides scrollbars, which would leave no gutter beside a dialog.
@@ -60,4 +61,13 @@ test("the scrollbar's gutter is dimmed with the page beside a dialog and a sheet
     const dimmer = await expectEvenGutter(page);
 
     expect(dimmer[0]).toBeLessThan(dimmed[0]);
+});
+
+test("the scrollbar's gutter is dimmed with the page beside a sheet alone", async ({ page }) => {
+    await logInLister(page);
+    await page.goto("/lists");
+    await page.getByRole("button", { name: "New list" }).click();
+    await expect(page.getByRole("dialog", { name: "New list" })).toBeVisible();
+
+    await expectEvenGutter(page);
 });

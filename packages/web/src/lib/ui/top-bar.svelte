@@ -1,4 +1,6 @@
 <script lang="ts" module>
+import type { TopBarAction } from "./app-context.ts";
+
 /**
  * What the bar shows: a title, with a link back for a page that belongs to another, a switcher, or
  * the search field of the results.
@@ -12,6 +14,8 @@ export type TopBarContent =
             readonly label: string;
             readonly history?: boolean;
         };
+        /** At the end, on a page with the menu button. */
+        readonly action?: TopBarAction;
         readonly timeline?: never;
         readonly search?: never;
         readonly results?: never;
@@ -21,6 +25,7 @@ export type TopBarContent =
         readonly timeline: string;
         /** Puts the search button at the end. */
         readonly search?: boolean;
+        readonly action?: never;
         readonly title?: never;
         readonly back?: never;
         readonly results?: never;
@@ -28,6 +33,7 @@ export type TopBarContent =
     | {
         /** The search field takes the whole bar. */
         readonly results: true;
+        readonly action?: never;
         readonly title?: never;
         readonly back?: never;
         readonly timeline?: never;
@@ -37,6 +43,7 @@ export type TopBarContent =
 
 <script lang="ts">
 import LogIn from "@lucide/svelte/icons/log-in";
+import Plus from "@lucide/svelte/icons/plus";
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import { backTakesHistory } from "../app/back.ts";
@@ -63,6 +70,7 @@ type Props = HTMLAttributes<HTMLElement> & {
 let { session, entries, content, pathname, search, ...rest }: Props = $props();
 
 const back = $derived(content.back);
+const action = $derived(content.action);
 const visitor = $derived(!session.expectsSignedIn);
 const searches = $derived(content.search === true || content.results === true);
 
@@ -102,6 +110,7 @@ const goBack = (event: MouseEvent): void => {
         visitor && "top-bar--visitor",
         searches && "top-bar--search",
         back !== undefined && "top-bar--back",
+        action !== undefined && !visitor && back === undefined && "top-bar--action",
     ]}
 >
     {#if back !== undefined}
@@ -155,6 +164,16 @@ const goBack = (event: MouseEvent): void => {
                 {/if}
             </MenuContent>
         </Menu>
+        {#if action !== undefined}
+            <Button
+                variant="icon"
+                class="top-bar__button top-bar__action"
+                aria-label={action.label}
+                onclick={action.onclick}
+            >
+                <Plus size={24} aria-hidden="true" />
+            </Button>
+        {/if}
         <!-- One place for the timeline and the results, so that the field stays between them. -->
         {#if searches}
             {@render search?.()}
@@ -237,6 +256,11 @@ const goBack = (event: MouseEvent): void => {
         flex: none;
         width: var(--size-target);
         content: "";
+    }
+
+    /* The button is as wide as the menu's, and balances it instead. */
+    .top-bar--action::after {
+        content: none;
     }
 
     /* A container, as the text size can leave too little room without the viewport changing. */

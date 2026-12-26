@@ -1,11 +1,10 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import type { ComponentProps, Snippet } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { prefersReducedMotion } from "svelte/motion";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import type { Empty } from "../../ui/empty.ts";
 import EmptyState from "../../ui/empty-state.svelte";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import FeedRow from "../../ui/feed-row.svelte";
@@ -20,7 +19,7 @@ import TimelineSkeleton from "./timeline-skeleton.svelte";
 type Props = {
     feed: FeedState;
     /** What an empty feed says. */
-    empty: Empty;
+    empty: ComponentProps<typeof EmptyState>;
     /** Statuses shown first, each with a pinned line, and left out of `feed`. Not loaded here. */
     pinned?: FeedState;
     /** The original page of the account whose posts these are, when it is on another server. */

@@ -10,7 +10,9 @@ import ScrollFade from "./scroll-fade.svelte";
 type Props = {
     /** The title gets `{id}-title` and the intro `{id}-intro`, for the dialog to point at. */
     id: string;
-    title: string;
+    title?: string;
+    /** In place of the title's `h2`. What it draws takes `{id}-title` itself. */
+    heading?: Snippet;
     intro?: string;
     /** Names the body and lets the keyboard scroll it. For a body with nothing to focus. */
     bodyLabel?: string;
@@ -22,13 +24,17 @@ type Props = {
     footer?: Snippet;
 };
 
-let { id, title, intro, bodyLabel, actions, picture, children, footer }: Props = $props();
+let { id, title, heading, intro, bodyLabel, actions, picture, children, footer }: Props = $props();
 </script>
 
 <div class="dialog-frame">
     <header class="dialog-frame__header">
         <div class="dialog-frame__heading">
-            <h2 class="title dialog-frame__title" id="{id}-title">{title}</h2>
+            {#if heading === undefined}
+                <h2 class="title dialog-frame__title" id="{id}-title">{title}</h2>
+            {:else}
+                {@render heading()}
+            {/if}
             {@render actions?.()}
         </div>
         {#if intro !== undefined}
