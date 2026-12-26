@@ -11,6 +11,7 @@ import {
 import { useApp } from "../../ui/app-context.ts";
 import { announce } from "../../ui/announce.svelte.ts";
 import ListNotice from "../../ui/list-notice.svelte";
+import { isPhone } from "../../ui/phone.ts";
 import SettingsSection from "../../ui/settings/settings-section.svelte";
 import AppearanceSection from "./appearance-section.svelte";
 import { SectionFollow } from "./section-follow.ts";
@@ -54,11 +55,10 @@ $effect(() => {
 });
 
 const follow = new SectionFollow();
-const narrow = (): boolean => matchMedia("(width < 43.75em)").matches;
 
 // On phones one card shows at a time, so there is no scrolling past the others to follow.
 const spy = sectionSpy((id) => {
-    const address = narrow() ? undefined : follow.reported(id);
+    const address = isPhone() ? undefined : follow.reported(id);
 
     if (address !== undefined) replaceState(`/settings/${address}`, {});
 });

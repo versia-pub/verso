@@ -8,9 +8,6 @@ import { dismisses, lockAxis, type Sample, velocityOf } from "./drag.ts";
 import { BASE, EASE_OUT } from "./motion.ts";
 import { canScroll, scrollersOf } from "./scrollers.ts";
 
-/** The media query under which menus and the emoji picker are bottom sheets. */
-export const PHONE = "(width < 43.75em)";
-
 /** The scrim's shade with its sheet dragged `offset` px down: 1 at rest, 0 at the sheet's height. */
 export const shadeAt = (offset: number, height: number): number =>
     height <= 0 ? 1 : 1 - Math.min(1, Math.max(0, offset) / height);

@@ -1,7 +1,8 @@
 <!-- The popover the emoji picker shows in, a bottom sheet on a phone. -->
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { PHONE, sheetDrag } from "../../ui/sheet-drag.ts";
+import { isPhone } from "../../ui/phone.ts";
+import { sheetDrag } from "../../ui/sheet-drag.ts";
 import SheetHandle from "../../ui/sheet-handle.svelte";
 
 type Props = {
@@ -54,7 +55,7 @@ export const focus = (): void => panel?.focus();
     ontoggle={(event) => (open = event.newState === "open")}
     {@attach sheetDrag({
         sheet: () => panel,
-        isSheet: () => matchMedia(PHONE).matches,
+        isSheet: isPhone,
         close: hide,
     })}
 >

@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
+import { isPhone } from "./phone.ts";
 import { closeOnLeave, closeOnPick, closeOnScrim } from "./popover-close.ts";
-import { PHONE, sheetDrag } from "./sheet-drag.ts";
+import { sheetDrag } from "./sheet-drag.ts";
 import SheetHandle from "./sheet-handle.svelte";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
@@ -38,7 +39,7 @@ let {
 let popover = $state<HTMLDivElement>();
 let sheet = $state<HTMLDivElement>();
 
-const isSheet = (): boolean => !anchored && matchMedia(PHONE).matches;
+const isSheet = (): boolean => !anchored && isPhone();
 </script>
 
 <div
