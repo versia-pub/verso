@@ -1,4 +1,5 @@
 <script lang="ts">
+import Plus from "@lucide/svelte/icons/plus";
 import { untrack } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 import { viewerLists } from "../features/lists/access.ts";
@@ -26,6 +27,14 @@ const cut = $derived(timelineLabel(current) === undefined);
 const myLists = $derived(viewerLists(app));
 const lists = $derived(myLists?.lists ?? []);
 
+let button = $state<HTMLButtonElement>();
+
+// The dialog gives focus back to what had it, which the menu's item can't take.
+const newList = (): void => {
+    button?.focus({ preventScroll: true });
+    app.listEditor.open({});
+};
+
 // A link to the timeline on screen only closes the menu, as `/` shows Local to a signed-out visitor.
 const stay = (event: MouseEvent): void => {
     if (hasModifier(event)) return;
@@ -44,6 +53,7 @@ $effect(() => {
 <Menu>
     {#snippet children(trigger)}
         <button
+            bind:this={button}
             {...rest}
             {...trigger}
             type="button"
@@ -96,6 +106,15 @@ $effect(() => {
                         </MenuItem>
                     {/each}
                 </ScrollFade>
+            {/if}
+            {#if myLists !== undefined}
+                <MenuSeparator />
+                <MenuItem onclick={newList}>
+                    {#snippet icon()}
+                        <Plus size={20} aria-hidden="true" />
+                    {/snippet}
+                    New list
+                </MenuItem>
             {/if}
         </MenuContent>
     {/snippet}

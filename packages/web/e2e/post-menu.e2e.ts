@@ -1,5 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, logIn, newText, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import {
+    expect,
+    logIn,
+    newText,
+    newUsername,
+    post,
+    switcher,
+    test,
+    timelineMenu,
+    tokenOf,
+} from "./fixtures.ts";
 import { makeList } from "./lists-fixtures.ts";
 import {
     item,
@@ -176,6 +186,39 @@ test("following from a post lets its author be added to a list, and unfollowing 
     menu = await openMenu(target);
     await expect(item(menu, "Follow")).toBeVisible();
     await expect(item(menu, "Add to list…")).toHaveAttribute("aria-disabled", "true");
+});
+
+test("makes a list from a post's menu, with its author in it", async ({ page, browser }) => {
+    const author = await member(browser, "author");
+    const text = newText("new list");
+    const { id, account } = await post(author.page, author.token, text);
+    await logIn(page, newUsername("viewer"));
+    const token = await tokenOf(page);
+    await followAs(page, token, author.username);
+    await page.goto(`/@${author.username}/${id}`);
+    const menu = await openMenu(postWith(page, text));
+    await item(menu, "Add to list…").click();
+    const field = menu.getByRole("textbox", { name: "New list" });
+
+    // Keys that move through a menu's items.
+    await field.pressSequentially("Print night");
+    await field.press("Home");
+    await field.press("Enter");
+
+    await expect(menu.getByRole("checkbox", { name: "Print night", exact: true })).toBeChecked();
+    await expect(field).toHaveValue("");
+    await expect(field).toBeFocused();
+    await expect.poll(async () => {
+        const found = await page.request.get(`/api/v1/accounts/${account.id}/lists`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        return (await found.json() as { title: string }[]).map((list) => list.title);
+    }).toEqual(["Print night"]);
+    await page.goto("/");
+    await switcher(page).click();
+    await expect(timelineMenu(page).getByRole("menuitemradio", { name: "Print night" }))
+        .toBeVisible();
 });
 
 test.describe("while the relationship is fetched", () => {

@@ -20,6 +20,7 @@ const desktop = { width: 1280, height: 800 };
 const lists = (page: Page) => timelineMenu(page).getByRole("group", { name: "Lists" });
 const listItem = (page: Page, title: string) =>
     lists(page).getByRole("menuitemradio", { name: title, exact: true });
+const newList = (page: Page) => timelineMenu(page).getByRole("menuitem", { name: "New list" });
 // The hidden heading says it too.
 const notFound = (page: Page) => page.getByRole("paragraph").filter({ hasText: "List not found" });
 
@@ -58,11 +59,24 @@ for (const [where, viewport] of [["a phone", phone], ["the desktop", desktop]] a
             await expect(listItem(page, "Kitchen")).toBeFocused();
         });
 
+        test("makes a new list from the timeline's menu", async ({ page }) => {
+            await logInLister(page);
+            await page.goto("/");
+
+            await switcher(page).click();
+            await newList(page).click();
+
+            await expect(page.getByRole("dialog", { name: "New list" })).toBeVisible();
+            await expect(timelineMenu(page)).toBeHidden();
+            await page.keyboard.press("Escape");
+            await expect(switcher(page)).toBeFocused();
+        });
+
         test("goes back from a search to the list it was opened on", async ({ page }) => {
             const token = await logInLister(page);
             const id = await makeList(page, token, "Kitchen");
             await page.goto(`/lists/${id}`);
-            await expect(page.getByText("Posts from people in this list show up here."))
+            await expect(page.getByText("Add people you follow to see their posts here."))
                 .toBeVisible();
 
             await page.getByRole("button", { name: "Search", exact: true }).click();
@@ -168,7 +182,7 @@ test("shows lists made elsewhere when the menu opens, and misses a deleted one",
     await page.goto("/");
     await switcher(page).click();
     await expect(timelineItem(page, "Home")).toBeFocused();
-    await expect(timelineMenu(page).getByRole("separator")).toHaveCount(0);
+    await expect(timelineMenu(page).getByRole("separator")).toHaveCount(1);
     await page.keyboard.press("Escape");
 
     const id = await makeList(page, token, "<b>Elsewhere</b>");
@@ -256,7 +270,7 @@ test.describe("pulled down on a phone", () => {
         const author = await followed(page, browser, token);
         const id = await makeList(page, token, "Kitchen");
         await page.goto(`/lists/${id}`);
-        const line = page.locator(".members-line");
+        const line = page.locator(".members-line p");
         await expect(line).toHaveText("No members yet");
         await expect(page.locator(".pull-refresh")).toBeAttached();
         const { drag } = await touches(page);
@@ -309,6 +323,7 @@ test.describe("with more lists than fit", () => {
         for (const label of ["Home", "Local", "Federated"]) {
             await expect(timelineItem(page, label)).toBeInViewport({ ratio: 1 });
         }
+        await expect(newList(page)).toBeInViewport({ ratio: 1 });
         const box = await timelineMenu(page).boundingBox();
         const button = await switcher(page).boundingBox();
         expect(box?.y).toBeGreaterThanOrEqual((button?.y ?? 0) + (button?.height ?? 0));
@@ -321,12 +336,16 @@ test.describe("with more lists than fit", () => {
         await expect(listItem(page, "List 12")).toBeFocused();
 
         await page.keyboard.press("ArrowDown");
+        await expect(newList(page)).toBeFocused();
+        await page.keyboard.press("ArrowDown");
         await expect(timelineItem(page, "Home")).toBeFocused();
         for (let n = 0; n < 3; n++) await page.keyboard.press("ArrowDown");
 
         await expect(listItem(page, "List 1")).toBeFocused();
         await expect(listItem(page, "List 1")).toBeInViewport({ ratio: 1 });
         await page.keyboard.press("End");
+        await expect(newList(page)).toBeFocused();
+        await page.keyboard.press("ArrowUp");
         await expect(listItem(page, "List 12")).toBeInViewport({ ratio: 1 });
     });
 });

@@ -17,12 +17,16 @@ export const listsOf = (client: Client, lists: ListsState, accountId: string): L
 </script>
 
 <script lang="ts">
+import { tick } from "svelte";
+import { listTitleLimit } from "../../api/mod.ts";
+import { announce } from "../../ui/announce.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import MenuPanel from "../../ui/menu/menu-panel.svelte";
 import ScrollFade from "../../ui/scroll-fade.svelte";
+import { notMade } from "../lists/not-made.ts";
 import { listError } from "../profile/profile-menu.ts";
 
 type Props = {
@@ -39,9 +43,47 @@ let { membership, handle, opener, onback }: Props = $props();
 
 const app = useApp();
 
-const toggle = (list: List): void => {
+/** Resolves to whether the server took the change. */
+const toggle = (list: List): Promise<boolean> => {
     const error = listError(!membership.has(list.id), handle, list.title);
-    void app.toasts.act(membership.toggle(list.id), error);
+
+    return app.toasts.act(membership.toggle(list.id), error);
+};
+
+let title = $state("");
+let sending = $state(false);
+let body = $state<HTMLElement>();
+let field = $state<HTMLInputElement>();
+
+const create = async (event: SubmitEvent): Promise<void> => {
+    event.preventDefault();
+    // A press on Create would otherwise leave the focus on it.
+    field?.focus();
+
+    const sent = title;
+    if (app.lists === undefined || sent.trim() === "" || sending) return;
+
+    sending = true;
+    let made: List;
+    try {
+        made = await app.lists.create({ title: sent.trim() });
+    } catch (error) {
+        app.toasts.show(notMade(error), "error");
+
+        return;
+    } finally {
+        sending = false;
+    }
+
+    if (title === sent) title = "";
+    const added = toggle(made);
+
+    await tick();
+    // The new list is last, and its row may push the field out of a short sheet.
+    body?.querySelector(".lists-panel__lists > :last-child")?.scrollIntoView({ block: "nearest" });
+    field?.scrollIntoView({ block: "nearest" });
+
+    if (await added) announce(`Added ${handle} to ${made.title}`);
 };
 </script>
 
@@ -55,26 +97,43 @@ const toggle = (list: List): void => {
             data-keep-open
         />
         {#if membership.task.status === "ready" || membership.lists.length > 0}
-            <div class="lists-panel__body">
+            <div bind:this={body} class="lists-panel__body">
                 {#if membership.lists.length === 0}
                     <p class="lists-panel__text">You have no lists yet.</p>
-                    <a href="/lists">Make one on the Lists page</a>
                 {:else}
                     <ScrollFade class="lists-panel__lists">
                         {#each membership.lists as list (list.id)}
                             <Checkbox
                                 checked={membership.has(list.id)}
-                                onChange={() => toggle(list)}
+                                onChange={() => void toggle(list)}
                                 onclick={(event) => {
                                     // A change on its way would leave the box out of step with the lists.
                                     if (membership.pending(list.id)) event.preventDefault();
                                 }}
                             >
-                                <span class="lists-panel__list-title">{list.title}</span>
+                                <bdi class="lists-panel__list-title">{list.title}</bdi>
                             </Checkbox>
                         {/each}
                     </ScrollFade>
                 {/if}
+                <form class="lists-panel__new" data-keep-open onsubmit={create}>
+                    <input
+                        bind:this={field}
+                        bind:value={title}
+                        class="input"
+                        aria-label="New list"
+                        placeholder="New list"
+                        maxlength={listTitleLimit}
+                        autocomplete="off"
+                        dir="auto"
+                    >
+                    <Button
+                        type="submit"
+                        variant="strong"
+                        size="small"
+                        aria-disabled={title.trim() === "" || sending}
+                    >Create</Button>
+                </form>
             </div>
         {/if}
     </div>
@@ -101,6 +160,20 @@ const toggle = (list: List): void => {
         margin-inline: calc(-1 * var(--space-2));
         padding-inline: var(--space-2);
         max-block-size: 16rem;
+    }
+
+    .lists-panel__new {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-2);
+
+        /* Large text moves Create below the field. */
+        & input {
+            flex: 1 1 7rem;
+            min-inline-size: 0;
+        }
     }
 
     .lists-panel__list-title {
