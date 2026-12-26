@@ -93,7 +93,7 @@ $effect(() => {
         font-weight: 600;
         line-height: inherit;
         text-decoration: underline;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--underline-offset);
     }
 
     .alt-help__list {

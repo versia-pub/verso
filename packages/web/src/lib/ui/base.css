@@ -59,7 +59,7 @@
         color: var(--link);
         font-weight: 600;
         text-decoration-thickness: from-font;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--underline-offset);
     }
 
     button,

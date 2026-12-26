@@ -74,6 +74,9 @@
         --leading: 1.5;
         --leading-tight: 1.15;
         --tracking-heading: -0.01em;
+        --underline-offset: 0.15em;
+        --emoji-height: 1.2em;
+        --emoji-shift: -0.25em;
 
         --space-0: 0.125rem;
         --space-1: 0.25rem;

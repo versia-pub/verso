@@ -51,7 +51,7 @@ let { href, size = "small", children, class: className, ...rest }: Props = $prop
     a.chip {
         color: inherit;
         text-decoration: none;
-        text-underline-offset: 0.2em;
+        text-underline-offset: var(--underline-offset);
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);

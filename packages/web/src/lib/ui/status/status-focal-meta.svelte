@@ -71,7 +71,7 @@ const original = $derived(originalUrl(status.url, location.origin));
         position: relative;
         border-radius: var(--radius-sm);
         text-decoration: underline;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--underline-offset);
         transition: color var(--duration-fast) var(--ease-out);
 
         @media (hover: hover) {

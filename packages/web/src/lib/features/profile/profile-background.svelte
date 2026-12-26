@@ -41,7 +41,7 @@ let { account, hidden, ontoggle }: Props = $props();
         padding: var(--space-2) 0;
         font: inherit;
         text-decoration: underline;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--underline-offset);
     }
 
     @media (hover: hover) {

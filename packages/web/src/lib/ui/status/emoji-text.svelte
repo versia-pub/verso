@@ -23,8 +23,8 @@ const parts = $derived(emojiParts(text, emojis));
 <style>
 @layer components {
     .emoji-text__emoji {
-        height: 1.2em;
-        vertical-align: -0.25em;
+        height: var(--emoji-height);
+        vertical-align: var(--emoji-shift);
     }
 }
 </style>

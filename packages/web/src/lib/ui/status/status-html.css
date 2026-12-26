@@ -26,8 +26,8 @@
         }
 
         & .emoji {
-            height: 1.2em;
-            vertical-align: -0.25em;
+            height: var(--emoji-height);
+            vertical-align: var(--emoji-shift);
         }
 
         & .invisible {
