@@ -37,17 +37,12 @@
         /* Keeps a profile's picture, at z-index -1, above this background. */
         isolation: isolate;
         color: var(--text);
-        font-family: var(--font-body);
-        font-size: var(--text-md);
-        line-height: var(--leading);
     }
 
     h1,
     h2,
     h3,
     h4 {
-        font-family: var(--font-display);
-        line-height: var(--leading-tight);
         text-wrap: balance;
     }
 
@@ -61,28 +56,14 @@
         text-underline-offset: var(--underline-offset);
     }
 
-    button,
-    input,
-    select,
-    textarea {
-        font: inherit;
-    }
-
     .title {
         margin: 0;
-        font-family: var(--font-display);
-        font-size: var(--text-lg);
-        font-weight: 700;
-        line-height: var(--leading-tight);
     }
 
     /* Names a group of rows in a menu or a list. */
     .group-label {
         margin: 0;
         color: var(--muted);
-        font-family: var(--font-body);
-        font-size: var(--text-sm);
-        font-weight: 600;
     }
 
     .image-label {
@@ -90,15 +71,12 @@
         border-radius: var(--radius-sm);
         background: var(--image-label);
         color: var(--on-inverse);
-        font-size: var(--text-xs);
-        font-weight: 700;
     }
 
     /* Says what went wrong, beside a field or a form's buttons. */
     .error-text {
         margin: 0;
         color: var(--danger);
-        font-size: var(--text-sm);
     }
 
     .truncate {
@@ -156,8 +134,6 @@
 
     .field__label {
         color: var(--muted);
-        font-size: var(--text-sm);
-        font-weight: 600;
     }
 
     .input {
@@ -172,8 +148,6 @@
         border-radius: var(--radius-md);
         background: var(--surface);
         color: var(--text);
-        font: inherit;
-        font-size: var(--text-md);
 
         &::placeholder {
             color: var(--muted);
@@ -208,11 +182,6 @@
     button:disabled {
         opacity: var(--opacity-disabled);
         cursor: default;
-    }
-
-    code,
-    pre {
-        font-family: var(--font-mono);
     }
 
     :focus-visible {

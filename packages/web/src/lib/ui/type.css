@@ -1,5 +1,12 @@
 /* The one place that assigns type: every class that needs a font is listed under its style. */
 @layer type {
+    button,
+    input,
+    select,
+    textarea {
+        font: inherit;
+    }
+
     /* Title */
     .settings-menu__title,
     .welcome__title,
@@ -294,7 +301,8 @@
 
     /* Below the `font` rules, which turn ligatures back on. */
     .status-html :is(code, kbd, samp, pre),
-    .markdown-field {
+    .markdown-field,
+    .ProseMirror {
         font-variant-ligatures: none;
     }
 

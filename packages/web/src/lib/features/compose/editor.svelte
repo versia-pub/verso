@@ -149,11 +149,6 @@ const mount: Attachment<HTMLElement> = (node) => {
     .editor {
         position: relative;
         min-width: 0;
-
-        @media (width >= 43.75em) {
-            font-size: var(--text-md);
-            line-height: 1.5;
-        }
     }
 
     .editor__placeholder {
@@ -172,7 +167,6 @@ const mount: Attachment<HTMLElement> = (node) => {
         outline: none;
         overflow-wrap: anywhere;
         white-space: pre-wrap;
-        font-variant-ligatures: none;
     }
 
     .editor__surface :global(.ProseMirror.ProseMirror-focused .editor__hint) {
