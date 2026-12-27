@@ -49,11 +49,10 @@ let { type, checked, ...rest }: Props = $props();
             border-radius: var(--radius-sm);
         }
 
-        /* The clear border lets the fill and its hover reach the edge. */
         &:checked {
             --choice-mark-fill: var(--accent);
             --choice-mark-label: var(--on-accent);
-            border-color: transparent;
+            border-color: var(--accent-line);
         }
     }
 

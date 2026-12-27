@@ -155,9 +155,9 @@ const choose = (event: PointerEvent): void => {
         border: 3px solid var(--on-inverse);
         border-radius: var(--radius-pill);
         box-shadow:
-            0 0 0 1px color-mix(in srgb, var(--on-accent) 55%, transparent),
-            0 2px 8px color-mix(in srgb, var(--on-accent) 70%, transparent),
-            inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 55%, transparent);
+            0 0 0 1px var(--image-dim),
+            0 2px 8px var(--image-label),
+            inset 0 0 0 1px var(--image-dim);
         translate: -50% -50%;
         cursor: inherit;
 

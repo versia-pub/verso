@@ -312,7 +312,7 @@ const turnsOn =
             position: absolute;
             inset: calc(50% - 2px);
             border-radius: 50%;
-            background: var(--accent);
+            background: var(--accent-line);
             opacity: 0;
             rotate: var(--status-actions-angle);
             animation: status-actions-burst var(--duration-burst) var(--ease-out) both;

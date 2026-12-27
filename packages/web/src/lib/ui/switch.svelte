@@ -65,7 +65,7 @@ let { checked, onChange, ...rest }: Props = $props();
 
         &:checked {
             --switch-fill: var(--accent);
-            --switch-edge: transparent;
+            --switch-edge: var(--accent-line);
             --switch-label: var(--on-accent);
         }
 

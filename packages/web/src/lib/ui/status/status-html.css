@@ -39,7 +39,7 @@
 
         & blockquote {
             padding-inline-start: var(--space-3);
-            border-inline-start: var(--line-strong) solid var(--accent);
+            border-inline-start: var(--line-strong) solid var(--accent-line);
             color: var(--muted);
         }
 

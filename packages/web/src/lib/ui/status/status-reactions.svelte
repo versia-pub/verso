@@ -109,7 +109,7 @@ const failed = new SvelteSet<string>();
         color: var(--text);
 
         &.status-reactions__reaction--me {
-            background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+            background: var(--accent-soft);
         }
     }
 
@@ -133,7 +133,7 @@ const failed = new SvelteSet<string>();
         }
 
         &.status-reactions__reaction--me {
-            --edge: color-mix(in srgb, var(--accent) 70%, var(--text));
+            --edge: var(--accent-line);
 
             @media (forced-colors: active) {
                 --edge: Highlight;
@@ -146,7 +146,7 @@ const failed = new SvelteSet<string>();
             }
 
             &.status-reactions__reaction--me:hover {
-                background: color-mix(in srgb, var(--accent) 36%, var(--surface));
+                background: var(--accent-strong);
             }
         }
 
@@ -156,7 +156,7 @@ const failed = new SvelteSet<string>();
         }
 
         &.status-reactions__reaction--me:active {
-            background: color-mix(in srgb, var(--accent) 44%, var(--surface));
+            background: var(--accent-strong);
         }
     }
 

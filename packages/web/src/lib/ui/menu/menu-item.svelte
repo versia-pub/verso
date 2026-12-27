@@ -117,11 +117,6 @@ const menu = findMenu();
         }
     }
 
-    /* `--muted` is under 4.5:1 on the checked row in dark. */
-    .menu-item--checked :global(.option-text__description) {
-        color: var(--text);
-    }
-
     :global(.menu-item--choice + .menu-item--choice) {
         margin-block-start: var(--space-1);
     }
@@ -142,6 +137,11 @@ const menu = findMenu();
 
     .menu-item--checked:not([aria-disabled="true"]):active {
         background: var(--accent-strong);
+
+        /* `--muted` is under 4.5:1 here. */
+        & :global(.option-text__description) {
+            color: var(--text);
+        }
     }
 
     .menu-item[aria-current="page"]:not([aria-disabled="true"]):active {

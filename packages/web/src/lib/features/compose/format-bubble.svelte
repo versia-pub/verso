@@ -142,7 +142,8 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
 <style>
 @layer components {
     .format-bubble {
-        --bubble-bg: var(--on-accent);
+        /* Dark in both themes. */
+        --bubble-bg: light-dark(var(--text), var(--soft));
         --bubble-text: var(--on-inverse);
         --edge: color-mix(in srgb, var(--bubble-text) 14%, transparent);
 

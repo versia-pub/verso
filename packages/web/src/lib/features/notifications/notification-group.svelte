@@ -95,8 +95,7 @@ const person = (accountId: string): Person =>
             inset-block: 0;
             inset-inline-start: 0;
             width: var(--line-strong);
-            /* In light, `--accent` is too faint on `--surface` to see. */
-            background: light-dark(var(--focus-ring), var(--accent));
+            background: var(--accent-line);
             opacity: 0;
             pointer-events: none;
             /* Only a bar that goes fades, so one on a new row is there from the start. */

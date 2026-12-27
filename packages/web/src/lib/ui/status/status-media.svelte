@@ -247,7 +247,7 @@ const animate = (video: HTMLVideoElement): void => {
 
         details[open] > & {
             background: var(--on-image);
-            color: rgb(18 10 23);
+            color: var(--image-label);
         }
     }
 
@@ -259,7 +259,7 @@ const animate = (video: HTMLVideoElement): void => {
         margin: 0;
         padding: var(--space-2) var(--space-3);
         overflow-y: auto;
-        background: rgb(18 10 23 / 0.85);
+        background: var(--image-label);
         color: var(--on-image);
         white-space: pre-wrap;
         overflow-wrap: anywhere;

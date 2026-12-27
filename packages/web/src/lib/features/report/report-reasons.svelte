@@ -140,8 +140,8 @@ const tick = (ruleId: string, ticked: boolean): void => {
         }
 
         &.report-reasons__reason--chosen {
-            --edge: var(--accent);
-            background: color-mix(in srgb, var(--accent) 12%, transparent);
+            --edge: var(--accent-line);
+            background: var(--accent-soft);
         }
     }
 

@@ -75,7 +75,7 @@ export const focus = (): void => list?.focus({ preventScroll: true });
         overflow: hidden;
 
         &.poll-results__option--own.poll-results__option--untold {
-            --edge: var(--accent);
+            --edge: var(--accent-line);
         }
     }
 

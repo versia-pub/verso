@@ -134,7 +134,7 @@ const Glyph = $derived(glyphs[icon]);
         }
 
         &.notification-icon--follow {
-            --notification-icon-bg: color-mix(in srgb, var(--accent) 32%, var(--surface));
+            --notification-icon-bg: color-mix(in srgb, var(--accent-tint) 24%, var(--surface));
         }
 
         &.notification-icon--warning {

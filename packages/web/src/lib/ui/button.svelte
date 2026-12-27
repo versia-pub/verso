@@ -81,6 +81,7 @@ let {
     .button--accent {
         --button-fill: var(--accent);
         --button-label: var(--on-accent);
+        --button-shade: var(--accent-shade);
     }
 
     /* The main action where the accent would be off-brand: the accent marks only a few things. */
@@ -187,6 +188,12 @@ let {
         &:is([aria-pressed="true"], [aria-expanded="true"]) {
             --button-fill: var(--accent);
             --button-label: var(--on-accent);
+            --button-shade: var(--accent-shade);
+
+            /* Forced colors set their own border above. */
+            @media (forced-colors: none) {
+                border-color: var(--accent-line);
+            }
 
             /* The ring is as dark as the surface here, so some of the fill stays around it. */
             &:focus-visible {
@@ -219,18 +226,18 @@ let {
             color: var(--text);
         }
 
-        /* A fill moves toward its label: `--text` over the accent hardly shows in dark. */
+        /* A fill moves toward its label, or its shade where the label would become hard to read. */
         &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft, :is(.button--icon, .button--icon-inverse):is([aria-pressed="true"], [aria-expanded="true"])) {
             @media (hover: hover) {
                 &:hover {
                     background: color-mix(in oklab, var(--button-fill) var(--button-hover-mix, 92%),
-                        var(--button-label));
+                        var(--button-shade, var(--button-label)));
                 }
             }
 
             &:active {
                 background: color-mix(in oklab, var(--button-fill) var(--button-press-mix, 85%),
-                    var(--button-label));
+                    var(--button-shade, var(--button-label)));
             }
         }
     }

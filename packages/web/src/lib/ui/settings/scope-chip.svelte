@@ -64,7 +64,7 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
     }
 
     .scope-chip--device {
-        --edge: var(--accent);
+        --edge: var(--accent-line);
 
         background: var(--accent-soft);
         color: var(--text);

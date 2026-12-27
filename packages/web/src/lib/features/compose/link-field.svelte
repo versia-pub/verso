@@ -74,7 +74,7 @@ $effect(() => field?.focus());
         }
 
         &[aria-invalid="true"] {
-            --edge: var(--accent);
+            --edge: var(--accent-line);
         }
 
         &:focus-visible {
