@@ -152,7 +152,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
             content: "";
             position: absolute;
             inset: 0;
-            background: var(--scrim);
+            background: var(--image-dim);
         }
     }
 

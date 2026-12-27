@@ -107,6 +107,11 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
         border-style: dashed;
         border-color: var(--border);
         background: var(--swatch, var(--soft));
+
+        /* The chosen colour is the accent. */
+        &.swatch-picker__swatch--selected {
+            color: var(--on-accent);
+        }
     }
 
     .swatch-picker__picker {

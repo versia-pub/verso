@@ -60,6 +60,7 @@ let { href, size = "small", children, class: className, ...rest }: Props = $prop
 
         &:active {
             background: color-mix(in oklab, var(--soft) 88%, var(--text));
+            color: var(--text);
             scale: var(--scale-press);
         }
     }

@@ -126,6 +126,10 @@ const focus = (field: HTMLTextAreaElement): void => {
         field-sizing: content;
         resize: none;
         overflow-wrap: anywhere;
+
+        &::placeholder {
+            color: var(--muted);
+        }
     }
 }
 </style>
