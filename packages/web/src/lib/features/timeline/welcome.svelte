@@ -44,7 +44,11 @@ const { session } = useApp();
             <p class="welcome__note">This server only shows posts to people who are logged in.</p>
         {/if}
         <!-- A phone's top bar has a Log in button over the posts. -->
-        <Button class={closed ? "welcome__action" : "welcome__login"} onclick={() => session.login()}>
+        <Button
+            variant="strong"
+            class={closed ? "welcome__action" : "welcome__login"}
+            onclick={() => session.login()}
+        >
             Log in
         </Button>
     </div>

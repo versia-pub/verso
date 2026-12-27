@@ -113,7 +113,7 @@ const current = $derived(currentEntry(entries, pathname));
         {#if searches}
             {@render search?.()}
         {/if}
-        <Button size="small" class="top-bar__login" aria-label="Log in" onclick={() => session.login()}>
+        <Button variant="strong" size="small" class="top-bar__login" aria-label="Log in" onclick={() => session.login()}>
             <LogIn size={20} aria-hidden="true" />
             <span class="top-bar__login-text">Log in</span>
         </Button>

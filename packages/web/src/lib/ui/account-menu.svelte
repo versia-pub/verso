@@ -44,7 +44,7 @@ const detail = $derived(
             {/snippet}
         </Menu>
     {:else}
-        <Button onclick={() => session.login()}>
+        <Button variant="strong" onclick={() => session.login()}>
             Log in
         </Button>
     {/if}

@@ -202,7 +202,7 @@ const watchTop = (element: HTMLElement) => {
         <div class="feed-list__incoming" aria-live="polite">
             {#if feed.incoming.length > 0 && !straightIn}
                 <div class="feed-list__pill" out:fade={{ duration: motionMs(EXIT) }}>
-                    <Button {@attach keepFocus(() => list)} onclick={showIncoming}>
+                    <Button variant="strong" {@attach keepFocus(() => list)} onclick={showIncoming}>
                         {text.incoming(feed.incoming.length)}
                     </Button>
                 </div>
