@@ -286,10 +286,13 @@ $effect(() => {
         outline: none;
     }
 
-    /* The tabs' text is on the body's edge, so their fill hangs outside it. */
+    /* Edge to edge, with the labels on the body's edge and the first row's top line on the lower one. */
     .profile-page__body > :global(.link-tabs),
     .profile-page__lists {
-        margin-inline-start: calc(-1 * var(--tab-pad));
+        margin-block-end: calc(-1 * var(--line));
+        margin-inline: calc(-1 * var(--post-inset));
+        padding-inline: calc(var(--post-inset) - var(--tab-pad));
+        border-block: var(--line) solid var(--border);
     }
 
     .profile-page__bio {

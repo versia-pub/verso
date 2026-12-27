@@ -93,10 +93,16 @@ const select = (tab: string): void => {
     }
 
     .notifications-panel__tabs {
+        --tabs-height: var(--size-row);
+
         flex: none;
-        padding: calc((var(--size-row) - var(--size-touch)) / 2)
-            calc(var(--post-inset) - var(--tab-pad));
+        padding-inline: calc(var(--post-inset) - var(--tab-pad));
         border-bottom: var(--line) solid var(--border);
+    }
+
+    /* The panel clips and the rows follow right below, so the ring is inside the tab. */
+    .notifications-panel__tabs :global(.tab) {
+        outline-offset: calc(-1 * var(--focus-width));
     }
 
     .notifications-panel__scroll {

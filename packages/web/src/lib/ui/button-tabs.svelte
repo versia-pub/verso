@@ -47,6 +47,8 @@ let { tabs, selected, onselect, label, idPrefix, ...rest }: Props = $props();
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
+        /* A parent with a taller row sets this, and the tabs share it when they wrap. */
+        min-height: var(--tabs-height, 0);
     }
 }
 </style>

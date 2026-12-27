@@ -1,5 +1,6 @@
 @layer components {
     .tab {
+        position: relative;
         display: flex;
         align-items: center;
         gap: var(--space-2);
@@ -15,20 +16,33 @@
 
         &[aria-current="page"],
         &[aria-selected="true"] {
-            background: var(--soft);
             color: var(--text);
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset-inline: var(--tab-pad);
+                bottom: 0;
+                height: var(--line-strong);
+                border-radius: var(--radius-pill);
+                background: var(--link);
+
+                /* Forced colours replace any other background. */
+                @media (forced-colors: active) {
+                    background: Highlight;
+                }
+            }
         }
     }
 
     @media (hover: hover) {
-        .tab:where(:not([aria-current="page"], [aria-selected="true"])):hover {
-            background: var(--hover);
+        .tab:hover {
             color: var(--text);
         }
     }
 
     .tab:active {
-        background: var(--press);
+        background: var(--hover);
         color: var(--text);
     }
 }

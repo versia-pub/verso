@@ -65,13 +65,18 @@ const tabs = $derived([
         --sheet-top: 0;
     }
 
+    /* Its line is the one the first row's own top line lies on. */
     .notifications__tabs {
-        padding: calc((var(--size-row) - var(--size-touch)) / 2)
-            calc(var(--post-inset) - var(--tab-pad));
+        --tabs-height: var(--size-row);
+
+        margin-block-end: calc(-1 * var(--line));
+        padding-inline: calc(var(--post-inset) - var(--tab-pad));
+        border-bottom: var(--line) solid var(--border);
     }
 
-    .notifications__tabs :global(.link-tabs) {
-        margin-block-end: 0;
+    /* The top bar and the sheet's edge are right above, so the ring is inside the tab. */
+    .notifications__tabs :global(.tab) {
+        outline-offset: calc(-1 * var(--focus-width));
     }
 }
 </style>

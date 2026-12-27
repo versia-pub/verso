@@ -113,7 +113,7 @@ const app = useApp();
     .profile-skeleton__body {
         display: grid;
         gap: var(--space-4);
-        margin-block: var(--space-3) var(--space-5);
+        margin-block-start: var(--space-3);
         padding-inline: var(--post-inset);
     }
 
@@ -131,7 +131,10 @@ const app = useApp();
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
-        margin-inline-start: calc(-1 * var(--tab-pad));
+        margin-block-end: calc(-1 * var(--line));
+        margin-inline: calc(-1 * var(--post-inset));
+        padding-inline: calc(var(--post-inset) - var(--tab-pad));
+        border-block: var(--line) solid var(--row-divider, var(--border));
     }
 
     .profile-skeleton__tab {
@@ -139,12 +142,6 @@ const app = useApp();
         align-items: center;
         min-height: var(--size-touch);
         padding-inline: var(--tab-pad);
-    }
-
-    @media (width < 43.75em) {
-        .profile-skeleton__body {
-            margin-block-end: var(--space-2);
-        }
     }
 }
 </style>

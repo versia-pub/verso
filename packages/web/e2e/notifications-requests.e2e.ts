@@ -49,7 +49,7 @@ test("follow requests are listed on the Requests tab and can be accepted", async
     await expect(requests).toHaveAccessibleName("Requests 2 pending");
     await expect(page.locator(".notification-request time")).toHaveCount(0);
     await expect(requests).toHaveAttribute("aria-current", "page");
-    await expect(requests).toContainText("· 2");
+    await expect(requests.locator(".count-badge")).toHaveText("2");
     await expect(page.getByRole("link", { name: names[0] })).toBeVisible();
     await expect(page.getByRole("link", { name: long })).toBeVisible();
 

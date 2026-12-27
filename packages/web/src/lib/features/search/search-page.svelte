@@ -155,9 +155,8 @@ $effect(() => {
         border-bottom: var(--line) solid var(--border);
     }
 
-    /* The labels are on the text's edge, so the tabs' fill hangs outside it. */
+    /* The labels are on the text's edge, so the tabs' padding hangs outside it. */
     .search-page__tabs > :global(.link-tabs) {
-        margin-block-end: var(--space-2);
         margin-inline-start: calc(-1 * var(--tab-pad));
     }
 

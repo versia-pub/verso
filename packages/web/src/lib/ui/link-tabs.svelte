@@ -31,19 +31,15 @@ let { tabs, label, current }: Props = $props();
 
 <style>
 @layer components {
-    .link-tabs {
-        margin-block-end: var(--space-5);
-    }
-
     .link-tabs__list {
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
-    }
+        /* A parent with a taller row sets this, and the tabs share it when they wrap. */
+        min-height: var(--tabs-height, 0);
 
-    @media (width < 43.75em) {
-        .link-tabs {
-            margin-block-end: var(--space-2);
+        & > li {
+            display: grid;
         }
     }
 }
