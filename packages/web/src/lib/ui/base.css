@@ -73,12 +73,6 @@
         color: var(--on-inverse);
     }
 
-    /* Says what went wrong, beside a field or a form's buttons. */
-    .error-text {
-        margin: 0;
-        color: var(--danger);
-    }
-
     .truncate {
         overflow: hidden;
         text-overflow: ellipsis;

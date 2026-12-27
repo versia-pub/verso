@@ -125,16 +125,16 @@ test("nothing is sent without a reason, or a rule for a broken rule, and the err
     await comment.focus();
     await send.click();
 
-    await expect(dialog.getByText("Choose a reason.")).toBeVisible();
+    await expect(dialog.getByText("Choose a reason")).toBeVisible();
     await expect(spam).toBeFocused();
-    await expect(dialog.getByRole("radiogroup")).toHaveAccessibleDescription("Choose a reason.");
+    await expect(dialog.getByRole("radiogroup")).toHaveAccessibleDescription("Choose a reason");
 
     await dialog.getByRole("radio", { name: "Breaks a server rule" }).check();
     await comment.focus();
     await send.click();
 
     const rule = dialog.getByRole("checkbox", { name: "Be kind" });
-    await expect(dialog.getByText("Choose at least one rule.")).toBeVisible();
+    await expect(dialog.getByText("Choose at least one rule")).toBeVisible();
     await expect(rule).toBeFocused();
     expect(bodies).toEqual([]);
 

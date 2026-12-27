@@ -5,6 +5,7 @@ The field for a new list's name, with Cancel and the button that makes it.
 <script lang="ts">
 import { listTitleLimit } from "../../api/mod.ts";
 import Button from "../../ui/button.svelte";
+import ErrorText from "../../ui/error-text.svelte";
 
 type Props = {
     value: string;
@@ -66,7 +67,7 @@ const submit = (event: SubmitEvent): void => {
             aria-describedby={problem ? `${id}-problem` : undefined}
         />
         {#if problem}
-            <p class="error-text" id="{id}-problem">Enter a name</p>
+            <ErrorText id="{id}-problem" text="Enter a name" />
         {/if}
     </div>
     <div class="list-name-form__actions">

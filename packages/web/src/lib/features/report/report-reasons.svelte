@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { ReportCategory, Rule } from "../../api/mod.ts";
 import Checkbox from "../../ui/checkbox.svelte";
+import ErrorText from "../../ui/error-text.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
 import Radio from "../../ui/radio.svelte";
 import { reasonsFor, type ReportProblem } from "./report.ts";
@@ -44,7 +45,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
 >
     <legend class="report-reasons__legend field__label">What's wrong?</legend>
     {#if reasonError !== undefined}
-        <p class="error-text report-reasons__error" id={reasonError}>Choose a reason.</p>
+        <ErrorText class="report-reasons__error" id={reasonError} text="Choose a reason" />
     {/if}
     {#each reasonsFor(rules) as { value, label, hint } (value)}
         <div class="report-reasons__reason" class:report-reasons__reason--chosen={reason === value}>
@@ -67,7 +68,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
                 >
                     <legend class="visually-hidden">Broken rules</legend>
                     {#if rulesError !== undefined}
-                        <p class="error-text report-reasons__error" id={rulesError}>Choose at least one rule.</p>
+                        <ErrorText class="report-reasons__error" id={rulesError} text="Choose at least one rule" />
                     {/if}
                     {#each rules as rule (rule.id)}
                         <Checkbox
@@ -166,7 +167,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
         overflow-wrap: anywhere;
     }
 
-    .report-reasons__error {
+    .report-reasons :global(.report-reasons__error) {
         margin-block-end: var(--space-1);
     }
 }

@@ -6,6 +6,7 @@ import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
 import DialogFrame from "../../ui/dialog-frame.svelte";
+import ErrorText from "../../ui/error-text.svelte";
 import Modal from "../../ui/modal.svelte";
 import ReportReasons from "./report-reasons.svelte";
 import ReportSubject from "./report-subject.svelte";
@@ -141,7 +142,7 @@ const send = async (): Promise<void> => {
             {/if}
 
             {#snippet footer()}
-                <p class="error-text report-dialog__failure" role="alert">{failure}</p>
+                <ErrorText class="report-dialog__failure" role="alert" text={failure} />
                 <div class="report-dialog__actions">
                     <Button variant="ghost" onclick={close}>Cancel</Button>
                     <Button variant="danger" type="submit" aria-disabled={sending}>Report</Button>
@@ -170,7 +171,7 @@ const send = async (): Promise<void> => {
         }
     }
 
-    .report-dialog__failure:not(:empty) {
+    .report-dialog :global(.report-dialog__failure:not(:empty)) {
         margin-block-end: var(--space-2);
     }
 
