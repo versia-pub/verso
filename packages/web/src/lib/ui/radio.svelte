@@ -42,6 +42,21 @@ const id = $props.id();
         gap: var(--space-2);
         min-block-size: var(--size-target);
         cursor: pointer;
+
+        &:has(> :global(.option-text)) {
+            align-items: start;
+            padding-block: var(--space-1);
+
+            /* Centred on the label's first line. */
+            & > :global(.choice-mark) {
+                margin-block-start: calc((1lh - var(--size-icon)) / 2);
+            }
+        }
+
+        &:has(:global(:disabled)) {
+            opacity: var(--opacity-disabled);
+            cursor: default;
+        }
     }
 }
 </style>

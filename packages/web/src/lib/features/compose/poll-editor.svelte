@@ -156,6 +156,7 @@ const removeOption = (index: number): void => {
     }
 
     .poll-editor__marker {
+        --edge: var(--control-border);
         position: absolute;
         inset-block: 0;
         inset-inline-start: var(--space-3);
@@ -163,7 +164,8 @@ const removeOption = (index: number): void => {
         inline-size: var(--poll-marker);
         block-size: var(--poll-marker);
         margin-block: auto;
-        border: var(--line-strong) solid var(--muted);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: 50%;
         pointer-events: none;
         transition: border-radius var(--duration-base) var(--ease-out);

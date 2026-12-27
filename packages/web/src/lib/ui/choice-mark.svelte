@@ -31,19 +31,21 @@ let { type, checked, ...rest }: Props = $props();
 
     .choice-mark__input {
         --choice-mark-fill: var(--surface);
-        --choice-mark-label: var(--text);
+        --edge: var(--control-border);
         box-sizing: border-box;
         inline-size: var(--size-icon);
         block-size: var(--size-icon);
         margin: 0;
-        border: var(--line-strong) solid var(--muted);
+        border: var(--line) solid var(--edge);
+        box-shadow: var(--edge-ring);
         border-radius: var(--radius-pill);
         appearance: none;
         background: var(--choice-mark-fill);
         cursor: inherit;
         transition:
             background-color var(--duration-fast) var(--ease-out),
-            border-color var(--duration-fast) var(--ease-out);
+            border-color var(--duration-fast) var(--ease-out),
+            box-shadow var(--duration-fast) var(--ease-out);
 
         &[type="checkbox"] {
             border-radius: var(--radius-sm);
@@ -51,9 +53,13 @@ let { type, checked, ...rest }: Props = $props();
 
         &:checked {
             --choice-mark-fill: var(--accent);
-            --choice-mark-label: var(--on-accent);
-            border-color: var(--accent-line);
+            --edge: var(--accent-line);
         }
+    }
+
+    /* A radio can't be invalid, so its group is. */
+    .choice-mark__input:is([aria-invalid="true"], :global([role="radiogroup"][aria-invalid="true"] *)) {
+        --edge: var(--danger);
     }
 
     .choice-mark__mark {
@@ -88,17 +94,23 @@ let { type, checked, ...rest }: Props = $props();
     }
 
     @media (hover: hover) {
-        :global(label:hover) .choice-mark__input:not(:checked, [aria-disabled="true"]) {
-            border-color: var(--text);
+        /* `:where` keeps a wrong mark's red edge on top. */
+        :global(label:hover) .choice-mark__input:where(:not(:checked, [aria-disabled="true"], :disabled)) {
+            --edge: var(--muted);
+            background: linear-gradient(var(--hover), var(--hover)), var(--surface);
         }
 
-        :global(label:hover) .choice-mark__input:not([aria-disabled="true"]) {
-            background: color-mix(in oklab, var(--choice-mark-fill) 92%, var(--choice-mark-label));
+        :global(label:hover) .choice-mark__input:checked:not([aria-disabled="true"], :disabled) {
+            background: color-mix(in oklab, var(--choice-mark-fill) 92%, var(--on-accent));
         }
     }
 
-    :global(label:active) .choice-mark__input:not([aria-disabled="true"]) {
-        background: color-mix(in oklab, var(--choice-mark-fill) 88%, var(--choice-mark-label));
+    :global(label:active) .choice-mark__input:where(:not(:checked, [aria-disabled="true"], :disabled)) {
+        background: linear-gradient(var(--press), var(--press)), var(--surface);
+    }
+
+    :global(label:active) .choice-mark__input:checked:not([aria-disabled="true"], :disabled) {
+        background: color-mix(in oklab, var(--choice-mark-fill) 88%, var(--on-accent));
     }
 
     /* Forced colors drop the fill and the dot, so the system draws the controls. */
