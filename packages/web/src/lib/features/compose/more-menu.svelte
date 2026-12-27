@@ -212,6 +212,9 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
             padding: 0;
             /* Hides the glyph only: opacity would take the keyboard focus ring with it. */
             background: none;
+            border-radius: var(--radius-sm);
+            /* The browser draws its own ring here, and `:focus-visible` has no effect. */
+            outline-color: var(--focus-ring);
             cursor: pointer;
         }
     }
