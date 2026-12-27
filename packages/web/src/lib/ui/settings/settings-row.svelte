@@ -66,6 +66,16 @@ const descriptionId = $derived(`${id}-description`);
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-1) var(--space-2);
+
+        /* A lone cloud stays beside the name, however many lines that takes. */
+        &:has(:global(.scope-chip--all)) {
+            flex-wrap: nowrap;
+        }
+    }
+
+    .settings-row__label {
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .settings-row__description {
@@ -85,11 +95,6 @@ const descriptionId = $derived(`${id}-description`);
     @media (width < 43.75em) {
         .settings-row {
             column-gap: var(--space-3);
-        }
-
-        .settings-row__head {
-            flex-direction: column;
-            align-items: flex-start;
         }
 
         .settings-row--stacked-narrow {

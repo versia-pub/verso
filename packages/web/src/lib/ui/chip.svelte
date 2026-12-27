@@ -30,23 +30,23 @@ let { href, size = "small", children, class: className, ...rest }: Props = $prop
         display: inline-flex;
         align-items: center;
         min-width: 0;
-        /* A pill on one line, and still a rounded box where long text wraps to two. */
-        border-radius: var(--radius-lg);
+        border-radius: var(--radius-sm);
         background: var(--soft);
     }
 
     .chip--small {
         gap: var(--space-1);
-        padding: 1px 0.5rem;
+        padding: var(--space-0) var(--space-2);
+        color: var(--muted);
     }
 
     .chip--medium {
         gap: var(--space-1);
         padding: var(--space-1) var(--space-2);
+        color: var(--text);
     }
 
     a.chip {
-        color: inherit;
         text-decoration: none;
         text-underline-offset: var(--underline-offset);
         transition:

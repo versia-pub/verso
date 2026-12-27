@@ -35,5 +35,10 @@ let { account, moved }: Props = $props();
         color: var(--muted);
         overflow-wrap: anywhere;
     }
+
+    /* A chip's own fill is the same as this block's. */
+    .profile-moved :global(.chip) {
+        background: var(--surface);
+    }
 }
 </style>

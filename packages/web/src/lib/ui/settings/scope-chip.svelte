@@ -29,54 +29,47 @@ const other = $derived<Scope>(scope === "device" ? "all" : "device");
     class="scope-chip scope-chip--{scope} hit-area"
     aria-label="{label}: {names[scope]}"
     aria-describedby={hintId}
+    title={scope === "all" ? "Same on all devices" : undefined}
     onclick={() => onChange(other)}
 >
     <NavIcon icon={scope === "device" ? "laptop" : "cloud"} size={16} />
-    {names[scope]}
-    <NavIcon icon="swap" size={16} />
+    {#if scope === "device"}
+        {names[scope]}
+    {/if}
 </button>
 <span id={hintId} class="visually-hidden">{hints[scope]}</span>
 
 <style>
 @layer components {
     .scope-chip {
-        --edge: var(--border);
-
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
-        padding: 0 var(--space-2);
-        min-height: var(--size-icon-lg);
-        border: var(--line) solid var(--edge);
-        box-shadow: var(--edge-ring);
-        border-radius: var(--radius-pill);
-        color: var(--muted);
+        padding: var(--space-0) var(--space-2);
+        border-radius: var(--radius-sm);
         transition:
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out),
-            border-color var(--duration-fast) var(--ease-out),
-            box-shadow var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
         &:active {
             scale: var(--scale-press);
         }
+
+        /* Forced colors drop the fill, so a border shows it's a button. */
+        @media (forced-colors: active) {
+            border: var(--line) solid;
+        }
     }
 
     .scope-chip--device {
-        --edge: var(--accent-line);
-
         background: var(--accent-soft);
         color: var(--text);
     }
 
     .scope-chip--all {
-        --edge: var(--muted);
-
-        border-style: dashed;
-        /* The ring would fill the gaps between the dashes. */
-        box-shadow: none;
-        background: transparent;
+        padding: var(--space-0);
+        color: var(--muted);
     }
 
     @media (hover: hover) {

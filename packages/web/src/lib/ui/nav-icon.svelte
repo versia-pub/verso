@@ -2,7 +2,6 @@
 import type { SVGAttributes } from "svelte/elements";
 import type { LucideIcon } from "@lucide/svelte";
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
 import Bell from "@lucide/svelte/icons/bell";
 import Bookmark from "@lucide/svelte/icons/bookmark";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -33,7 +32,6 @@ export type IconName =
     | "menu"
     | "chevrons"
     | "arrow-left"
-    | "swap"
     | "chevron-right"
     | "chevron-down"
     | "laptop"
@@ -51,7 +49,6 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
     chevrons: ChevronsUpDown,
     palette: Palette,
     "arrow-left": ArrowLeft,
-    swap: ArrowLeftRight,
     "chevron-right": ChevronRight,
     "chevron-down": ChevronDown,
     users: Users,
