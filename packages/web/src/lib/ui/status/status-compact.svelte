@@ -18,8 +18,8 @@ type Props = {
     head?: boolean;
     /** Leaves out thumbnails and poll, and names them only for a post without text or warning. */
     textOnly?: boolean;
-    /** Shows the author's whole handle, with the domain if they are remote. */
-    fullHandle?: boolean;
+    /** Shows a remote author's domain after the handle. */
+    showDomain?: boolean;
     /** What is at the end of the author's row, in place of the time. */
     time?: Snippet;
 };
@@ -30,7 +30,7 @@ let {
     lines,
     head = true,
     textOnly = false,
-    fullHandle = false,
+    showDomain = false,
     time,
 }: Props = $props();
 
@@ -43,7 +43,7 @@ const textless = $derived(textOnly ? textlessLabel(status) : undefined);
 
 <div class="status-compact">
     {#if head}
-        <StatusCompactHead account={status.account} {domain} {fullHandle} end={time ?? ago} />
+        <StatusCompactHead account={status.account} {domain} {showDomain} end={time ?? ago} />
     {/if}
 
     <StatusContent {status} {lines}>

@@ -24,11 +24,11 @@ const handle = $derived(`@${target.account.acct}`);
         <!-- The row shows the domain apart from the handle, so this says the two as one. -->
         <p class="visually-hidden" {id}>Reporting {nameOf(target.account)} {handle}</p>
         <div class="report-subject__account" inert>
-            <StatusCompactHead account={target.account} domain={domainOf(app)} fullHandle />
+            <StatusCompactHead account={target.account} domain={domainOf(app)} showDomain />
         </div>
     {:else}
         <PostReference opening="Reporting" status={target.post} {handle} {id}>
-            <StatusCompact status={target.post} domain={domainOf(app)} lines={3} fullHandle />
+            <StatusCompact status={target.post} domain={domainOf(app)} lines={3} showDomain />
         </PostReference>
     {/if}
 </div>

@@ -218,7 +218,7 @@ test.describe("about a remote account", () => {
     // Its media is at `remote.test`, which the browser can't reach.
     test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
 
-    test("its report shows the author's whole handle under a long name, and the post's text", async ({ page, baseURL }) => {
+    test("its report shortens a long name and handle to keep the time beside them", async ({ page, baseURL }) => {
         test.setTimeout(90_000);
         await page.setViewportSize({ width: 390, height: 844 });
         await logIn(page, newUsername("near"));
@@ -228,18 +228,37 @@ test.describe("about a remote account", () => {
             const response = await route.fetch();
             const status = await response.json();
             status.account.display_name = "Name ".repeat(20).trim();
+            status.created_at = "2020-09-30T12:00:00.000Z";
             await route.fulfill({ response, json: status });
         });
         await page.goto(`/@${far.acct}/${far.id}`);
 
         const dialog = await openReport(page.getByRole("article"));
         const subject = dialog.locator(".report-subject");
-        const handle = subject.locator(".status-author__handle");
-        const cut = await handle.evaluate((element) => element.scrollWidth - element.clientWidth);
+        const row = await subject.locator(".status-compact-head").evaluate((element) => {
+            const box = (part: string) => {
+                const found = element.querySelector(part);
+                if (found === null) throw new Error(`There is no ${part}`);
 
-        expect(cut).toBe(0);
-        await expect(handle).toBeVisible();
-        await expect(subject.getByText("remote.test", { exact: true })).toBeVisible();
+                return {
+                    ...found.getBoundingClientRect().toJSON(),
+                    cut: found.scrollWidth - found.clientWidth,
+                };
+            };
+            const time = box(".relative-time");
+
+            return {
+                beside: time.top < box(".status-author__name").bottom,
+                past: time.right - element.getBoundingClientRect().right,
+                handle: box(".status-author__handle").width,
+                domainCut: box(".status-author__domain-text").cut,
+            };
+        });
+
+        expect(row.beside).toBe(true);
+        expect(row.past).toBeLessThanOrEqual(0.5);
+        expect(row.handle).toBeGreaterThan(40);
+        expect(row.domainCut).toBe(0);
         await expect(subject.locator(".status-content__excerpt")).toHaveText(text);
         await expect(dialog).toHaveAccessibleDescription(new RegExp(`@${far.acct} ${text}$`));
     });

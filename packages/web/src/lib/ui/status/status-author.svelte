@@ -12,7 +12,7 @@ type Props = {
     /**
      * A row's, a stacked and a focal name link to the profile. Stacked puts the handle and domain
      * on a line under the name. A compact author is not a link and has no domain, and a compact one
-     * in `full` has it, and never cuts the handle.
+     * in `full` has it.
      */
     size?: "row" | "stacked" | "focal" | "compact" | "full";
     /** The id of the name, for what is named by the author. */
@@ -92,9 +92,15 @@ const linked = $derived(size !== "compact" && size !== "full");
             }
         }
 
-        /* The rest of the avatar's line at most, so a long one doesn't wrap below the avatar. */
+        /* Shrinks after the handle and before the domain. Weights less far apart also take part of a
+           pixel from the others, which is enough to cut them. */
         &.status-author__name--full {
-            max-width: calc(100% - 20px - var(--space-2));
+            flex-shrink: 1e4;
+            width: 3.5ch;
+
+            @container (width < 17.5rem) {
+                flex-basis: calc(100% - 20px - var(--space-2));
+            }
         }
 
         /* Takes what the time and markers leave from its basis up, but no more than its text, so
@@ -165,8 +171,19 @@ const linked = $derived(size !== "compact" && size !== "full");
             overflow: clip;
         }
 
-        &.status-author__handle--focal,
         &.status-author__handle--full {
+            flex: 0 1e8 max-content;
+            width: 5ch;
+            min-width: auto;
+            overflow: clip;
+
+            @container (width < 17.5rem) {
+                flex: 1 1 0;
+                max-width: max-content;
+            }
+        }
+
+        &.status-author__handle--focal {
             overflow-wrap: anywhere;
             white-space: normal;
         }
@@ -194,15 +211,25 @@ const linked = $derived(size !== "compact" && size !== "full");
         max-width: none;
     }
 
-    .status-author :global(.status-author__domain.status-author__domain--focal),
+    /* Shrinks last, and shares a second line with the handle. */
     .status-author :global(.status-author__domain.status-author__domain--full) {
+        flex-shrink: 1;
+        max-width: none;
+
+        @container (width < 17.5rem) {
+            flex: 1 1 0;
+            max-width: max-content;
+        }
+    }
+
+    .status-author :global(.status-author__domain.status-author__domain--focal) {
         min-width: 0;
         max-width: none;
         overflow-wrap: anywhere;
         white-space: normal;
     }
 
-    /* Not `.truncate`, since a focal and a full author wrap the domain. */
+    /* Not `.truncate`, since a focal author wraps the domain. */
     .status-author__domain-text {
         min-width: 0;
         overflow: hidden;

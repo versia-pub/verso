@@ -9,18 +9,18 @@ type Props = {
     account: Pick<Account, "acct" | "username" | "display_name" | "emojis" | "avatar_static">;
     /** The instance's domain, for the handle of a local account. */
     domain: string;
-    /** Shows the whole handle, with a remote account's domain, on more lines if it needs them. */
-    fullHandle?: boolean;
+    /** Shows a remote account's domain after the handle. */
+    showDomain?: boolean;
     /** What is at the end of the row, like the time. */
     end?: Snippet;
 };
 
-let { account, domain, fullHandle = false, end }: Props = $props();
+let { account, domain, showDomain = false, end }: Props = $props();
 </script>
 
-<div class={["status-compact-head", fullHandle && "status-compact-head--full"]}>
+<div class={["status-compact-head", showDomain && "status-compact-head--full"]}>
     <Avatar name={nameOf(account)} src={account.avatar_static} size={20} />
-    <StatusAuthor {account} {domain} size={fullHandle ? "full" : "compact"} />
+    <StatusAuthor {account} {domain} size={showDomain ? "full" : "compact"} />
     {#if end !== undefined}
         <div class="status-compact-head__end">
             {@render end()}
@@ -43,9 +43,12 @@ let { account, domain, fullHandle = false, end }: Props = $props();
             row-gap: 0;
         }
 
+        /* The same with a 5ch handle, a cut domain and a date with its year. */
         &.status-compact-head--full {
-            flex-wrap: wrap;
-            row-gap: 0;
+            @container (width < 17.5rem) {
+                flex-wrap: wrap;
+                row-gap: 0;
+            }
         }
     }
 
