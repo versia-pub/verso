@@ -71,7 +71,7 @@ const choose = (value: string): void => {
 </div>
 <div class="list-settings__actions" bind:this={actions}>
     <Button variant="ghost" class="list-settings__delete" onclick={onDelete}>
-        <Trash size={20} aria-hidden="true" />
+        <Trash size={16} aria-hidden="true" />
         Delete list…
     </Button>
     <Button variant="soft" class="list-settings__done" onclick={onDone}>Done</Button>

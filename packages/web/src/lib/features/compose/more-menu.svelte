@@ -148,7 +148,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
                         if (composer.emoji.catalog !== undefined) onEmoji();
                     }}
                 >
-                    <SmilePlus size={20} aria-hidden="true" />
+                    <SmilePlus size={16} aria-hidden="true" />
                     Emoji
                 </Button>
                 {#if draft.media.length > 0 && draft.spoiler === ""}

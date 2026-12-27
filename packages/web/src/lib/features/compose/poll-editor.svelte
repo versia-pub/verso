@@ -99,7 +99,7 @@ const removeOption = (index: number): void => {
         {/each}
         {#if !full}
             <Button variant="ghost" class="poll-editor__add" onclick={addOption}>
-                <Plus size={20} aria-hidden="true" />
+                <Plus size={16} aria-hidden="true" />
                 Add option
             </Button>
         {/if}

@@ -72,7 +72,7 @@ const memberless = $derived(members?.accounts?.length === 0 && !members.more);
 
 {#snippet addPeople()}
     <Button variant="strong" onclick={() => app.listEditor.open({ id, addPeople: true })}>
-        <UserPlus size={20} aria-hidden="true" />
+        <UserPlus size={16} aria-hidden="true" />
         Add people
     </Button>
 {/snippet}

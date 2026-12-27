@@ -171,7 +171,7 @@ const animate = (video: HTMLVideoElement): void => {
                 class="status-media__hide"
                 onclick={() => revealedMedia.delete(id)}
             >
-                <EyeOff size={20} aria-hidden="true" />
+                <EyeOff size={16} aria-hidden="true" />
                 Hide media
             </Button>
         {/if}

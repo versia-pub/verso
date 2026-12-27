@@ -65,7 +65,7 @@ usePageRefresh(() => {
             hint="A list is a timeline of the people you pick. Only you can see it."
         >
             <Button variant="strong" onclick={newList}>
-                <Plus size={20} aria-hidden="true" />
+                <Plus size={16} aria-hidden="true" />
                 New list
             </Button>
         </EmptyState>

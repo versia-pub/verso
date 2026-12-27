@@ -32,7 +32,7 @@ const current = $derived(visibilityLabel(value));
             class="visibility-menu__button"
             aria-label="Visibility: {current}"
         >
-            <VisibilityIcon visibility={value} size={20} />
+            <VisibilityIcon visibility={value} size={16} />
             <span class="visually-hidden-narrow">{current}</span>
             <ChevronDown class="visibility-menu__chevron" size={16} aria-hidden="true" />
         </Button>
