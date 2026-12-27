@@ -54,10 +54,10 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
 
 <style>
 @layer components {
-    /* The swatches keep the target size and wrap onto more rows. */
+    /* The swatches keep their size, with press areas that meet, and wrap onto more rows. */
     .swatch-picker {
         display: grid;
-        grid-template-columns: repeat(auto-fill, var(--size-target));
+        grid-template-columns: repeat(auto-fill, var(--size-control));
         gap: var(--space-2);
     }
 
@@ -69,6 +69,8 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
         box-sizing: border-box;
         width: 100%;
         aspect-ratio: 1;
+        /* An enlarged "+" would stretch the circle. */
+        min-height: 0;
         margin: 0;
         border: var(--line-strong) solid var(--surface);
         border-radius: 50%;
@@ -80,6 +82,14 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
         transition:
             box-shadow var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
+
+        /* A 44px press area, out to the middle of the gap. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc(-1 * var(--space-1) - var(--line-strong));
+            border-radius: inherit;
+        }
 
         &:checked,
         &.swatch-picker__swatch--selected {
@@ -101,6 +111,18 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
         &:active {
             scale: var(--scale-press);
         }
+
+        /* Forced colors drop the colors and the rings. */
+        @media (forced-colors: active) {
+            --surface: Canvas;
+            --soft: Canvas;
+            --text: CanvasText;
+            --border: GrayText;
+            --muted: GrayText;
+            --focus-ring: Highlight;
+            color: CanvasText;
+            forced-color-adjust: none;
+        }
     }
 
     .swatch-picker__swatch--custom {
@@ -116,6 +138,8 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
 
     .swatch-picker__picker {
         position: absolute;
+        /* Over the label's press area, so a click on the swatch lands on the input. */
+        z-index: 1;
         inset: 0;
         width: 100%;
         height: 100%;
