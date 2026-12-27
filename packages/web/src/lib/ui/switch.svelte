@@ -31,15 +31,21 @@ let { checked, onChange, ...rest }: Props = $props();
         min-width: var(--size-target);
         min-height: var(--size-target);
         cursor: pointer;
+
+        &:has(:disabled) {
+            cursor: default;
+        }
     }
 
     .switch__input {
         --switch-fill: var(--surface);
         --switch-edge: var(--control-border);
-        --switch-label: var(--text);
+        /* In px like the track, so enlarged text doesn't move the knob. */
+        --switch-knob: calc(var(--size-icon-sm) * 0.75);
+        --switch-gap: calc((var(--size-icon) - var(--switch-knob)) / 2);
         position: relative;
-        width: 2.75rem;
-        height: 1.625rem;
+        width: var(--size-control);
+        height: var(--size-icon);
         margin: 0;
         border-radius: var(--radius-pill);
         appearance: none;
@@ -51,44 +57,79 @@ let { checked, onChange, ...rest }: Props = $props();
         &::after {
             content: "";
             position: absolute;
-            inset-block: 3px;
-            inset-inline-start: 3px;
-            width: 1.25rem;
+            inset-block-start: var(--switch-gap);
+            inset-inline-start: var(--switch-gap);
+            width: var(--switch-knob);
+            height: var(--switch-knob);
             border-radius: 50%;
             background: var(--muted);
-            scale: 0.8;
             transition:
                 inset-inline-start var(--duration-fast) var(--ease-out),
-                scale var(--duration-fast) var(--ease-out),
                 background-color var(--duration-fast) var(--ease-out);
         }
 
         &:checked {
             --switch-fill: var(--accent);
             --switch-edge: var(--accent-line);
-            --switch-label: var(--on-accent);
         }
 
         &:checked::after {
-            inset-inline-start: calc(100% - 3px - 1.25rem);
+            inset-inline-start: calc(100% - var(--switch-gap) - var(--switch-knob));
             background: var(--on-accent);
-            scale: 1;
         }
 
         &:focus-visible {
             outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: var(--focus-offset);
         }
-    }
 
-    @media (hover: hover) {
-        .switch:hover .switch__input:not(:disabled, [aria-disabled="true"]) {
-            background: color-mix(in oklab, var(--switch-fill) 92%, var(--switch-label));
+        &:disabled {
+            opacity: var(--opacity-disabled);
+        }
+
+        /* Forced colors drop the edge and the fills, so the switch brings system colors. */
+        @media (forced-colors: active) {
+            --switch-fill: Canvas;
+            --switch-edge: ButtonText;
+            --muted: ButtonText;
+            --focus-ring: CanvasText;
+            forced-color-adjust: none;
+
+            &:checked {
+                --switch-fill: Highlight;
+                --switch-edge: Highlight;
+                --on-accent: HighlightText;
+            }
+
+            &:disabled {
+                --switch-edge: GrayText;
+                --muted: GrayText;
+                opacity: 1;
+            }
+
+            &:checked:disabled {
+                --switch-fill: GrayText;
+                --on-accent: Canvas;
+            }
         }
     }
 
-    .switch:active .switch__input:not(:disabled, [aria-disabled="true"]) {
-        background: color-mix(in oklab, var(--switch-fill) 88%, var(--switch-label));
+    @media (hover: hover) {
+        .switch:hover .switch__input:not(:checked, :disabled, [aria-disabled="true"]) {
+            --switch-edge: var(--muted);
+        }
+
+        .switch:hover .switch__input:checked:not(:disabled, [aria-disabled="true"]) {
+            background: color-mix(in oklab, var(--switch-fill) 92%, var(--on-accent));
+        }
+    }
+
+    .switch:active .switch__input:not(:checked, :disabled, [aria-disabled="true"]) {
+        background: linear-gradient(var(--press), var(--press)), var(--switch-fill);
+    }
+
+    .switch:active .switch__input:checked:not(:disabled, [aria-disabled="true"]) {
+        background: color-mix(in oklab, var(--switch-fill) 88%, var(--on-accent));
     }
 }
 </style>
