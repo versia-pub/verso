@@ -61,8 +61,13 @@ const choose = (index: number, checked: boolean): void => {
     }
 
     .poll-choices__option {
+        --edge: var(--control-border);
+
         cursor: pointer;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            border-color var(--duration-fast) var(--ease-out),
+            box-shadow var(--duration-fast) var(--ease-out);
 
         &:has(:global(:focus-visible)) {
             outline: var(--focus-width) solid var(--focus-ring);
@@ -74,13 +79,18 @@ const choose = (index: number, checked: boolean): void => {
         }
 
         @media (hover: hover) {
-            &:not(:has(:global([aria-disabled="true"]))):hover {
-                background: var(--hover);
+            &:not(:has(:global([aria-disabled="true"])), :has(:global(:checked))):hover {
+                --edge: var(--muted);
             }
         }
 
-        &:not(:has(:global([aria-disabled="true"]))):active {
+        &:not(:has(:global([aria-disabled="true"])), :has(:global(:checked))):active {
             background: var(--press);
+        }
+
+        &:has(:global(:checked)) {
+            --edge: var(--accent-line);
+            background: var(--accent-soft);
         }
     }
 

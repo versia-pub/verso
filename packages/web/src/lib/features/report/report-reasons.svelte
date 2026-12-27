@@ -90,7 +90,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
 @layer components {
     .report-reasons {
         display: grid;
-        gap: var(--space-1);
+        gap: var(--space-2);
         min-inline-size: 0;
         margin: 0;
         padding: 0;
@@ -104,7 +104,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
 
     .report-reasons__reason {
         --report-reasons-inset: var(--space-3);
-        --edge: var(--border);
+        --edge: var(--control-border);
 
         min-inline-size: 0;
         border: var(--line) solid var(--edge);
@@ -115,8 +115,8 @@ const tick = (ruleId: string, ticked: boolean): void => {
             border-color var(--duration-fast) var(--ease-out),
             box-shadow var(--duration-fast) var(--ease-out);
 
-        & > :global(.radio) {
-            gap: var(--space-3);
+        /* `label` outranks the radio's own padding. */
+        & > :global(label.radio) {
             padding: var(--space-2) var(--report-reasons-inset);
         }
 
@@ -132,7 +132,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
 
         @media (hover: hover) {
             &:not(.report-reasons__reason--chosen):has(> :global(.radio:hover)) {
-                background: var(--hover);
+                --edge: var(--muted);
             }
         }
 
@@ -143,6 +143,11 @@ const tick = (ruleId: string, ticked: boolean): void => {
         &.report-reasons__reason--chosen {
             --edge: var(--accent-line);
             background: var(--accent-soft);
+
+            /* Plain muted is too faint on the tint in a dark theme. */
+            & :global(.option-text__description) {
+                color: color-mix(in srgb, var(--text) 50%, var(--muted));
+            }
         }
     }
 
@@ -151,13 +156,17 @@ const tick = (ruleId: string, ticked: boolean): void => {
         margin: 0;
         padding: 0 var(--report-reasons-inset) var(--space-2);
         /* Under the reason's label, past the radio and its gap. */
-        padding-inline-start: calc(var(--report-reasons-inset) + var(--size-icon) + var(--space-3));
+        padding-inline-start: calc(var(--report-reasons-inset) + var(--size-icon) + var(--space-2));
         border: 0;
 
         /* The box sits on the first line, with one line still a full target. */
-        & > :global(.checkbox) {
+        & > :global(label.checkbox) {
             align-items: flex-start;
-            padding-block: calc((var(--size-target) - var(--size-icon)) / 2);
+            padding-block: max(var(--space-1), (var(--size-target) - 1lh) / 2);
+        }
+
+        & > :global(.checkbox > .choice-mark) {
+            margin-block-start: calc((1lh - var(--size-icon)) / 2);
         }
     }
 
