@@ -48,7 +48,7 @@ export const focus = (): void => button?.focus();
 
             /* Forced colors drop the background, so the border shows the state there. */
             @media (forced-colors: active) {
-                border-color: Highlight;
+                border: var(--line-strong) solid Highlight;
             }
         }
     }
