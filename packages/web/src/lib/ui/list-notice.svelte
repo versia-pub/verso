@@ -78,17 +78,6 @@ let {
         background: var(--soft);
     }
 
-    /* Reads as a button on the box, and still shows its hover. */
-    .list-notice :global(.button.button--soft) {
-        --button-fill: var(--surface);
-
-        @media (hover: hover) {
-            &:not(:disabled, [aria-disabled="true"]):hover {
-                --edge: var(--muted);
-            }
-        }
-    }
-
     .list-notice.list-notice--danger {
         --edge: var(--danger);
 

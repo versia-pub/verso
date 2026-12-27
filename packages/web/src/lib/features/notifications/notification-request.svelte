@@ -194,7 +194,7 @@ const answer = async (accept: boolean): Promise<void> => {
     .notification-request__outcome {
         display: flex;
         align-items: center;
-        min-height: var(--size-target);
+        min-height: var(--size-control);
         margin: var(--space-2) 0 0 var(--notification-request-text);
         border-radius: var(--radius-md);
         color: var(--muted);

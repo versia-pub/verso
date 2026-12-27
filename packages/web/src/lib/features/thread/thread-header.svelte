@@ -31,7 +31,7 @@ import BackButton from "../../ui/back-button.svelte";
 
     /* Puts the arrow's stroke, a sixth of its 20px box in, on the posts' edge. */
     .thread-header :global(.thread-header__back) {
-        margin-inline-start: calc(var(--post-inset) - (var(--size-target) - 20px) / 2 - 20px / 6);
+        margin-inline-start: calc(var(--post-inset) - (var(--size-control) - 20px) / 2 - 20px / 6);
         /* It sits in the page's scroll padding, so focus would scroll the page to clear it. */
         scroll-margin-block-start: calc(-1 * (var(--size-thread-header) + var(--ring-room)));
 

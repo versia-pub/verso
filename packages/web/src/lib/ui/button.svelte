@@ -16,10 +16,8 @@ type Props = HTMLButtonAttributes & {
         | "icon"
         | "icon-soft"
         | "icon-inverse";
-    /** `small` is a lower button with text, pressed over the full `--size-target`. */
+    /** `small` is a lower button with text. Every size is pressed over at least `--size-target`. */
     size?: "small";
-    /** Rounds its ends fully. */
-    pill?: boolean;
     /** Makes it a link, for something that goes to a page. */
     href?: string;
     /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
@@ -30,7 +28,6 @@ type Props = HTMLButtonAttributes & {
 let {
     variant = "accent",
     size,
-    pill = false,
     href,
     children,
     class: className,
@@ -44,10 +41,9 @@ let {
     {href}
     type={href === undefined ? rest.type ?? "button" : undefined}
     class={[
-        "button",
+        "button hit-area",
         `button--${variant}`,
-        size === "small" && "button--small hit-area",
-        pill && "button--pill",
+        size === "small" && "button--small",
         className,
     ]}
 >
@@ -55,6 +51,13 @@ let {
 </svelte:element>
 
 <style>
+/* Registered, so the tint over a surface can fade. */
+@property --button-tint {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+}
+
 @layer components {
     .button {
         --button-padding: var(--space-4);
@@ -62,7 +65,7 @@ let {
         align-items: center;
         justify-content: center;
         gap: var(--space-2);
-        min-height: var(--size-target);
+        min-height: var(--size-control);
         padding: 0 var(--button-padding);
         border: 0;
         border-radius: var(--radius-md);
@@ -70,6 +73,7 @@ let {
         cursor: pointer;
         transition:
             background-color var(--duration-fast) var(--ease-out),
+            --button-tint var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
 
@@ -84,22 +88,24 @@ let {
         --button-shade: var(--accent-shade);
     }
 
-    /* The main action where the accent would be off-brand: the accent marks only a few things. */
+    /* Every main button but New post and Post, as the accent marks only a few things. */
     .button--strong {
-        --button-fill: var(--text);
-        --button-label: var(--surface);
+        --button-fill: var(--deep);
+        --button-label: var(--on-deep);
         --button-hover-mix: 85%;
         --button-press-mix: 75%;
     }
 
     .button--soft,
     .button--icon-soft {
-        --button-fill: var(--soft);
+        --button-fill: var(--surface);
         --button-label: var(--text);
         --edge: var(--border);
 
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
+        background: linear-gradient(var(--button-tint), var(--button-tint)), var(--button-fill);
+        color: var(--button-label);
     }
 
     /* `--surface` is the light end of the danger colour in dark mode and the dark end in light mode. */
@@ -110,9 +116,7 @@ let {
 
     .button--accent,
     .button--strong,
-    .button--soft,
-    .button--danger,
-    .button--icon-soft {
+    .button--danger {
         background: var(--button-fill);
         color: var(--button-label);
     }
@@ -136,11 +140,7 @@ let {
     .button--small {
         --button-padding: var(--space-3);
 
-        min-height: calc(var(--size-target) - var(--space-1));
-    }
-
-    .button--pill {
-        border-radius: var(--radius-pill);
+        min-height: var(--size-control-sm);
     }
 
     .button--icon,
@@ -148,12 +148,13 @@ let {
     .button--icon-inverse {
         box-sizing: border-box;
         flex: none;
-        width: var(--size-target);
-        height: var(--size-target);
+        /* A row with less than 8px between its buttons sets this to `--size-target`, so their areas don't overlap. */
+        width: var(--button-size, var(--size-control));
+        height: var(--button-size, var(--size-control));
         padding: 0;
 
         &:is([aria-pressed="true"], [aria-expanded="true"]) {
-            --button-fill: var(--accent-soft);
+            --button-fill: var(--accent-strong);
             --button-label: var(--text);
 
             background: var(--button-fill);
@@ -184,7 +185,7 @@ let {
             outline-offset: calc(-1 * var(--focus-width));
         }
 
-        /* The soft accent would hardly show on the inverse surface. */
+        /* `--accent-strong` would hardly show on the inverse surface. */
         &:is([aria-pressed="true"], [aria-expanded="true"]) {
             --button-fill: var(--accent);
             --button-label: var(--on-accent);
@@ -227,7 +228,7 @@ let {
         }
 
         /* A fill moves toward its label, or its shade where the label would become hard to read. */
-        &:where(.button--accent, .button--strong, .button--soft, .button--danger, .button--icon-soft, :is(.button--icon, .button--icon-inverse):is([aria-pressed="true"], [aria-expanded="true"])) {
+        &:where(.button--accent, .button--strong, .button--danger, :is(.button--icon, .button--icon-soft, .button--icon-inverse):is([aria-pressed="true"], [aria-expanded="true"])) {
             @media (hover: hover) {
                 &:hover {
                     background: color-mix(in oklab, var(--button-fill) var(--button-hover-mix, 92%),
@@ -238,6 +239,18 @@ let {
             &:active {
                 background: color-mix(in oklab, var(--button-fill) var(--button-press-mix, 85%),
                     var(--button-shade, var(--button-label)));
+            }
+        }
+
+        &:where(.button--soft, .button--icon-soft) {
+            @media (hover: hover) {
+                &:hover {
+                    --button-tint: var(--hover);
+                }
+            }
+
+            &:active {
+                --button-tint: var(--press);
             }
         }
     }

@@ -114,7 +114,7 @@ const status = $derived.by((): LoadStatus => {
 @layer components {
     /* The 20px X ends on the inset, and its button's box hangs outside. */
     :global(.button.history-dialog__close) {
-        margin-inline-end: calc((20px - var(--size-target)) / 2);
+        margin-inline-end: calc((20px - var(--size-control)) / 2);
     }
 
     /* As far down as the first version, which takes its place. */

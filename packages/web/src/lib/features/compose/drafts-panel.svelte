@@ -145,7 +145,7 @@ const remove = async (draft: Draft, index: number): Promise<void> => {
 
     /* Pulls the icon back to the text edge, so the button's box hangs outside it. */
     .drafts-panel :global(.drafts-panel__back) {
-        margin-inline-start: calc((20px - var(--size-target)) / 2);
+        margin-inline-start: calc((20px - var(--size-control)) / 2);
     }
 
     .drafts-panel__empty {

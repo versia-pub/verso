@@ -76,7 +76,7 @@
 
     @media (width < 22.5em) {
         .composer-dialog__footer {
-            gap: var(--space-1);
+            column-gap: var(--space-1);
         }
     }
 }

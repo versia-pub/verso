@@ -89,7 +89,7 @@ const shape = $derived(SHAPES[index % SHAPES.length]);
         display: grid;
         place-items: center;
         inline-size: 5.5rem;
-        block-size: var(--size-target);
+        block-size: var(--size-control);
         border-radius: var(--radius-md);
 
         &.skeleton-request__button--filled {

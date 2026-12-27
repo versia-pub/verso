@@ -96,8 +96,8 @@ const retry = (): void => {
 
     .pending-footer__actions :global(.pending-footer__dismiss) {
         margin-inline-start: auto;
-        /* Puts the icon, not its target, at the edge where the bookmark icon is. */
-        margin-inline-end: calc(-1 * var(--space-3));
+        /* Puts the icon, not its button's box, at the edge where the bookmark icon is. */
+        margin-inline-end: calc((20px - var(--size-control)) / 2);
     }
 }
 </style>

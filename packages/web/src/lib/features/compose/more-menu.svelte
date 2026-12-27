@@ -224,6 +224,8 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
     }
 
     .more-menu__row {
+        --button-size: var(--size-target);
+
         display: flex;
         gap: var(--space-1);
     }
@@ -237,7 +239,10 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
         }
     }
 
+    /* As large as the tools beside it. */
     .more-menu__anchor {
+        --button-size: var(--size-target);
+
         display: flex;
     }
 

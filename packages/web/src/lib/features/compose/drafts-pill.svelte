@@ -22,7 +22,6 @@ export const focus = (): void => button?.focus();
 
 <Button
     variant="soft"
-    pill
     {@attach (node) => void (button = node as HTMLElement)}
     class="drafts-pill"
     aria-label="Drafts, {count}"
@@ -65,10 +64,12 @@ export const focus = (): void => button?.focus();
             --button-fill: transparent;
             --edge: transparent;
 
-            position: relative;
-            width: var(--size-target);
+            width: var(--size-control);
             padding: 0;
-            border-radius: var(--radius-md);
+
+            &[aria-expanded="true"] {
+                --button-fill: var(--accent-strong);
+            }
         }
 
         .drafts-pill__icon {
@@ -86,7 +87,7 @@ export const focus = (): void => button?.focus();
             display: inline-flex;
             position: absolute;
             inset-block-start: 2px;
-            inset-inline-start: calc(50% + 6px);
+            inset-inline-start: calc(50% + 2px);
         }
     }
 }

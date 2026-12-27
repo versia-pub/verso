@@ -172,6 +172,8 @@ export const blur = (): void => input?.blur();
     }
 
     .search-field :global(.search-field__clear) {
+        --button-size: var(--size-target);
+
         position: absolute;
         inset-block: 0;
         inset-inline-end: 0;

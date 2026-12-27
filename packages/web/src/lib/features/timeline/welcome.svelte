@@ -127,7 +127,7 @@ const { session } = useApp();
 
     .welcome__login-space {
         width: 5rem;
-        height: var(--size-target);
+        height: var(--size-control);
         border-radius: var(--radius-md);
         background: var(--skeleton);
     }

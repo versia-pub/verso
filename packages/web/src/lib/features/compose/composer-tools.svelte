@@ -174,6 +174,8 @@ export const pickMedia = (): void => {
 <style>
 @layer components {
     .composer-tools {
+        --button-size: var(--size-target);
+
         display: flex;
         flex: none;
         /* Keeps two pressed buttons side by side from merging into one shape. */

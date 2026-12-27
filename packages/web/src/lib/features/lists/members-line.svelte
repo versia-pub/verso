@@ -79,6 +79,11 @@ const faces = $derived(
         /* Up to the title, over the space under the timeline's line. */
         @media (width >= 43.75em) {
             margin-block-start: calc(-1 * var(--space-2));
+
+            /* With a finger the button is pressed over more, up to the title's own buttons. */
+            @media (pointer: coarse) {
+                margin-block-start: calc(-1 * var(--space-1));
+            }
         }
     }
 

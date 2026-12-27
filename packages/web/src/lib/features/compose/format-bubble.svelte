@@ -160,6 +160,8 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
     }
 
     .format-bubble__toolbar {
+        --button-size: var(--size-target);
+
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);

@@ -35,7 +35,9 @@ usePageTopBar(() => ({ results: true }));
         justify-content: space-between;
         min-height: var(--size-row);
         /* The arrow and the field are on the posts' edges, and the buttons hang outside. */
-        padding-inline: calc(var(--post-inset) - (var(--size-target) - 20px) / 2);
+        padding-inline:
+            calc(var(--post-inset) - (var(--size-control) - 20px) / 2)
+            calc(var(--post-inset) - (var(--size-target) - 20px) / 2);
     }
 
     @media (width < 43.75em) {

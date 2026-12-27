@@ -55,7 +55,6 @@ const unfocus = (text: HTMLElement): void => {
                     <Button
                         variant="ghost"
                         size="small"
-                        pill
                         class="status-content__toggle"
                         aria-expanded={open}
                         aria-controls="status-content-{id}"
@@ -117,6 +116,11 @@ const unfocus = (text: HTMLElement): void => {
         padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
         border-radius: var(--radius-lg);
         background: var(--soft);
+
+        /* Keeps the button's pressed area off the post's actions. */
+        @media (pointer: coarse) {
+            margin-block-end: var(--space-1);
+        }
     }
 
     .status-content__spoiler {

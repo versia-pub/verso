@@ -190,13 +190,14 @@ const current = $derived(currentEntry(entries, pathname));
     }
 
     .top-bar :global(.top-bar__button) {
-        color: var(--text);
+        --button-size: var(--size-target);
         --avatar-size: calc(var(--size-target) - var(--space-2));
+
+        color: var(--text);
     }
 
     /* Puts the arrow's stroke, 4px inside its 24px box, on the posts' edge. */
     .top-bar :global(.top-bar__back) {
-        position: relative;
         inset-inline-start: calc(
             var(--space-4) - var(--space-3) - (var(--size-target) - 24px) / 2 - 4px
         );

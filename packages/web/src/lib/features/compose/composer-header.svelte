@@ -112,7 +112,7 @@ export const focusDrafts = (): void => draftsPill?.focus();
 
     /* The 20px X ends where the Post button does, and its button's box hangs outside. */
     :global(.composer-header__close) {
-        margin-inline: auto calc((20px - var(--size-target)) / 2);
+        margin-inline: auto calc((20px - var(--size-control)) / 2);
     }
 
     .composer-header__picker {

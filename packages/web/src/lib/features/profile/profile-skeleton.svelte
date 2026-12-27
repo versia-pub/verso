@@ -80,7 +80,7 @@ const app = useApp();
 
     /* As tall as with the header's button, which the avatar lines up with the bottom of. */
     .profile-skeleton__bar {
-        min-height: calc(var(--size-target) + var(--space-2));
+        min-height: calc(var(--size-control) + var(--space-2));
     }
 
     .profile-skeleton__avatar {
@@ -97,7 +97,7 @@ const app = useApp();
 
     .profile-skeleton__button {
         inline-size: 7rem;
-        block-size: var(--size-target);
+        block-size: var(--size-control);
         border-radius: var(--radius-md);
         background: var(--skeleton);
     }

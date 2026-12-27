@@ -167,7 +167,6 @@ const animate = (video: HTMLVideoElement): void => {
         {:else if sensitive}
             <Button
                 variant="soft"
-                pill
                 class="status-media__hide"
                 onclick={() => revealedMedia.delete(id)}
             >

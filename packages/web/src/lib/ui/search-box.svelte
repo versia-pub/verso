@@ -72,6 +72,8 @@ let { value, label, field = $bindable(), onInput, ...rest }: Props = $props();
     }
 
     .search-box > :global(.search-box__clear) {
+        --button-size: var(--size-target);
+
         position: absolute;
         inset-block: 0;
         inset-inline-end: 0;

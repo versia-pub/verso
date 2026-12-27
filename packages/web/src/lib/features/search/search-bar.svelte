@@ -271,7 +271,7 @@ const carried = untrack(() => carryField(page.url.pathname, expanded));
     /* The results' line has the arrow before the field, which takes the rest of it. */
     .search-bar.search-bar--results {
         --search-bar-width: calc(
-            100cqi - var(--search-bar-inset) - var(--size-target) - var(--space-2)
+            100cqi - var(--search-bar-inset) - var(--size-control) - var(--space-2)
         );
     }
 
@@ -327,6 +327,8 @@ const carried = untrack(() => carryField(page.url.pathname, expanded));
         }
 
         .search-bar :global(.search-bar__back) {
+            --button-size: var(--size-target);
+
             position: absolute;
             inset-block: env(safe-area-inset-top) 0;
             inset-inline-start: 6px;

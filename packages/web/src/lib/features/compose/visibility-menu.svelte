@@ -28,7 +28,6 @@ const current = $derived(visibilityLabel(value));
         <Button
             {...trigger}
             variant="ghost"
-            pill
             class="visibility-menu__button"
             aria-label="Visibility: {current}"
         >
