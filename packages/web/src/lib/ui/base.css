@@ -123,11 +123,15 @@
     .field {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-1);
+        gap: var(--space-2);
     }
 
     .field__label {
         color: var(--muted);
+    }
+
+    .field:has(.input:disabled) .field__label {
+        opacity: var(--opacity-disabled);
     }
 
     .input {
@@ -147,8 +151,36 @@
             color: var(--muted);
         }
 
+        @media (hover: hover) {
+            &:hover:not(:disabled, [readonly], [aria-invalid="true"]) {
+                --edge: var(--muted);
+            }
+        }
+
+        &[aria-invalid="true"] {
+            --edge: var(--danger);
+        }
+
+        /* Not `:read-only`, which matches every select. */
+        &[readonly] {
+            --edge: transparent;
+            background: var(--soft);
+        }
+
         &:disabled {
             opacity: var(--opacity-disabled);
+        }
+    }
+
+    textarea.input {
+        /* The first line stands where a one-line field's text does. Two lines still fit enlarged text. */
+        min-block-size: max(var(--size-field) + 1lh, 2lh + 2 * var(--line));
+        padding-block: calc((var(--size-field) - 1lh) / 2 - var(--line));
+        resize: vertical;
+        field-sizing: content;
+
+        &:is(:disabled, [readonly]) {
+            resize: none;
         }
     }
 

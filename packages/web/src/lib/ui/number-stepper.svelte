@@ -62,7 +62,7 @@ const commit = (input: HTMLInputElement): void => {
         disabled={value <= min}
         onclick={() => change(stepBy(value, -1, range))}
     >
-        <Minus size={20} aria-hidden="true" />
+        <Minus size={16} aria-hidden="true" />
     </button>
     <span class="number-stepper__field">
         <input
@@ -87,25 +87,35 @@ const commit = (input: HTMLInputElement): void => {
         disabled={value >= max}
         onclick={() => change(stepBy(value, 1, range))}
     >
-        <Plus size={20} aria-hidden="true" />
+        <Plus size={16} aria-hidden="true" />
     </button>
 </div>
 
 <style>
 @layer components {
-    /* One shape: the buttons fill its ends, and the dividers are the fields' own borders. */
+    /* One shape: the buttons fill its ends. */
     .number-stepper {
-        --edge: var(--border);
+        --edge: var(--control-border);
 
         display: inline-flex;
         align-items: stretch;
-        block-size: var(--size-field);
+        min-block-size: var(--size-field);
         max-inline-size: 100%;
         overflow: hidden;
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         background: var(--surface);
+
+        @media (hover: hover) {
+            &:hover {
+                --edge: var(--muted);
+            }
+        }
+
+        &:has([aria-invalid="true"]) {
+            --edge: var(--danger);
+        }
 
         &:has(.number-stepper__input:focus-visible) {
             outline: var(--focus-width) solid var(--focus-ring);
@@ -117,11 +127,17 @@ const commit = (input: HTMLInputElement): void => {
         display: grid;
         flex: none;
         place-items: center;
-        aspect-ratio: 1;
+        /* With the outer edge, as wide as the field is high. */
+        inline-size: calc(var(--size-field) - var(--line));
         color: var(--text);
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
+
+        /* A finger's target is the full size. */
+        @media (pointer: coarse) {
+            inline-size: var(--size-touch);
+        }
 
         /* The outer corners follow the container's, so it doesn't cut the focus ring. */
         &:first-child {

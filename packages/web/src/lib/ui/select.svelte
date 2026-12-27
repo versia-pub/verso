@@ -27,19 +27,12 @@ let { children, ...rest }: Props = $props();
     }
 
     .select__field {
-        padding-inline-end: calc(var(--space-3) + 16px + var(--space-2));
+        padding-inline-end: calc(2 * var(--space-3) + 16px);
         appearance: none;
         text-overflow: ellipsis;
 
         &:not(:disabled) {
             cursor: pointer;
-        }
-
-        @media (hover: hover) {
-            /* A layer over the field's own background, since --hover is see-through. */
-            &:not(:disabled):hover {
-                background-image: linear-gradient(var(--hover), var(--hover));
-            }
         }
     }
 

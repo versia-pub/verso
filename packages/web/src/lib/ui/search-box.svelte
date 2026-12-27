@@ -16,7 +16,7 @@ let { value, label, field = $bindable(), onInput, ...rest }: Props = $props();
 </script>
 
 <div class="search-box">
-    <Search class="search-box__icon" size={20} aria-hidden="true" />
+    <Search class="search-box__icon" size={16} aria-hidden="true" />
     <input
         dir="auto"
         autocomplete="off"
@@ -56,18 +56,25 @@ let { value, label, field = $bindable(), onInput, ...rest }: Props = $props();
     .search-box > :global(.search-box__icon) {
         position: absolute;
         inset-block: 0;
-        inset-inline-start: var(--space-2);
+        inset-inline-start: var(--space-3);
         margin-block: auto;
         color: var(--muted);
         pointer-events: none;
     }
 
     .search-box__field {
-        padding-inline-start: calc(var(--space-3) + 20px + var(--space-2));
+        padding-inline-start: calc(2 * var(--space-3) + 16px);
         text-overflow: ellipsis;
 
         &:not(:placeholder-shown) {
             padding-inline-end: var(--size-target);
+        }
+
+        /* The pointer is on the box, not the field, while it is on Clear. */
+        @media (hover: hover) {
+            .search-box:hover > & {
+                --edge: var(--muted);
+            }
         }
     }
 

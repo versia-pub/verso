@@ -160,15 +160,8 @@ const send = async (): Promise<void> => {
     }
 
     .report-dialog__comment {
-        min-block-size: calc(2lh + 2 * var(--space-2));
-        max-block-size: calc(8lh + 2 * var(--space-2));
-        padding-block: var(--space-2);
-        resize: vertical;
-
-        @supports (field-sizing: content) {
-            field-sizing: content;
-            resize: none;
-        }
+        /* Eight lines and the field's padding. */
+        max-block-size: calc(7lh + var(--size-field));
     }
 
     .report-dialog :global(.report-dialog__failure:not(:empty)) {
