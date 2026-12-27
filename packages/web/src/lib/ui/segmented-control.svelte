@@ -34,11 +34,17 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
 <style>
 @layer components {
     .segmented-control {
+        --edge: var(--control-border);
         display: flex;
         flex-wrap: wrap;
-        padding: var(--space-1);
+        gap: var(--space-0);
+        box-sizing: border-box;
+        min-block-size: var(--size-field);
+        padding: calc(var(--space-0) + var(--line) / 2);
+        border: var(--line) solid var(--edge);
         border-radius: var(--radius-md);
-        background: var(--soft);
+        background: var(--surface);
+        box-shadow: var(--edge-ring);
     }
 
     .segmented-control__segment {
@@ -48,9 +54,10 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         align-items: center;
         justify-content: center;
         min-width: 4.5rem;
-        min-height: calc(var(--size-target) - var(--space-2));
+        /* What the field leaves inside its padding and border, so wrapped rows keep it too. */
+        min-height: calc(var(--size-field) - var(--space-1) - 3 * var(--line));
         padding: 0 var(--space-3);
-        border-radius: calc(var(--radius-md) - var(--space-1));
+        border-radius: calc(var(--radius-md) - var(--space-0));
         color: var(--muted);
         cursor: pointer;
         transition:
@@ -58,12 +65,23 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
             color var(--duration-fast) var(--ease-out);
 
         &:has(:checked) {
-            background: var(--surface);
+            background: var(--accent-soft);
             color: var(--text);
-            box-shadow: 0 0 0 var(--line-box) var(--border);
+            box-shadow: inset 0 0 0 var(--line-box) var(--accent-line);
+
+            /* Forced colors drop the fill and the line. */
+            @media (forced-colors: active) {
+                --focus-ring: CanvasText;
+                background: Highlight;
+                color: HighlightText;
+                box-shadow: none;
+                forced-color-adjust: none;
+            }
         }
 
         &:has(:focus-visible) {
+            /* Over the next segment's fill. */
+            z-index: 1;
             outline: var(--focus-width) solid var(--focus-ring);
             outline-offset: var(--focus-offset);
         }
