@@ -29,7 +29,6 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
     </span>
     <Button
         variant="icon"
-        pill
         class="schedule-chip__clear"
         aria-label="Don't schedule"
         onclick={onClear}
@@ -48,12 +47,12 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
         flex: none;
         gap: var(--space-2);
         max-width: 100%;
-        min-height: var(--size-target);
+        min-height: var(--size-control);
         padding-inline: var(--space-3) var(--space-1);
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
-        border-radius: var(--radius-pill);
-        background: var(--soft);
+        border-radius: var(--radius-md);
+        background: var(--surface);
         color: var(--text);
 
         &.schedule-chip--soon {

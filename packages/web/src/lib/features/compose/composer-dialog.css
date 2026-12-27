@@ -65,6 +65,13 @@
             padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
             border-block-start: var(--line) solid var(--border);
         }
+
+        /* Off the footer's line, unless large text needs that space for the footer. */
+        .composer-dialog__schedule {
+            flex-shrink: 1;
+            min-height: var(--size-control);
+            padding-block-end: var(--space-2);
+        }
     }
 
     @media (width < 22.5em) {
