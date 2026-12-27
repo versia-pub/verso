@@ -155,9 +155,7 @@ test.describe("on a wide screen", () => {
                 property,
             );
 
-        await expect.poll(() => inline("--accent")).toMatch(/^#[0-9a-f]{6}$/);
-        expect(await inline("--accent")).not.toBe("#e6a9fe");
-        expect(await inline("--bg")).not.toBe("");
+        await expect.poll(() => inline("--accent")).toBe("#8acef9");
     });
 
     test("tells the viewer when their settings can't be saved, and stops once they can", async ({ browser }) => {

@@ -15,8 +15,8 @@ Deno.test("the manifest names the app after the instance, with its description a
         short_name: "Tea Room",
         description: "Talk about tea",
         display: "standalone",
-        background_color: "#120a17",
-        theme_color: "#120a17",
+        background_color: "#110c14",
+        theme_color: "#110c14",
         icons: [
             { src: "/_web/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
             {

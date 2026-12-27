@@ -5,7 +5,7 @@
 import type { Settings } from "../config/settings.ts";
 
 /** The app's background, for the splash screen and the browser's bars. */
-const color = "#120a17";
+const color = "#110c14";
 
 const icon = (file: string, sizes: string, type: string, purpose: "any" | "maskable") => ({
     src: `/_web/icons/${file}`,

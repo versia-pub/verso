@@ -6,11 +6,10 @@ import {
     appearanceOf,
     applyAppearance,
     crossfades,
-    defaultBackground,
     saveSnapshot,
     themeColors,
 } from "./appearance.ts";
-import { paletteFor, paletteProperties } from "./palette.ts";
+import { backgroundOf } from "./background.ts";
 
 const defaults: Appearance = {
     theme: preferenceDefinitions.theme.default,
@@ -91,7 +90,7 @@ const pageWithMetas = () => {
     const metas = (["light", "dark"] as const).map((scheme) => {
         const meta = new FakeElement();
         meta.setAttribute("media", `(prefers-color-scheme: ${scheme})`);
-        meta.setAttribute("content", defaultBackground[scheme]);
+        meta.setAttribute("content", backgroundOf(defaults.accent)[scheme]);
         made.head.append(meta);
 
         return meta;
@@ -100,16 +99,9 @@ const pageWithMetas = () => {
     return { ...made, contents: () => metas.map((meta) => meta.attributes.get("content")) };
 };
 
-/** The light and dark `--bg` of an accent's palette. */
-const backgroundsOf = (accent: string): string[] => [
-    ...paletteFor(accent)["--bg"].match(/#[0-9a-f]{6}/g) ?? [],
-];
-
 Deno.test("the theme colours are the accent's background, the forced theme's in both schemes", () => {
     for (const accent of [defaults.accent, "#ff8800"]) {
-        const [light, dark] = accent === defaults.accent
-            ? [defaultBackground.light, defaultBackground.dark]
-            : backgroundsOf(accent);
+        const { light, dark } = backgroundOf(accent);
         const of = (theme: Appearance["theme"]) => themeColors({ ...defaults, accent, theme });
 
         assertEquals(of("system"), { light, dark });
@@ -120,29 +112,26 @@ Deno.test("the theme colours are the accent's background, the forced theme's in 
 
 Deno.test("the theme-color metas follow the accent and theme, and go back with them", () => {
     const { apply, contents } = pageWithMetas();
+    const orange = backgroundOf("#ff8800");
+    const lilac = backgroundOf(defaults.accent);
 
     apply({ ...defaults, accent: "#ff8800" });
 
-    assertEquals(contents(), backgroundsOf("#ff8800"));
+    assertEquals(contents(), [orange.light, orange.dark]);
 
     apply({ ...defaults, theme: "dark" });
 
-    assertEquals(contents(), [defaultBackground.dark, defaultBackground.dark]);
+    assertEquals(contents(), [lilac.dark, lilac.dark]);
 
     apply(defaults);
 
-    assertEquals(contents(), [defaultBackground.light, defaultBackground.dark]);
+    assertEquals(contents(), [lilac.light, lilac.dark]);
 });
 
-Deno.test("the default background is the one in tokens.css and app.html", async () => {
-    const read = (path: string) => Deno.readTextFile(new URL(path, import.meta.url));
-    const tokens = await read("../ui/tokens.css");
-    const html = await read("../../app.html");
+Deno.test("the metas in app.html hold the default accent's background", async () => {
+    const html = await Deno.readTextFile(new URL("../../app.html", import.meta.url));
 
-    const { light, dark } = defaultBackground;
-    assertEquals(tokens.match(/--bg: (.+);/)?.[1], `light-dark(${light}, ${dark})`);
-    for (const scheme of ["light", "dark"] as const) {
-        const color = defaultBackground[scheme];
+    for (const [scheme, color] of Object.entries(backgroundOf(defaults.accent))) {
         const meta = `media="(prefers-color-scheme: ${scheme})" content="${color}"`;
         assert(html.includes(meta), meta);
     }
@@ -190,17 +179,12 @@ Deno.test("a theme and text size are set on the root and removed when back to th
     assertEquals(root.properties.size, 0);
 });
 
-Deno.test("an accent sets the whole palette on the root and the default accent removes it", () => {
+Deno.test("only the accent is set on the root, and the default accent removes it", () => {
     const { root, apply } = page();
 
     apply({ ...defaults, accent: "#ff8800" });
 
-    assertEquals(Object.fromEntries(root.properties), paletteFor("#ff8800"));
-    assertEquals([...root.properties.keys()].sort(), [...paletteProperties].sort());
-
-    apply({ ...defaults, accent: "#8fd3ff" });
-
-    assertEquals(Object.fromEntries(root.properties), paletteFor("#8fd3ff"));
+    assertEquals(Object.fromEntries(root.properties), { "--accent": "#ff8800" });
 
     apply(defaults);
 
@@ -245,24 +229,26 @@ Deno.test("only a change of theme or accent after the first appearance crossfade
     assertEquals(crossfades(defaults, { ...defaults, textSize: 20, customCss: "a {}" }), false);
 });
 
+Deno.test("the snapshot leaves out the default accent, so custom CSS has its own from the first paint", () => {
+    const store = memoryStore();
+
+    saveSnapshot(store, defaults);
+
+    assertEquals("accent" in JSON.parse(store.items.get("verso.appearance") ?? ""), false);
+});
+
 Deno.test("the snapshot is stored as JSON, and a store that fails is ignored", () => {
     const store = memoryStore();
     const appearance = { ...defaults, theme: "dark" as const };
 
-    saveSnapshot(store, appearance);
-
-    assertEquals(JSON.parse(store.items.get("verso.appearance") ?? ""), {
-        ...appearance,
-        palette: {},
-        themeColors: { light: defaultBackground.dark, dark: defaultBackground.dark },
-    });
-
     saveSnapshot(store, { ...appearance, accent: "#ff8800" });
 
-    assertEquals(
-        JSON.parse(store.items.get("verso.appearance") ?? "").palette,
-        paletteFor("#ff8800"),
-    );
+    const dark = backgroundOf("#ff8800").dark;
+    assertEquals(JSON.parse(store.items.get("verso.appearance") ?? ""), {
+        ...appearance,
+        accent: "#ff8800",
+        themeColors: { light: dark, dark },
+    });
 
     const fail = (): never => {
         throw new DOMException("Full", "QuotaExceededError");

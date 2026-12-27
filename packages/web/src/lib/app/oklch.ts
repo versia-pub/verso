@@ -1,5 +1,5 @@
 /**
- * Colour maths for the palette: sRGB hex to OKLCH and back, mapping into the sRGB gamut.
+ * Colour maths: sRGB hex to OKLCH and back.
  * @module
  */
 
@@ -12,7 +12,7 @@ const fromLinear = (v: number): number =>
     v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
 
 /** The sRGB channels, 0 to 1, of a `#rrggbb` colour. */
-export const hexToRgb = (hex: string): [number, number, number] => [
+const hexToRgb = (hex: string): [number, number, number] => [
     parseInt(hex.slice(1, 3), 16) / 255,
     parseInt(hex.slice(3, 5), 16) / 255,
     parseInt(hex.slice(5, 7), 16) / 255,
@@ -49,35 +49,10 @@ const linearRgb = ({ l, c, h }: Oklch): [number, number, number] => {
     ];
 };
 
-const inGamut = (color: Oklch): boolean =>
-    linearRgb(color).every((v) => v >= -0.0001 && v <= 1.0001);
-
 const byte = (linear: number): string =>
-    Math.round(Math.min(Math.max(fromLinear(Math.min(Math.max(linear, 0), 1)), 0), 1) * 255)
+    Math.round(fromLinear(Math.min(Math.max(linear, 0), 1)) * 255)
         .toString(16)
         .padStart(2, "0");
 
-/**
- * The `#rrggbb` colour of an OKLCH one, or `#rrggbbaa` with an `alpha` below 1. A colour outside
- * sRGB keeps its lightness and hue and loses chroma, which clipping would not do.
- */
-export const oklchToHex = (color: Oklch, alpha = 1): string => {
-    let { c } = color;
-
-    if (!inGamut(color)) {
-        let low = 0;
-        let high = c;
-        for (let i = 0; i < 24; i++) {
-            const mid = (low + high) / 2;
-            if (inGamut({ ...color, c: mid })) low = mid;
-            else high = mid;
-        }
-        c = low;
-    }
-
-    const hex = linearRgb({ ...color, c }).map(byte).join("");
-
-    return alpha < 1
-        ? `#${hex}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`
-        : `#${hex}`;
-};
+/** The `#rrggbb` colour of an OKLCH one. A colour outside sRGB is clipped, as browsers do. */
+export const oklchToHex = (color: Oklch): string => `#${linearRgb(color).map(byte).join("")}`;

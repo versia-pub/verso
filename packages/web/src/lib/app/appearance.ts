@@ -8,7 +8,7 @@ import {
     type PreferenceKey,
     type PreferenceValues,
 } from "../session/preferences/mod.ts";
-import { paletteFor, paletteProperties, type PaletteProperty } from "./palette.ts";
+import { backgroundOf, type ThemeColors } from "./background.ts";
 
 /** The settings that change how the page looks. */
 export type Appearance = Pick<PreferenceValues, "theme" | "accent" | "textSize" | "customCss">;
@@ -17,12 +17,6 @@ export type Appearance = Pick<PreferenceValues, "theme" | "accent" | "textSize" 
 export const snapshotKey = "verso.appearance";
 
 const customCssId = "verso-custom-css";
-
-/** The page's background colour in each of the system's colour schemes. */
-export type ThemeColors = { light: string; dark: string };
-
-/** The default accent's `--bg`, which `tokens.css` and `app.html` repeat. */
-export const defaultBackground: ThemeColors = { light: "#f6f1f9", dark: "#120a17" };
 
 /** The appearance `get` gives. */
 export const appearanceOf = (
@@ -41,25 +35,21 @@ export const appearanceOf = (
 export const crossfades = (before: Appearance | undefined, after: Appearance): boolean =>
     before !== undefined && (before.theme !== after.theme || before.accent !== after.accent);
 
-/** The palette properties of `accent`, none for the default, whose colours the style sheet has. */
-const paletteOf = (accent: string): Partial<Record<PaletteProperty, string>> =>
-    accent === preferenceDefinitions.accent.default ? {} : paletteFor(accent);
-
 /**
  * The colours of the browser's own bars for `appearance`. A forced theme has its colour in both
  * schemes. Custom CSS is not read.
  */
 export const themeColors = ({ theme, accent }: Appearance): ThemeColors => {
-    const bg = paletteOf(accent)["--bg"];
-    const pair = bg?.match(/^light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)$/);
-    const colors = bg === undefined
-        ? defaultBackground
-        : { light: pair?.[1] ?? bg, dark: pair?.[2] ?? bg };
+    const colors = backgroundOf(accent);
 
     if (theme !== "light" && theme !== "dark") return colors;
 
     return { light: colors[theme], dark: colors[theme] };
 };
+
+/** The accent to set on the page. The style sheet has the default, which custom CSS can change. */
+const pickedAccent = ({ accent }: Appearance): string | undefined =>
+    accent === preferenceDefinitions.accent.default ? undefined : accent;
 
 /** Puts `appearance` on the page, replacing what an earlier call or `app.html` put there. */
 export const applyAppearance = (
@@ -70,10 +60,9 @@ export const applyAppearance = (
     if (appearance.theme === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", appearance.theme);
 
-    for (const property of paletteProperties) root.style.removeProperty(property);
-    for (const [property, value] of Object.entries(paletteOf(appearance.accent))) {
-        root.style.setProperty(property, value);
-    }
+    const accent = pickedAccent(appearance);
+    if (accent === undefined) root.style.removeProperty("--accent");
+    else root.style.setProperty("--accent", accent);
 
     for (const [scheme, color] of Object.entries(themeColors(appearance))) {
         head.querySelector(`meta[name="theme-color"][media*="${scheme}"]`)
@@ -112,7 +101,7 @@ export const saveSnapshot = (store: KeyValueStore, appearance: Appearance): void
             snapshotKey,
             JSON.stringify({
                 ...appearance,
-                palette: paletteOf(appearance.accent),
+                accent: pickedAccent(appearance),
                 themeColors: themeColors(appearance),
             }),
         );

@@ -22,10 +22,7 @@ test("settings saved on the account apply on a new page load, and the custom CSS
     await expect.poll(() =>
         root.evaluate((html) => getComputedStyle(html).getPropertyValue("--accent").trim())
     ).not.toBe("#e6a9fe");
-    const accent = await inline("--accent");
-    const bg = await inline("--bg");
-    expect(accent).toMatch(/^#[0-9a-f]{6}$/);
-    expect(bg).not.toBe("");
+    expect(await inline("--accent")).toBe("#ff8800");
     await expect(page.locator("body")).toHaveCSS("outline-width", "3px");
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);
 
@@ -35,8 +32,7 @@ test("settings saved on the account apply on a new page load, and the custom CSS
     await page.goto("/");
     await expect(page.locator(".app-shell")).toBeAttached();
     await expect(accountMenu(page, username)).toHaveCount(0);
-    expect(await inline("--accent")).toBe(accent);
-    expect(await inline("--bg")).toBe(bg);
+    expect(await inline("--accent")).toBe("#ff8800");
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);
     await page.unroute("**/api/v1/accounts/verify_credentials");
 
@@ -46,8 +42,7 @@ test("settings saved on the account apply on a new page load, and the custom CSS
 
     await expect(page.locator("style#verso-custom-css")).toHaveCount(1);
     await expect(page.locator("body")).toHaveCSS("outline-width", "3px");
-    expect(await inline("--accent")).toBe(accent);
-    expect(await inline("--bg")).toBe(bg);
+    expect(await inline("--accent")).toBe("#ff8800");
 });
 
 test("a theme kept on the device survives a reload and applies before the app starts", async ({ page }) => {
@@ -64,8 +59,8 @@ test("a theme kept on the device survives a reload and applies before the app st
     const themeColors = page.locator('meta[name="theme-color"]');
     const expectDarkBars = async () => {
         await expect(themeColors).toHaveCount(2);
-        await expect(themeColors.first()).toHaveAttribute("content", "#120a17");
-        await expect(themeColors.last()).toHaveAttribute("content", "#120a17");
+        await expect(themeColors.first()).toHaveAttribute("content", "#110c14");
+        await expect(themeColors.last()).toHaveAttribute("content", "#110c14");
     };
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("html")).toHaveCSS("font-size", "20px");

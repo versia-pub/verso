@@ -14,7 +14,7 @@ export const themeOptions: readonly {
     { value: "system", label: "System" },
 ];
 
-/** The accent colours offered beside the colour picker, each already the accent the palette makes of it. */
+/** The accent colours offered beside the colour picker. */
 export const accentSwatches: readonly { readonly hex: string; readonly name: string }[] = [
     { hex: "#e6a9fe", name: "Lilac" },
     { hex: "#f3aec0", name: "Pink" },

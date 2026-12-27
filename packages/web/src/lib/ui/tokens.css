@@ -5,61 +5,84 @@
     :root {
         color-scheme: light dark;
 
+        /* The one colour someone picks. Each tone keeps its hue and a share of its chroma. */
         --accent: #e6a9fe;
-        --on-accent: #22162b;
-        /* Text on the inverse (dark) surface, which is `--on-accent` in both themes. */
-        --on-inverse: #f4ecf8;
-        --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
-        --accent-strong: color-mix(in srgb, var(--accent) 45%, transparent);
-        /* The solid accent under a pointer and a press. */
-        --accent-hover: color-mix(in oklab, var(--accent) 92%, var(--on-accent));
-        --accent-press: color-mix(in oklab, var(--accent) 85%, var(--on-accent));
-        --focus-ring: color-mix(in srgb, var(--accent) 60%, var(--text));
-
-        --bg: light-dark(#f6f1f9, #120a17);
-        --surface: light-dark(#fff, #1d1325);
-        --soft: light-dark(#f3ecf7, #2a1e34);
-        /* The shapes that stand for what is loading. */
-        --skeleton: color-mix(in srgb, var(--text) 10%, transparent);
-        /* Laid over any surface by a control with no fill of its own. */
-        --hover: color-mix(in srgb, var(--text) 7%, transparent);
-        --press: color-mix(in srgb, var(--text) 12%, transparent);
-        --text: light-dark(#22162b, #f4ecf8);
-        --muted: light-dark(#665870, #b4a6bf);
+        /* The accent with its luminance as alpha, which tells whether black or white reads on it. */
+        --accent-y: color(from var(--accent) xyz-d65 x y z / y);
+        /* Dark on a light accent, white on a dark one, black in between. */
+        --on-accent: oklch(from var(--accent-y) calc(clamp(0, (l - 0.7) * 5, 0.25) + clamp(0, (0.179 - alpha) * 1000000, 1)) calc(c * 0.45 * clamp(0, (l - 0.7) * 20, 1)) h / 1);
+        /* What a pressed accent moves towards: away from its label, unless there is room to spare. */
+        --accent-shade: oklch(from var(--accent-y) calc(clamp(0, (0.06 - alpha) * 1000000, 1) + clamp(0, (alpha - 0.179) * 1000000, 1) - clamp(0, (l - 0.7) * 1000000, 0.75)) calc(c * 0.45 * clamp(0, (l - 0.7) * 20, 1)) h / 1);
+        /* The accent for tints, kept light enough in light and dark enough in dark for text on it. */
+        --accent-tint: light-dark(oklch(from var(--accent) clamp(0.8, l, 0.86) c h), oklch(from var(--accent) clamp(0.7, l, 0.8) c h));
+        /* Repeated in app/background.ts, app.html and the server's web_manifest.ts. */
+        --bg: light-dark(oklch(from var(--accent) 0.974 calc(c * 0.065) h), oklch(from var(--accent) 0.165 calc(c * 0.14) h));
+        --surface: light-dark(#fff, oklch(from var(--accent) 0.212 calc(c * 0.17) h));
+        --soft: light-dark(oklch(from var(--accent) 0.955 calc(c * 0.12) h), oklch(from var(--accent) 0.265 calc(c * 0.21) h));
+        --border: light-dark(oklch(from var(--accent) 0.86 calc(c * 0.21) h), oklch(from var(--accent) 0.38 calc(c * 0.24) h));
+        --text: light-dark(oklch(from var(--accent) 0.235 calc(c * 0.27) h), oklch(from var(--accent) 0.95 calc(c * 0.1) h));
+        --muted: light-dark(oklch(from var(--accent) 0.49 calc(c * 0.26) h), oklch(from var(--accent) 0.75 calc(c * 0.24) h));
         /* Muted, but 3:1 from --text, so a reply's opening mentions still read as links. */
-        --mention-lead: light-dark(#766a80, #8d809a);
-        --border: light-dark(#e8dfee, #34263f);
-        /* The edge of a field: 3:1 against --surface and --soft in both themes. */
-        --control-border: color-mix(in srgb, var(--muted) 70%, var(--border));
+        --mention-lead: light-dark(oklch(from var(--accent) 0.53 calc(c * 0.24) h), oklch(from var(--accent) 0.625 calc(c * 0.24) h));
+        /* The edge of a field: 3:1 against the page, --surface and --soft. */
+        --control-border: color-mix(in srgb, var(--muted) 67%, var(--border));
         /* The edge of what floats over the page: menus, pickers and dialogs. */
-        --pop-border: light-dark(var(--border), rgb(255 255 255 / 0.14));
-        --link: light-dark(color-mix(in srgb, var(--accent) 45%, var(--text)), var(--text));
+        --pop-border: light-dark(var(--border), oklch(from var(--accent) 0.41 calc(c * 0.24) h));
+
+        /* The accent as text or a line, dark enough to read. */
+        --link: light-dark(oklch(from var(--accent) 0.45 calc(c * 0.95) h), oklch(from var(--accent) 0.84 calc(c * 0.85) h));
+        --accent-line: light-dark(oklch(from var(--accent) 0.59 calc(c * 0.95) h), oklch(from var(--accent) 0.72 calc(c * 0.8) h));
+        /* The solid accent under a pointer and a press. */
+        --accent-hover: color-mix(in oklab, var(--accent) 92%, var(--accent-shade));
+        --accent-press: color-mix(in oklab, var(--accent) 85%, var(--accent-shade));
+        --accent-soft: color-mix(in srgb, var(--accent-tint) 24%, transparent);
+        --accent-strong: color-mix(in srgb, var(--accent-tint) 42%, transparent);
+        --focus-ring: var(--accent-line);
+
+        /* Where you are: a quieter fill of the accent, and what is written on it. */
+        --here: light-dark(oklch(from var(--accent) 0.912 calc(c * 0.52) h), oklch(from var(--accent) 0.37 calc(c * 0.58) h));
+        --on-here: light-dark(oklch(from var(--accent) 0.31 calc(c * 0.75) h), oklch(from var(--accent) 0.93 calc(c * 0.35) h));
+
+        /* The strong button and what floats: a deep shade of the accent, never black. */
+        --deep: light-dark(oklch(from var(--accent) 0.375 calc(c * 0.72) h), oklch(from var(--accent) 0.9 calc(c * 0.38) h));
+        --on-deep: light-dark(#fff, oklch(from var(--accent) 0.25 calc(c * 0.5) h));
+        /* Text on an inverse surface. */
+        --on-inverse: #fff;
+
+        /* Laid over any surface by a control with no fill of its own. */
+        --hover: light-dark(oklch(from var(--accent) 0.45 calc(c * 0.75) h / 0.09), oklch(from var(--accent) 0.88 calc(c * 0.5) h / 0.09));
+        --press: light-dark(oklch(from var(--accent) 0.45 calc(c * 0.75) h / 0.17), oklch(from var(--accent) 0.88 calc(c * 0.5) h / 0.16));
+        /* The shapes that stand for what is loading. */
+        --skeleton: light-dark(oklch(from var(--accent) 0.45 calc(c * 0.6) h / 0.11), oklch(from var(--accent) 0.88 calc(c * 0.4) h / 0.1));
         --danger: light-dark(#b02a43, #ff8fa3);
         /* `--danger` on the inverse surface, which is light in dark mode. */
         --danger-inverse: light-dark(#ff8fa3, #b02a43);
-        /* The colours of a like and a boost, as in the notification icons. */
-        --like: light-dark(#c2334d, #ff8fa3);
+        /* The colours of a like and a boost, as in the notification icons. Like is pink, a clear
+           step in hue from danger's red. */
+        --like: light-dark(oklch(0.54 0.2 350), oklch(0.79 0.14 350));
         --boost: light-dark(#2f7fc0, #8cc8f5);
+
         --image-outline: light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.1));
-        /* Behind a label on a picture, with `--on-inverse` text, in both themes. */
-        --image-label: rgb(18 10 23 / 0.78);
+        /* Behind a label on a picture, in both themes. */
+        --image-label: oklch(from var(--accent) 0.2 calc(c * 0.2) h / 0.8);
         /* Over a picture that stands for more, like the last tile of a post with more media. */
-        --image-dim: rgb(18 10 23 / 0.6);
-        --shadow-pop: 0 8px 24px light-dark(rgb(18 10 23 / 0.18), rgb(0 0 0 / 0.5));
-        --shadow-fab: 0 8px 22px rgb(34 22 43 / 0.28);
-        /* Dims what is behind a modal dialog. */
-        --scrim-color: light-dark(rgb(34 22 43), rgb(0 0 0));
-        /* `light-dark()` takes only colours, so the dark value is in the two blocks below. */
-        --scrim-alpha: 55%;
-        --scrim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), transparent);
-        --opacity-disabled: 0.5;
-        /* The media viewer: its blurred ground, dark enough for white text over a light page. */
-        --viewer-ground: rgb(18 10 23 / 0.8);
-        --viewer-blur: 8px;
+        --image-dim: oklch(from var(--accent) 0.2 calc(c * 0.2) h / 0.6);
         /* Text and icons over a picture or the viewer's ground, in both themes. */
         --on-image: #fff;
+        /* The media viewer: its blurred ground, dark enough for white text over a light page. */
+        --viewer-ground: oklch(from var(--accent) 0.2 calc(c * 0.2) h / 0.8);
+        --viewer-blur: 8px;
         --viewer-control: rgb(255 255 255 / 0.12);
         --viewer-control-hover: rgb(255 255 255 / 0.22);
+        /* Dims what is behind a modal dialog. */
+        --scrim-color: light-dark(oklch(from var(--accent) 0.2 calc(c * 0.2) h), #000);
+        /* `light-dark()` takes only colours, so the dark value is in the two blocks below. */
+        --scrim-alpha: 40%;
+        --scrim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), transparent);
+        --shadow-colour: light-dark(oklch(from var(--accent) 0.25 calc(c * 0.4) h / 0.16), rgb(0 0 0 / 0.6));
+        --shadow-pop: 0 4px 12px -6px var(--shadow-colour), 0 16px 40px -12px var(--shadow-colour);
+        --shadow-fab: 0 1px 2px var(--shadow-colour), 0 6px 16px -4px var(--shadow-colour);
+        --opacity-disabled: 0.5;
 
         --font-display: "Bricolage Grotesque Variable", "Avenir Next", "Segoe UI", system-ui, sans-serif;
         --font-body: "Onest Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -194,14 +217,14 @@
 
     @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
-            --scrim-alpha: 60%;
+            --scrim-alpha: 55%;
         }
     }
 
     :root[data-theme="dark"] {
         color-scheme: dark;
 
-        --scrim-alpha: 60%;
+        --scrim-alpha: 55%;
     }
 
     :root[data-theme="light"] {
