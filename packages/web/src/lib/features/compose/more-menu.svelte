@@ -184,6 +184,7 @@ const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => 
     .more-menu__date {
         position: relative;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .more-menu__calendar {
