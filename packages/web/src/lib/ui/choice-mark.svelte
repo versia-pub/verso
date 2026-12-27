@@ -14,7 +14,7 @@ let { type, checked, ...rest }: Props = $props();
     <input {...rest} class="choice-mark__input" {type} {checked} />
     <span class="choice-mark__mark">
         {#if type === "checkbox"}
-            <Check size={14} strokeWidth={3} aria-hidden="true" />
+            <Check size={14} aria-hidden="true" />
         {:else}
             <span class="choice-mark__dot"></span>
         {/if}
@@ -63,6 +63,8 @@ let { type, checked, ...rest }: Props = $props();
     }
 
     .choice-mark__mark {
+        --stroke: var(--stroke-icon-on);
+
         position: absolute;
         inset: 0;
         display: grid;

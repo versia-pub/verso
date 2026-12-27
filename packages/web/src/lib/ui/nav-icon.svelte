@@ -63,7 +63,7 @@ const glyphs: Readonly<Record<IconName, LucideIcon>> = {
 </script>
 
 <script lang="ts">
-type Props = SVGAttributes<SVGSVGElement> & {
+type Props = Omit<SVGAttributes<SVGSVGElement>, "color"> & {
     icon: IconName;
     /** Width and height in pixels. */
     size?: number;
@@ -74,4 +74,4 @@ let { icon, size = 20, ...rest }: Props = $props();
 const Icon = $derived(glyphs[icon]);
 </script>
 
-<Icon {...rest} {size} strokeWidth={2} color="currentColor" aria-hidden="true" />
+<Icon {...rest} {size} aria-hidden="true" />

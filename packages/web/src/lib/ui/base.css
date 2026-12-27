@@ -56,6 +56,36 @@
         text-underline-offset: var(--underline-offset);
     }
 
+    /* Lucide's 24px drawing shrinks with its line, so `--icon-scale` undoes that. A parent sets
+       `--stroke` for another width. */
+    .lucide {
+        --icon-scale: 1;
+        --icon-stroke: var(--stroke-icon-lg);
+
+        flex: none;
+        stroke-width: calc(var(--stroke, var(--icon-stroke)) * var(--icon-scale));
+
+        &:is([width="12"], [width="14"], [width="16"], [width="20"]) {
+            --icon-stroke: var(--stroke-icon);
+        }
+
+        &[width="12"] {
+            --icon-scale: 2;
+        }
+
+        &[width="14"] {
+            --icon-scale: calc(24 / 14);
+        }
+
+        &[width="16"] {
+            --icon-scale: 1.5;
+        }
+
+        &[width="20"] {
+            --icon-scale: 1.2;
+        }
+    }
+
     .title {
         margin: 0;
     }

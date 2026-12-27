@@ -175,6 +175,10 @@
         /* Around things, where it is drawn as one shadow. A border needs `--edge-ring`. */
         --line-box: 1.5px;
         --line-strong: 2px;
+        /* As painted, at any icon size. Without a unit, some browsers draw a hairline for a `calc()`. */
+        --stroke-icon: 1.75px;
+        --stroke-icon-on: 2.25px;
+        --stroke-icon-lg: 2px;
         --focus-width: 2px;
         --focus-offset: 2px;
 

@@ -263,11 +263,9 @@ const turnsOn =
         }
 
         &[aria-pressed="true"]:not(:disabled) {
-            color: var(--link);
+            --stroke: var(--stroke-icon-on);
 
-            & :global(svg) {
-                stroke-width: 3;
-            }
+            color: var(--link);
         }
 
         &.status-actions__action--fill[aria-pressed="true"] :global(svg) {
