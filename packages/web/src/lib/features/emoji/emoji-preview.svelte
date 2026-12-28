@@ -84,10 +84,10 @@ let { emoji, tone, onTone }: Props = $props();
         border-block-start: var(--line) solid var(--border);
     }
 
-    /* The tone glyph sits 0.625rem inside its button, and ends on the inset. */
+    /* The tone glyph sits 10px inside its button, and ends on the inset. */
     @media (width < 43.75em) {
         .emoji-preview {
-            padding-inline-end: calc(var(--emoji-inset) - 0.625rem);
+            padding-inline-end: calc(var(--emoji-inset) - 10px);
         }
     }
 
@@ -109,8 +109,8 @@ let { emoji, tone, onTone }: Props = $props();
 
     .emoji-preview__image {
         flex: none;
-        inline-size: 2rem;
-        block-size: 2rem;
+        inline-size: 32px;
+        block-size: 32px;
         object-fit: contain;
     }
 

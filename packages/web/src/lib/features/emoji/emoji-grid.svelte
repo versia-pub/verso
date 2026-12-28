@@ -146,7 +146,7 @@ const keyOf = (item: PickerItem): string =>
 </VList>
 
 <style>
-/* Registered so the list can read the cell size in pixels, which a rem initial value can't be. */
+/* Registered so `measure` reads pixels, whatever unit the size is written in. */
 @property --emoji-cell {
     syntax: "<length>";
     inherits: true;
@@ -155,20 +155,26 @@ const keyOf = (item: PickerItem): string =>
 
 @layer components {
     :global(.emoji-grid) {
-        --emoji-cell: 2.5rem;
+        --emoji-cell: 40px;
+        --emoji-picture: 28px;
+        /* How far an emoji sits inside its cell. A Unicode one is drawn about as wide as a picture. */
+        --emoji-cell-inset: calc((var(--emoji-cell) - var(--emoji-picture)) / 2);
 
-        /* A glyph sits about 0.375rem inside its cell. */
-        padding-inline: calc(var(--emoji-inset) - 0.375rem);
+        padding-inline: calc(var(--emoji-inset) - var(--emoji-cell-inset));
         overscroll-behavior: contain;
         scrollbar-gutter: stable;
         scrollbar-width: thin;
+
+        @media (pointer: coarse) {
+            --emoji-cell: var(--size-touch);
+        }
     }
 
     .emoji-grid__heading {
         display: flex;
         align-items: end;
         block-size: 2rem;
-        padding: 0 0.375rem var(--space-1);
+        padding: 0 var(--emoji-cell-inset) var(--space-1);
     }
 
     .emoji-grid__row {
@@ -183,7 +189,7 @@ const keyOf = (item: PickerItem): string =>
         border-radius: var(--radius-md);
 
         &.emoji-grid__cell--active {
-            background: var(--accent-soft);
+            background: var(--soft);
 
             /* Forced colors drop the background, so the outline shows the cell there. */
             @media (forced-colors: active) {
@@ -192,13 +198,13 @@ const keyOf = (item: PickerItem): string =>
         }
 
         &:active {
-            background: var(--accent-strong);
+            background: var(--press);
         }
     }
 
     .emoji-grid__image {
-        inline-size: 1.75rem;
-        block-size: 1.75rem;
+        inline-size: var(--emoji-picture);
+        block-size: var(--emoji-picture);
         object-fit: contain;
     }
 }

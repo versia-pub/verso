@@ -11,6 +11,7 @@ import Utensils from "@lucide/svelte/icons/utensils";
 import Volleyball from "@lucide/svelte/icons/volleyball";
 import type { Component } from "svelte";
 import type { Attachment } from "svelte/attachments";
+import ScrollFade from "../../ui/scroll-fade.svelte";
 import type { EmojiSection } from "./emoji-catalog.ts";
 import { recentId } from "./picker-view.ts";
 
@@ -39,16 +40,13 @@ const icons: Record<string, Icon> = {
     flags: Flag,
 };
 
-let bar = $state<HTMLElement>();
+const reveal = (button: HTMLElement): void =>
+    button.scrollIntoView({ inline: "nearest", block: "nearest" });
 
-$effect(() => {
-    if (current === undefined) return;
-
-    bar?.querySelector('[aria-current="true"]')?.scrollIntoView({
-        inline: "nearest",
-        block: "nearest",
-    });
-});
+// Chromium leaves a focused button under the fade. A press would move it from under the pointer.
+const revealFocused = ({ currentTarget }: FocusEvent & { currentTarget: HTMLElement }): void => {
+    if (currentTarget.matches(":focus-visible")) reveal(currentTarget);
+};
 
 // A wheel turns the bar sideways, as the bar has no scrollbar to drag.
 const wheel: Attachment<HTMLElement> = (node) => {
@@ -68,8 +66,13 @@ const wheel: Attachment<HTMLElement> = (node) => {
 };
 </script>
 
-<div bind:this={bar} class="emoji-jump-bar" role="group" aria-label="Emoji categories"
-    {@attach wheel}>
+<ScrollFade
+    sideways
+    class="emoji-jump-bar"
+    role="group"
+    aria-label="Emoji categories"
+    {@attach wheel}
+>
     {#each sections as { id, label, emoji } (id)}
         {@const Icon = icons[id]}
         <button
@@ -79,6 +82,8 @@ const wheel: Attachment<HTMLElement> = (node) => {
             aria-label={label}
             aria-current={current === id ? "true" : undefined}
             onclick={() => onJump(id)}
+            onfocus={revealFocused}
+            {@attach current === id ? reveal : undefined}
         >
             {#if Icon !== undefined}
                 <Icon size={20} aria-hidden="true" />
@@ -95,29 +100,35 @@ const wheel: Attachment<HTMLElement> = (node) => {
             {/if}
         </button>
     {/each}
-</div>
+</ScrollFade>
 
 <style>
 @layer components {
-    .emoji-jump-bar {
+    :global(.emoji-jump-bar) {
+        --emoji-jump-size: var(--size-control-sm);
+
         display: flex;
         flex: none;
         gap: var(--space-1);
         /* Holds its height while the sections load. */
-        min-block-size: 2.5rem;
+        min-block-size: calc(var(--emoji-jump-size) + var(--space-2));
         padding: 0 var(--emoji-box-inset) var(--space-2);
-        /* Keeps the padding at either end when it scrolls to a button. */
-        scroll-padding-inline: var(--emoji-box-inset);
-        overflow-x: auto;
-        overscroll-behavior: contain;
+        /* Keeps the padding when it scrolls back to a button. */
+        scroll-padding-inline-start: var(--emoji-box-inset);
         scrollbar-width: none;
+
+        @media (pointer: coarse) {
+            --emoji-jump-size: var(--size-touch);
+
+            gap: 0;
+        }
     }
 
     .emoji-jump-bar__button {
         display: grid;
-        flex: 1 0 2rem;
+        flex: 1 0 var(--emoji-jump-size);
         place-items: center;
-        block-size: var(--size-control-sm);
+        block-size: var(--emoji-jump-size);
         border: var(--line) solid transparent;
         border-radius: var(--radius-md);
         color: var(--muted);
@@ -126,7 +137,7 @@ const wheel: Attachment<HTMLElement> = (node) => {
             color var(--duration-fast) var(--ease-out);
 
         &[aria-current="true"] {
-            background: var(--accent-soft);
+            background: var(--soft);
             color: var(--text);
 
             /* Forced colors drop the background, so the border shows the section there. */
@@ -142,19 +153,16 @@ const wheel: Attachment<HTMLElement> = (node) => {
     }
 
     @media (hover: hover) {
-        .emoji-jump-bar__button:not([aria-current="true"]):hover {
+        /* `:where` lets the pressed fill win over this one. */
+        .emoji-jump-bar__button:where(:not([aria-current="true"])):hover {
             background: var(--hover);
             color: var(--text);
         }
     }
 
-    .emoji-jump-bar__button:not([aria-current="true"]):active {
+    .emoji-jump-bar__button:active {
         background: var(--press);
         color: var(--text);
-    }
-
-    .emoji-jump-bar__button[aria-current="true"]:active {
-        background: var(--accent-strong);
     }
 
     .emoji-jump-bar__image {

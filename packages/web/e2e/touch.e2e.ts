@@ -231,3 +231,23 @@ test("the report dialog's controls can each be pressed by a finger", async ({ pa
 
     await expectTouchable(page, "dialog[open]", ['"Spam', "textarea", '"Report post"']);
 });
+
+test("the emoji picker's controls can each be pressed by a finger", async ({ page }) => {
+    await logIn(page, newUsername("touch"));
+    const text = newText("reacted");
+    await post(page, await tokenOf(page), text);
+    await page.goto("/");
+
+    await postWith(page, text).getByRole("button", { name: /^React to / }).click();
+    await expect(page.getByRole("gridcell").first()).toBeVisible();
+
+    // Two rows of emoji, as the grid drops those that scroll away.
+    const parts =
+        ".emoji-search, .emoji-jump-bar, [aria-rowindex='2'], [aria-rowindex='3'], .emoji-preview";
+    await expectTouchable(page, `.emoji-panel:popover-open :is(${parts})`, [
+        '"Search emoji"',
+        '"Flags"',
+        '"grinning face"',
+        "Skin tone",
+    ]);
+});

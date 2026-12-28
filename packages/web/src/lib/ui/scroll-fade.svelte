@@ -2,13 +2,17 @@
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 
-type Props = HTMLAttributes<HTMLDivElement> & { children: Snippet };
+type Props = HTMLAttributes<HTMLDivElement> & {
+    /** Scrolls sideways, and fades at the end of the row. */
+    sideways?: boolean;
+    children: Snippet;
+};
 
-let { children, class: className, ...rest }: Props = $props();
+let { sideways = false, children, class: className, ...rest }: Props = $props();
 </script>
 
-<!-- A box that scrolls, and fades at the bottom while there's more. Its user caps its height. -->
-<div {...rest} class={["scroll-fade", className]}>
+<!-- A box that scrolls, and fades at its end while there's more. Its user caps its size. -->
+<div {...rest} class={["scroll-fade", sideways && "scroll-fade--sideways", className]}>
     {@render children()}
 </div>
 
@@ -23,6 +27,7 @@ let { children, class: className, ...rest }: Props = $props();
 @layer components {
     .scroll-fade {
         --scroll-fade-size: var(--space-6);
+        --scroll-fade-to: bottom;
 
         overflow: auto;
         overscroll-behavior: contain;
@@ -32,12 +37,24 @@ let { children, class: className, ...rest }: Props = $props();
         /* Without overflow the timeline is inactive, so the fade stays at 0 and nothing fades. */
         @supports (animation-timeline: scroll()) {
             mask-image: linear-gradient(
-                to bottom,
+                to var(--scroll-fade-to),
                 #000 calc(100% - var(--scroll-fade)),
                 transparent
             );
             animation: scroll-fade linear both;
             animation-timeline: scroll(self);
+        }
+    }
+
+    .scroll-fade--sideways {
+        --scroll-fade-to: right;
+
+        scroll-padding-block-end: 0;
+        scroll-padding-inline-end: var(--scroll-fade-size);
+        animation-timeline: scroll(self inline);
+
+        &:dir(rtl) {
+            --scroll-fade-to: left;
         }
     }
 
