@@ -11,6 +11,7 @@ let { text, element = $bindable(null) }: Props = $props();
 <div
     bind:this={element}
     class="media-viewer__caption"
+    dir="auto"
     role="region"
     aria-label="Alt text"
     tabindex="0"
