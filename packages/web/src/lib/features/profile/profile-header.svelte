@@ -84,7 +84,7 @@ const local = $derived(!account.acct.includes("@"));
         </p>
         <p class="profile-header__handle">
             <bdi class="profile-header__user">@{handle.user}</bdi>
-            <Chip class="profile-header__domain" href={original}
+            <Chip class="profile-header__domain hit-area" href={original}
                 target={original === undefined ? undefined : "_blank"}
                 rel={original === undefined ? undefined : "noopener noreferrer"}>
                 <span class="visually-hidden">@</span>

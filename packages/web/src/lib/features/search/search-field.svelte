@@ -88,7 +88,7 @@ export const blur = (): void => input?.blur();
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
         /* The input's padding is wider than the magnifier, and would widen the page. */
-        overflow: clip;
+        overflow-x: clip;
         /* Lets a press through to the button. */
         pointer-events: none;
     }
@@ -138,6 +138,7 @@ export const blur = (): void => input?.blur();
     .search-field__input {
         flex: 1;
         min-width: 0;
+        margin-block: calc(-1 * var(--line));
         padding: 0;
         padding-inline: 41px var(--size-target);
         border: 0;

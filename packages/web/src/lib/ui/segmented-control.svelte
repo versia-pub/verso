@@ -45,6 +45,11 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         border-radius: var(--radius-md);
         background: var(--surface);
         box-shadow: var(--edge-ring);
+
+        /* Keeps the pressed areas of wrapped rows off each other. */
+        @media (pointer: coarse) {
+            row-gap: calc(var(--space-1) + 3 * var(--line));
+        }
     }
 
     .segmented-control__segment {
@@ -63,6 +68,15 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
         transition:
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out);
+
+        /* Pressed over the box's padding and edge too. */
+        @media (pointer: coarse) {
+            &::after {
+                content: "";
+                position: absolute;
+                inset: min(0px, calc((100% - var(--size-touch)) / 2)) 0;
+            }
+        }
 
         &:has(:checked) {
             background: var(--accent-soft);

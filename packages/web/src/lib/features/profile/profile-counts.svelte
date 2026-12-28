@@ -60,6 +60,11 @@ const people = $derived([
         flex-wrap: wrap;
         gap: 0 var(--space-5);
         color: var(--muted);
+
+        /* Keeps the pressed areas of wrapped rows off each other. */
+        @media (pointer: coarse) {
+            row-gap: var(--space-2);
+        }
     }
 
     /* Each is tall enough to press, and the row wraps between them. */
@@ -73,8 +78,15 @@ const people = $derived([
     }
 
     .profile-counts__link {
+        position: relative;
         color: inherit;
         text-decoration: none;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: min(0px, calc((100% - var(--size-target)) / 2));
+        }
 
         &:hover,
         &:focus-visible {

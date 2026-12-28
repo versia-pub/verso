@@ -80,9 +80,9 @@ const faces = $derived(
         @media (width >= 43.75em) {
             margin-block-start: calc(-1 * var(--space-2));
 
-            /* With a finger the button is pressed over more, up to the title's own buttons. */
+            /* With a finger the button is pressed over more, up to the line under the title. */
             @media (pointer: coarse) {
-                margin-block-start: calc(-1 * var(--space-1));
+                margin-block-start: var(--line);
             }
         }
     }

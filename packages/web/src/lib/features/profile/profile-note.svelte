@@ -127,6 +127,10 @@ const focus = (field: HTMLTextAreaElement): void => {
         resize: none;
         overflow-wrap: anywhere;
 
+        @media (pointer: coarse) {
+            padding-block: calc((var(--size-touch) - 1lh) / 2);
+        }
+
         &::placeholder {
             color: var(--muted);
         }

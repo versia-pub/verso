@@ -14,6 +14,14 @@
             background-color var(--duration-fast) var(--ease-out),
             color var(--duration-fast) var(--ease-out);
 
+        /* A short first tab is pressed over the space before it. */
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline: min(0px, calc(100% - var(--size-target))) 0;
+        }
+
         &[aria-current="page"],
         &[aria-selected="true"] {
             color: var(--text);

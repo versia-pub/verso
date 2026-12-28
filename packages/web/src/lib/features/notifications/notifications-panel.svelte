@@ -138,7 +138,7 @@ const select = (tab: string): void => {
         &::after {
             content: "";
             position: absolute;
-            inset: calc((1lh - var(--size-target)) / 2) 0;
+            inset: calc((100% - var(--size-target)) / 2) 0;
         }
     }
 }

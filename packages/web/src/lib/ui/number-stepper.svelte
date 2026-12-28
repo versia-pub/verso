@@ -64,7 +64,8 @@ const commit = (input: HTMLInputElement): void => {
     >
         <Minus size={16} aria-hidden="true" />
     </button>
-    <span class="number-stepper__field">
+    <!-- Focuses the number wherever it's pressed. `aria-labelledby` names it. -->
+    <label class="number-stepper__field">
         <input
             {...rest}
             class="number-stepper__input"
@@ -79,7 +80,7 @@ const commit = (input: HTMLInputElement): void => {
         {#if unit !== undefined}
             <span class="number-stepper__unit" aria-hidden="true">{unit}</span>
         {/if}
-    </span>
+    </label>
     <button
         type="button"
         class="number-stepper__button"
@@ -101,7 +102,7 @@ const commit = (input: HTMLInputElement): void => {
         align-items: stretch;
         min-block-size: var(--size-field);
         max-inline-size: 100%;
-        overflow: hidden;
+        overflow-x: clip;
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-md);
@@ -124,6 +125,7 @@ const commit = (input: HTMLInputElement): void => {
     }
 
     .number-stepper__button {
+        position: relative;
         display: grid;
         flex: none;
         place-items: center;
@@ -139,7 +141,7 @@ const commit = (input: HTMLInputElement): void => {
             inline-size: var(--size-touch);
         }
 
-        /* The outer corners follow the container's, so it doesn't cut the focus ring. */
+        /* The outer corners follow the container's, which clips only sideways. */
         &:first-child {
             border-start-start-radius: inherit;
             border-end-start-radius: inherit;
@@ -154,7 +156,7 @@ const commit = (input: HTMLInputElement): void => {
             color: var(--muted);
         }
 
-        /* Inside the edge, where the container's overflow doesn't clip it. */
+        /* Inside the edge, like the field's own line. */
         &:focus-visible {
             outline-offset: calc(-1 * var(--focus-width));
         }
@@ -173,6 +175,7 @@ const commit = (input: HTMLInputElement): void => {
 
     /* Wide enough for the largest number and the unit, so the buttons don't move as it changes. */
     .number-stepper__field {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -182,6 +185,15 @@ const commit = (input: HTMLInputElement): void => {
         inline-size: calc((var(--digits) + var(--unit-chars) + 1) * 1ch);
         padding-inline: var(--space-3);
         border-inline: var(--line) solid var(--border);
+        cursor: text;
+    }
+
+    /* Pressed over the container's edge too. */
+    .number-stepper__button::after,
+    .number-stepper__field::after {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * var(--line)) 0;
     }
 
     /* A width in `ch`, since `field-sizing` isn't in Firefox: the number and unit centre as a pair. */

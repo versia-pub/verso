@@ -33,13 +33,25 @@ let { account, hidden, ontoggle }: Props = $props();
         margin: calc(var(--space-3) * -1) 0 0;
         color: var(--muted);
         overflow-wrap: anywhere;
+
+        /* Keeps the button's pressed area off the counts'. */
+        @media (pointer: coarse) {
+            margin-block-start: calc(var(--space-2) * -1);
+        }
     }
 
     /* Tall enough to press, like the counts above. */
     .profile-background__button {
+        position: relative;
         padding: var(--space-2) 0;
         text-decoration: underline;
         text-underline-offset: var(--underline-offset);
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: min(0px, calc((100% - var(--size-target)) / 2));
+        }
     }
 
     @media (hover: hover) {

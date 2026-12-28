@@ -164,6 +164,10 @@ const answer = async (accept: boolean): Promise<void> => {
         display: flex;
         gap: var(--post-gap);
         min-width: 0;
+
+        & :global(.cover-link::after) {
+            inset-block: min(0px, calc((100% - var(--size-target)) / 2));
+        }
     }
 
     .notification-request__text {
