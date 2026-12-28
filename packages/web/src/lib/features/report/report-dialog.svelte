@@ -5,6 +5,7 @@ import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
+import { focusOnOpen } from "../../ui/dialog-focus.ts";
 import DialogFrame from "../../ui/dialog-frame.svelte";
 import ErrorText from "../../ui/error-text.svelte";
 import Modal from "../../ui/modal.svelte";
@@ -31,6 +32,7 @@ const app = useApp();
 const id = $props.id();
 const domain = $derived(remoteDomain(target.account.acct));
 const rules = $derived(app.instance?.rules ?? []);
+const title = $derived(target.post === undefined ? "Report account" : "Report post");
 
 let form = $state<ReportForm>({ reason: undefined, ruleIds: [], comment: "", forward: false });
 /** What was missing at the last press of Report. */
@@ -46,10 +48,7 @@ let reasons = $state<ReturnType<typeof ReportReasons>>();
 const closing = dialogClosing(() => dialog, () => onClose());
 const { close, closed } = closing;
 
-// A stray press on the backdrop mustn't lose what was typed.
-const dismiss = (): void => {
-    if (form.comment.trim() === "") close();
-};
+const held = (): boolean => form.comment.trim() !== "";
 
 const send = async (): Promise<void> => {
     if (sending) return;
@@ -57,7 +56,7 @@ const send = async (): Promise<void> => {
     if ("problem" in checked) {
         tried = checked.problem;
         await tick();
-        reasons?.focusFirst(tried);
+        reasons?.first(tried)?.focus();
 
         return;
     }
@@ -87,11 +86,11 @@ const send = async (): Promise<void> => {
     kind="sheet"
     bind:element={dialog}
     open
-    style="--modal-width: 30rem; --dialog-gap: var(--space-4)"
+    style="--modal-width: var(--width-xl); --dialog-gap: var(--space-4)"
     aria-labelledby="{id}-title"
     aria-describedby="{id}-intro {id}-subject"
-    onOpen={() => reasons?.focusFirst()}
-    onDismiss={dismiss}
+    onOpen={() => focusOnOpen(reasons?.first())}
+    {held}
     onclose={closed}
 >
     <form
@@ -104,8 +103,9 @@ const send = async (): Promise<void> => {
     >
         <DialogFrame
             {id}
-            title={target.post === undefined ? "Report account" : "Report post"}
+            {title}
             intro="Your server's moderators get this. The person isn't told."
+            onClose={close}
         >
             <ReportSubject {target} id="{id}-subject" />
 
@@ -143,9 +143,11 @@ const send = async (): Promise<void> => {
 
             {#snippet footer()}
                 <ErrorText class="report-dialog__failure" role="alert" text={failure} />
-                <div class="report-dialog__actions">
-                    <Button variant="ghost" onclick={close}>Cancel</Button>
-                    <Button variant="danger" type="submit" aria-disabled={sending}>Report</Button>
+                <div class="form-foot">
+                    <div class="form-foot__end">
+                        <Button variant="ghost" onclick={close}>Cancel</Button>
+                        <Button variant="danger" type="submit" aria-disabled={sending}>{title}</Button>
+                    </div>
                 </div>
             {/snippet}
         </DialogFrame>
@@ -166,13 +168,6 @@ const send = async (): Promise<void> => {
 
     .report-dialog :global(.report-dialog__failure:not(:empty)) {
         margin-block-end: var(--space-2);
-    }
-
-    .report-dialog__actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: var(--space-2);
     }
 }
 </style>

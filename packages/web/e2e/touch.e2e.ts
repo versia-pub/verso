@@ -229,5 +229,5 @@ test("the report dialog's controls can each be pressed by a finger", async ({ pa
     await menu.getByRole("button", { name: "Report post…" }).click();
     await expect(page.getByRole("dialog", { name: "Report post" })).toBeVisible();
 
-    await expectTouchable(page, "dialog[open]", ['"Spam', "textarea", '"Report"']);
+    await expectTouchable(page, "dialog[open]", ['"Spam', "textarea", '"Report post"']);
 });

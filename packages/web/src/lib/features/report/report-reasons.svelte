@@ -25,10 +25,9 @@ const rulesError = $derived(problem === "rules" ? `${id}-rules-error` : undefine
 let reasonGroup = $state<HTMLFieldSetElement>();
 let ruleGroup = $state<HTMLFieldSetElement>();
 
-/** Focuses the first choice, of the rules if they are what is missing. */
-export const focusFirst = (missing: ReportProblem = "reason"): void => {
-    (missing === "rules" ? ruleGroup : reasonGroup)?.querySelector("input")?.focus();
-};
+/** The first choice, of the rules if they are what is missing. */
+export const first = (missing: ReportProblem = "reason"): HTMLInputElement | null | undefined =>
+    (missing === "rules" ? ruleGroup : reasonGroup)?.querySelector("input");
 
 const tick = (ruleId: string, ticked: boolean): void => {
     onRules(ticked ? [...ruleIds, ruleId] : ruleIds.filter((other) => other !== ruleId));
@@ -43,7 +42,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
     aria-invalid={reasonError !== undefined || undefined}
     aria-describedby={reasonError}
 >
-    <legend class="report-reasons__legend field__label">What's wrong?</legend>
+    <legend class="visually-hidden">What's wrong?</legend>
     {#if reasonError !== undefined}
         <ErrorText class="report-reasons__error" id={reasonError} text="Choose a reason" />
     {/if}
@@ -95,11 +94,6 @@ const tick = (ruleId: string, ticked: boolean): void => {
         margin: 0;
         padding: 0;
         border: 0;
-    }
-
-    .report-reasons__legend {
-        margin-block-end: var(--space-2);
-        padding: 0;
     }
 
     .report-reasons__reason {

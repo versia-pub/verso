@@ -30,7 +30,7 @@ const openReport = async (target: Locator): Promise<Locator> => {
 const controlsOf = (dialog: Locator) => ({
     spam: dialog.getByRole("radio", { name: "Spam" }),
     comment: dialog.getByRole("textbox", { name: "Comment (optional)" }),
-    send: dialog.getByRole("button", { name: "Report", exact: true }),
+    send: dialog.getByRole("button", { name: "Report post" }),
 });
 
 /** A post of another local account, on its own page, signed in as a new viewer. */
