@@ -1,7 +1,7 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import { type Snippet, tick } from "svelte";
 import ErrorState from "./error-state.svelte";
-import { keepFocus } from "./keep-focus.ts";
+import { focusOn, keepFocus } from "./keep-focus.ts";
 import ListMore from "./list-more.svelte";
 
 type Props = {
@@ -16,7 +16,8 @@ type Props = {
     loading: boolean;
     /** Says a page couldn't be loaded, or is `undefined` when none failed. */
     error: string | undefined;
-    onretry: () => void;
+    /** Loads again, and resolves once that has ended. */
+    onretry: () => Promise<void>;
     done: boolean;
     /** Whether an error is one row even without the list, as other things show beside it. */
     line?: boolean;
@@ -71,6 +72,16 @@ const focusTarget = (): HTMLElement | undefined =>
 // From one part of the footer to the next, focus stays in the footer, even with a list.
 const footerTarget = (): HTMLElement | undefined =>
     footer?.querySelector<HTMLElement>("button, a, .list-frame__end") ?? undefined;
+
+/** Loads again, and moves focus to the first row that came in, as the footer is below them all. */
+const retry = async (): Promise<void> => {
+    const last = showList ? list?.lastElementChild : undefined;
+    await onretry();
+    await tick();
+
+    const first = last?.isConnected ? last.nextElementSibling : undefined;
+    if (first instanceof HTMLElement && footer?.contains(document.activeElement)) focusOn(first);
+};
 </script>
 
 {#snippet content(value: string | Snippet)}
@@ -117,7 +128,7 @@ const footerTarget = (): HTMLElement | undefined =>
                     class={asLine ? "list-frame__error" : undefined}
                     line={asLine}
                     message={error}
-                    {onretry}
+                    onretry={() => void retry()}
                     {@attach keepFocus(footerTarget)}
                 />
             {:else if done}

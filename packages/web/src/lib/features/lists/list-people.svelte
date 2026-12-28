@@ -141,6 +141,7 @@ const showMore = async (): Promise<void> => {
         loading={typed ? "Searching…" : "Loading members…"}
         failed={lost ? "Couldn't load members." : "Couldn't search."}
         line
+        next={() => rows}
     >
         {#if typed && search.results !== undefined}
             <p class="visually-hidden">

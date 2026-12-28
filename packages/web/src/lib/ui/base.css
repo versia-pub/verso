@@ -119,6 +119,11 @@
         border-top-color: var(--first-divider, var(--row-divider, var(--border)));
     }
 
+    /* Inset, as the sheet's or panel's edges would clip the ring of a row that a Retry brought. */
+    .rows > :focus-visible {
+        outline-offset: calc(-1 * var(--focus-width));
+    }
+
     /* Stretches a link over its nearest positioned parent, with the focus ring there. */
     .cover-link {
         text-decoration: none;

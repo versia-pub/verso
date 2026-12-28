@@ -11,6 +11,8 @@ const app = useApp();
 
 const lists = $derived(viewerLists(app));
 
+let rows = $state<HTMLElement>();
+
 const phase = $derived(listPhase({
     ...listsLookup(app),
     known: lists?.loaded ?? false,
@@ -34,8 +36,8 @@ $effect(() => {
 
 {#if phase === "ready" && lists !== undefined}
     {#key lists}
-        <ListsIndex {lists} />
+        <ListsIndex {lists} bind:rows />
     {/key}
 {:else if phase !== "ready"}
-    <ListUnready {phase} {lists} missing="Page not found" {skeleton} />
+    <ListUnready {phase} {lists} missing="Page not found" {skeleton} next={() => rows} />
 {/if}

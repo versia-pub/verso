@@ -25,6 +25,7 @@ const app = useApp();
 const id = $props.id();
 
 let dialog = $state<HTMLDialogElement>();
+let list = $state<HTMLElement>();
 const { close, closed } = dialogClosing(() => dialog, () => onClose());
 
 // A link in a version moves the page behind the dialog. The media viewer's entry keeps the path.
@@ -72,6 +73,7 @@ const status = $derived.by((): LoadStatus => {
                     onretry={() => load.retry()}
                     loading="Loading…"
                     failed="Couldn't load the edit history."
+                    next={() => list}
                 >
                     {#if load.problem?.kind === "missing"}
                         <p class="history-dialog__message">This post is no longer available.</p>
@@ -86,7 +88,7 @@ const status = $derived.by((): LoadStatus => {
 
         <!-- Outside the status region, so a screen reader announces only the count. -->
         {#if versions !== undefined}
-            <ol class="history-dialog__versions" role="list">
+            <ol class="history-dialog__versions" role="list" bind:this={list}>
                 {#each rows as row}
                     <li class="history-dialog__version">
                         <HistoryVersion {...row} {target} />

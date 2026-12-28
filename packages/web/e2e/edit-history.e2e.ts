@@ -116,6 +116,7 @@ test.describe("when loading fails", () => {
 
         await expect(versionsOf(dialog)).toHaveCount(2);
         await expect(dialog.getByRole("button", { name: "Retry" })).toHaveCount(0);
+        await expect(dialog.locator(".history-dialog__versions")).toBeFocused();
     });
 
     test("a post that is gone says so", async ({ page }) => {

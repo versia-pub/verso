@@ -267,6 +267,7 @@ $effect(() => {
         quiet={loading}
         failed={shows === "account-failed" ? "Couldn't load the profile." : undefined}
         onretry={() => load.retry()}
+        next={() => document.getElementById("main")}
     >
         {#if shows === "login"}
             <LoginPrompt

@@ -288,6 +288,7 @@ test.describe("when the server refuses", () => {
 
         await page.unroute(loads);
         await button(dialog, "Retry").click();
+        await expect(dialog.locator(".list-people__rows")).toBeFocused();
         await add.click();
 
         await expect(button(dialog, `Remove ${author.username}`)).toBeVisible();

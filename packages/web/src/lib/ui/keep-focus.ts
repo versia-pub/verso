@@ -34,6 +34,12 @@ export const keepFocus = (fallback: () => HTMLElement | undefined): Attachment =
     };
 };
 
+/** Focuses `element` without scrolling, also one like a list item that can't take focus by itself. */
+export const focusOn = (element: HTMLElement): void => {
+    if (element.tabIndex < 0) element.tabIndex = -1;
+    element.focus({ preventScroll: true });
+};
+
 /** Moves focus from a row that goes to its list, or to the main content if the list goes too. */
 export const keepRowFocus = (row: Element): ReturnType<Attachment> => {
     const list = row.closest("ol");

@@ -271,6 +271,33 @@ test("the Requests tab shows placeholder rows until the requests arrive", async 
     await expect(page.locator(".skeleton")).toHaveCount(0);
 });
 
+test.describe("when older posts fail to load", () => {
+    test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
+
+    test("Retry moves focus to the first of them", async ({ page }) => {
+        const older = (url: URL): boolean =>
+            url.pathname === "/api/v1/timelines/home" && url.searchParams.has("max_id");
+        await freshViewer(page);
+        const token = await tokenOf(page);
+        for (let i = 0; i < 22; i++) await post(page, token, `post number ${i}.`);
+        await page.route(older, (route) => route.abort());
+        await page.goto("/");
+        await expect(main(page).getByText("post number 21.")).toBeVisible();
+        await expect(async () => {
+            await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+            await expect(main(page).getByText("Couldn't load more posts.")).toBeInViewport({
+                timeout: 200,
+            });
+        }).toPass();
+
+        await page.unroute(older);
+        await main(page).getByRole("button", { name: "Retry" }).press("Enter");
+
+        await expect(main(page).getByRole("listitem").filter({ hasText: "post number 1." }))
+            .toBeFocused();
+    });
+});
+
 test.describe("when notifications fail to load", () => {
     // The browser logs a failed request itself.
     test.use({ ignoredConsoleErrors: [/status of 500/] });

@@ -14,9 +14,11 @@ import type { ListsState } from "./lists-state.svelte.ts";
 type Props = {
     /** Loaded lists. */
     lists: ListsState;
+    /** The rows, for focus. */
+    rows?: HTMLElement;
 };
 
-let { lists }: Props = $props();
+let { lists, rows = $bindable() }: Props = $props();
 
 const TITLE = "Lists";
 
@@ -70,7 +72,7 @@ usePageRefresh(() => {
             </Button>
         </EmptyState>
     {:else}
-        <ul class="lists-index rows" aria-label="Your lists">
+        <ul class="lists-index rows" aria-label="Your lists" tabindex="-1" bind:this={rows}>
             {#each lists.lists as list (list.id)}
                 <li>
                     <ListRow {list} members={lists.members(list.id)} onnear={() => ask(list.id)} />
@@ -102,6 +104,7 @@ usePageRefresh(() => {
     /* Closes the last row. */
     .lists-index {
         border-bottom: var(--line) solid var(--border);
+        outline-offset: calc(-1 * var(--focus-width));
     }
 }
 </style>

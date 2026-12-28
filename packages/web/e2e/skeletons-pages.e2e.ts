@@ -177,5 +177,6 @@ test.describe("when a profile fails to load", () => {
         await expect(main(page).getByRole("status")).toBeFocused();
         release();
         await expect(main(page).locator(".profile-header__name")).toBeVisible();
+        await expect(page.locator("#main")).toBeFocused();
     });
 });

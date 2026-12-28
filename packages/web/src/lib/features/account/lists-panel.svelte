@@ -114,6 +114,7 @@ const create = async (event: SubmitEvent): Promise<void> => {
             loading="Loading lists…"
             failed="Couldn't load your lists."
             line
+            next={() => body?.querySelector<HTMLElement>("input[type=checkbox]") ?? body}
             data-keep-open
         />
         {#if membership.task.status === "ready" || membership.lists.length > 0}

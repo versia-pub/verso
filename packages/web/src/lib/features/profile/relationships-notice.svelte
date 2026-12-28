@@ -10,8 +10,6 @@ type Props = {
 
 let { list, next }: Props = $props();
 
-let notice = $state<HTMLElement>();
-
 // Shown from a failure until a load succeeds, so the first load shows no loading text.
 const relationships = $derived(list.relationships);
 const status = $derived(
@@ -19,14 +17,6 @@ const status = $derived(
         ? "ready"
         : relationships.status,
 );
-
-const retry = async (): Promise<void> => {
-    await relationships?.run();
-
-    if (relationships?.status === "ready" && notice?.contains(document.activeElement)) {
-        next?.focus({ preventScroll: true });
-    }
-};
 </script>
 
 {#if relationships !== undefined}
@@ -36,11 +26,11 @@ const retry = async (): Promise<void> => {
         status !== "ready" && "relationships-notice--shown",
         status === "failed" && "relationships-notice--failed",
     ]}
-    bind:this={notice}
 >
     <LoadState
         {status}
-        onretry={() => void retry()}
+        onretry={() => void relationships?.run()}
+        next={() => next}
         loading="Loading follow buttons…"
         failed="Couldn't load follow buttons."
         line

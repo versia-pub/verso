@@ -23,9 +23,11 @@ type Props = {
     missing?: string;
     /** What shows while loading; a list's timeline by default. */
     skeleton?: Snippet;
+    /** What takes focus from Retry once the lists have loaded; the main content by default. */
+    next?: () => HTMLElement | null | undefined;
 };
 
-let { phase, lists, missing = "List not found", skeleton }: Props = $props();
+let { phase, lists, missing = "List not found", skeleton, next }: Props = $props();
 
 const retry = $derived.by(() => {
     const failed = lists;
@@ -33,6 +35,14 @@ const retry = $derived.by(() => {
 
     return () => void failed.task.run();
 });
+
+let loading = $state<HTMLElement>();
+let failed = $state<HTMLElement>();
+
+/** Where focus goes from Retry and from the skeleton, to the part that takes their place. */
+const focusTarget = (): HTMLElement | undefined =>
+    loading ?? failed?.querySelector("button") ?? next?.() ?? document.getElementById("main") ??
+        undefined;
 
 const NAME = "Lists";
 
@@ -55,15 +65,34 @@ usePageTopBar(() => ({ title: NAME, back: phase === "missing" ? undefined : null
             <CheckFailed message="Couldn't load your lists." />
         {:else}
             <ErrorState
+                bind:element={failed}
                 message="Couldn't load your lists."
                 onretry={retry}
-                {@attach keepFocus(() => document.getElementById("main") ?? undefined)}
+                {@attach keepFocus(focusTarget)}
             />
         {/if}
-    {:else if skeleton !== undefined}
-        {@render skeleton()}
     {:else}
-        <MembersLine />
-        <TimelineSkeleton />
+        <div
+            class="list-unready__loading"
+            tabindex="-1"
+            bind:this={loading}
+            {@attach keepFocus(focusTarget)}
+        >
+            {#if skeleton !== undefined}
+                {@render skeleton()}
+            {:else}
+                <MembersLine />
+                <TimelineSkeleton />
+            {/if}
+        </div>
     {/if}
 </TimelineSheet>
+
+<style>
+@layer components {
+    /* Inset, as the sheet would clip the ring. */
+    .list-unready__loading {
+        outline-offset: calc(-1 * var(--focus-width));
+    }
+}
+</style>

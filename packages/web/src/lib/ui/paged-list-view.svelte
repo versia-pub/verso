@@ -93,7 +93,7 @@ $effect(() => {
     error={source.error === undefined
     ? undefined
     : `Couldn't load ${isEmpty ? "" : "more "}${text.what}.`}
-    onretry={loadMore}
+    onretry={() => source.loadMore()}
     done={source.done}
     onload={loadMore}
     label={text.more}

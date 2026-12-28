@@ -19,6 +19,8 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
     line?: boolean;
     /** Whether a screen reader is told as soon as it shows. Off inside a live region. */
     alert?: boolean;
+    /** The element, to find its button for focus. */
+    element?: HTMLElement;
 };
 
 let {
@@ -28,6 +30,7 @@ let {
     busy = false,
     line = false,
     alert = true,
+    element = $bindable(),
     class: className,
     ...rest
 }: Props = $props();
@@ -35,7 +38,7 @@ let {
 const uid = $props.id();
 </script>
 
-<div class={["error-state", line && "error-state--line", className]} {...rest}>
+<div class={["error-state", line && "error-state--line", className]} bind:this={element} {...rest}>
     <CircleAlert size={line ? 20 : 24} aria-hidden="true" />
     <p class="error-state__text" id={uid} role={alert ? "alert" : undefined}>{message}</p>
     <Button

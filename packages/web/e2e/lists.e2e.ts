@@ -254,6 +254,7 @@ test.describe("when the lists can't be loaded", () => {
         await page.getByRole("main").getByRole("button", { name: "Retry" }).click();
 
         await expect(switcher(page)).toHaveText("Flaky");
+        await expect(page.getByRole("main").locator(".list-frame__empty")).toBeFocused();
     });
 });
 

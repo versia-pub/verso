@@ -1,6 +1,7 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import { type Snippet, tick } from "svelte";
 import ErrorState from "./error-state.svelte";
+import { focusOn } from "./keep-focus.ts";
 import { reveal } from "./motion.ts";
 
 type Props = {
@@ -13,19 +14,33 @@ type Props = {
     /** Makes the failure one row, beside what did load. */
     line?: boolean;
     onretry: () => void;
+    /** What takes focus once a Retry has brought it, as the region is empty then. */
+    next?: () => HTMLElement | null | undefined;
     /** What shows when none of the others is set. */
     children?: Snippet;
 };
 
-let { message, quiet = false, failed, line = false, onretry, children }: Props = $props();
+let { message, quiet = false, failed, line = false, onretry, next, children }: Props = $props();
 
 let region = $state<HTMLElement>();
+let retried = false;
 
 // The button goes away with the problem, so focus moves to what says it is loading.
 const retry = (): void => {
     region?.focus();
+    retried = true;
     onretry();
 };
+
+$effect(() => {
+    if (message !== undefined || failed !== undefined || !retried) return;
+
+    retried = false;
+    void tick().then(() => {
+        const target = next?.();
+        if (target && document.activeElement === region) focusOn(target);
+    });
+});
 </script>
 
 <div class="page-status" role="status" tabindex="-1" bind:this={region}>

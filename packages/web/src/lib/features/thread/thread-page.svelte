@@ -46,6 +46,8 @@ usePageTopBar(() => ({ title: "Post" }));
 const access = $derived(readState(app));
 // The part from the opened post down.
 let main = $state<HTMLElement>();
+// Whether the last Retry was for the replies, as the post was there.
+let repliesOnly = false;
 // The id whose opened post was on screen when its thread was requested, so its replies fade in.
 let lateFor: string | undefined;
 // Where the opened post was when the latest thread came in.
@@ -240,7 +242,15 @@ afterNavigate(({ type, from, to }) => {
             ? "Couldn't load the replies."
             : undefined}
         line={shows === "replies-failed"}
-        onretry={() => load.retry()}
+        onretry={() => {
+            repliesOnly = shows === "replies-failed";
+            load.retry();
+        }}
+        next={() => {
+            const list = main?.querySelector("ol");
+
+            return (repliesOnly ? list?.querySelectorAll("li")[1] : undefined) ?? list;
+        }}
     >
         {#if shows === "login"}
             <LoginPrompt

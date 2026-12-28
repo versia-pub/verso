@@ -198,7 +198,7 @@ test("a profile's lists panel retries a failed load, and keeps loaded lists when
 
     await expect(box).toBeVisible();
     await expect(menu).toBeVisible();
-    await expect(status).toBeFocused();
+    await expect(lists.getByRole("checkbox").first()).toBeFocused();
     await expect(status).toBeEmpty();
 
     await other.keyboard.press("Escape");

@@ -97,5 +97,9 @@ const memberless = $derived(members?.accounts?.length === 0 && !members.more);
         {/snippet}
     </TimelinePage>
 {:else if phase !== "ready"}
-    <ListUnready {phase} {lists} />
+    <ListUnready
+    {phase}
+    {lists}
+    next={() => document.querySelector<HTMLElement>("#main .list-frame [tabindex='-1']")}
+/>
 {/if}

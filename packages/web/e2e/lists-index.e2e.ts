@@ -217,6 +217,27 @@ test.describe("when members can't be loaded", () => {
     });
 });
 
+test.describe("when the lists can't be loaded", () => {
+    test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
+
+    test("focus stays on Retry while it fails, and goes to the lists once they load", async ({ page }) => {
+        const token = await logInLister(page);
+        await makeList(page, token, "Flaky");
+        await page.route("**/api/v1/lists", (route) => route.abort());
+        await page.goto("/lists");
+        const retry = page.getByRole("main").getByRole("button", { name: "Retry" });
+
+        const again = page.waitForEvent("requestfailed");
+        await retry.press("Enter");
+        await again;
+        await expect(retry).toBeFocused();
+
+        await page.unroute("**/api/v1/lists");
+        await retry.press("Enter");
+        await expect(page.getByRole("list", { name: "Your lists" })).toBeFocused();
+    });
+});
+
 test("goes to the index from a list's page, and refreshes it there", async ({ page, browser }) => {
     const token = await logInLister(page);
     const id = await makeList(page, token, "Kitchen");
