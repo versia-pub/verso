@@ -144,6 +144,8 @@
         --size-row: 3.5rem;
         /* The title bar of a dialog. */
         --size-bar: var(--size-row);
+        /* The least room a sentence takes beside its button. */
+        --width-xs: 10rem;
         /* How wide a dialog is: a short one, and one with more to show. */
         --width-lg: 28rem;
         --width-xl: 36rem;

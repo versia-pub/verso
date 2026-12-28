@@ -42,13 +42,8 @@ let { icon: Icon, title, hint, children, class: className, ...rest }: Props = $p
 
     .empty-state__icon {
         display: grid;
-        place-items: center;
-        inline-size: var(--size-touch);
-        block-size: var(--size-touch);
         margin-block-end: var(--space-1);
-        border-radius: 50%;
-        background: var(--soft);
-        color: var(--muted);
+        color: var(--link);
     }
 
     .empty-state__title {
