@@ -400,8 +400,8 @@ test("a thread has no pull to refresh", async ({ page }) => {
     const text = await openHome(page);
     await expect(indicator(page)).toBeAttached();
 
-    // The browser gives a tap close above an action icon to the icon.
-    await article(page, text).getByText(text).tap({ position: { x: 5, y: 2 } });
+    // The browser gives a tap close to an action icon or the avatar to that instead.
+    await article(page, text).getByText(text).tap({ position: { x: 60, y: 2 } });
 
     await expect(page).not.toHaveURL(/\/$/);
     await expect(article(page, text)).toBeVisible();

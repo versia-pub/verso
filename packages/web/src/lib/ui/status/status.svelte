@@ -229,6 +229,11 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
 
         &.status__layout--boost {
             --status-pad-top: var(--space-2);
+
+            &.status__layout--wide {
+                /* The padding is part of the line above, which is a link. */
+                --status-header-area-start: 0px;
+            }
         }
 
         /* A 2px line centred under the avatar, which continues in the layout it joins. */
@@ -252,11 +257,31 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         }
     }
 
+    .status:has(> .status__layout--boost.status__layout--wide) {
+        --status-line-reach: var(--space-2);
+    }
+
+    /* A row's header is one line, so its time is pressed over most of the padding instead. */
+    .status__layout--boost:not(.status__layout--wide) {
+        @media (pointer: coarse) {
+            --status-pad-top: var(--space-4);
+        }
+    }
+
     /* At the top of the row even beside a taller header, as the line from above ends there. */
     .status__avatar {
+        position: relative;
         display: flex;
         flex: none;
         align-self: flex-start;
+
+        /* Reaches down, as a boost's line is pressed right above. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0 min(0px, calc((100% - var(--size-target)) / 2))
+                min(0px, calc(100% - var(--size-target)));
+        }
     }
 
     /* The header sits beside the avatar and everything else spans the full width under them. */

@@ -186,6 +186,11 @@ const turnsOn =
         flex-wrap: wrap;
         align-items: center;
         row-gap: calc(var(--size-target) - var(--size-action));
+
+        /* With the gap above, room for the pressed areas under a picture. */
+        @media (pointer: coarse) {
+            margin-block-start: var(--space-0);
+        }
     }
 
     .status-actions__main,

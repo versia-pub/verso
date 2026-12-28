@@ -12,6 +12,10 @@
         display: flex;
         align-items: center;
         block-size: var(--size-action);
+
+        @media (pointer: coarse) {
+            margin-block-start: var(--space-0);
+        }
     }
 
     .skeleton-actions__action {

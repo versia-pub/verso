@@ -86,6 +86,12 @@ const failed = new SvelteSet<string>();
         gap: var(--space-1);
         margin-block-start: var(--space-1);
 
+        /* Keeps the pressed areas off each other and off the post's actions. */
+        @media (pointer: coarse) {
+            gap: var(--space-3) var(--space-2);
+            margin-block-end: calc(var(--space-1) + var(--space-0));
+        }
+
         &.status-reactions--empty {
             display: none;
         }
@@ -117,6 +123,9 @@ const failed = new SvelteSet<string>();
         --edge: var(--border);
 
         position: relative;
+        justify-content: center;
+        /* With the gap, wide enough for a finger's areas not to overlap. */
+        min-width: calc(var(--size-target) - var(--space-2));
         padding-inline: var(--space-2);
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
@@ -130,6 +139,10 @@ const failed = new SvelteSet<string>();
             content: "";
             position: absolute;
             inset: -0.1875rem 0;
+
+            @media (pointer: coarse) {
+                inset: min(0px, calc((100% - var(--size-touch)) / 2));
+            }
         }
 
         &.status-reactions__reaction--me {

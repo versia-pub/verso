@@ -244,6 +244,14 @@ const animate = (video: HTMLVideoElement): void => {
             display: none;
         }
 
+        /* From the picture's corner, which clips it. */
+        &::after {
+            --reach: min(0px, calc(100% + var(--space-2) - var(--size-target)));
+
+            inset-block: var(--reach) calc(-1 * var(--space-2));
+            inset-inline: calc(-1 * var(--space-2)) var(--reach);
+        }
+
         details[open] > & {
             background: var(--on-image);
             color: var(--image-label);

@@ -70,6 +70,10 @@ const retry = (): void => {
         min-height: var(--size-action);
         margin: 0;
         color: var(--muted);
+
+        @media (pointer: coarse) {
+            margin-block-start: var(--space-0);
+        }
     }
 
     .pending-footer__error {

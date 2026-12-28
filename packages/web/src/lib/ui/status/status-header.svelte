@@ -119,6 +119,16 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
         margin-inline-start: auto;
     }
 
+    .status-header__edited::after,
+    .status-header__link:any-link::after {
+        --start: var(
+            --status-header-area-start,
+            min(0px, calc((100% - var(--size-target)) / 2))
+        );
+
+        inset-block: var(--start) min(0px, calc(100% - var(--size-target) - var(--start)));
+    }
+
     .status-header__edited {
         position: relative;
         display: flex;
@@ -137,7 +147,6 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
         &::after {
             content: "";
             position: absolute;
-            inset-block: calc((100% - var(--size-target)) / 2);
             inset-inline: calc(100% + var(--space-1) - var(--size-target))
                 calc(-1 * var(--space-1));
         }
@@ -162,8 +171,15 @@ const marked = $derived(layout !== "focal" && (visibility !== "public" || editSh
         &:any-link::after {
             /* Not over the end of the name, which is on the line above. */
             @container (width < 13.625rem) {
-                inset-block-start: 0;
+                --start: 0px;
             }
+        }
+    }
+
+    /* Wide enough for the area below, even at "1m". */
+    .status-header__edited + .status-header__link:any-link {
+        @media (pointer: coarse) {
+            min-width: calc(var(--size-target) - var(--space-1) - var(--post-inset));
         }
     }
 

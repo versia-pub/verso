@@ -36,6 +36,21 @@ let { icon: Icon, id, href, children }: Props = $props();
     a.status-line {
         text-decoration: none;
 
+        /* Pressed over the post's padding below too, which is painted later. */
+        @media (pointer: coarse) {
+            --reach: var(--status-line-reach, var(--space-1));
+
+            position: relative;
+            z-index: 1;
+            padding-block-start: calc(var(--space-4) + var(--space-2) - var(--reach));
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: 0 0 calc(-1 * var(--reach));
+            }
+        }
+
         &:hover .status-line__text {
             text-decoration: underline;
         }

@@ -66,8 +66,19 @@ const original = $derived(originalUrl(status.url, location.origin));
         }
     }
 
-    .status-focal-meta__edited {
+    .status-focal-meta__edited,
+    .status-focal-meta__original {
         position: relative;
+
+        /* A target as tall as fits between what is above and the actions' targets below. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc(-1 * var(--space-1)) 0 calc(-1 * var(--space-0));
+        }
+    }
+
+    .status-focal-meta__edited {
         border-radius: var(--radius-sm);
         text-decoration: underline;
         text-underline-offset: var(--underline-offset);
@@ -77,13 +88,6 @@ const original = $derived(originalUrl(status.url, location.origin));
             &:hover {
                 color: var(--text);
             }
-        }
-
-        /* A target as tall as fits between the reactions above and the actions' targets below. */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc(-1 * var(--space-2)) 0 calc(-0.5 * var(--space-1));
         }
     }
 

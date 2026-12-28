@@ -119,7 +119,7 @@ const unfocus = (text: HTMLElement): void => {
 
         /* Keeps the button's pressed area off the post's actions. */
         @media (pointer: coarse) {
-            margin-block-end: var(--space-1);
+            margin-block-end: var(--space-0);
         }
     }
 
