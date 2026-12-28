@@ -42,6 +42,16 @@ test("a post edited twice shows three versions, newest first, with their warning
     await expect(dialog.getByText("This server only has the latest version.")).toHaveCount(0);
 });
 
+test("a history too tall for its window starts with focus on Close", async ({ page }) => {
+    const text = await edited(page, "tall");
+    await page.setViewportSize({ width: 900, height: 500 });
+    await page.addStyleTag({ content: ":root { font-size: 200%; }" });
+
+    const dialog = await openHistory(page, text);
+
+    await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeFocused();
+});
+
 test("every version of a post with a poll shows the options", async ({ page }) => {
     await start(page, "polled");
     const text = newText("polled");

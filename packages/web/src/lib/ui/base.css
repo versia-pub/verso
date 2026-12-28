@@ -139,6 +139,22 @@
         }
     }
 
+    /* A dialog's foot. `__end` holds Cancel and what happens; what destroys something else goes before it. */
+    .form-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .form-foot__end {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--space-2);
+        margin-inline-start: auto;
+    }
+
     /* A target of at least `--size-target` both ways around a smaller control. */
     .hit-area {
         position: relative;

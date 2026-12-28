@@ -79,6 +79,8 @@
         /* `light-dark()` takes only colours, so the dark value is in the two blocks below. */
         --scrim-alpha: 40%;
         --scrim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), transparent);
+        /* Behind a dialog. */
+        --blur: 8px;
         --shadow-colour: light-dark(oklch(from var(--accent) 0.25 calc(c * 0.4) h / 0.16), rgb(0 0 0 / 0.6));
         --shadow-pop: 0 4px 12px -6px var(--shadow-colour), 0 16px 40px -12px var(--shadow-colour);
         --shadow-fab: 0 1px 2px var(--shadow-colour), 0 6px 16px -4px var(--shadow-colour);
@@ -142,6 +144,11 @@
         --size-fab: 56px;
         --size-thumb: 112px;
         --size-row: 3.5rem;
+        /* The title bar of a dialog. */
+        --size-bar: var(--size-row);
+        /* How wide a dialog is: a short one, and one with more to show. */
+        --width-lg: 28rem;
+        --width-xl: 36rem;
         /* The height of a control and of a field. Touch screens get `--size-touch` below. */
         --size-target: var(--size-control);
         --size-field: var(--size-control);
@@ -233,5 +240,14 @@
 
     :root[data-theme="light"] {
         color-scheme: light;
+    }
+
+    /* Both selectors, to win over dark's alpha whichever way the theme is set. */
+    @media (prefers-reduced-transparency: reduce) {
+        :root:not([data-theme="light"]),
+        :root[data-theme="light"] {
+            --blur: 0px;
+            --scrim-alpha: 75%;
+        }
     }
 }

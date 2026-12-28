@@ -56,7 +56,13 @@ test("the scrollbar's gutter is dimmed with the page beside a dialog and a sheet
 
     await composer.getByRole("button", { name: "Image 1, no description" }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
-    await expect(page.getByRole("dialog", { name: "Edit image 1" })).toBeVisible();
+    const editor = page.getByRole("dialog", { name: "Edit image 1" });
+    await expect(editor).toBeVisible();
+    // The composer's own backdrop has blurred the page already.
+    expect(
+        await editor.evaluate((element) => getComputedStyle(element, "::backdrop").backdropFilter),
+    )
+        .toBe("none");
 
     const dimmer = await expectEvenGutter(page);
 
@@ -70,4 +76,29 @@ test("the scrollbar's gutter is dimmed with the page beside a sheet alone", asyn
     await expect(page.getByRole("dialog", { name: "New list" })).toBeVisible();
 
     await expectEvenGutter(page);
+});
+
+test("less transparency dims the page more behind a dialog, without blurring it", async ({ page }) => {
+    // `emulateMedia` doesn't have this feature. Dark sets its own dimming, which has to give way.
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setEmulatedMedia", {
+        features: [
+            { name: "prefers-color-scheme", value: "dark" },
+            { name: "prefers-reduced-transparency", value: "reduce" },
+        ],
+    });
+
+    await logInLister(page);
+    await page.goto("/lists");
+    await page.getByRole("button", { name: "New list" }).click();
+    const dialog = page.getByRole("dialog", { name: "New list" });
+    await expect(dialog).toBeVisible();
+
+    const backdrop = await dialog.evaluate((element) => {
+        const style = getComputedStyle(element, "::backdrop");
+
+        return { blur: style.backdropFilter, scrim: style.backgroundColor };
+    });
+    expect(backdrop.blur).toBe("blur(0px)");
+    expect(backdrop.scrim).toMatch(/\/ 0\.75\)$/);
 });

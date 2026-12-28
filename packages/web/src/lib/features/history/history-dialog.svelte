@@ -1,12 +1,11 @@
 <script lang="ts">
-import X from "@lucide/svelte/icons/x";
 import { afterNavigate } from "$app/navigation";
 import { ifFound } from "../../errors.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import type { LoadStatus } from "../../load/task.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import Button from "../../ui/button.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
+import { focusOnOpen } from "../../ui/dialog-focus.ts";
 import DialogFrame from "../../ui/dialog-frame.svelte";
 import LoadState from "../../ui/load-state.svelte";
 import Modal from "../../ui/modal.svelte";
@@ -56,23 +55,16 @@ const status = $derived.by((): LoadStatus => {
     kind="sheet"
     bind:element={dialog}
     open
-    style="--modal-width: 34rem; --dialog-body-min: 12rem"
+    style="--modal-width: var(--width-xl); --dialog-body-min: 12rem"
     aria-labelledby="{id}-title"
-    onOpen={() => (opened = true)}
+    onOpen={() => {
+        opened = true;
+        // The browser would pick the frame where all of it scrolls.
+        focusOnOpen(dialog?.querySelector<HTMLElement>(".dialog-frame__close"));
+    }}
     onclose={closed}
 >
-    <DialogFrame {id} title="Edit history" bodyLabel="Versions">
-        {#snippet actions()}
-            <Button
-                variant="icon"
-                class="history-dialog__close"
-                aria-label="Close"
-                onclick={close}
-            >
-                <X size={20} aria-hidden="true" />
-            </Button>
-        {/snippet}
-
+    <DialogFrame {id} title="Edit history" bodyLabel="Versions" onClose={close}>
         {#if opened}
             <div class="history-dialog__status">
                 <LoadState
@@ -112,11 +104,6 @@ const status = $derived.by((): LoadStatus => {
 
 <style>
 @layer components {
-    /* The 20px X ends on the inset, and its button's box hangs outside. */
-    :global(.button.history-dialog__close) {
-        margin-inline-end: calc((20px - var(--size-control)) / 2);
-    }
-
     /* As far down as the first version, which takes its place. */
     .history-dialog__status :global(.load-state__text) {
         padding-block: var(--space-3);

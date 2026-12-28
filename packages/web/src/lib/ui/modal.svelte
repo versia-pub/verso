@@ -16,6 +16,8 @@ type Props = Omit<HTMLDialogAttributes, "open" | "onclick" | "onpointerdown"> & 
     onOpen?: () => void;
     /** Called for a press on the backdrop. Closes it by default. */
     onDismiss?: () => void;
+    /** Whether what was typed keeps it open after a stray press on the backdrop. */
+    held?: () => boolean;
     /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
     class?: HTMLDialogAttributes["class"];
     children: Snippet;
@@ -27,6 +29,7 @@ let {
     element = $bindable(),
     onOpen,
     onDismiss,
+    held,
     class: className,
     children,
     onclose,
@@ -68,8 +71,8 @@ $effect(() => {
         // nor does a press in a nested dialog.
         if (!pressedBackdrop || event.target !== element) return;
 
-        if (onDismiss === undefined) element.close();
-        else onDismiss();
+        if (onDismiss !== undefined) onDismiss();
+        else if (!held?.()) element.close();
     }}
 >
     {@render children()}
@@ -124,21 +127,17 @@ $effect(() => {
                 translate var(--duration-spring) var(--ease-spring);
         }
 
+        /* Only its opacity fades, as a moving blur is slow. */
         &::backdrop {
             opacity: 0;
             background: var(--scrim);
-            backdrop-filter: blur(0);
-            transition:
-                opacity var(--duration-exit) var(--ease-out),
-                backdrop-filter var(--duration-exit) var(--ease-out);
+            backdrop-filter: blur(var(--blur));
+            transition: opacity var(--duration-exit) var(--ease-out);
         }
 
         &[open]::backdrop {
             opacity: 1;
-            backdrop-filter: blur(8px);
-            transition:
-                opacity var(--duration-base) var(--ease-out),
-                backdrop-filter var(--duration-base) var(--ease-out);
+            transition: opacity var(--duration-base) var(--ease-out);
         }
 
         @starting-style {
@@ -149,9 +148,13 @@ $effect(() => {
 
             &[open]::backdrop {
                 opacity: 0;
-                backdrop-filter: blur(0);
             }
         }
+    }
+
+    /* A dialog inside another only dims it. */
+    .modal :global(.modal)::backdrop {
+        backdrop-filter: none;
     }
 
     /* Only the topmost dialog's toasts show, and the page's again as it closes. */
@@ -182,8 +185,8 @@ $effect(() => {
         transition-duration: var(--duration-base);
     }
 
-    /* A sheet's backdrop over the page's. */
-    :global(html):has(.modal--page[open]):has(.modal--sheet[open]) {
+    /* A second dialog's backdrop over the first's. */
+    :global(html):has(.modal[open] :global(.modal[open])) {
         background-color: color-mix(
             in srgb,
             var(--scrim-color) var(--scrim-alpha),
@@ -235,5 +238,5 @@ $effect(() => {
             border-radius: var(--radius-lg) var(--radius-lg) 0 0;
         }
     }
-}
+    }
     </style>

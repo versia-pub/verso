@@ -40,7 +40,8 @@ export const dialogClosing = (
         },
         closed: async () => {
             const node = dialog();
-            if (node === undefined) return;
+            // Svelte sets the binding of a removed dialog to null, and its event may still come.
+            if (!node) return;
 
             rescueFocus();
             node.inert = true;
