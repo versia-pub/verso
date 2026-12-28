@@ -11,6 +11,7 @@ import {
     tokenOf,
 } from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
+import { settled } from "./media-fixtures.ts";
 
 // The browser's line for each request these tests fail.
 test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
@@ -79,13 +80,7 @@ const down = (route: Route): Promise<void> =>
 
 /** The viewport box of `locator` once every animation that ends has ended. */
 const box = async (locator: Locator) => {
-    await locator.page().evaluate(() =>
-        Promise.allSettled(
-            document.getAnimations()
-                .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-                .map((animation) => animation.finished),
-        )
-    );
+    await settled(locator.page());
     const rect = await locator.boundingBox();
     expect(rect).not.toBeNull();
 

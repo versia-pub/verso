@@ -1,15 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, logIn, newText, newUsername, post, test, tokenOf } from "./fixtures.ts";
-import { red } from "./media-fixtures.ts";
+import { red, settled } from "./media-fixtures.ts";
 import { items, opener, openMenu, postMenu, postWith } from "./post-menu-fixtures.ts";
 import { member } from "./profile-fixtures.ts";
 
 /** The box once popovers and fades have settled. */
 const boxOf = async (locator: Locator) => {
     await expect(locator).toBeVisible();
-    await locator.page().evaluate(() =>
-        Promise.allSettled(document.getAnimations().map((a) => a.finished))
-    );
+    await settled(locator.page());
     const box = await locator.boundingBox();
     if (box === null) throw new Error("Not on screen");
 

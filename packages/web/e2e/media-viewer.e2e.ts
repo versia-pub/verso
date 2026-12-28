@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { withMedia } from "./media-fixtures.ts";
+import { settled, withMedia } from "./media-fixtures.ts";
 import { touches } from "./touch.ts";
 
 /** Posts two pictures and returns the viewer, closed, and the tile that opens it. */
@@ -18,10 +18,6 @@ const post = async (page: Page, prefix: string) => {
         viewer: page.getByRole("dialog", { name: "Media" }),
     };
 };
-
-// A fade or a zoom is still running when `toBeVisible` passes.
-const settled = (page: Page) =>
-    page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 
 const open = async (page: Page, tile: Locator, viewer: Locator) => {
     await tile.click();
@@ -66,14 +62,11 @@ test("opens a post's pictures in a viewer that Escape, Back and a click beside t
     const tile = page.locator("main").getByRole("button", { name: "Open image" }).first();
     const viewer = page.getByRole("dialog", { name: "Media" });
     const counter = viewer.getByText(/^\d of \d$/);
-    // A fade or a zoom is still running when `toBeVisible` passes.
-    const settled = () =>
-        page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
     const url = page.url();
 
     await tile.click();
     await expect(viewer).toBeVisible();
-    await settled();
+    await settled(page);
     await expect(viewer.getByRole("button", { name: "Close" })).toBeFocused();
     await expect(counter).toHaveText("1 of 2");
 
@@ -82,23 +75,23 @@ test("opens a post's pictures in a viewer that Escape, Back and a click beside t
 
     await page.keyboard.press("Escape");
     await expect(viewer).toBeHidden();
-    await settled();
+    await settled(page);
     await expect(tile).toBeFocused();
     expect(page.url()).toBe(url);
 
     await tile.click();
     await expect(viewer).toBeVisible();
-    await settled();
+    await settled(page);
     await page.goBack();
 
     await expect(viewer).toBeHidden();
-    await settled();
+    await settled(page);
     expect(page.url()).toBe(url);
     await expect(tile).toBeVisible();
 
     await tile.click();
     await expect(viewer).toBeVisible();
-    await settled();
+    await settled(page);
     await viewer.locator(".media-viewer__frame").first().click();
     await expect(viewer).toBeVisible();
     const box = await viewer.boundingBox();
@@ -107,7 +100,7 @@ test("opens a post's pictures in a viewer that Escape, Back and a click beside t
     await page.mouse.click(box.x + box.width / 2, box.y + box.height - 8);
 
     await expect(viewer).toBeHidden();
-    await settled();
+    await settled(page);
     expect(page.url()).toBe(url);
 });
 

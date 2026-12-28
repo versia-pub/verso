@@ -121,8 +121,11 @@ export const settled = async (page: Page): Promise<void> => {
     await page.evaluate(() =>
         Promise.allSettled(
             document.getAnimations()
-                // One that follows a scroller never finishes.
-                .filter((animation) => animation.timeline instanceof DocumentTimeline)
+                // One that follows a scroller or repeats forever never finishes.
+                .filter((animation) =>
+                    animation.timeline instanceof DocumentTimeline &&
+                    animation.effect?.getTiming().iterations !== Infinity
+                )
                 .map((animation) => animation.finished),
         )
     );

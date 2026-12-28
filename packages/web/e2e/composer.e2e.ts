@@ -12,18 +12,13 @@ import {
     test,
     tokenOf,
 } from "./fixtures.ts";
-import { uploadRed } from "./media-fixtures.ts";
+import { settled, uploadRed } from "./media-fixtures.ts";
 
 const idOf = async (locator: Locator): Promise<string> => {
     const id = await locator.getAttribute("id");
     expect(id).not.toBeNull();
 
     return id ?? "";
-};
-
-/** Waits for fades to end, so a measured box is the final one. */
-const settled = async (page: Page): Promise<void> => {
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 };
 
 const box = async (locator: Locator) => {

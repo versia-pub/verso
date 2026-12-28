@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { expect, logIn, newText, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { settled } from "./media-fixtures.ts";
 
 test.use({
     viewport: { width: 1280, height: 900 },
@@ -9,9 +10,7 @@ test.use({
 
 /** The box once fades and rises have ended. */
 const boxOf = async (locator: Locator) => {
-    await locator.page().evaluate(() =>
-        Promise.allSettled(document.getAnimations().map((a) => a.finished))
-    );
+    await settled(locator.page());
     const box = await locator.boundingBox();
     if (box === null) throw new Error("Not on screen");
 

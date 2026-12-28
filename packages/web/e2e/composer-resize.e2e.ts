@@ -1,15 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
 import { openComposer, start } from "./composer-fixtures.ts";
 import { expect, test } from "./fixtures.ts";
-import { red } from "./media-fixtures.ts";
+import { red, settled } from "./media-fixtures.ts";
 
 const gripOf = (composer: Locator): Locator =>
     composer.getByRole("separator", { name: "Resize the text area" });
 
 const boxOf = async (locator: Locator) => {
-    const page = locator.page();
     // The dialog rises as it opens, which would move a box mid-measure.
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    await settled(locator.page());
     const rect = await locator.boundingBox();
     expect(rect).not.toBeNull();
 
