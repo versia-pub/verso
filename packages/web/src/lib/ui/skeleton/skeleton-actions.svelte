@@ -14,7 +14,7 @@
         block-size: var(--size-action);
 
         @media (pointer: coarse) {
-            margin-block-start: var(--space-0);
+            margin-block-start: var(--status-actions-room, var(--space-0));
         }
     }
 

@@ -56,16 +56,16 @@ $effect(() => {
     if (parentId !== null) app.lookup?.want(parentId);
 });
 
-// Opens from the boost line the reply gives up, less the padding it gains, so the reply only
-// moves down.
+// Opens from the height of the boost line the reply gives up, so the reply only moves down. With a
+// finger a row's line, as the parent's is, has more padding than a stacked reply's.
 const arrive = (node: HTMLElement): TransitionConfig => {
     const line = node.querySelector<HTMLElement>(":scope > .status-line");
+    if (line === null) return collapse(node, { from: "0px" });
 
-    return collapse(node, {
-        from: line === null
-            ? "0px"
-            : `calc(${getComputedStyle(line).height} - var(--space-4) + var(--space-2))`,
-    });
+    const { height, paddingBlockStart } = getComputedStyle(line);
+    const from = joinBelow ? height : `calc(${height} - ${paddingBlockStart} + var(--space-3))`;
+
+    return collapse(node, { from });
 };
 </script>
 

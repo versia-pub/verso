@@ -89,7 +89,7 @@ const failed = new SvelteSet<string>();
         /* Keeps the pressed areas off each other and off the post's actions. */
         @media (pointer: coarse) {
             gap: var(--space-3) var(--space-2);
-            margin-block-end: calc(var(--space-1) + var(--space-0));
+            margin-block-end: calc(var(--space-1) + var(--status-actions-room, var(--space-0)));
         }
 
         &.status-reactions--empty {

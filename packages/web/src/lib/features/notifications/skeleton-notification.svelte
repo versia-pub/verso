@@ -81,9 +81,8 @@ const shape = $derived(shapes[index % shapes.length]);
     .skeleton-notification__above {
         display: flex;
         align-items: center;
-        gap: var(--space-1);
+        gap: var(--space-2);
         padding: var(--space-3) var(--post-inset) 0;
-        padding-inline-start: calc(var(--post-inset) + var(--post-avatar) + var(--post-gap));
     }
 }
 </style>

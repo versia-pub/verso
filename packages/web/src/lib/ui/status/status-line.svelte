@@ -27,8 +27,7 @@ let { icon: Icon, id, href, children }: Props = $props();
         align-items: flex-start;
         gap: var(--space-2);
         margin: 0;
-        padding: var(--space-3) var(--post-inset) 0
-            calc(var(--post-inset) + var(--post-avatar) + var(--post-gap));
+        padding: var(--space-3) var(--post-inset) 0;
         color: var(--muted);
         overflow-wrap: anywhere;
     }

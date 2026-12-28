@@ -57,15 +57,13 @@ const shape = $derived(focal ? FOCAL : SHAPES[index % SHAPES.length]);
 <style>
 @layer components {
     .skeleton-post {
+        --status-actions-room: var(--action-room);
+
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         align-items: start;
-        gap: var(--space-1) var(--post-gap);
-        padding: var(--space-4) var(--post-inset) var(--space-2);
-
-        &.skeleton-post--focal {
-            row-gap: var(--space-2);
-        }
+        gap: var(--space-2) var(--post-gap);
+        padding: var(--space-4) var(--post-inset) var(--space-3);
     }
 
     .skeleton-post__header {

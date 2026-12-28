@@ -154,6 +154,11 @@
         --size-field: var(--size-control);
         /* The height of a post's row of actions, which a post still being sent keeps. */
         --size-action: 2rem;
+        /* What the pressed areas of those actions need above them besides a gap of `--space-2`. */
+        --action-room: max(
+            0px,
+            calc(var(--space-0) + (var(--size-target) - var(--size-action)) / 2 - var(--space-2))
+        );
         --size-avatar-sm: 32px;
         --size-avatar: 40px;
         --size-avatar-lg: 96px;

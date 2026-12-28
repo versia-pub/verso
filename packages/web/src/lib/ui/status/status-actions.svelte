@@ -187,9 +187,9 @@ const turnsOn =
         align-items: center;
         row-gap: calc(var(--size-target) - var(--size-action));
 
-        /* With the gap above, room for the pressed areas under a picture. */
+        /* Room for the pressed areas under a picture, where the gap above is too small for them. */
         @media (pointer: coarse) {
-            margin-block-start: var(--space-0);
+            margin-block-start: var(--status-actions-room, var(--space-0));
         }
     }
 

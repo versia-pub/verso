@@ -225,16 +225,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         position: relative;
         display: flex;
         gap: var(--post-gap);
-        padding: var(--status-pad-top) var(--post-inset) var(--space-2);
-
-        &.status__layout--boost {
-            --status-pad-top: var(--space-2);
-
-            &.status__layout--wide {
-                /* The padding is part of the line above, which is a link. */
-                --status-header-area-start: 0px;
-            }
-        }
+        padding: var(--status-pad-top) var(--post-inset) var(--space-3);
 
         /* A 2px line centred under the avatar, which continues in the layout it joins. */
         &.status__layout--join-above::before,
@@ -257,14 +248,15 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
         }
     }
 
-    .status:has(> .status__layout--boost.status__layout--wide) {
-        --status-line-reach: var(--space-2);
-    }
+    /* The line above is a link, pressed over most of the padding. A row's header is one line, so its
+       time is pressed over the padding instead. */
+    @media (pointer: coarse) {
+        .status:has(> .status__layout--boost.status__layout--wide) {
+            --status-line-reach: var(--space-3);
+        }
 
-    /* A row's header is one line, so its time is pressed over most of the padding instead. */
-    .status__layout--boost:not(.status__layout--wide) {
-        @media (pointer: coarse) {
-            --status-pad-top: var(--space-4);
+        .status__layout--boost.status__layout--wide {
+            --status-header-area-start: 0px;
         }
     }
 
@@ -286,13 +278,11 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
 
     /* The header sits beside the avatar and everything else spans the full width under them. */
     .status__layout--wide {
+        --status-actions-room: var(--action-room);
+
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         column-gap: var(--post-gap);
-        row-gap: var(--space-1);
-    }
-
-    .status__layout--focal {
         row-gap: var(--space-2);
     }
 

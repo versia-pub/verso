@@ -47,14 +47,12 @@ let { said, person, unread, above = false, children }: Props = $props();
         margin: 0;
         overflow-wrap: anywhere;
 
-        /* Lines up with the status's text, like its boost line. */
+        /* Lines up with the status's avatar, like its boost line. */
         &.notification-sentence--above {
             /* Names take the line's colour. */
             --notification-name-color: currentColor;
 
             padding: var(--space-3) var(--post-inset) 0;
-            padding-inline-start: calc(var(--post-inset) + var(--post-avatar) +
-                var(--post-gap));
             color: var(--muted);
         }
     }
