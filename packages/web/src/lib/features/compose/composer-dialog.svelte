@@ -238,7 +238,6 @@ const closeDrafts = async (): Promise<void> => {
         node = dialog;
         body?.focus();
     }}
-    onDismiss={close}
     onkeydown={(event) => {
         // Escape leaves the list, not the dialog. Cancelling the key, not the `cancel` event,
         // since Chrome lets a second Escape through after a cancelled `cancel`.

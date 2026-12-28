@@ -8,6 +8,7 @@ import { afterNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
 import type { List, ListUpdate } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
+import Button from "../../ui/button.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
 import DialogFrame from "../../ui/dialog-frame.svelte";
 import Modal from "../../ui/modal.svelte";
@@ -17,9 +18,9 @@ import ListDelete from "./list-delete.svelte";
 import { type ListChange, ListFeedChanges } from "./list-feeds.ts";
 import ListNameForm from "./list-name-form.svelte";
 import ListPeople from "./list-people.svelte";
+import ListRenameField from "./list-rename-field.svelte";
 import ListSettings from "./list-settings.svelte";
 import type { ListTarget } from "./list-target.ts";
-import ListTitle from "./list-title.svelte";
 import { listHref } from "./names.ts";
 import { notMade } from "./not-made.ts";
 import { PeopleSearch } from "./people-search.svelte.ts";
@@ -41,7 +42,8 @@ const feeds = new ListFeedChanges();
 
 /** The list on show, once there is one. */
 let listId = $state(untrack(() => target.id));
-let view = $state<"edit" | "delete">("edit");
+/** Which question before deleting it is up, or 0. A new one can come while the last fades out. */
+let asking = $state(0);
 /** What is typed for a new list. */
 let name = $state("");
 let sending = $state(false);
@@ -59,15 +61,21 @@ $effect.pre(() => {
     if (found !== undefined) list = found;
 });
 
-const editing = $derived(listId !== undefined && view === "edit");
 const members = $derived(listId === undefined ? undefined : lists?.members(listId));
 
 let dialog = $state<HTMLDialogElement>();
 let nameForm = $state<ReturnType<typeof ListNameForm>>();
 let settings = $state<ReturnType<typeof ListSettings>>();
 let searchField = $state<HTMLInputElement>();
+let question = $state<ReturnType<typeof ListDelete>>();
 const closing = dialogClosing(() => dialog, () => onClose());
-const { close, closed } = closing;
+const { closed } = closing;
+
+// The question first, as focus can't leave it while it is open.
+const close = (): void => {
+    question?.close();
+    closing.close();
+};
 
 $effect(() => () => search?.stop());
 
@@ -95,10 +103,7 @@ const onOpen = (): void => {
     else settings?.focusDone();
 };
 
-// A stray press on the backdrop mustn't lose what was typed.
-const dismiss = (): void => {
-    if (listId !== undefined || name.trim() === "") close();
-};
+const held = (): boolean => listId === undefined && name.trim() !== "";
 
 const onDialogClose = (): void => {
     void closed();
@@ -180,16 +185,6 @@ const changeMembers = (sent: Promise<void>, message: string): void => {
     void attempt(sent, () => message);
 };
 
-const askToDelete = (): void => {
-    view = "delete";
-};
-
-const keep = async (): Promise<void> => {
-    view = "edit";
-    await tick();
-    settings?.focusDelete();
-};
-
 const remove = async (): Promise<void> => {
     if (lists === undefined || list === undefined || removing) return;
 
@@ -215,49 +210,53 @@ const remove = async (): Promise<void> => {
     kind="sheet"
     bind:element={dialog}
     open
-    class={["list-dialog", { "list-dialog--edit": editing }]}
+    class={["list-dialog", { "list-dialog--edit": listId !== undefined }]}
     aria-labelledby="{id}-title"
-    aria-describedby={editing ? undefined : `${id}-intro`}
+    aria-describedby={listId === undefined ? `${id}-intro` : undefined}
     {onOpen}
-    onDismiss={dismiss}
+    {held}
     onclose={onDialogClose}
 >
     {#if listId === undefined}
-        <DialogFrame {id} title="New list" intro="Only you can see it.">
+        <DialogFrame {id} title="New list" intro="Only you can see it." onClose={close}>
             <ListNameForm
                 bind:this={nameForm}
                 bind:value={name}
-                action="Create list"
+                id="{id}-form"
                 {sending}
                 onSubmit={(title) => void make(title)}
-                onCancel={close}
             />
-        </DialogFrame>
-    {:else if list !== undefined && view === "delete"}
-        <ListDelete
-            {id}
-            name={list.title}
-            busy={removing}
-            onCancel={() => void keep()}
-            onDelete={() => void remove()}
-        />
-    {:else if list !== undefined && members !== undefined && search !== undefined}
-        <DialogFrame {id}>
-            {#snippet heading()}
-                <ListTitle
-                    {id}
-                    title={list?.title ?? ""}
-                    onRename={rename}
-                />
+
+            {#snippet footer()}
+                <div class="form-foot">
+                    <div class="form-foot__end">
+                        <Button variant="ghost" onclick={close}>Cancel</Button>
+                        <Button
+                            variant="strong"
+                            type="submit"
+                            form="{id}-form"
+                            aria-disabled={sending}
+                        >
+                            Create list
+                        </Button>
+                    </div>
+                </div>
             {/snippet}
+        </DialogFrame>
+    {:else if list !== undefined && members !== undefined && search !== undefined}
+        <DialogFrame {id} title="Edit list" onClose={close}>
             {#snippet picture()}
-                <div class="list-dialog__search">
-                    <SearchBox
-                        bind:field={searchField}
-                        value={search.text}
-                        label="Add people you follow"
-                        onInput={(text) => (search.text = text)}
-                    />
+                <div class="list-dialog__fields">
+                    <ListRenameField title={list?.title ?? ""} onRename={rename} />
+                    <div class="field" role="group" aria-labelledby="{id}-members">
+                        <span class="field__label" id="{id}-members">Members</span>
+                        <SearchBox
+                            bind:field={searchField}
+                            value={search.text}
+                            label="Add people you follow"
+                            onInput={(text) => (search.text = text)}
+                        />
+                    </div>
                 </div>
             {/snippet}
 
@@ -278,47 +277,70 @@ const remove = async (): Promise<void> => {
                         bind:this={settings}
                         {list}
                         onReplies={(replies_policy) => change({ replies_policy }, "replies", "which replies show")}
-                        onExclusive={(exclusive) => change({ exclusive }, "exclusive", "Hide from Home")}
-                        onDelete={askToDelete}
+                        onExclusive={(exclusive) => change({ exclusive }, "exclusive", "whether their posts show in Home")}
+                        onDelete={() => (asking += 1)}
                         onDone={close}
                     />
                 {/if}
             {/snippet}
         </DialogFrame>
+
+        {#if asking > 0}
+            {#key asking}
+                <ListDelete
+                    bind:this={question}
+                    name={list.title}
+                    busy={removing}
+                    onDelete={() => void remove()}
+                    onClose={() => (asking = 0)}
+                />
+            {/key}
+        {/if}
     {/if}
 </Modal>
 
 <style>
 @layer components {
     :global(.modal.list-dialog) {
-        --modal-width: 34rem;
+        --modal-width: var(--width-lg);
     }
 
     /* Only as tall as they need. */
     :global(.modal.list-dialog:not(.list-dialog--edit)) {
-        --dialog-body-min: 0;
+        --dialog-body-min: max-content;
     }
 
-    /* Less for the people in a short window, so the footer stays in view. */
-    @media (height < 36em) {
-        :global(.modal.list-dialog--edit) {
-            --dialog-body-min: 5rem;
-        }
-    }
-
-    /* One height, whatever the body holds. */
+    /* One height, whatever the body holds. A short window keeps some of the people in view. */
     :global(.modal.list-dialog--edit) {
+        --modal-width: var(--width-xl);
+        --dialog-body-min: 5rem;
+
         height: min(40rem, 100dvh - 2 * var(--space-5));
     }
 
-    :global(.modal.list-dialog--edit .dialog-frame) {
+    :global(.modal.list-dialog--edit > .dialog-frame) {
         flex: 1;
         grid-template: "header" auto "picture" auto "body" 1fr "footer" auto / minmax(0, 1fr);
     }
 
-    .list-dialog__search {
+    .list-dialog__fields {
         grid-area: picture;
-        padding: var(--space-2) var(--dialog-inset) var(--space-3);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+        padding: var(--space-1) var(--dialog-inset) var(--space-3);
+    }
+
+    /* Closer together, so that Done, which has focus, is in view. */
+    @media (height < 40em) {
+        :global(.modal.list-dialog--edit) {
+            --dialog-body-min: 3.5rem;
+            --list-settings-gap: var(--space-2);
+        }
+
+        .list-dialog__fields {
+            gap: var(--space-3);
+        }
     }
 
     /* As tall as a sheet may be, so the search is well above the keyboard. */

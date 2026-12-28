@@ -14,8 +14,6 @@ type Props = Omit<HTMLDialogAttributes, "open" | "onclick" | "onpointerdown"> & 
     element?: HTMLDialogElement;
     /** Called once it is open and drawn, to put focus where it belongs. */
     onOpen?: () => void;
-    /** Called for a press on the backdrop. Closes it by default. */
-    onDismiss?: () => void;
     /** Whether what was typed keeps it open after a stray press on the backdrop. */
     held?: () => boolean;
     /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
@@ -28,7 +26,6 @@ let {
     kind,
     element = $bindable(),
     onOpen,
-    onDismiss,
     held,
     class: className,
     children,
@@ -71,8 +68,7 @@ $effect(() => {
         // nor does a press in a nested dialog.
         if (!pressedBackdrop || event.target !== element) return;
 
-        if (onDismiss !== undefined) onDismiss();
-        else if (!held?.()) element.close();
+        if (!held?.()) element.close();
     }}
 >
     {@render children()}

@@ -63,8 +63,6 @@ const status = $derived.by((): LoadStatus => {
 
     return members.complete ? "ready" : "loading";
 });
-/** Whether an empty state shows, which says what the label would. */
-const empty = $derived(status === "ready" && people.length === 0);
 
 let answered = "";
 /** The text that the results on show are for, which the next are typed over. */
@@ -128,8 +126,7 @@ const showMore = async (): Promise<void> => {
 };
 </script>
 
-<h3 class={["group-label", empty && "visually-hidden"]}
-    bind:this={label}>{typed ? "People you follow" : "Members"}</h3>
+<h3 class="visually-hidden" bind:this={label}>{typed ? "People you follow" : "Members"}</h3>
 
 <div class="list-people__status">
     <LoadState
@@ -155,7 +152,7 @@ const showMore = async (): Promise<void> => {
             <li class="list-people__row">
                 <PersonRow who={personOf(account.id, account)} domain={domainOf(app)} />
                 <Button
-                    variant={member ? "ghost" : "strong"}
+                    variant={member ? "soft" : "strong"}
                     size="small"
                     aria-label="{member ? 'Remove' : 'Add'} {plainNameOf(account)}"
                     aria-disabled={!members.complete}

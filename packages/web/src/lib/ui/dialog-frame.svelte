@@ -9,48 +9,40 @@ import type { Snippet } from "svelte";
 import Button from "./button.svelte";
 import ScrollFade from "./scroll-fade.svelte";
 
-type Props = {
-    /** The title gets `{id}-title` and the intro `{id}-intro`, for the dialog to point at. */
-    id: string;
-    title?: string;
-    /** In place of the title, to be the dialog's name with an `{id}-title`. */
-    heading?: Snippet;
-    intro?: string;
-    /** Names the body and lets the keyboard scroll it. For a body with nothing to focus. */
-    bodyLabel?: string;
-    /** Called by the Close button at the end of the bar. */
-    onClose?: () => void;
-    /** At the end of the bar, in place of Close. */
-    actions?: Snippet;
-    /** Between the header and the body. The dialog's own `grid-template` gives it a `picture` area. */
-    picture?: Snippet;
-    children: Snippet;
-    footer?: Snippet;
-};
+type Props =
+    & {
+        /** The title gets `{id}-title` and the intro `{id}-intro`, for the dialog to point at. */
+        id: string;
+        title: string;
+        intro?: string;
+        /** Names the body and lets the keyboard scroll it. For a body with nothing to focus. */
+        bodyLabel?: string;
+        /** Between the header and the body. The dialog's own `grid-template` gives it a `picture` area. */
+        picture?: Snippet;
+        children: Snippet;
+        footer?: Snippet;
+    }
+    & (
+        | {
+            /** Called by the Close button at the end of the bar. */
+            onClose: () => void;
+            actions?: never;
+        }
+        | {
+            /** At the end of the bar, in place of Close. */
+            actions: Snippet;
+            onClose?: never;
+        }
+    );
 
-let {
-    id,
-    title,
-    heading,
-    intro,
-    bodyLabel,
-    onClose,
-    actions,
-    picture,
-    children,
-    footer,
-}: Props = $props();
+let { id, title, intro, bodyLabel, onClose, actions, picture, children, footer }: Props = $props();
 </script>
 
 <div class="dialog-frame">
     <header class="dialog-frame__header">
         <div class="dialog-frame__heading">
-            {#if heading !== undefined}
-                {@render heading()}
-            {:else}
-                <h2 class="title dialog-frame__title" id="{id}-title">{title}</h2>
-            {/if}
-            {#if onClose !== undefined}
+            <h2 class="title dialog-frame__title" id="{id}-title">{title}</h2>
+            {#if actions === undefined}
                 <Button
                     variant="icon"
                     class="dialog-frame__close"
@@ -60,7 +52,7 @@ let {
                     <X size={20} aria-hidden="true" />
                 </Button>
             {:else}
-                {@render actions?.()}
+                {@render actions()}
             {/if}
         </div>
         {#if intro !== undefined}

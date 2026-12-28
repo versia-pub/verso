@@ -1,69 +1,76 @@
 <!--
 @component
-The list dialog's content while it asks whether to delete the list.
+The question before a list is deleted, in a dialog on top of the list's.
 -->
 <script lang="ts">
 import Button from "../../ui/button.svelte";
+import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
+import { focusOnOpen } from "../../ui/dialog-focus.ts";
 import DialogFrame from "../../ui/dialog-frame.svelte";
+import Modal from "../../ui/modal.svelte";
+import { quoted } from "../../ui/status/plain-text.ts";
 
 type Props = {
-    /** The heading gets `{id}-title` and the text `{id}-intro`, for the dialog to point at. */
-    id: string;
     /** The list's name. */
     name: string;
     busy: boolean;
-    onCancel: () => void;
     onDelete: () => void;
+    /** Called once it has closed and faded out. */
+    onClose: () => void;
 };
 
-let { id, name, busy, onCancel, onDelete }: Props = $props();
+let { name, busy, onDelete, onClose }: Props = $props();
 
+const id = $props.id();
+
+let dialog = $state<HTMLDialogElement>();
 let actions = $state<HTMLElement>();
+const closing = dialogClosing(() => dialog, () => onClose());
+
+export const close = (): void => closing.close();
 
 // Cancel is first, so a stray Enter deletes nothing. A long question still shows from its start.
-$effect(() => actions?.querySelector("button")?.focus({ preventScroll: true }));
+const onOpen = (): void => focusOnOpen(actions?.querySelector("button"));
 </script>
 
-<DialogFrame {id}>
-    {#snippet heading()}
-        <h2 class="title list-delete__title" id="{id}-title">Delete <bdi>{name}</bdi>?</h2>
-    {/snippet}
+<Modal
+    kind="sheet"
+    bind:element={dialog}
+    open
+    class="list-delete"
+    aria-labelledby="{id}-title"
+    aria-describedby="{id}-intro"
+    {onOpen}
+    onclose={closing.closed}
+>
+    <DialogFrame {id} title="Delete {quoted(name)}?" onClose={close}>
+        <p class="list-delete__text" id="{id}-intro">
+            The people in it aren’t told, and you keep following them.
+        </p>
 
-    <p class="list-delete__text" id="{id}-intro">
-        You'll still follow the people in it. This can't be undone.
-    </p>
-
-    {#snippet footer()}
-        <div class="list-delete__actions" bind:this={actions}>
-            <!-- Focus starts here, and moving it reads out neither the title nor the text. -->
-            <Button
-                variant="ghost"
-                aria-describedby="{id}-title {id}-intro"
-                onclick={onCancel}
-            >Cancel</Button>
-            <Button variant="danger" aria-disabled={busy} onclick={onDelete}>Delete list</Button>
-        </div>
-    {/snippet}
-</DialogFrame>
+        {#snippet footer()}
+            <div class="form-foot" bind:this={actions}>
+                <div class="form-foot__end">
+                    <Button variant="ghost" onclick={close}>Cancel</Button>
+                    <Button variant="danger" aria-disabled={busy} onclick={onDelete}>
+                        Delete list
+                    </Button>
+                </div>
+            </div>
+        {/snippet}
+    </DialogFrame>
+</Modal>
 
 <style>
 @layer components {
-    .list-delete__title {
-        flex: 1 1 100%;
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
+    /* Its own, as the list dialog's are inherited. A name that fills the window scrolls it all. */
+    :global(.modal.list-delete) {
+        --modal-width: var(--width-lg);
+        --dialog-body-min: max-content;
     }
 
     .list-delete__text {
         margin: 0;
-        color: var(--muted);
-    }
-
-    .list-delete__actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: var(--space-2);
     }
 }
 </style>

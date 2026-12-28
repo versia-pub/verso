@@ -1,19 +1,19 @@
 <!--
 @component
-The list's name at the top of its dialog, which is also the field that renames it.
+The field in the list dialog that renames the list.
 -->
 <script lang="ts">
 import { listTitleLimit } from "../../api/mod.ts";
 
 type Props = {
-    /** The heading gets `{id}-title`, for the dialog to point at. */
-    id: string;
     title: string;
     /** Renames the list, and resolves to whether the server took it. */
     onRename: (name: string) => Promise<boolean>;
 };
 
-let { id, title, onRename }: Props = $props();
+let { title, onRename }: Props = $props();
+
+const id = $props.id();
 
 let field = $state<HTMLInputElement>();
 let name = $derived(title);
@@ -44,16 +44,18 @@ const onkeydown = (event: KeyboardEvent): void => {
 };
 </script>
 
-<h2 class="visually-hidden" id="{id}-title">{title}</h2>
-<input
-    bind:this={field}
-    bind:value={name}
-    class="input"
-    dir="auto"
-    aria-label="Name"
-    autocomplete="off"
-    enterkeyhint="done"
-    maxlength={listTitleLimit}
-    {onchange}
-    {onkeydown}
-/>
+<div class="field">
+    <label class="field__label" for={id}>Name</label>
+    <input
+        bind:this={field}
+        bind:value={name}
+        {id}
+        class="input"
+        dir="auto"
+        autocomplete="off"
+        enterkeyhint="done"
+        maxlength={listTitleLimit}
+        {onchange}
+        {onkeydown}
+    />
+</div>

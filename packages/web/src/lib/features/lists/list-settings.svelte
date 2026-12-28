@@ -1,11 +1,12 @@
 <!--
 @component
-The foot of the list dialog: its two settings on a card, then Delete list and Done.
+The foot of the list dialog: its two settings, then Delete list and Done.
 -->
 <script lang="ts">
 import Trash from "@lucide/svelte/icons/trash-2";
 import type { List } from "../../api/mod.ts";
 import Button from "../../ui/button.svelte";
+import { focusOnOpen } from "../../ui/dialog-focus.ts";
 import Select from "../../ui/select.svelte";
 import SettingsRow from "../../ui/settings/settings-row.svelte";
 import Switch from "../../ui/switch.svelte";
@@ -28,10 +29,9 @@ let { list, onReplies, onExclusive, onDelete, onDone }: Props = $props();
 
 let actions = $state<HTMLElement>();
 
-export const focusDelete = (): void => actions?.querySelector("button")?.focus();
-
+/** Focuses Done as the dialog opens, or Close if Done is out of view. */
 export const focusDone = (): void =>
-    actions?.querySelector<HTMLElement>(".list-settings__done")?.focus({ preventScroll: true });
+    focusOnOpen(actions?.querySelector<HTMLElement>(".list-settings__done"));
 
 const choose = (value: string): void => {
     const chosen = REPLIES.find((policy) => policy.value === value);
@@ -41,69 +41,62 @@ const choose = (value: string): void => {
 
 <div class="list-settings">
     <SettingsRow label="Replies to">
-        {#snippet children(labelId)}
-            <Select
-                aria-labelledby={labelId}
-                value={list.replies_policy}
-                onchange={(event) => choose(event.currentTarget.value)}
-            >
-                {#each REPLIES as { value, label } (value)}
-                    <option {value}>{label}</option>
-                {/each}
-            </Select>
-        {/snippet}
+    {#snippet children(labelId)}
+        <Select
+            aria-labelledby={labelId}
+            value={list.replies_policy}
+            onchange={(event) => choose(event.currentTarget.value)}
+        >
+            {#each REPLIES as { value, label } (value)}
+                <option {value}>{label}</option>
+            {/each}
+        </Select>
+    {/snippet}
     </SettingsRow>
-    <SettingsRow
-        label="Hide from Home"
-        description={list.exclusive
-        ? "Their posts show only in this list"
-        : "Their posts also show in Home"}
-    >
-        {#snippet children(labelId, descriptionId)}
-            <Switch
-                checked={list.exclusive}
-                aria-labelledby={labelId}
-                aria-describedby={descriptionId}
-                onChange={onExclusive}
-            />
-        {/snippet}
+    <SettingsRow label="Also show in Home"
+        description="Turn off to see their posts only in this list">
+    {#snippet children(labelId, descriptionId)}
+        <Switch
+            checked={!list.exclusive}
+            aria-labelledby={labelId}
+            aria-describedby={descriptionId}
+            onChange={(shown) => onExclusive(!shown)}
+        />
+    {/snippet}
     </SettingsRow>
 </div>
-<div class="list-settings__actions" bind:this={actions}>
-    <Button variant="ghost" class="list-settings__delete" onclick={onDelete}>
+<div class="form-foot list-settings__actions" bind:this={actions}>
+    <!-- Focused first, as Safari doesn't, so that the question gives focus back here. -->
+    <Button
+        variant="ghost"
+        class="list-settings__delete"
+        onclick={(event) => {
+            event.currentTarget.focus();
+            onDelete();
+        }}
+    >
         <Trash size={16} aria-hidden="true" />
-        Delete list…
+        Delete list
     </Button>
-    <Button variant="soft" class="list-settings__done" onclick={onDone}>Done</Button>
+    <div class="form-foot__end">
+        <Button variant="strong" class="list-settings__done" onclick={onDone}>Done</Button>
+    </div>
 </div>
 
 <style>
 @layer components {
-    .list-settings {
-        /* As wide as Delete's own padding, so its icon is under the labels. */
-        padding: var(--space-1) var(--space-3);
-        border-radius: var(--radius-lg);
-        background: var(--soft);
-    }
-
-    /* The rows' own 16px leaves too little of a phone's sheet for the people. */
+    /* The dialog sets the gap where its window is short. */
     .list-settings > :global(.settings-row) {
-        padding-block: var(--space-2);
-    }
-
-    .list-settings :global(.settings-row__description) {
-        margin-block-start: 0;
+        padding-block: var(--list-settings-gap, var(--space-4));
     }
 
     .list-settings__actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: var(--space-2);
-        margin-block-start: var(--space-3);
+        margin-block-start: var(--list-settings-gap, var(--space-4));
     }
 
+    /* Its icon, not its box, is on the dialog's inset. */
     .list-settings__actions > :global(.button.list-settings__delete) {
+        margin-inline-start: calc(-1 * var(--space-3));
         color: var(--danger);
     }
 }
