@@ -10,6 +10,7 @@ import Button from "./button.svelte";
 import CountBadge from "./count-badge.svelte";
 import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
+import ScrollFade from "./scroll-fade.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
     session: Session;
@@ -62,35 +63,37 @@ const title = $derived(instance?.title ?? "Verso");
     {/if}
 
     <nav class="side-nav__nav" aria-label={menu === undefined ? "Main" : menuLabel}>
-        {#if menu !== undefined}
-            {@render menu()}
-        {:else}
-        <ul class="side-nav__list">
-            {#each entries as entry (entry.href)}
-                {@const badge = badges[entry.href] ?? 0}
-                <li>
-                    <a
-                        class="side-nav__link"
-                        href={entry.href}
-                        onclick={(event) => onNavClick(event, entry, pathname, onrefresh)}
-                        aria-current={entry === current ? "page" : undefined}
-                    >
-                        <NavIcon icon={entry.icon} />
-                        {entry.label}
-                        {#if badge > 0}
-                            <CountBadge class="side-nav__badge" count={badge} />
-                            <span class="visually-hidden">({badge} unread)</span>
-                        {/if}
-                    </a>
-                </li>
-            {/each}
-        </ul>
-        {/if}
+        <ScrollFade class="side-nav__scroll">
+            {#if menu !== undefined}
+                {@render menu()}
+            {:else}
+                <ul class="side-nav__list">
+                    {#each entries as entry (entry.href)}
+                        {@const badge = badges[entry.href] ?? 0}
+                        <li>
+                            <a
+                                class="side-nav__link"
+                                href={entry.href}
+                                onclick={(event) => onNavClick(event, entry, pathname, onrefresh)}
+                                aria-current={entry === current ? "page" : undefined}
+                            >
+                                <NavIcon icon={entry.icon} />
+                                {entry.label}
+                                {#if badge > 0}
+                                    <CountBadge class="side-nav__badge" count={badge} />
+                                    <span class="visually-hidden">({badge} unread)</span>
+                                {/if}
+                            </a>
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+        </ScrollFade>
     </nav>
 
     <div class="side-nav__foot">
         {#if session.signedIn}
-            <Button onclick={onCompose}>
+            <Button class="side-nav__new" onclick={onCompose}>
                 <NavIcon icon="pen" size={20} />
                 New post
             </Button>
@@ -105,15 +108,16 @@ const title = $derived(instance?.title ?? "Verso");
 @layer components {
     .side-nav {
         --side-nav-width: 15rem;
-        /* One inset for the brand tile and the nav icons, so they share an edge. */
-        --side-nav-inset: var(--space-3);
+        --side-nav-inset: var(--space-2);
+        /* The server's icon, the links' icons and the avatar are centred in this width. */
+        --side-nav-lead: var(--size-avatar-sm);
         position: sticky;
         -webkit-touch-callout: none;
         user-select: none;
         top: var(--space-5);
         display: flex;
         flex-direction: column;
-        gap: var(--space-1);
+        gap: var(--space-3);
         /* Keeps the ends off the edges of the surface that the shell draws behind a backdrop. */
         padding-block: var(--space-3);
         min-width: 12.5rem;
@@ -124,8 +128,13 @@ const title = $derived(instance?.title ?? "Verso");
     .side-nav__brand {
         display: flex;
         align-items: center;
-        gap: var(--space-3);
-        padding: 0 var(--side-nav-inset) var(--space-4);
+        gap: var(--space-2);
+        padding-inline: var(--side-nav-inset);
+    }
+
+    .side-nav__brand :global(.brand-mark) {
+        width: var(--side-nav-lead);
+        height: var(--side-nav-lead);
     }
 
     .side-nav__names {
@@ -151,13 +160,24 @@ const title = $derived(instance?.title ?? "Verso");
         color: var(--muted);
     }
 
-    /* The padding leaves room for the focus ring, which the scroll container would clip. */
     .side-nav__nav {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
         min-height: 0;
-        margin: calc(-1 * var(--space-2));
+    }
+
+    /* The padding leaves room for the focus ring, which the scroll container would clip. */
+    .side-nav__nav :global(.side-nav__scroll) {
+        min-height: 0;
+        margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
         padding: var(--space-2);
-        overflow-y: auto;
-        overscroll-behavior: contain;
+        scroll-padding-block-start: var(--space-2);
+
+        /* Only where the fade shows that there's more. */
+        @supports (animation-timeline: scroll()) {
+            scrollbar-width: none;
+        }
     }
 
     .side-nav__list {
@@ -168,7 +188,7 @@ const title = $derived(instance?.title ?? "Verso");
     .side-nav :global(.side-nav__link) {
         display: flex;
         align-items: center;
-        gap: var(--space-3);
+        gap: var(--space-2);
         min-height: var(--size-target);
         padding: 0 var(--side-nav-inset);
         border-radius: var(--radius-md);
@@ -179,28 +199,63 @@ const title = $derived(instance?.title ?? "Verso");
             color var(--duration-fast) var(--ease-out);
     }
 
-    .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"])) {
-        --count-badge-fill: var(--on-accent);
-        --count-badge-text: var(--accent);
+    .side-nav :global(:is(.side-nav__link, .side-nav__new) .lucide) {
+        margin-inline: calc((var(--side-nav-lead) - var(--size-icon)) / 2);
+    }
 
-        background: var(--accent);
-        color: var(--on-accent);
+    .side-nav :global(.side-nav__link .lucide) {
+        color: var(--muted);
 
-        /* Forced colors drop the background, so the border shows the state there. */
+        /* An icon with a colour of its own would keep it. */
         @media (forced-colors: active) {
-            border: var(--line) solid Highlight;
+            color: inherit;
+        }
+    }
+
+    .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"])) {
+        background: var(--accent-soft);
+
+        /* Forced colors drop the background. The focus ring is an outline too, so it wins. */
+        @media (forced-colors: active) {
+            &:not(:focus-visible) {
+                outline: var(--line) solid Highlight;
+                outline-offset: calc(-1 * var(--line));
+            }
+        }
+    }
+
+    .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]) .lucide) {
+        --stroke: var(--stroke-icon-on);
+
+        color: var(--link);
+        fill: color-mix(in srgb, currentcolor 22%, transparent);
+
+        @media (forced-colors: active) {
+            color: inherit;
         }
     }
 
     .side-nav :global(.side-nav__badge) {
-        margin-inline-start: auto;
+        margin-inline: auto var(--space-1);
     }
 
     .side-nav__foot {
         display: grid;
-        gap: var(--space-3);
-        margin-top: auto;
         flex: none;
+        gap: var(--space-2);
+    }
+
+    .side-nav__foot :global(.side-nav__new) {
+        --button-padding: var(--side-nav-inset);
+
+        justify-content: start;
+        min-height: var(--size-touch);
+        border-radius: var(--radius-lg);
+
+        /* The button's border there counts towards the inset. */
+        @media (forced-colors: active) {
+            --button-padding: calc(var(--side-nav-inset) - var(--line-strong));
+        }
     }
 
     @media (width < 43.75em) {
@@ -215,7 +270,7 @@ const title = $derived(instance?.title ?? "Verso");
         }
 
         .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]):hover) {
-            background: var(--accent-hover);
+            background: color-mix(in oklab, var(--accent-soft) 94%, var(--text));
         }
     }
 
@@ -224,7 +279,7 @@ const title = $derived(instance?.title ?? "Verso");
     }
 
     .side-nav :global(.side-nav__link:is([aria-current="page"], [aria-current="location"]):active) {
-        background: var(--accent-press);
+        background: var(--accent-strong);
     }
 }
 </style>

@@ -56,9 +56,16 @@ const role = $derived(app.session.account?.role.name ?? "");
 
 <style>
 @layer components {
+    /* These start where the links' words do. */
+    .settings-menu__title,
+    .settings-menu__heading,
+    .settings-menu__note {
+        padding-inline: calc(var(--side-nav-inset) + var(--side-nav-lead) + var(--space-2))
+            var(--side-nav-inset);
+    }
+
     .settings-menu__title {
         margin: var(--space-2) 0 var(--space-3);
-        padding-inline: var(--side-nav-inset);
     }
 
     .settings-menu__group {
@@ -67,7 +74,6 @@ const role = $derived(app.session.account?.role.name ?? "");
 
     .settings-menu__heading {
         margin: 0 0 var(--space-1);
-        padding-inline: var(--side-nav-inset);
     }
 
     .settings-menu__list {
@@ -77,7 +83,6 @@ const role = $derived(app.session.account?.role.name ?? "");
 
     .settings-menu__note {
         margin: var(--space-2) 0 0;
-        padding-inline: var(--side-nav-inset);
         color: var(--muted);
     }
 }

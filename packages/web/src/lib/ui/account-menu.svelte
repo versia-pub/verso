@@ -44,7 +44,7 @@ const detail = $derived(
             {/snippet}
         </Menu>
     {:else}
-        <Button variant="strong" onclick={() => session.login()}>
+        <Button class="account-menu__login" variant="strong" onclick={() => session.login()}>
             Log in
         </Button>
     {/if}
@@ -53,8 +53,12 @@ const detail = $derived(
 <style>
 @layer components {
     .account-menu {
-        --account-menu-hover-fill: color-mix(in oklab, var(--surface) 92%, var(--text));
         display: grid;
+    }
+
+    .account-menu :global(.account-menu__login) {
+        min-height: var(--size-touch);
+        border-radius: var(--radius-lg);
     }
 
     /* Wider than the button by its padding and border, so its rows line up with the button's edges. */
@@ -72,17 +76,24 @@ const detail = $derived(
 
         display: flex;
         align-items: center;
-        gap: var(--space-3);
+        gap: var(--space-2);
         min-width: 0;
-        min-height: var(--size-target);
-        padding: var(--space-2);
+        min-height: var(--size-row);
+        padding-block: 0;
+        /* The border counts towards the side nav's inset. */
+        padding-inline: calc(var(--side-nav-inset) - var(--line))
+            calc(var(--space-3) - var(--line));
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
         border-radius: var(--radius-lg);
-        background: var(--surface);
+        background: linear-gradient(var(--button-tint), var(--button-tint)), var(--surface);
         color: var(--text);
         text-align: start;
-        transition: background-color var(--duration-fast) var(--ease-out);
+        transition: --button-tint var(--duration-fast) var(--ease-out);
+    }
+
+    .account-menu__button :global(.avatar) {
+        --avatar-size: var(--side-nav-lead);
     }
 
     .account-menu__text {
@@ -105,17 +116,17 @@ const detail = $derived(
     }
 
     .account-menu__button[aria-expanded="true"] {
-        background: var(--account-menu-hover-fill);
+        --button-tint: var(--hover);
     }
 
     @media (hover: hover) {
         .account-menu__button:hover {
-            background: var(--account-menu-hover-fill);
+            --button-tint: var(--hover);
         }
     }
 
     .account-menu__button:active {
-        background: color-mix(in oklab, var(--surface) 88%, var(--text));
+        --button-tint: var(--press);
     }
 }
 </style>

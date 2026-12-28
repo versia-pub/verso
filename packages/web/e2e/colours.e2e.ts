@@ -84,8 +84,8 @@ test("text and edges are readable with any accent", async ({ page }) => {
                     }
                 };
                 const solid = (token: string): number[] => paint(colorOf(token));
-                const tinted = (tint: string): number[] =>
-                    paint(colorOf("--surface"), colorOf(tint));
+                const tinted = (tint: string, ground = "--surface"): number[] =>
+                    paint(colorOf(ground), colorOf(tint));
 
                 for (const ground of ["--accent", "--accent-hover", "--accent-press"]) {
                     check(4.5, "--on-accent", ground, solid(ground));
@@ -99,6 +99,11 @@ test("text and edges are readable with any accent", async ({ page }) => {
                 for (const ink of inks) {
                     for (const ground of grounds) check(4.5, ink, ground, solid(ground));
                     check(4.5, ink, "--accent-soft", soft);
+                }
+                // The side nav's current link is tinted over the page, not over a surface.
+                const softOnPage = tinted("--accent-soft", "--bg");
+                for (const ink of ["--text", "--link"]) {
+                    check(4.5, ink, "--accent-soft over --bg", softOnPage);
                 }
                 check(4.5, "--text", "--accent-strong", tinted("--accent-strong"));
                 for (const ground of ["--bg", "--surface"]) {

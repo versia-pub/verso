@@ -86,12 +86,15 @@
     .profile-counts__count,
     .poll-results__percent,
     .number-stepper__field,
-    .swatch-picker__swatch--custom {
+    .swatch-picker__swatch--custom,
+    .side-nav__brand .brand-mark--letter {
         font: var(--type-name);
     }
 
-    /* UI */
+    /* UI. Two classes win over `.button` further down. */
     .side-nav__link,
+    .side-nav__foot .side-nav__new,
+    .account-menu .account-menu__login,
     .app-shell__skip {
         font: var(--type-ui);
     }
