@@ -101,10 +101,11 @@ const change = (
     const account = { id: authorId, handle };
 
     return () => {
-        const { relationships, store, toasts } = app;
-        if (relationships === undefined || store === undefined) return undefined;
+        const { client, relationships, store, toasts } = app;
+        if (!client || !relationships || !store) return undefined;
 
-        const context = { relationships, store: store.store, toasts };
+        const listsOf = (id: string) => client.accounts.lists(id);
+        const context = { relationships, store: store.store, toasts, listsOf };
 
         return changeRelationship(choice, account, context, mute);
     };
@@ -253,8 +254,8 @@ const choose = (id: ItemId): void => {
             );
             break;
         case "conversation":
-            if (actions === undefined) break;
-            void setConversationMuted(post.id, !post.muted, actions, toasts);
+            if (actions === undefined || store === undefined) break;
+            void setConversationMuted(post.id, !post.muted, actions, store.store, toasts);
             break;
         case "pin":
             if (actions === undefined || store === undefined) break;

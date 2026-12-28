@@ -264,6 +264,31 @@ test.describe("while the relationship is fetched", () => {
     });
 });
 
+test("a mute is undone from its toast by keyboard, which leaves focus in the page", async ({ page, browser }) => {
+    const author = await member(browser, "author");
+    const text = newText("unmuted");
+    const { id } = await post(author.page, author.token, text);
+    await logIn(page, newUsername("viewer"));
+    await page.goto(`/@${author.username}/${id}`);
+    const target = postWith(page, text);
+    const menu = await openMenu(target);
+    await item(menu, "Mute…").press("Enter");
+    await item(menu, "Mute").press("Enter");
+    await expect(toast(page, `Muted @${author.username}.`)).toBeVisible();
+
+    const undo = page.locator(".toasts__item").getByRole("button", { name: "Undo" });
+    await expect(async () => {
+        await page.keyboard.press("Tab");
+        await expect(undo).toBeFocused({ timeout: 100 });
+    }).toPass();
+    await page.keyboard.press("Enter");
+
+    await expect(toast(page, `Unmuted @${author.username}.`)).toBeVisible();
+    await expect(undo).toHaveCount(0);
+    await expect(page.locator("body")).not.toBeFocused();
+    await expect(item(await openMenu(target), "Mute…")).toBeVisible();
+});
+
 test("a confirmed mute takes the author's posts off Home, which loads older ones, and their profile keeps them", async ({ page, browser }) => {
     const author = await member(browser, "author");
     await logIn(page, newUsername("viewer"));

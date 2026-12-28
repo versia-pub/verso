@@ -2,11 +2,9 @@ import { assertEquals } from "@std/assert";
 import { FakeTime } from "@std/testing/time";
 import { flushSync } from "svelte";
 import { importRunes } from "../testing/runes.ts";
-import { LIFETIME, Toasts } from "./toasts.ts";
+import { ACTION_LIFETIME, LIFETIME, Toasts } from "./toasts.ts";
 
-const { observe } = await importRunes<
-    typeof import("../testing/root.svelte.ts")
->(
+const { observe } = await importRunes<typeof import("../testing/root.svelte.ts")>(
     import.meta.resolve("../testing/root.svelte.ts"),
 );
 
@@ -225,10 +223,7 @@ Deno.test(
     "a message's button dismisses it and runs the newest action",
     timed((_time, toasts) => {
         const ran: string[] = [];
-        toasts.show("Deleted", "info", {
-            label: "Undo",
-            run: () => ran.push("first"),
-        });
+        toasts.show("Deleted", "info", { label: "Undo", run: () => ran.push("first") });
         const id = toasts.show("Deleted", "info", {
             label: "Undo",
             run: () => ran.push(`second, with ${toasts.items.length} shown`),
@@ -239,3 +234,30 @@ Deno.test(
         assertEquals(ran, ["second, with 0 shown"]);
     }),
 );
+
+Deno.test(
+    "an info message with a button stays longer, until it is told again without one",
+    timed((time, toasts) => {
+        const undo = { label: "Undo", run: () => {} };
+        toasts.show("Deleted", "info", undo);
+        time.tick(ACTION_LIFETIME - 1);
+        const kept = messages(toasts);
+
+        toasts.show("Deleted");
+        const button = toasts.items[0].action;
+        time.tick(LIFETIME);
+
+        assertEquals([kept, button, messages(toasts)], [["Deleted"], undefined, []]);
+    }),
+);
+
+Deno.test("an account change drops what offers an Undo, and no other message", () => {
+    const toasts = new Toasts();
+    toasts.show("Deleted", "info", { label: "Undo", run: () => {} });
+    toasts.show("Saved");
+
+    toasts.forgetTasks();
+
+    assertEquals(messages(toasts), ["Saved"]);
+    for (const { id } of toasts.items) toasts.dismiss(id);
+});

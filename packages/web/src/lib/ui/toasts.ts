@@ -9,6 +9,8 @@ export type { Task } from "./failed-tasks.ts";
 
 /** How long a message stays, in milliseconds. */
 export const LIFETIME = 6000;
+/** How long an info message with a button, like Undo, stays. */
+export const ACTION_LIFETIME = 10_000;
 /** How many are shown at once, unless more tasks than that have failed. */
 export const MAX = 3;
 
@@ -37,6 +39,8 @@ type Options = {
 export class Toasts {
     #items: readonly Toast[] = [];
     #next = 0;
+    /** Moves on when the account changes. */
+    #account = 0;
     readonly #timers = new Map<number, ReturnType<typeof setTimeout>>();
     /** How many ways, pointer and focus, the viewer is holding each one, so it stays. */
     readonly #held = new Map<number, number>();
@@ -50,9 +54,7 @@ export class Toasts {
         return () => (this.#update = undefined);
     });
 
-    constructor(
-        { server = () => location.host, reconnect, announce }: Options = {},
-    ) {
+    constructor({ server = () => location.host, reconnect, announce }: Options = {}) {
         this.#tasks = new FailedTasks(
             {
                 show: (message) => this.show(message, "error"),
@@ -73,7 +75,8 @@ export class Toasts {
 
     /**
      * Shows `message`, or restarts the time of the same message if it is already shown. A button
-     * labelled `action.label` dismisses it and runs `action.run`. Returns the id to dismiss it with.
+     * labelled `action.label` dismisses it and runs `action.run`. An info message shown again
+     * without one loses its button. Returns the id to dismiss it with.
      */
     show(
         message: string,
@@ -81,9 +84,10 @@ export class Toasts {
         action?: { readonly label: string; readonly run: () => void },
     ): number {
         // The toast of a failed task has a Retry of its own.
-        const id =
-            this.#items.find((toast) => toast.message === message && !this.#tasks.owns(toast.id))
-                ?.id ?? this.#append(message, kind);
+        const shown = this.#items.find((toast) =>
+            toast.message === message && !this.#tasks.owns(toast.id)
+        );
+        const id = shown?.id ?? this.#append(message, kind);
 
         if (action !== undefined) {
             const { label, run } = action;
@@ -91,6 +95,9 @@ export class Toasts {
                 this.dismiss(id);
                 run();
             });
+        } else if (shown?.kind === "info" && shown.action) {
+            // What it did may not be what this message is about.
+            this.#change(id, { action: undefined }, () => {});
         }
 
         this.#start(id);
@@ -108,10 +115,7 @@ export class Toasts {
      * offers to run it again and it resolves to false, without waiting for a Retry. So what has
      * to follow success belongs inside `run`.
      */
-    act(
-        run: () => Promise<unknown> | undefined,
-        task: string | Task,
-    ): Promise<boolean> {
+    act(run: () => Promise<unknown> | undefined, task: string | Task): Promise<boolean> {
         return this.#tasks.act(run, task);
     }
 
@@ -125,9 +129,21 @@ export class Toasts {
         this.#tasks.reached();
     }
 
-    /** Drops the Retry of what ran through `act`, for when the account has changed. */
+    /** Drops the Retry of what ran through `act` and every Undo, for when the account has changed. */
     forgetTasks(): void {
+        this.#account++;
         this.#tasks.forget();
+
+        for (const { id, kind, action } of this.#items) {
+            if (kind === "info" && action) this.dismiss(id);
+        }
+    }
+
+    /** Gives a function that tells whether `forgetTasks` hasn't run since now. */
+    sameAccount(): () => boolean {
+        const account = this.#account;
+
+        return () => account === this.#account;
     }
 
     dismiss(id: number): void {
@@ -162,11 +178,7 @@ export class Toasts {
             this.#forget(spare.id);
         }
 
-        this.#set([...this.#items.filter((toast) => toast !== spare), {
-            id,
-            message,
-            kind,
-        }]);
+        this.#set([...this.#items.filter((toast) => toast !== spare), { id, message, kind }]);
 
         return id;
     }
@@ -179,9 +191,7 @@ export class Toasts {
 
     #change(id: number, fields: Partial<Toast>, press: () => void): void {
         this.#presses.set(id, press);
-        this.#set(
-            this.#items.map((toast) => toast.id === id ? { ...toast, ...fields } : toast),
-        );
+        this.#set(this.#items.map((toast) => toast.id === id ? { ...toast, ...fields } : toast));
     }
 
     #set(items: readonly Toast[]): void {
@@ -191,14 +201,11 @@ export class Toasts {
 
     #start(id: number): void {
         this.#stop(id);
-        if (
-            this.#held.has(id) ||
-            this.#items.find((toast) => toast.id === id)?.kind === "error"
-        ) {
-            return;
-        }
+        const toast = this.#items.find((item) => item.id === id);
+        if (this.#held.has(id) || toast?.kind === "error") return;
 
-        this.#timers.set(id, setTimeout(() => this.dismiss(id), LIFETIME));
+        const lifetime = toast?.action ? ACTION_LIFETIME : LIFETIME;
+        this.#timers.set(id, setTimeout(() => this.dismiss(id), lifetime));
     }
 
     #stop(id: number): void {

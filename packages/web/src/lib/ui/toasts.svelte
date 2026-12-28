@@ -74,7 +74,16 @@ $effect.pre(() => {
     const item = untrack(() => root)?.contains(document.activeElement)
         ? document.activeElement?.closest(".toasts__item")
         : undefined;
-    if (!item || stays.has(item.getAttribute("data-toast") ?? "")) return;
+    if (!item) return;
+
+    if (stays.has(item.getAttribute("data-toast") ?? "")) {
+        // Its button can go while the toast stays, so Dismiss takes the focus.
+        const shown = toasts.items.find(({ id }) => String(id) === item.getAttribute("data-toast"));
+        if (!shown?.action && document.activeElement?.matches(".toasts__action")) {
+            item.querySelector<HTMLElement>(".toasts__buttons > :last-child")?.focus();
+        }
+        return;
+    }
 
     const neighbour = sibling(item, "nextElementSibling", stays) ??
         sibling(item, "previousElementSibling", stays);

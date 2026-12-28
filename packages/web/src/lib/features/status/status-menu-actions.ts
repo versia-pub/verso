@@ -9,6 +9,7 @@ import { actOnce } from "../../ui/act-once.ts";
 import type { ComposerOpener } from "../../ui/app-context.ts";
 import type { Toasts } from "../../ui/toasts.ts";
 import { pinnedFeedName } from "../profile/sources.ts";
+import { stillRunning, undoable } from "./undo.ts";
 
 const COPIES = {
     link: { done: "Link copied.", task: "copy the link" },
@@ -114,17 +115,33 @@ export const openEdit = async (
     await actOnce(toasts, open, { what: "open the post to edit", id });
 };
 
-/** Mutes or unmutes the conversation of the status `id`, and tells the viewer how it went. */
+/**
+ * Mutes or unmutes the conversation of the status `id`, and tells the viewer how it went, with an
+ * Undo unless this is `undoing` one.
+ */
 export const setConversationMuted = async (
     id: string,
     mute: boolean,
     actions: Pick<StatusActions, "muteConversation">,
-    toasts: Pick<Toasts, "act" | "show">,
+    store: Pick<Store, "status">,
+    toasts: Pick<Toasts, "act" | "show" | "sameAccount">,
+    undoing = false,
 ): Promise<void> => {
     const set = async (): Promise<void> => {
-        if (!await actions.muteConversation(id, mute)) return;
+        const muted = store.status(id)?.muted;
+        if (undoing && muted === mute) return;
 
-        toasts.show(mute ? "Conversation muted." : "Conversation unmuted.");
+        const tell = undoable(toasts);
+        if (!await actions.muteConversation(id, mute)) {
+            if (undoing) throw stillRunning();
+            return;
+        }
+
+        const undo = (): void => void setConversationMuted(id, !mute, actions, store, toasts, true);
+        tell(
+            mute ? "Conversation muted." : "Conversation unmuted.",
+            undoing || muted === mute ? undefined : undo,
+        );
     };
 
     await actOnce(toasts, set, { what: `${mute ? "mute" : "unmute"} the conversation`, id });
@@ -132,18 +149,26 @@ export const setConversationMuted = async (
 
 /**
  * Pins the viewer's post to their profile or unpins it, shows that in the pinned posts if they
- * are loaded, and tells the viewer how it went.
+ * are loaded, and tells the viewer how it went, with an Undo unless this is `undoing` one.
  */
 export const setPinned = async (
     post: Pick<Status, "id" | "account">,
     pin: boolean,
     actions: Pick<StatusActions, "pin">,
-    store: Pick<Store, "existingFeed">,
-    toasts: Pick<Toasts, "act" | "show">,
+    store: Pick<Store, "existingFeed" | "status">,
+    toasts: Pick<Toasts, "act" | "show" | "sameAccount">,
+    undoing = false,
 ): Promise<void> => {
     const set = async (): Promise<void> => {
+        const was = store.status(post.id)?.pinned;
+        if (undoing && was === pin) return;
+
+        const tell = undoable(toasts);
         try {
-            if (!await actions.pin(post.id, pin)) return;
+            if (!await actions.pin(post.id, pin)) {
+                if (undoing) throw stillRunning();
+                return;
+            }
         } catch (thrown) {
             // The item is only on posts that can be pinned, so a 422 is the limit on pins.
             if (!pin || !(thrown instanceof ApiError) || thrown.status !== 422) throw thrown;
@@ -159,7 +184,12 @@ export const setPinned = async (
         }
         // A load under way may answer from before the change, so a newer one takes its place.
         if (pinned?.loading) void pinned.loadNewest();
-        toasts.show(pin ? "Pinned to your profile." : "Unpinned from your profile.");
+
+        const undo = (): void => void setPinned(post, !pin, actions, store, toasts, true);
+        tell(
+            pin ? "Pinned to your profile." : "Unpinned from your profile.",
+            undoing || was === pin ? undefined : undo,
+        );
     };
 
     await actOnce(toasts, set, { what: `${pin ? "pin" : "unpin"} the post`, id: post.id });

@@ -233,24 +233,59 @@ const refusal = (code: number): ApiError => new ApiError(code, "no", undefined, 
 Deno.test("muting and unmuting a conversation store the answer and say so", async () => {
     const { store, toasts, calls, actions } = acting({ reply: { muted: true } });
 
-    await setConversationMuted("10", true, actions, toasts);
+    await setConversationMuted("10", true, actions, store, toasts);
     const muted = store.status("10")?.muted;
-    await setConversationMuted("10", false, actions, toasts);
+    await setConversationMuted("10", false, actions, store, toasts);
 
     assertEquals([calls, muted], [["mute", "unmute"], true]);
     assertEquals(messagesOf(toasts), ["info: Conversation muted.", "info: Conversation unmuted."]);
 });
 
 Deno.test("a refused conversation mute says so, and a second press says nothing", async () => {
-    const { toasts, calls, actions } = acting({ failure: refusal(500) });
+    const { store, toasts, calls, actions } = acting({ failure: refusal(500) });
 
     await Promise.all([
-        setConversationMuted("10", true, actions, toasts),
-        setConversationMuted("10", true, actions, toasts),
+        setConversationMuted("10", true, actions, store, toasts),
+        setConversationMuted("10", true, actions, store, toasts),
     ]);
 
     assertEquals(calls, ["mute"]);
     assertEquals(messagesOf(toasts), ["error: Couldn't mute the conversation."]);
+});
+
+/** The messages shown, and what each one's button says. */
+const shownBy = (toasts: Toasts): (string | undefined)[][] =>
+    toasts.items.map(({ message, action }) => [message, action?.label]);
+
+/** Presses the button of the newest message, and waits for what it starts. */
+const pressUndo = async (toasts: Toasts): Promise<void> => {
+    toasts.press(toasts.items[toasts.items.length - 1].id);
+    await settle();
+};
+
+Deno.test("Undo of a muted conversation unmutes it", async () => {
+    const { store, toasts, calls, actions } = acting({ reply: { muted: true } });
+    await setConversationMuted("10", true, actions, store, toasts);
+    const offered = shownBy(toasts);
+
+    await pressUndo(toasts);
+
+    assertEquals(offered, [["Conversation muted.", "Undo"]]);
+    assertEquals(calls, ["mute", "unmute"]);
+    assertEquals(shownBy(toasts), [["Conversation unmuted.", undefined]]);
+    messagesOf(toasts);
+});
+
+Deno.test("an Undo ignored for a call still running says it failed", async () => {
+    const { store, toasts } = acting();
+    const answers = [true, false];
+    const actions = { muteConversation: () => Promise.resolve(answers.shift() ?? false) };
+    await setConversationMuted("10", true, actions, store, toasts);
+    store.addStatus(status({ muted: true }));
+
+    await pressUndo(toasts);
+
+    assertEquals(messagesOf(toasts), ["error: Couldn't unmute the conversation."]);
 });
 
 /** The viewer's post, and its pinned feed, loaded with `ids` unless there are none to load. */
@@ -280,6 +315,26 @@ Deno.test("pinning and unpinning show in the loaded pinned posts", async () => {
         "info: Unpinned from your profile.",
     ]);
 });
+
+for (
+    const { name, pin, before, after } of [
+        { name: "a pin takes it out of", pin: true, before: ["7"], after: ["7"] },
+        { name: "an unpin puts it back in", pin: false, before: ["10", "7"], after: ["10", "7"] },
+    ]
+) {
+    Deno.test(`Undo of ${name} the pinned posts`, async () => {
+        const { store, toasts, calls, feed, set } = pinning({ reply: { pinned: pin } }, before);
+        store.addStatus(status({ pinned: !pin }));
+        await set(pin);
+
+        await pressUndo(toasts);
+
+        assertEquals(calls, pin ? ["pin", "unpin"] : ["unpin", "pin"]);
+        assertEquals([...feed.ids], after);
+        assertEquals(toasts.items.map(({ action }) => action), [undefined]);
+        messagesOf(toasts);
+    });
+}
 
 Deno.test("pinned posts that haven't loaded are left to load", async () => {
     const { feed, set, toasts } = pinning({ reply: { pinned: true } });
