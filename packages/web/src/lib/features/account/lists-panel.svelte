@@ -130,7 +130,6 @@ const create = async (event: SubmitEvent): Promise<void> => {
                     <Button
                         type="submit"
                         variant="strong"
-                        size="small"
                         aria-disabled={title.trim() === "" || sending}
                     >Create</Button>
                 </form>
@@ -172,6 +171,10 @@ const create = async (event: SubmitEvent): Promise<void> => {
         & input {
             flex: 1 1 7rem;
             min-inline-size: 0;
+        }
+
+        & :global(.button) {
+            min-height: var(--size-field);
         }
     }
 
