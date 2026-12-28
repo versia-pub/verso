@@ -294,7 +294,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        *,
+        /* The scroll fade only moves with the scroll, and shows that there's more. */
+        :not(.scroll-fade),
         *::before,
         *::after,
         *::backdrop {
