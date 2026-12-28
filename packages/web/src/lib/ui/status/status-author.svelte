@@ -147,6 +147,9 @@ const linked = $derived(size !== "compact" && size !== "full");
     .status-author__handle {
         flex: 0 10000 auto;
         min-width: 0;
+        /* Keeps the @ in front in right-to-left languages. */
+        direction: ltr;
+        unicode-bidi: isolate;
 
         /* Basis 0, so a long one doesn't ask for a line before it shrinks. */
         @container (width < 13.625rem) {
