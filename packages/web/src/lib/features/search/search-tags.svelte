@@ -32,7 +32,7 @@ const peak = $derived(peakOf(results.tags.items));
 <PagedListView
     state={results.tags}
     items={results.tags.items}
-    text={{ loading: "Searching…", error: "Couldn't load tags.", more: "Load more" }}
+    text={{ loading: "Searching…", what: "tags", more: "Load more" }}
     label="Tags"
     autoload
     {row}

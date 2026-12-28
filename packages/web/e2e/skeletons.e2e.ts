@@ -165,7 +165,7 @@ test.describe("when Home fails to load", () => {
         await page.unroute(HOME);
         const release = await hold(page, HOME);
 
-        await page.getByRole("button", { name: "Retry" }).click();
+        await main(page).getByRole("button", { name: "Retry" }).click();
 
         await expect(rows(main(page))).toHaveCount(6);
         await expect(main(page).locator(".list-frame__loading")).toBeFocused();
@@ -178,7 +178,7 @@ test.describe("when Home fails to load", () => {
         await freshViewer(page);
         await page.route(HOME, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/");
-        const retry = page.getByRole("button", { name: "Retry" });
+        const retry = main(page).getByRole("button", { name: "Retry" });
         const again = page.waitForResponse(HOME);
 
         await retry.click();
@@ -284,7 +284,7 @@ test.describe("when notifications fail to load", () => {
         await page.unroute(NOTIFICATIONS);
         const release = await hold(page, NOTIFICATIONS);
 
-        await page.getByRole("button", { name: "Retry" }).click();
+        await main(page).getByRole("button", { name: "Retry" }).click();
 
         await expect(rows(page)).toHaveCount(6);
         await expect(main(page).locator(".list-frame__loading")).toBeFocused();
@@ -292,22 +292,23 @@ test.describe("when notifications fail to load", () => {
         await expect(page.getByText("No notifications yet")).toBeVisible();
     });
 
-    test("a failed account check says so, and its Retry brings rows back", async ({ page }) => {
+    test("a failed account check says so, and the page's Retry brings the list up", async ({ page }) => {
         const CHECK = "**/api/v1/accounts/verify_credentials";
         await freshViewer(page);
         await page.route(CHECK, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/notifications");
-        await expect(main(page).getByText("Couldn't load notifications", { exact: true }))
+        await expect(main(page).getByText("Couldn't load notifications.", { exact: true }))
             .toBeVisible();
         await expect(page.locator(".skeleton")).toHaveCount(0);
         await page.unroute(CHECK);
         const release = await hold(page, CHECK);
 
-        await page.getByRole("button", { name: "Retry" }).click();
+        await main(page).getByRole("button", { name: "Retry" }).click();
 
-        await expect(rows(page)).toHaveCount(6);
+        await expect(main(page).getByRole("button", { name: "Retrying…" })).toBeFocused();
         release();
         await expect(page.getByText("No notifications yet")).toBeVisible();
+        await expect(page.locator("#main")).toBeFocused();
     });
 });
 

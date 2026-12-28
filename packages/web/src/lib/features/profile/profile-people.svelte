@@ -19,16 +19,16 @@ let { account, side }: Props = $props();
 
 const app = useApp();
 
-const TEXT: Record<FollowSide, { label: string; loading: string; error: string }> = {
+const TEXT: Record<FollowSide, { label: string; loading: string; what: string }> = {
     followers: {
         label: "Followers",
         loading: "Loading followers…",
-        error: "Couldn't load followers.",
+        what: "followers",
     },
     following: {
         label: "Follows",
         loading: "Loading follows…",
-        error: "Couldn't load follows.",
+        what: "follows",
     },
 };
 
@@ -70,7 +70,7 @@ const list = $derived.by(() => {
 {:else if list !== undefined}
     <PeopleList
     {list}
-    text={{ loading: text.loading, error: text.error, more: "Load more" }}
+    text={{ loading: text.loading, what: text.what, more: "Load more" }}
     label={text.label}
     {empty}
     end={original === undefined ? undefined : originalEnd}

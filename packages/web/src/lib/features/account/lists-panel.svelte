@@ -108,15 +108,22 @@ const create = async (event: SubmitEvent): Promise<void> => {
 
 <MenuPanel title="Lists" {opener}>
     <!-- Not a grid item of the panel, so the empty region adds no gap. -->
-    <div>
+    <div class="lists-panel__content">
         <LoadState
             task={membership.task}
             loading="Loading lists…"
             failed="Couldn't load your lists."
+            line
             data-keep-open
         />
         {#if membership.task.status === "ready" || membership.lists.length > 0}
-            <div bind:this={body} class="lists-panel__body">
+            <div
+                bind:this={body}
+                class={[
+                    "lists-panel__body",
+                    membership.task.status === "failed" && "lists-panel__body--below",
+                ]}
+            >
                 {#if membership.lists.length === 0}
                     <p class="lists-panel__text">You have no lists yet.</p>
                 {:else}
@@ -162,6 +169,11 @@ const create = async (event: SubmitEvent): Promise<void> => {
 
 <style>
 @layer components {
+    /* The panel has the side padding. */
+    .lists-panel__content {
+        --post-inset: 0;
+    }
+
     .lists-panel__text {
         margin: 0;
         color: var(--muted);
@@ -170,6 +182,11 @@ const create = async (event: SubmitEvent): Promise<void> => {
     .lists-panel__body {
         display: grid;
         gap: var(--space-2);
+    }
+
+    .lists-panel__body--below {
+        padding-block-start: var(--space-2);
+        border-block-start: var(--line) solid var(--border);
     }
 
     :global(.lists-panel__lists) {

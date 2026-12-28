@@ -2,9 +2,7 @@
 import FileX from "@lucide/svelte/icons/file-x";
 import { page } from "$app/state";
 import { usePageTopBar } from "../lib/app/page-top-bar.svelte.ts";
-import Button from "../lib/ui/button.svelte";
-import EmptyState from "../lib/ui/empty-state.svelte";
-import { failedEmpty } from "../lib/ui/empty.ts";
+import ErrorState from "../lib/ui/error-state.svelte";
 import NotFound from "../lib/ui/not-found.svelte";
 import Sheet from "../lib/ui/sheet.svelte";
 
@@ -18,8 +16,6 @@ usePageTopBar(() => ({ title }));
     {#if missing}
         <NotFound icon={FileX} {title} />
     {:else}
-        <EmptyState {...failedEmpty(title)}>
-            <Button variant="strong" onclick={() => location.reload()}>Reload</Button>
-        </EmptyState>
+        <ErrorState message="{title}." action="Reload" onretry={() => location.reload()} />
     {/if}
 </Sheet>

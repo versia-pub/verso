@@ -48,7 +48,7 @@ const known = $derived(lookup && app.store?.accountByAcct(lookup.q));
 <PeopleList
     list={results.people}
     label="People"
-    text={{ error: "Couldn't load people.", more: "Load more" }}
+    text={{ what: "people", more: "Load more" }}
     {skeleton}
     {empty}
     end={results.people.ids.length > 0 ? NO_MORE : undefined}

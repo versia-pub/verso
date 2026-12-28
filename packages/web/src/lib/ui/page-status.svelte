@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import ListNotice from "./list-notice.svelte";
+import ErrorState from "./error-state.svelte";
 import { reveal } from "./motion.ts";
 
 type Props = {
@@ -10,12 +10,14 @@ type Props = {
     quiet?: boolean;
     /** Says the load failed, with a Retry button that calls `onretry`. */
     failed?: string;
+    /** Makes the failure one row, beside what did load. */
+    line?: boolean;
     onretry: () => void;
     /** What shows when none of the others is set. */
     children?: Snippet;
 };
 
-let { message, quiet = false, failed, onretry, children }: Props = $props();
+let { message, quiet = false, failed, line = false, onretry, children }: Props = $props();
 
 let region = $state<HTMLElement>();
 
@@ -30,8 +32,8 @@ const retry = (): void => {
     {#if message !== undefined}
         <p class={quiet ? "visually-hidden" : "page-status__message"}>{message}</p>
     {:else if failed !== undefined}
-        <div in:reveal>
-            <ListNotice message={failed} action="Retry" onaction={retry} inset />
+        <div class={line ? undefined : "page-status__full"} in:reveal>
+            <ErrorState message={failed} onretry={retry} {line} alert={false} />
         </div>
     {:else}
         {@render children?.()}
@@ -45,8 +47,9 @@ const retry = (): void => {
         outline: none;
     }
 
-    /* A column, so an empty state can sit in the middle of the space left. */
-    .page-status:has(> :global(.empty-state)) {
+    /* Columns, so an empty or error state can sit in the middle of the space left. */
+    .page-status:has(> :global(.empty-state), > :global(.error-state), > .page-status__full),
+    .page-status__full {
         display: flex;
         flex: 1 0 auto;
         flex-direction: column;

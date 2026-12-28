@@ -46,7 +46,7 @@ test.describe("a page whose code doesn't load", () => {
         await page.getByRole("banner").getByRole("link", { name: "Bookmarks" }).click();
 
         const main = page.getByRole("main");
-        await expect(main.getByText("Couldn't load the page").last()).toBeVisible();
+        await expect(main.getByText("Couldn't load the page.")).toBeVisible();
 
         await page.unroute(chunks);
         await main.getByRole("button", { name: "Reload" }).click();

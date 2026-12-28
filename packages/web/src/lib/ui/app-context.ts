@@ -86,6 +86,10 @@ export type App = {
     readonly lookup: StatusLookup | undefined;
     /** Whether the account or the instance couldn't be checked, as a toast says. */
     readonly failed: boolean;
+    /** Whether `recheck` is running. */
+    readonly rechecking: boolean;
+    /** Checks the account and the instance again. */
+    recheck(): void;
     /** The messages shown over the page. */
     readonly toasts: Toasts;
     /** The full composer, which the layout shows over the page. */

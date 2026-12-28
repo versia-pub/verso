@@ -269,7 +269,7 @@ test.describe("when search fails", () => {
 
         await page.goto(searchPath(name));
 
-        await expect(main.getByText("Couldn't search")).toBeVisible();
+        await expect(main.getByText("Couldn't search.")).toBeVisible();
 
         await page.unroute("**/api/v2/search*");
         await main.getByRole("button", { name: "Retry" }).click();

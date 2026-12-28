@@ -7,8 +7,7 @@ import type { Status } from "../../api/mod.ts";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import EmptyState from "../../ui/empty-state.svelte";
-import { failedEmpty } from "../../ui/empty.ts";
+import CheckFailed from "../../ui/check-failed.svelte";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import { reveal } from "../../ui/motion.ts";
 import NotFound from "../../ui/not-found.svelte";
@@ -240,6 +239,7 @@ afterNavigate(({ type, from, to }) => {
             : shows === "replies-failed"
             ? "Couldn't load the replies."
             : undefined}
+        line={shows === "replies-failed"}
         onretry={() => load.retry()}
     >
         {#if shows === "login"}
@@ -248,7 +248,7 @@ afterNavigate(({ type, from, to }) => {
                 hint="This server only shows posts to people who are logged in."
             />
         {:else if shows === "failed"}
-            <EmptyState {...failedEmpty("Couldn't load the post")} />
+            <CheckFailed message="Couldn't load the post." alert={false} />
         {:else if missing}
             <NotFound icon={MessageCircleX} {title} restricted />
         {:else if shows === "ready"}
@@ -275,6 +275,11 @@ afterNavigate(({ type, from, to }) => {
     /* Without a row or a skeleton below to draw the line under it. */
     .thread__main > .thread__list:last-child > .thread__item:last-child :global(.reply-row) {
         border-bottom: var(--line) solid var(--border);
+    }
+
+    /* The reply row draws the line above a failure. Without one at the end, the failure does. */
+    .thread__main:not(:has(> .thread__list:last-child > .thread__item:last-child :global(.reply-row))) + :global(.page-status .error-state--line) {
+        border-top: var(--line) solid var(--border);
     }
 
     /* Inset, so the sheet doesn't clip the ring after focus lands here. */

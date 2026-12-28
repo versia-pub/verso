@@ -1,5 +1,5 @@
 <script lang="ts">
-import Button from "../../ui/button.svelte";
+import ErrorState from "../../ui/error-state.svelte";
 import type { PickerState } from "./picker-state.svelte.ts";
 
 type Props = {
@@ -12,9 +12,8 @@ let { picker, onRetry }: Props = $props();
 </script>
 
 {#if picker.failed}
-    <div class="emoji-message">
-    <p role="alert">Couldn't load emoji.</p>
-    <Button variant="soft" onclick={onRetry}>Retry</Button>
+    <div class="emoji-failed">
+    <ErrorState message="Couldn't load emoji." onretry={onRetry} />
 </div>
 {:else if picker.loading || picker.empty}
     <p class="emoji-message">{picker.status}</p>
@@ -22,13 +21,21 @@ let { picker, onRetry }: Props = $props();
 
 <style>
 @layer components {
+    /* A column, so the error state sits in the middle of the area. */
+    .emoji-failed {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+    }
+
     .emoji-message {
         position: absolute;
         inset: 0;
         display: grid;
         align-content: center;
         justify-items: center;
-        gap: var(--space-3);
         margin: 0;
         padding: var(--space-4);
         color: var(--muted);

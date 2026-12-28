@@ -31,7 +31,11 @@ const retry = async (): Promise<void> => {
 
 {#if relationships !== undefined}
     <div
-    class={["relationships-notice", status !== "ready" && "relationships-notice--shown"]}
+    class={[
+        "relationships-notice",
+        status !== "ready" && "relationships-notice--shown",
+        status === "failed" && "relationships-notice--failed",
+    ]}
     bind:this={notice}
 >
     <LoadState
@@ -39,6 +43,7 @@ const retry = async (): Promise<void> => {
         onretry={() => void retry()}
         loading="Loading follow buttons…"
         failed="Couldn't load follow buttons."
+        line
     />
 </div>
 {/if}
@@ -48,8 +53,16 @@ const retry = async (): Promise<void> => {
     .relationships-notice {
         padding-inline: var(--post-inset);
 
+        /* As tall as the error row, so Retry doesn't move the list. */
         &.relationships-notice--shown {
-            padding-block: var(--space-2);
+            display: grid;
+            align-content: center;
+            min-block-size: var(--size-bar);
+        }
+
+        /* The error row brings its own padding. */
+        &.relationships-notice--failed {
+            padding: 0;
         }
     }
 }

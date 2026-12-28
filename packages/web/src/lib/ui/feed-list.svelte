@@ -2,8 +2,8 @@
 export type FeedListText = {
     /** Says the list is out of date. */
     stale: string;
-    /** Says a page couldn't be loaded. */
-    error: string;
+    /** What the list holds, like "posts", to say it couldn't be loaded. */
+    what: string;
     /** The label of the button that loads older items. */
     more: string;
     /** The label of the pill that shows what came in, from how many. */
@@ -39,6 +39,8 @@ type Props = {
     waiting?: boolean;
     /** Whether there are rows besides the feed's, so the list shows even when the feed has none. */
     extraRows?: boolean;
+    /** Whether an error is one row even without posts, as other things show beside the list. */
+    line?: boolean;
     /** The list, for focus. */
     list?: HTMLElement;
     /** What shows when the list is empty, for focus. */
@@ -63,6 +65,7 @@ let {
     onreveal,
     waiting = false,
     extraRows = false,
+    line = false,
     list = $bindable(),
     emptyElement = $bindable(),
     atTop = $bindable(false),
@@ -187,9 +190,12 @@ const watchTop = (element: HTMLElement) => {
     showList={extraRows || (!isEmpty && !firstLoad)}
     showFooter={!isEmpty && paged && !firstLoad}
     loading={feed.loading || waiting}
-    error={feed.error === undefined ? undefined : text.error}
+    error={feed.error === undefined
+    ? undefined
+    : `Couldn't load ${isEmpty || feed.stale ? "" : "more "}${text.what}.`}
     onretry={retry}
     done={feed.done}
+    {line}
     onload={() => void feed.loadOlder()}
     label={text.more}
     watch={more}

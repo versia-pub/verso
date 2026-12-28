@@ -7,8 +7,8 @@ import { messageOf } from "../../errors.ts";
 import { PageLoad } from "../../load/page-load.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Backdrop from "../../ui/backdrop.svelte";
+import CheckFailed from "../../ui/check-failed.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
-import { failedEmpty } from "../../ui/empty.ts";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
@@ -274,7 +274,7 @@ $effect(() => {
                 hint="This server only shows profiles to people who are logged in."
             />
         {:else if shows === "failed"}
-            <EmptyState {...failedEmpty("Couldn't load the profile")} />
+            <CheckFailed message="Couldn't load the profile." alert={false} />
         {:else if missing}
             <NotFound icon={UserX} title={pageTitle} restricted />
         {:else if view === "suspended"}

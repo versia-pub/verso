@@ -2,9 +2,8 @@
 import ListIcon from "@lucide/svelte/icons/list";
 import type { Snippet } from "svelte";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
-import Button from "../../ui/button.svelte";
-import EmptyState from "../../ui/empty-state.svelte";
-import { failedEmpty } from "../../ui/empty.ts";
+import CheckFailed from "../../ui/check-failed.svelte";
+import ErrorState from "../../ui/error-state.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import NotFound from "../../ui/not-found.svelte";
@@ -52,14 +51,15 @@ usePageTopBar(() => ({ title: NAME, back: phase === "missing" ? undefined : null
     {:else if phase === "missing"}
         <NotFound icon={ListIcon} title={missing} />
     {:else if phase === "failed"}
-        <EmptyState
-            {...failedEmpty("Couldn't load your lists")}
-            {@attach keepFocus(() => document.getElementById("main") ?? undefined)}
-        >
-            {#if retry !== undefined}
-                <Button variant="soft" onclick={retry}>Retry</Button>
-            {/if}
-        </EmptyState>
+        {#if retry === undefined}
+            <CheckFailed message="Couldn't load your lists." />
+        {:else}
+            <ErrorState
+                message="Couldn't load your lists."
+                onretry={retry}
+                {@attach keepFocus(() => document.getElementById("main") ?? undefined)}
+            />
+        {/if}
     {:else if skeleton !== undefined}
         {@render skeleton()}
     {:else}

@@ -27,7 +27,7 @@ type Props = {
 
 const TEXT: FeedListText = {
     stale: "These notifications are out of date.",
-    error: "Couldn't load notifications.",
+    what: "notifications",
     more: "Load older notifications",
     incoming: newNotificationsLabel,
 };

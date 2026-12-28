@@ -139,7 +139,8 @@ const showMore = async (): Promise<void> => {
         {status}
         onretry={() => (lost ? void members.all.run() : search.retry())}
         loading={typed ? "Searching…" : "Loading members…"}
-        failed={lost ? "Couldn't load members" : "Couldn't search"}
+        failed={lost ? "Couldn't load members." : "Couldn't search."}
+        line
     >
         {#if typed && search.results !== undefined}
             <p class="visually-hidden">
@@ -187,8 +188,18 @@ const showMore = async (): Promise<void> => {
 
 <style>
 @layer components {
+    /* The dialog's body has the side padding. */
+    .list-people__status {
+        --post-inset: 0;
+    }
+
     .list-people__status :global(.load-state__text) {
         padding-block: var(--space-3);
+    }
+
+    /* The rows have no lines of their own. */
+    .list-people__status:not(:last-child):has(:global(.error-state)) {
+        border-block-end: var(--line) solid var(--border);
     }
 
     .list-people__row {

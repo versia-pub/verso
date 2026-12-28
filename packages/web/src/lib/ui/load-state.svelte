@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { LoadStatus, LoadTask } from "../load/task.svelte.ts";
-import ListNotice from "./list-notice.svelte";
+import ErrorState from "./error-state.svelte";
 
 type Props =
     & Omit<HTMLAttributes<HTMLDivElement>, "role" | "tabindex">
@@ -11,6 +11,8 @@ type Props =
         loading: string;
         /** The message when loading failed. */
         failed: string;
+        /** Makes the failure one row, beside what did load. */
+        line?: boolean;
         /** Shown in the region once ready. */
         children?: Snippet;
     }
@@ -19,7 +21,7 @@ type Props =
         | { status: LoadStatus; onretry: () => void; task?: never }
     );
 
-let { loading, failed, task, status, onretry, children, ...rest }: Props = $props();
+let { loading, failed, line, task, status, onretry, children, ...rest }: Props = $props();
 
 let region = $state<HTMLElement>();
 let mounted = $state(false);
@@ -41,7 +43,7 @@ const retry = (): void => {
 
 <div {...rest} class="load-state" role="status" tabindex="-1" bind:this={region}>
     {#if current === "failed"}
-        <ListNotice message={failed} action="Retry" onaction={retry} />
+        <ErrorState message={failed} onretry={retry} {line} alert={false} />
     {:else if mounted && (current === "loading" || current === "idle")}
         <p class="load-state__text">{loading}</p>
     {:else if current === "ready"}

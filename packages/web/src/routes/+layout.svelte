@@ -44,9 +44,9 @@ import {
     scrollEntries,
 } from "../lib/app/tab-scroll.ts";
 import { EmojiState } from "../lib/features/emoji/emoji-state.svelte.ts";
-import { messageOf } from "../lib/errors.ts";
 import type { HistoryTarget } from "../lib/features/history/history.ts";
 import type { ListTarget } from "../lib/features/lists/list-target.ts";
+import NotificationsPanelFailed from "../lib/features/notifications/notifications-panel-failed.svelte";
 import type { ReportTarget } from "../lib/features/report/report.ts";
 import SearchBar from "../lib/features/search/search-bar.svelte";
 import { SearchState } from "../lib/features/search/search-state.svelte.ts";
@@ -234,6 +234,10 @@ provideApp({
     get failed() {
         return failed;
     },
+    get rechecking() {
+        return reconnect.busy;
+    },
+    recheck: () => void reconnect.retry(),
     toasts,
     composer,
     report,
@@ -292,8 +296,9 @@ $effect(() => {
     wasUnreachable = unreachable;
 });
 
+// A new check clears the last error, but until it ends the page keeps its Retry, which has focus.
 const failed = $derived(
-    unreachable || session.error !== undefined || instance.error !== undefined,
+    unreachable || reconnect.busy || session.error !== undefined || instance.error !== undefined,
 );
 toastErrors({ session, instance, toasts });
 
@@ -463,8 +468,8 @@ const mediaViewer = lazyDialog({
         {#if module !== undefined}
             <module.default />
         {/if}
-    {:catch thrown}
-        <p role="alert">Couldn't load notifications: {messageOf(thrown)}</p>
+    {:catch}
+        <NotificationsPanelFailed />
     {/await}
 {/snippet}
 

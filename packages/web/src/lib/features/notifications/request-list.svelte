@@ -60,7 +60,7 @@ const leave = collapseAnswered({
     state={requests()}
     items={ids}
     text={{
-        error: "Couldn't load follow requests.",
+        what: "follow requests",
         more: "Load older requests",
     }}
     paged={limit === undefined}

@@ -6,10 +6,10 @@ import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import type { FeedState } from "../../store/state.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import EmptyState from "../../ui/empty-state.svelte";
+import ErrorState from "../../ui/error-state.svelte";
 import FeedList, { type FeedListText } from "../../ui/feed-list.svelte";
 import FeedRow from "../../ui/feed-row.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
-import ListNotice from "../../ui/list-notice.svelte";
 import ListOriginal from "../../ui/list-original.svelte";
 import { newPostsLabel } from "../../ui/status/labels.ts";
 import { joinsAbove } from "../../ui/status/thread.ts";
@@ -24,6 +24,8 @@ type Props = {
     pinned?: FeedState;
     /** The original page of the account whose posts these are, when it is on another server. */
     original?: string;
+    /** Whether an error is one row even without posts, as other things show beside the feed. */
+    line?: boolean;
     /** Unsent posts, shown above the feed's. */
     pending?: readonly OutboxPost[];
     /** What ends the feed, in place of "You're all caught up.", when `original` doesn't. */
@@ -32,7 +34,7 @@ type Props = {
 
 const TEXT: FeedListText = {
     stale: "This timeline is out of date.",
-    error: "Couldn't load posts.",
+    what: "posts",
     more: "Load older posts",
     incoming: newPostsLabel,
 };
@@ -42,6 +44,7 @@ let {
     empty: emptyState,
     pinned,
     original,
+    line = false,
     pending = [],
     end,
 }: Props = $props();
@@ -74,7 +77,7 @@ const reveal = (ids: readonly string[]): void => {
     for (const id of ids) revealed.add(id);
 };
 
-// Keeps the notice up while a retry runs, as a load clears the error it shows.
+// Keeps the error up while a retry runs, as a load clears it.
 let retrying = $state(false);
 let list: HTMLElement | undefined = $state();
 
@@ -94,13 +97,12 @@ const retryPinned = async (): Promise<void> => {
 {/snippet}
 
 {#if pinned !== undefined && (pinned.error !== undefined || retrying)}
-    <ListNotice
+    <ErrorState
+    class="timeline__pinned-error"
+    line
     message="Couldn't load pinned posts."
-    action="Retry"
-    onaction={retryPinned}
+    onretry={retryPinned}
     busy={retrying}
-    alert
-    inset
     {@attach keepFocus(() => list)}
 />
 {/if}
@@ -110,6 +112,7 @@ const retryPinned = async (): Promise<void> => {
     bind:list
     waiting={!pinnedSettled}
     extraRows={pending.length > 0}
+    {line}
     text={TEXT}
     onreveal={reveal}
     end={original === undefined ? end : originalEnd}
@@ -155,6 +158,12 @@ const retryPinned = async (): Promise<void> => {
 
 <style>
 @layer components {
+    /* Its line stays when no posts follow. The first post's own top line lies on it. */
+    :global(.timeline__pinned-error) {
+        margin-block-end: calc(-1 * var(--line));
+        border-block-end: var(--line) solid var(--border);
+    }
+
     .timeline__item {
         /* The line between the two avatars takes the place of the divider. */
         &.timeline__item--joined {

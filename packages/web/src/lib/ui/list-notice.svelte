@@ -7,8 +7,6 @@ type Props =
     & HTMLAttributes<HTMLDivElement>
     & {
         message: string;
-        /** Whether a screen reader is told as soon as it shows. */
-        alert?: boolean;
         tone?: "danger";
         /** Keeps it off the edges of a flush sheet. */
         inset?: boolean;
@@ -29,7 +27,6 @@ let {
     action,
     onaction,
     busy = false,
-    alert = false,
     tone,
     inset = false,
     children,
@@ -47,7 +44,7 @@ let {
     ]}
     {...rest}
 >
-    <p class="list-notice__message" role={alert ? "alert" : undefined}>{message}</p>
+    <p class="list-notice__message">{message}</p>
     {#if action !== undefined}
         <Button
             variant="soft"

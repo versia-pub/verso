@@ -4,8 +4,8 @@ import { untrack } from "svelte";
 import { navigating } from "$app/state";
 import { type Refresh, usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
+import CheckFailed from "../../ui/check-failed.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
-import { failedEmpty } from "../../ui/empty.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import { pendingOf } from "../status/app-status.ts";
 import { readState } from "./access.ts";
@@ -78,7 +78,7 @@ $effect(() => {
             hint="This server only shows posts to people who are logged in."
         />
     {:else if state === "failed"}
-        <EmptyState {...failedEmpty("Couldn't load posts")} />
+        <CheckFailed message="Couldn't load posts." />
     {:else if state === "ready" && feed !== undefined && app.store !== undefined}
         {#key feed}
             <Timeline

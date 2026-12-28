@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import ErrorState from "./error-state.svelte";
 import { keepFocus } from "./keep-focus.ts";
 import ListMore from "./list-more.svelte";
-import ListNotice from "./list-notice.svelte";
 
 type Props = {
     /** Whether to show `loadingContent` while the first page loads. */
@@ -18,6 +18,8 @@ type Props = {
     error: string | undefined;
     onretry: () => void;
     done: boolean;
+    /** Whether an error is one row even without the list, as other things show beside it. */
+    line?: boolean;
     /** Gets the next page. */
     onload: () => void;
     /** The label of the Load more button. */
@@ -46,6 +48,7 @@ let {
     error,
     onretry,
     done,
+    line = false,
     onload,
     label,
     watch,
@@ -58,6 +61,8 @@ let {
 }: Props = $props();
 
 let footer = $state<HTMLElement>();
+
+const asLine = $derived(line || showList);
 
 // Where focus goes from the part that had it, like Retry, to the part that takes its place.
 const focusTarget = (): HTMLElement | undefined =>
@@ -102,14 +107,17 @@ const footerTarget = (): HTMLElement | undefined =>
     {/if}
 
     {#if error !== undefined || showFooter}
-        <div bind:this={footer} {@attach keepFocus(focusTarget)}>
+        <div
+            class={[error !== undefined && !asLine && "list-frame__failed"]}
+            bind:this={footer}
+            {@attach keepFocus(focusTarget)}
+        >
             {#if error !== undefined}
-                <ListNotice
+                <ErrorState
+                    class={asLine ? "list-frame__error" : undefined}
+                    line={asLine}
                     message={error}
-                    action="Retry"
-                    onaction={onretry}
-                    alert
-                    inset
+                    {onretry}
                     {@attach keepFocus(footerTarget)}
                 />
             {:else if done}
@@ -127,9 +135,10 @@ const footerTarget = (): HTMLElement | undefined =>
 
 <style>
 @layer components {
-    /* In a column, an empty list fills it and centres what it says. */
-    .list-frame:has(> .list-frame__empty),
-    .list-frame__empty {
+    /* In a column, an empty or failed list fills it and centres what it says. */
+    .list-frame:has(> .list-frame__empty, > .list-frame__failed),
+    .list-frame__empty,
+    .list-frame__failed {
         display: flex;
         flex: 1 0 auto;
         flex-direction: column;
@@ -137,6 +146,10 @@ const footerTarget = (): HTMLElement | undefined =>
 
     .list-frame__empty {
         justify-content: center;
+    }
+
+    :global(.list-frame__error) {
+        border-top: var(--line) solid var(--border);
     }
 
     /* Inset, as the panel's scroll box or a phone's edges would clip the ring. */

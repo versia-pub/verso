@@ -3,12 +3,10 @@ import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { announce } from "../../ui/announce.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import Button from "../../ui/button.svelte";
 import Chip from "../../ui/chip.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
-import { failedEmpty } from "../../ui/empty.ts";
+import ErrorState from "../../ui/error-state.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
-import ListNotice from "../../ui/list-notice.svelte";
 import ProfilePerson from "../profile/profile-person.svelte";
 import RelationshipsNotice from "../profile/relationships-notice.svelte";
 import Timeline from "../timeline/timeline.svelte";
@@ -38,6 +36,7 @@ const app = useApp();
 
 let root = $state<HTMLElement>();
 const retrying = new SvelteSet<Kind>();
+let retryingAll = $state(false);
 
 // Stays true once it has been, so that retrying one kind doesn't bring the skeleton back.
 let seen = false;
@@ -81,10 +80,10 @@ const retry = async (kind: Kind): Promise<void> => {
     retrying.delete(kind);
 };
 
-const retryAll = (): void => {
-    void retry("people");
-    void retry("tags");
-    void results.openPosts();
+const retryAll = async (): Promise<void> => {
+    retryingAll = true;
+    await Promise.all([retry("people"), retry("tags"), results.openPosts()]);
+    retryingAll = false;
 };
 
 /** Shows the first line of chips again, which tabbing to a hidden chip scrolls away. */
@@ -97,13 +96,12 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
 </script>
 
 {#snippet notice(kind: Kind, message: string)}
-    <ListNotice
+    <ErrorState
+    class="search-all__notice"
     {message}
-    action="Retry"
-    onaction={() => void retry(kind)}
+    onretry={() => void retry(kind)}
     busy={retrying.has(kind)}
-    alert
-    inset
+    line
     {@attach keepFocus(() => root)}
 />
 {/snippet}
@@ -113,12 +111,14 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         <SearchSkeleton {lookingOn} />
     {:else if results.refused !== undefined && people.length === 0 && tags.length === 0}
         <SearchRefused message={results.refused} />
-    {:else if results.failed}
-        <div class="search-all__failed" {@attach keepFocus(() => root)}>
-            <EmptyState {...failedEmpty("Couldn't search")}>
-                <Button variant="soft" onclick={retryAll}>Retry</Button>
-            </EmptyState>
-        </div>
+    {:else if results.failed || retryingAll}
+        <ErrorState
+            message="Couldn't search."
+            alert={false}
+            busy={retryingAll}
+            onretry={() => void retryAll()}
+            {@attach keepFocus(() => root)}
+        />
     {:else if results.empty && known === undefined}
         {#if needsLogin(results.found.kind, app.session.signedIn)}
             <SearchLoginPrompt />
@@ -160,6 +160,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
                 <section class="search-all__posts" aria-label="Posts">
                     <Timeline
                         feed={posts}
+                        line={people.length > 0 || tags.length > 0 || peopleFailed || tagsFailed}
                         empty={noMatch("posts", q)}
                         end={posts.ids.length > 0 ? NO_MORE : undefined}
                     />
@@ -185,13 +186,8 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         outline-offset: calc(-1 * var(--focus-width));
     }
 
-    .search-all__failed {
-        display: flex;
-        flex: 1 0 auto;
-        flex-direction: column;
-    }
-
     /* Each part ends with its line, which the next row's own top line lies on. */
+    .search-all > :global(.search-all__notice),
     .search-all__people {
         margin-block-end: calc(-1 * var(--line));
         border-bottom: var(--line) solid var(--border);

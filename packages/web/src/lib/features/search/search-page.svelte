@@ -4,11 +4,11 @@ import Search from "@lucide/svelte/icons/search";
 import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { useApp } from "../../ui/app-context.ts";
+import CheckFailed from "../../ui/check-failed.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
-import { failedEmpty } from "../../ui/empty.ts";
+import ErrorState from "../../ui/error-state.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
-import ListNotice from "../../ui/list-notice.svelte";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import { quoted } from "../../ui/status/plain-text.ts";
 import TimelineSheet from "../timeline/timeline-sheet.svelte";
@@ -94,7 +94,7 @@ $effect(() => {
     {:else if access === "forbidden"}
         <EmptyState icon={Lock} title="You can't search on this server" />
     {:else if access === "failed"}
-        <EmptyState {...failedEmpty("Couldn't search")} />
+        <CheckFailed message="Couldn't search." />
     {:else if q === ""}
         <EmptyState
             icon={Search}
@@ -110,12 +110,9 @@ $effect(() => {
                 <SearchSkeleton />
             {:else if linking}
                 {#if link?.status === "failed"}
-                    <ListNotice
+                    <ErrorState
                         message="Couldn't look up that link."
-                        action="Retry"
-                        onaction={() => void link.run()}
-                        alert
-                        inset
+                        onretry={() => void link.run()}
                         {@attach keepFocus(() => body)}
                     />
                 {:else}

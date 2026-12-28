@@ -2,8 +2,8 @@
 export type PagedListText = {
     /** Shown while the first page loads, unless the view has a skeleton. */
     loading?: string;
-    /** Says a page couldn't be loaded. */
-    error: string;
+    /** What the list holds, like "people", to say it couldn't be loaded. */
+    what: string;
     /** The label of the button that loads more. */
     more: string;
 };
@@ -90,7 +90,9 @@ $effect(() => {
     showList={!isEmpty}
     showFooter={!isEmpty && paged}
     loading={source.loading}
-    error={source.error === undefined ? undefined : text.error}
+    error={source.error === undefined
+    ? undefined
+    : `Couldn't load ${isEmpty ? "" : "more "}${text.what}.`}
     onretry={loadMore}
     done={source.done}
     onload={loadMore}

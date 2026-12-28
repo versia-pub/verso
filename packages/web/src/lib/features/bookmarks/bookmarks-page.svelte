@@ -5,8 +5,8 @@ import { navigating } from "$app/state";
 import { usePageRefresh } from "../../app/page-refresh.svelte.ts";
 import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import EmptyState from "../../ui/empty-state.svelte";
-import { type Empty, failedEmpty } from "../../ui/empty.ts";
+import CheckFailed from "../../ui/check-failed.svelte";
+import type { Empty } from "../../ui/empty.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import { readState } from "../timeline/access.ts";
 import TimelineName from "../timeline/timeline-name.svelte";
@@ -62,7 +62,7 @@ $effect.pre(() => {
     {#if signedOut}
         <LoginPrompt title="Log in to see your bookmarks" />
     {:else if state === "failed"}
-        <EmptyState {...failedEmpty("Couldn't load your bookmarks")} />
+        <CheckFailed message="Couldn't load your bookmarks." />
     {:else if state === "ready" && feed !== undefined}
         {#key feed}
             <Timeline {feed} empty={EMPTY} />

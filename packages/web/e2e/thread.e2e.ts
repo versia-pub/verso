@@ -378,6 +378,26 @@ test.describe("a post from a timeline whose thread fails to load", () => {
     });
 });
 
+test.describe("when the server can't be reached", () => {
+    test.use({ ignoredConsoleErrors: [/Failed to load resource/] });
+
+    test("Retry on a post's page brings the post up for a visitor", async ({ page, browser }) => {
+        const { acct, ids, texts } = await chain(page);
+        const instance = "**/api/v2/instance";
+        const visitor = await browser.newPage();
+        await visitor.route(instance, (route) => route.abort());
+        await visitor.goto(`/@${acct}/${ids[1]}`);
+        const main = visitor.getByRole("main");
+        await expect(main.getByText("Couldn't load the post.")).toBeVisible();
+
+        await visitor.unroute(instance);
+        await main.getByRole("button", { name: "Retry" }).click();
+
+        await expect(main.getByRole("article").filter({ hasText: texts[1] })).toBeVisible();
+        await visitor.close();
+    });
+});
+
 test("on a narrow phone, actions with counts of 1.2K don't overlap or run past their row", async ({ page }) => {
     const { acct, ids, texts } = await chain(page);
     await page.setViewportSize({ width: 320, height: 640 });

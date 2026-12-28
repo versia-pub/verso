@@ -38,7 +38,7 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
     <PagedListView
         state={list}
         items={listed}
-        text={{ loading: "Loading…", error: "Couldn't load the accounts.", more: "Show more" }}
+        text={{ loading: "Loading…", what: "people", more: "Show more" }}
         paged={more && !list.done}
         watch={false}
         autoload={listed.length === 0}
@@ -69,6 +69,10 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
     .notification-accounts :global(.list-more) {
         justify-content: flex-start;
         padding-block: 0;
+        border-top: 0;
+    }
+
+    .notification-accounts :global(.list-frame__error) {
         border-top: 0;
     }
 
