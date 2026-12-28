@@ -18,21 +18,21 @@ export type ReadApp = {
         }
         | undefined;
     readonly client: unknown;
-    readonly errors: readonly unknown[];
+    readonly failed: boolean;
 };
 
 /** Whether the page can show posts, is still waiting for what it needs, or can't get it. */
 export const readState = (app: ReadApp): ReadState => {
-    const { session, instance, client, errors } = app;
+    const { session, instance, client, failed } = app;
     if (session.loading) return "loading";
 
     if (session.signedIn) {
         if (client !== undefined) return "ready";
 
-        return errors.length > 0 ? "failed" : "loading";
+        return failed ? "failed" : "loading";
     }
 
-    if (instance === undefined) return errors.length > 0 ? "failed" : "loading";
+    if (instance === undefined) return failed ? "failed" : "loading";
 
     return can("read:note", undefined, instance.configuration.permissions.anonymous)
         ? "ready"

@@ -39,6 +39,8 @@ const launch = (options: { down?: boolean; seeded?: boolean } = {}) => {
         loads: 0,
         wakes: 0,
     };
+    /** What the connection toast was told, in order. */
+    const told: string[] = [];
     const context = testContext({
         "GET /api/v1/accounts/verify_credentials": () => {
             server.checks++;
@@ -67,6 +69,11 @@ const launch = (options: { down?: boolean; seeded?: boolean } = {}) => {
             instance,
             live: () => live.value,
             wake: () => void server.wakes++,
+            toasts: {
+                unreached: () => void told.push("unreached"),
+                reached: () => void told.push("reached"),
+            },
+            ping: () => server.down ? Promise.reject(new TypeError("down")) : Promise.resolve(),
             events,
         });
     });
@@ -74,6 +81,7 @@ const launch = (options: { down?: boolean; seeded?: boolean } = {}) => {
 
     return {
         server,
+        told,
         session,
         instance,
         live,
@@ -176,7 +184,7 @@ Deno.test("a saved instance with no account shows its error instead", async () =
 
     assertEquals(app.session.account, undefined);
     assertEquals(app.reconnect.unreachable, false);
-    assertEquals(app.instance.error, "Couldn't load the instance: down");
+    assertEquals(app.instance.error, "Couldn't load the server's details.");
 });
 
 Deno.test("a failed instance isn't unreachable once the account is confirmed", async () => {
@@ -229,16 +237,18 @@ Deno.test("a refused check that runs again when back online is never unreachable
     unreachable.stop();
 });
 
-Deno.test("Retry is busy while it runs, and a second call does nothing", async () => {
+Deno.test("Retry is busy while it runs, and a second call joins it", async () => {
     using app = launch({ down: true });
     await app.start();
     const { checks, loads } = app.server;
 
     const first = app.reconnect.retry();
     const busy = app.reconnect.busy;
-    await Promise.all([first, app.reconnect.retry()]);
+    const second = app.reconnect.retry();
+    const answered = await Promise.all([first, second]);
 
     assertEquals([busy, app.reconnect.busy], [true, false]);
+    assertEquals(answered, [false, false]);
     assertEquals([app.server.checks - checks, app.server.loads - loads], [3, 1]);
 });
 
@@ -294,6 +304,7 @@ Deno.test("a retry that fails doesn't run again by itself", async () => {
     await settle();
 
     assertEquals([app.server.checks - checks, app.server.loads - loads], [3, 1]);
+    assertEquals(app.told, ["unreached"]);
 });
 
 for (const [name, reconnected] of [["the live connection opens", "live"], ["online", "online"]]) {
@@ -327,4 +338,63 @@ Deno.test("with nothing saved the errors stay as they are, and clear when back o
     assertEquals(before, [false, true]);
     assertEquals([app.session.error, app.instance.error], [undefined, undefined]);
     assertEquals([app.session.confirmed, app.instance.confirmed], [true, true]);
+});
+
+Deno.test("checks that fail again don't say again that the server is out of reach", async () => {
+    using app = launch({ seeded: false });
+    await app.instance.load();
+    app.server.down = true;
+    // With no saved account, only the check's own flag says so, and a new check clears it.
+    await app.session.start();
+    await settle();
+
+    await app.reconnect.retry();
+    await settle();
+    const down = [...app.told];
+    app.server.down = false;
+    const answered = await app.reconnect.retry();
+    await settle();
+
+    assertEquals(down, ["unreached"]);
+    assertEquals([answered, app.told], [true, ["unreached", "reached"]]);
+});
+
+Deno.test("a refusal is an answer, so the server is back", async () => {
+    using app = launch({ down: true });
+    await app.start();
+    app.server.down = false;
+    app.server.status = 403;
+
+    const answered = await app.reconnect.retry();
+    await settle();
+
+    assertEquals([answered, app.session.confirmed], [true, false]);
+    assertEquals(app.told, ["unreached", "reached"]);
+});
+
+Deno.test("the server is back each time the live connection opens after it was down", async () => {
+    using app = launch();
+    await app.start();
+
+    for (const state of ["open", "open", "reconnecting", "open"] as const) {
+        app.live.value = state;
+        await settle();
+    }
+
+    assertEquals(app.told, ["reached", "reached"]);
+});
+
+Deno.test("going online with nothing to check says the server is back only once it answers", async () => {
+    using app = launch();
+    await app.start();
+    app.server.down = true;
+
+    app.online();
+    await settle();
+    const down = [...app.told];
+    app.server.down = false;
+    app.online();
+    await settle();
+
+    assertEquals([down, app.told], [[], ["reached"]]);
 });

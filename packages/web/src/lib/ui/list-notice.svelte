@@ -12,8 +12,6 @@ type Props =
         tone?: "danger";
         /** Keeps it off the edges of a flush sheet. */
         inset?: boolean;
-        /** The id of the message, for a button's `aria-describedby`. */
-        id?: string;
     }
     & (
         | {
@@ -34,7 +32,6 @@ let {
     alert = false,
     tone,
     inset = false,
-    id,
     children,
     class: className,
     ...rest
@@ -50,7 +47,7 @@ let {
     ]}
     {...rest}
 >
-    <p {id} class="list-notice__message" role={alert ? "alert" : undefined}>{message}</p>
+    <p class="list-notice__message" role={alert ? "alert" : undefined}>{message}</p>
     {#if action !== undefined}
         <Button
             variant="soft"

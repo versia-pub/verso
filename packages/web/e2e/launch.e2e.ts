@@ -17,11 +17,10 @@ test.use({
     ignoredConsoleErrors: [/Failed to load resource|streaming' failed: HTTP Authentication failed/],
 });
 
-const CANT_CONNECT = "Can't connect. Posts may be out of date.";
-
-const alerts = (page: Page): Locator => page.locator(".app-shell__alerts > div");
-const notice = (page: Page): Locator => page.locator("#app-shell-error-connection");
-const retryButton = (page: Page): Locator => alerts(page).getByRole("button", { name: "Retry" });
+// One that is fading out is inert, and may stand beside the one that takes its place.
+const toasts = (page: Page): Locator => page.locator(".toasts__item:not([inert])");
+const connection = (page: Page): Locator => toasts(page).filter({ hasText: "Can't reach" });
+const retryButton = (page: Page): Locator => toasts(page).getByRole("button", { name: "Retry" });
 
 /** Holds what a launch asks the server for, until the returned function is called. */
 const holdServer = async (page: Page): Promise<() => void> => {
@@ -51,7 +50,7 @@ test("shows the saved account, nav and posts before the server answers", async (
 
     await expect(accountMenu(page, username)).toBeVisible();
     await expect(article(page, text)).toHaveCount(1);
-    await expect(alerts(page)).toHaveCount(0);
+    await expect(toasts(page)).toHaveCount(0);
 });
 
 test("brings the saved posts up to date with what happened while away", async ({ page }) => {
@@ -110,7 +109,7 @@ test.describe("when scrolled down", () => {
 });
 
 test.describe("when the server can't be reached", () => {
-    test("shows one notice in place of the errors, over the saved posts", async ({ page }) => {
+    test("shows one toast in place of the errors, over the saved posts", async ({ page }) => {
         const text = newText("saved");
         await saveHome(page, text);
         let older = 0;
@@ -121,54 +120,55 @@ test.describe("when the server can't be reached", () => {
 
         await reloadUnreached(page);
 
-        await expect(notice(page)).toHaveText(CANT_CONNECT);
-        await expect(alerts(page)).toHaveCount(1);
+        await expect(connection(page).locator("p")).toHaveText(/^Can't reach \S+\.$/);
+        await expect(toasts(page)).toHaveCount(1);
         await expect(retryButton(page)).toHaveCount(1);
         await expect(page.getByText(/Couldn't load/)).toHaveCount(0);
         await expect(article(page, text)).toBeVisible();
         expect(older).toBe(0);
     });
 
-    test("shows only the notice over a saved Home without posts", async ({ page }) => {
+    test("shows only the toast over a saved Home without posts", async ({ page }) => {
         await saveHome(page);
         await expect.poll(async () => (await savedLaunch(page))?.home, { timeout: 10_000 })
             .toEqual([]);
 
         await reloadUnreached(page);
 
-        await expect(notice(page)).toHaveText(CANT_CONNECT);
+        await expect(connection(page)).toBeVisible();
+        await expect(toasts(page)).toHaveCount(1);
         await expect(page.getByText(/^Nothing here yet/)).toBeVisible();
         await expect(page.getByText(/Couldn't load posts/)).toHaveCount(0);
     });
 
-    test("removes the notice once the browser is online again", async ({ page }) => {
+    test("removes the toast once the browser is online again", async ({ page }) => {
         const text = newText("saved");
         await saveHome(page, text);
         const restore = await reloadUnreached(page);
-        await expect(notice(page)).toBeVisible();
+        await expect(connection(page)).toBeVisible();
         await restore();
 
         await page.evaluate(() => dispatchEvent(new Event("online")));
 
-        await expect(alerts(page)).toHaveCount(0);
+        await expect(toasts(page)).toHaveCount(0);
         await expect(article(page, text)).toBeVisible();
     });
 
-    test("removes the notice once the live socket opens", async ({ page }) => {
+    test("removes the toast once the live socket opens", async ({ page }) => {
         await saveHome(page, newText("saved"));
         let socket = false;
         const restore = await reloadUnreached(page, { socket: () => socket });
-        await expect(notice(page)).toBeVisible();
+        await expect(connection(page)).toBeVisible();
         await restore();
 
         socket = true;
         // Makes the socket reconnect now, without the `online` event that also retries.
         await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
-        await expect(alerts(page)).toHaveCount(0, { timeout: 15_000 });
+        await expect(toasts(page)).toHaveCount(0, { timeout: 15_000 });
     });
 
-    test("Retry keeps one calm notice until the instance answers too, then says so and moves focus", async ({ page }) => {
+    test("Retry keeps one toast until the instance answers too, then says so and keeps focus in the page", async ({ page }) => {
         await saveHome(page, newText("saved"));
         const restore = await reloadUnreached(page);
         await restore();
@@ -181,19 +181,33 @@ test.describe("when the server can't be reached", () => {
         await page.keyboard.press("Enter");
         await checked;
 
-        await expect(alerts(page).getByRole("button")).toHaveText("Retrying…");
-        await expect(alerts(page)).toHaveCount(1);
-        await expect(alerts(page).getByRole("alert")).toHaveCount(0);
+        await expect(toasts(page).getByRole("button", { name: "Retrying…" })).toBeFocused();
+        await expect(toasts(page)).toHaveCount(1);
 
         release();
 
-        await expect(alerts(page)).toHaveCount(0);
+        await expect(toasts(page)).toHaveCount(0);
         await expect(page.getByRole("status").filter({ hasText: "Connected." })).toHaveCount(1);
         await expect(page.locator("#main")).toBeFocused();
     });
+
+    test("Retry works from the toast over an open dialog", async ({ page }) => {
+        await saveHome(page, newText("saved"));
+        const restore = await reloadUnreached(page);
+        await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first()
+            .click();
+        const composer = page.getByRole("dialog", { name: "New post" });
+        await expect(composer).toBeVisible();
+        await restore();
+
+        await composer.getByRole("button", { name: "Retry" }).click();
+
+        await expect(toasts(page)).toHaveCount(0);
+        await expect(composer).toBeVisible();
+    });
 });
 
-test("shows the server's error, not the notice, when the account check is refused", async ({ page }) => {
+test("shows the server's own words, not the connection toast, when the account check is refused", async ({ page }) => {
     const text = newText("saved");
     await saveHome(page, text);
     await page.route(
@@ -204,9 +218,10 @@ test("shows the server's error, not the notice, when the account check is refuse
     await page.reload();
 
     // A refusal that isn't a 401 is tried three times before it shows.
-    await expect(alerts(page).filter({ hasText: "This account is suspended" }))
+    await expect(toasts(page).filter({ hasText: "This account is suspended" }))
         .toBeVisible({ timeout: 10_000 });
-    await expect(notice(page)).toHaveCount(0);
+    await expect(retryButton(page)).toBeVisible();
+    await expect(connection(page)).toHaveCount(0);
 });
 
 test("logging out deletes the saved launch", async ({ page }) => {
@@ -272,13 +287,34 @@ test.describe("for a logged-out visitor", () => {
         expect(await savedLaunch(page)).toBeUndefined();
     });
 
-    test("shows the instance's error, not the notice, when it can't be loaded", async ({ page }) => {
+    test("shows the connection toast when the instance can't be reached", async ({ page }) => {
         await page.route(`**${INSTANCE}`, (route) => route.abort());
 
         await page.goto("/");
 
-        await expect(alerts(page).filter({ hasText: "Couldn't load the instance" })).toBeVisible();
-        await expect(notice(page)).toHaveCount(0);
+        await expect(connection(page)).toBeVisible();
+        await expect(toasts(page)).toHaveCount(1);
+    });
+
+    test("shows the instance's refusal until a Retry loads it", async ({ page }) => {
+        await page.route(
+            `**${INSTANCE}`,
+            (route) => route.fulfill({ status: 403, json: { error: "Not for you" } }),
+        );
+        await page.goto("/");
+        const refusal = toasts(page).filter({ hasText: "Couldn't load the server's details." });
+        await expect(refusal).toBeVisible();
+        const again = page.waitForResponse((response) =>
+            new URL(response.url()).pathname === INSTANCE
+        );
+
+        await retryButton(page).click();
+        await again;
+
+        await expect(refusal).toBeVisible();
+        await page.unroute(`**${INSTANCE}`);
+        await retryButton(page).click();
+        await expect(toasts(page)).toHaveCount(0);
     });
 });
 
@@ -314,7 +350,7 @@ for (const { name, script } of brokenStores) {
 
         await expect(accountMenu(page, username)).toBeVisible();
         await expect(article(page, text)).toBeVisible();
-        await expect(alerts(page)).toHaveCount(0);
+        await expect(toasts(page)).toHaveCount(0);
         expect(await page.evaluate(() => "storeAsked" in globalThis)).toBe(true);
     });
 }

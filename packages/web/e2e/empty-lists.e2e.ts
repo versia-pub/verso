@@ -92,7 +92,8 @@ test.describe("when the server can't be reached", () => {
 
             const main = page.getByRole("main");
             await expect(main.getByText(title, { exact: true })).toBeVisible();
-            await expect(main.getByRole("button", { name: "Retry" })).toBeVisible();
+            await expect(page.locator(".toasts__item").getByRole("button", { name: "Retry" }))
+                .toBeVisible();
         });
     }
 });

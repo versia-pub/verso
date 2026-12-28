@@ -329,19 +329,21 @@ test.describe("when the server can't be reached", () => {
         ],
     });
 
-    test("the notice fits", async ({ page }) => {
+    test("the connection toast fits", async ({ page }) => {
         await saveHome(page, newText("saved"));
         await reloadUnreached(page);
 
         await enlarge(page);
 
-        const notice = page.locator(".app-shell__alerts .list-notice");
-        await expect(notice).toBeVisible();
-        const cut = await notice.locator("p, button").evaluateAll((parts) =>
+        const toast = page.locator(".toasts__item");
+        await expect(toast).toContainText("Can't reach");
+        await settled(page);
+        // Dismiss reaches past its box by its hit area, so only the words are measured.
+        const cut = await toast.locator("p, .toasts__action").evaluateAll((parts) =>
             parts.filter((part) => part.scrollWidth > part.clientWidth).length
         );
         expect(cut).toBe(0);
-        await expectFits(page, page.locator("body"), "the notice");
+        await expectFits(page, page.locator("body"), "the toast");
     });
 });
 

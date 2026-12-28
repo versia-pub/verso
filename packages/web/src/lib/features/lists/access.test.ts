@@ -25,7 +25,7 @@ const signedIn = {
     session: { loading: false, signedIn: true, account: { permissions: ["owner:list"] } },
     instance: undefined,
     client: {},
-    errors: [],
+    failed: false,
 };
 
 Deno.test("looks up a viewer's lists and their load", () => {

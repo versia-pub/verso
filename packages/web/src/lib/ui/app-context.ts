@@ -84,8 +84,8 @@ export type App = {
     readonly relationships: RelationshipActions | undefined;
     /** Fetches the statuses the store lacks, once the account is known or for a signed-out visitor. */
     readonly lookup: StatusLookup | undefined;
-    /** What went wrong, as the shell's banner shows it. */
-    readonly errors: readonly AppError[];
+    /** Whether the account or the instance couldn't be checked, as a toast says. */
+    readonly failed: boolean;
     /** The messages shown over the page. */
     readonly toasts: Toasts;
     /** The full composer, which the layout shows over the page. */
@@ -116,19 +116,6 @@ export type ComposerOpener = {
     readonly isOpen: boolean;
     /** How many times it has closed, so a composer that replaced it can read the draft it saved. */
     readonly closes: number;
-};
-
-/** Something that went wrong, shown above the page. */
-export type AppError = {
-    /** Tells it apart from the other errors shown. */
-    readonly id: string;
-    readonly message: string;
-    /** `danger` for a failure, or none for a calm notice. */
-    readonly tone?: "danger";
-    /** Tries again, if that may help. */
-    readonly retry?: () => void;
-    /** Whether a retry is running, so Retry keeps its focus but does nothing. */
-    readonly busy?: boolean;
 };
 
 const key = Symbol("app");

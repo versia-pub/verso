@@ -22,6 +22,7 @@ import {
 } from "../lib/app/appearance.ts";
 import { PageRefresh } from "../lib/app/page-refresh.svelte.ts";
 import { PageTopBar } from "../lib/app/page-top-bar.svelte.ts";
+import { toastErrors } from "../lib/app/error-toasts.svelte.ts";
 import { ComposerHost } from "../lib/app/composer-host.svelte.ts";
 import { DialogHost } from "../lib/app/dialog-host.svelte.ts";
 import { Outbox } from "../lib/app/outbox.svelte.ts";
@@ -60,7 +61,7 @@ import { createSession } from "../lib/session/state.svelte.ts";
 import { deviceStore } from "../lib/session/stored.ts";
 import { announce } from "../lib/ui/announce.svelte.ts";
 import { failedToLoad } from "../lib/ui/failed-to-load.ts";
-import { type AppError, provideApp } from "../lib/ui/app-context.ts";
+import { provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import { Toasts } from "../lib/ui/toasts.ts";
 import type { TopBarContent } from "../lib/ui/top-bar.svelte";
@@ -97,10 +98,16 @@ afterNavigate(({ type, from, to }) => {
 const pageTopBar = new PageTopBar();
 const context = browserContext();
 const session = createSession(context);
-const instance = new InstanceState(() => createClient(location.origin).instance.get());
+const fetchInstance = () => createClient(location.origin).instance.get();
+const instance = new InstanceState(fetchInstance);
 if (launch !== undefined) instance.seed(launch.instance);
 let started = false;
-const toasts = new Toasts({ server: () => instance.current?.domain ?? location.host });
+const toasts = new Toasts({
+    server: () => instance.current?.domain ?? location.host,
+    announce,
+    // Typed, as `reconnect` is given `toasts`.
+    reconnect: (): Promise<boolean> => reconnect.retry(),
+});
 // Replies then show without their parent, so the viewer should know.
 const lookupFailed = (thrown: unknown, again: () => Promise<void>): void => {
     // The first run reports how the lookup failed, and a Retry asks again.
@@ -134,6 +141,8 @@ const reconnect = new Reconnect({
     instance,
     live: () => runtime.current?.live?.state,
     wake: () => runtime.current?.live?.wake(),
+    toasts,
+    ping: fetchInstance,
 });
 const composer = new ComposerHost(session);
 const report = new DialogHost<ReportTarget>(session);
@@ -222,8 +231,8 @@ provideApp({
     get lookup() {
         return runtime.current?.lookup;
     },
-    get errors() {
-        return errors;
+    get failed() {
+        return failed;
     },
     toasts,
     composer,
@@ -273,55 +282,20 @@ const entries = $derived(
     ),
 );
 const unreachable = $derived(reconnect.unreachable);
-const CANT_CONNECT = "Can't connect. Posts may be out of date.";
-
-const retryConnection = async (): Promise<void> => {
-    await reconnect.retry();
-    if (unreachable) announce(CANT_CONNECT);
-};
 
 let wasUnreachable = false;
 $effect(() => {
-    if (unreachable) announce(CANT_CONNECT);
-    else if (wasUnreachable && session.confirmed && instance.error === undefined) {
+    if (wasUnreachable && !unreachable && session.confirmed && instance.error === undefined) {
         announce("Connected.");
     }
 
     wasUnreachable = unreachable;
 });
 
-const errors = $derived.by((): AppError[] => {
-    // What was saved is on screen, so one notice stands in for the errors.
-    if (unreachable) {
-        return [{
-            id: "connection",
-            message: CANT_CONNECT,
-            retry: () => void retryConnection(),
-            busy: reconnect.busy,
-        }];
-    }
-
-    const shown: AppError[] = [];
-
-    if (session.error !== undefined) {
-        shown.push({
-            id: "session",
-            tone: "danger",
-            message: session.error,
-            retry: session.signedIn && !session.confirmed ? () => void session.retry() : undefined,
-        });
-    }
-    if (instance.error !== undefined) {
-        shown.push({
-            id: "instance",
-            tone: "danger",
-            message: instance.error,
-            retry: () => void instance.load(),
-        });
-    }
-
-    return shown;
-});
+const failed = $derived(
+    unreachable || session.error !== undefined || instance.error !== undefined,
+);
+toastErrors({ session, instance, toasts });
 
 // The error page takes the place of any page, so it gets the plain shell.
 const isUnder = (path: string): boolean =>
@@ -366,7 +340,6 @@ const shell = $derived({
     instance: instance.current,
     entries,
     pathname: page.url.pathname,
-    errors,
     toasts,
     onCompose: () => composer.open(),
     refresh: pageRefresh,

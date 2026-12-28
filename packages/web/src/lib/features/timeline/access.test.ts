@@ -7,7 +7,7 @@ const app = (over: Partial<ReadApp>): ReadApp => ({
     session: { loading: false, signedIn: false },
     instance: instance([]),
     client: undefined,
-    errors: [],
+    failed: false,
     ...over,
 });
 
@@ -16,7 +16,7 @@ const signedIn = { loading: false, signedIn: true };
 Deno.test("waits while the session loads, even with an error", () => {
     const session = { loading: true, signedIn: true };
 
-    assertEquals(readState(app({ session, client: {}, errors: [{}] })), "loading");
+    assertEquals(readState(app({ session, client: {}, failed: true })), "loading");
 });
 
 Deno.test("a signed-in account is ready once it has a client", () => {
@@ -25,12 +25,12 @@ Deno.test("a signed-in account is ready once it has a client", () => {
 
 Deno.test("a signed-in account waits for its client, and fails if there is an error", () => {
     assertEquals(readState(app({ session: signedIn })), "loading");
-    assertEquals(readState(app({ session: signedIn, errors: [{}] })), "failed");
+    assertEquals(readState(app({ session: signedIn, failed: true })), "failed");
 });
 
 Deno.test("a signed-out visitor waits for the instance, and fails if there is an error", () => {
     assertEquals(readState(app({ instance: undefined })), "loading");
-    assertEquals(readState(app({ instance: undefined, errors: [{}] })), "failed");
+    assertEquals(readState(app({ instance: undefined, failed: true })), "failed");
 });
 
 Deno.test("a signed-out visitor is ready when the instance lets anyone read, else logs in", () => {

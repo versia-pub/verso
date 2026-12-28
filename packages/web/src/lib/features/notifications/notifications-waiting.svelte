@@ -16,9 +16,9 @@ let { tab, compact = false }: Props = $props();
 
 const app = useApp();
 
-// The notice at the top of the app says what went wrong and has the Retry button.
+// A toast says what went wrong and has the Retry button.
 const failed = $derived(
-    !app.session.loading && !app.session.pending && app.errors.length > 0,
+    !app.session.loading && !app.session.pending && app.failed,
 );
 </script>
 

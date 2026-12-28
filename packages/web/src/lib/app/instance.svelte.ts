@@ -3,7 +3,7 @@
  * @module
  */
 import type { Instance } from "../api/mod.ts";
-import { isUnreached, messageOf } from "../errors.ts";
+import { isUnreached } from "../errors.ts";
 
 /** The instance the app is served from. A failed load keeps what it held. */
 export class InstanceState {
@@ -46,7 +46,7 @@ export class InstanceState {
             this.error = undefined;
             this.unreached = false;
         } catch (thrown) {
-            this.error = `Couldn't load the instance: ${messageOf(thrown)}`;
+            this.error = "Couldn't load the server's details.";
             this.unreached = isUnreached(thrown);
         }
     }

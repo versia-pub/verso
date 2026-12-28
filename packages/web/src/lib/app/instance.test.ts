@@ -33,7 +33,7 @@ Deno.test("a failed load keeps the saved instance and says why, until one works"
     fail = false;
     await instance.load();
 
-    assertEquals(failed, [saved, false, "Couldn't load the instance: down"]);
+    assertEquals(failed, [saved, false, "Couldn't load the server's details."]);
     assertEquals([instance.current, instance.confirmed, instance.error], [served, true, undefined]);
 });
 

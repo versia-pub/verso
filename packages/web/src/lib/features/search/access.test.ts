@@ -13,7 +13,7 @@ const appOf = (
     },
     instance: { configuration: { permissions: { anonymous } } },
     client: {},
-    errors: [],
+    failed: false,
 });
 
 Deno.test("a visitor searches by the search permission, not the one to read posts", () => {
@@ -33,7 +33,7 @@ Deno.test("an account that couldn't be checked is left to the server", () => {
 Deno.test("search waits for the session and says when it can't load", () => {
     const app = appOf(false, ["search"]);
     const loading = { ...app, session: { ...app.session, loading: true } };
-    const lost = { ...app, instance: undefined, errors: ["offline"] };
+    const lost = { ...app, instance: undefined, failed: true };
 
     assertEquals(searchAccess(loading), "loading");
     assertEquals(searchAccess(lost), "failed");

@@ -71,7 +71,7 @@ Media files aren't saved.
 [`launch.ts`](../packages/web/src/lib/app/launch.ts) reads it.
 
 The next launch shows the record before asking the server for current data. If the server can't be
-reached, the saved posts stay up under a notice with a Retry button.
+reached, the saved posts stay up and a message with a Retry button says so.
 
 The record is deleted when the account logs out, its token is refused or you switch accounts. A
 different version of the app deletes it too.
