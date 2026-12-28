@@ -73,7 +73,7 @@ const turnsOn =
         </button>
         <button
             type="button"
-            class="status-actions__action status-actions__action--tint"
+            class="status-actions__action"
             aria-label={actionLabel(`Boost post by ${author}`, status.reblogs_count, "boost", "boosts")}
             aria-pressed={status.reblogged ?? false}
             disabled={handlers.onboost === undefined}
@@ -185,7 +185,7 @@ const turnsOn =
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        row-gap: calc(var(--size-target) - var(--size-action));
+        row-gap: max(var(--space-3), calc(var(--size-target) - var(--size-action)));
 
         /* Room for the pressed areas under a picture, where the gap above is too small for them. */
         @media (pointer: coarse) {
@@ -235,7 +235,7 @@ const turnsOn =
             z-index: -1;
             inset-block: 0;
             inset-inline: calc(-1 * var(--status-actions-bleed));
-            border-radius: var(--radius-pill);
+            border-radius: var(--radius-md);
             transition: background-color var(--duration-fast) var(--ease-out);
         }
 
@@ -276,11 +276,6 @@ const turnsOn =
         &.status-actions__action--fill[aria-pressed="true"] :global(svg) {
             fill: currentColor;
         }
-
-        /* An icon with no filled form shows it is on with its hover box instead. */
-        &.status-actions__action--tint[aria-pressed="true"]:not(:disabled)::before {
-            background: color-mix(in srgb, var(--link) 14%, transparent);
-        }
     }
 
     /* Two bleeds apart, so neighbouring hover boxes meet without overlapping. */
@@ -293,7 +288,7 @@ const turnsOn =
         display: inline-flex;
 
         &.status-actions__icon--favourite {
-            animation: status-actions-pop var(--duration-spring) both;
+            animation: status-actions-pop var(--duration-spring) var(--ease-out);
         }
 
         &.status-actions__icon--boost {
@@ -323,18 +318,8 @@ const turnsOn =
     }
 
     @keyframes status-actions-pop {
-        0% {
-            scale: 1;
-            animation-timing-function: var(--ease-out);
-        }
-
-        35% {
-            scale: 1.25;
-            animation-timing-function: var(--ease-spring);
-        }
-
-        100% {
-            scale: 1;
+        40% {
+            scale: 1.12;
         }
     }
 
@@ -361,12 +346,16 @@ const turnsOn =
     @keyframes status-actions-burst {
         from {
             opacity: 1;
-            transform: translateY(0) scale(1);
+            transform: translateY(0);
+        }
+
+        60% {
+            opacity: 1;
         }
 
         to {
             opacity: 0;
-            transform: translateY(calc(-1 * var(--space-3))) scale(0);
+            transform: translateY(calc(-1 * var(--space-5))) scale(0.5);
         }
     }
 
@@ -388,10 +377,6 @@ const turnsOn =
 
     .status-actions__action:active:not(:disabled)::before {
         background: var(--press);
-    }
-
-    .status-actions__action.status-actions__action--tint[aria-pressed="true"]:active:not(:disabled)::before {
-        background: color-mix(in srgb, var(--link) 24%, transparent);
     }
 }
 </style>
