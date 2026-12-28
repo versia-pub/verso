@@ -1,10 +1,10 @@
 import type { Locator } from "@playwright/test";
-import { expect, logIn, newUsername, test } from "./fixtures.ts";
+import { expect, logIn, newText, newUsername, post, test, tokenOf } from "./fixtures.ts";
 
 test.use({
     viewport: { width: 1280, height: 900 },
-    // The request the test aborts.
-    ignoredConsoleErrors: [/net::ERR_FAILED/],
+    // The requests the tests abort or refuse.
+    ignoredConsoleErrors: [/net::ERR_FAILED|status of 500/],
 });
 
 /** The box once fades and rises have ended. */
@@ -40,4 +40,25 @@ test("an error toast over the composer shows once, and stays in its place as it 
     expect(await boxOf(toasts)).toEqual(over);
     await page.getByRole("button", { name: "Dismiss" }).click();
     await expect(page.locator(".toasts__item")).toHaveCount(0);
+});
+
+test("Retry by keyboard likes the post the server refused to, and gives focus back", async ({ page }) => {
+    await logIn(page, newUsername("retry"));
+    const text = newText("retry");
+    await post(page, await tokenOf(page), text);
+    await page.goto("/");
+    const favourite = "**/api/v1/statuses/*/favourite";
+    await page.route(favourite, (route) => route.fulfill({ status: 500 }));
+    const like = page.getByRole("article").filter({ hasText: text })
+        .getByRole("button", { name: /^Like/ });
+    const toasts = page.locator(".toasts__item").filter({ visible: true });
+
+    await like.click();
+    await expect(toasts).toContainText("Couldn't like the post.");
+    await page.unroute(favourite);
+    await toasts.getByRole("button", { name: "Retry" }).press("Enter");
+
+    await expect(like).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".toasts__item")).toHaveCount(0);
+    await expect(like).toBeFocused();
 });

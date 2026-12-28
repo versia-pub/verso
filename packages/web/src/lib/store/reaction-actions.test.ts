@@ -358,10 +358,11 @@ Deno.test("a failure for a status removed meanwhile rejects and doesn't bring it
     assertEquals(store.status(id), undefined);
 });
 
-Deno.test("reacting to a status that isn't stored rejects and asks nothing", async () => {
+Deno.test("reacting to a status that isn't stored does nothing", async () => {
     const { calls, reactions } = setup();
 
-    await assertRejects(() => reactions.set("unknown", thumb, true), Error, "isn't in the store");
+    await reactions.set("unknown", thumb, true);
+
     assertEquals(calls, []);
 });
 

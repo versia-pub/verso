@@ -9,7 +9,7 @@ import type { ReactionEmoji } from "../../store/reaction-actions.ts";
 import type { App } from "../../ui/app-context.ts";
 import { brandIcon } from "../../ui/brand.ts";
 import type { StatusHandlers } from "../../ui/status/handlers.ts";
-import { actionError } from "../../ui/status/labels.ts";
+import { actionTask } from "../../ui/status/labels.ts";
 
 /** The instance's domain, for the handle of a local account. */
 export const domainOf = (app: Pick<App, "instance">): string =>
@@ -57,7 +57,8 @@ const toggleOf = (
     return actions && ((status, action) => {
         const { id, wasOn } = actionTarget(status, action);
 
-        void toasts.act(actions.toggle(id, action), actionError(action, wasOn));
+        // Set rather than toggled, so a Retry never undoes what the viewer did since.
+        void toasts.act(() => actions.set(id, action, !wasOn), actionTask(action, wasOn, id));
     });
 };
 
@@ -76,12 +77,13 @@ const voteOf = (
     const { polls, toasts } = app;
 
     return polls && (async (status, choices) => {
+        const { id } = status.reblog ?? status;
         const vote = async (): Promise<void> => {
-            const outcome = await polls.vote((status.reblog ?? status).id, choices);
-            if (outcome !== "voted") toasts.show(refusals[outcome]);
+            const outcome = await polls.vote(id, choices);
+            if (outcome === "ended" || outcome === "already") toasts.show(refusals[outcome]);
         };
 
-        await toasts.act(vote(), "Couldn't vote. Try again.");
+        await toasts.act(vote, { what: "vote", id });
     });
 };
 
@@ -95,20 +97,19 @@ export const reactOf = (
     const { reactions, toasts } = app;
 
     return reactions && ((status, emoji, on) => {
+        const { id } = status.reblog ?? status;
         const react = async (): Promise<void> => {
             try {
-                await reactions.set((status.reblog ?? status).id, emoji, on);
+                await reactions.set(id, emoji, on);
             } catch (thrown) {
                 if (!on || !(thrown instanceof ApiError) || thrown.status !== 422) throw thrown;
 
                 toasts.show("This server can't use that emoji in reactions.", "error");
             }
         };
-        const failed = on
-            ? "Couldn't react. Try again."
-            : "Couldn't remove your reaction. Try again.";
+        const what = on ? "react" : "remove your reaction";
 
-        void toasts.act(react(), failed);
+        void toasts.act(react, { what, id: `${id}:${emoji.name}` });
     });
 };
 

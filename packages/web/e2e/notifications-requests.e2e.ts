@@ -130,7 +130,10 @@ test.describe("when the server refuses an answer", () => {
         const mine = await post(page, await tokenOf(page), "Hello");
         const name = `Mira ${newUsername("r")}`;
         await askToFollow(page, browser, mine, [name]);
-        await page.route("**/api/v1/follow_requests/*/authorize", (route) => route.abort());
+        await page.route(
+            "**/api/v1/follow_requests/*/authorize",
+            (route) => route.fulfill({ status: 500 }),
+        );
 
         await page.goto("/notifications/requests");
         await page.getByRole("button", { name: `Accept follow request from ${name}` }).click();
@@ -147,7 +150,10 @@ test.describe("when the server refuses an answer", () => {
         const mine = await post(page, await tokenOf(page), "Hello");
         const name = `Sana ${newUsername("r")}`;
         await askToFollow(page, browser, mine, [name]);
-        await page.route("**/api/v1/follow_requests/*/reject", (route) => route.abort());
+        await page.route(
+            "**/api/v1/follow_requests/*/reject",
+            (route) => route.fulfill({ status: 500 }),
+        );
 
         await page.goto("/notifications");
         await page.getByRole("button", { name: `Decline follow request from ${name}` }).click();

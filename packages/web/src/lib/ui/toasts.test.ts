@@ -4,7 +4,9 @@ import { flushSync } from "svelte";
 import { importRunes } from "../testing/runes.ts";
 import { LIFETIME, Toasts } from "./toasts.ts";
 
-const { observe } = await importRunes<typeof import("../testing/root.svelte.ts")>(
+const { observe } = await importRunes<
+    typeof import("../testing/root.svelte.ts")
+>(
     import.meta.resolve("../testing/root.svelte.ts"),
 );
 
@@ -219,27 +221,21 @@ Deno.test(
     }),
 );
 
-Deno.test("act resolves true and shows nothing when the call resolves", async () => {
-    const toasts = new Toasts();
+Deno.test(
+    "a message's button dismisses it and runs the newest action",
+    timed((_time, toasts) => {
+        const ran: string[] = [];
+        toasts.show("Deleted", "info", {
+            label: "Undo",
+            run: () => ran.push("first"),
+        });
+        const id = toasts.show("Deleted", "info", {
+            label: "Undo",
+            run: () => ran.push(`second, with ${toasts.items.length} shown`),
+        });
 
-    const ok = await toasts.act(Promise.resolve(), "Failed");
+        toasts.press(id);
 
-    assertEquals(ok, true);
-    assertEquals(messages(toasts), []);
-});
-
-Deno.test("act shows one error and resolves false when the call rejects", async () => {
-    const toasts = new Toasts();
-
-    const ok = await toasts.act(Promise.reject(new Error("no")), "Failed");
-
-    assertEquals(ok, false);
-    assertEquals(toasts.items.map(({ message, kind }) => [message, kind]), [["Failed", "error"]]);
-});
-
-Deno.test("act resolves true for no call", async () => {
-    const toasts = new Toasts();
-
-    assertEquals(await toasts.act(undefined, "Failed"), true);
-    assertEquals(messages(toasts), []);
-});
+        assertEquals(ran, ["second, with 0 shown"]);
+    }),
+);

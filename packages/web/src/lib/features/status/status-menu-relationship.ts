@@ -5,7 +5,7 @@
 import type { AccountMute, Client, Relationship } from "../../api/mod.ts";
 import type { RelationshipActions } from "../../store/relationship-actions.ts";
 import type { Store } from "../../store/store.ts";
-import type { Toasts } from "../../ui/toasts.ts";
+import type { Task, Toasts } from "../../ui/toasts.ts";
 
 /** What the menu can do about the author of a post. */
 export type RelationshipChoice =
@@ -85,10 +85,10 @@ export const relationshipLoad = (
     };
 };
 
-/** Mutes or blocks once `load` has the relationship, and shows `error` if either of them fails. */
+/** Mutes or blocks once `load` has the relationship, and offers a Retry if either of them fails. */
 export const confirmChoice = (
     load: () => Promise<void>,
     choose: () => Promise<unknown>,
-    error: string,
+    task: Task,
     toasts: Pick<Toasts, "act">,
-): Promise<boolean> => toasts.act(load().then(choose), error);
+): Promise<boolean> => toasts.act(() => load().then(choose), task);

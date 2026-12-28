@@ -78,11 +78,12 @@ export class ReactionActions {
 
     /**
      * Sets the viewer's reaction on the status `id`, not a boost of it, unless one with this emoji
-     * is being set. Rejects with the server's error after putting the reaction back.
+     * is being set or the status is gone. Rejects with the server's error after putting the
+     * reaction back.
      */
     async set(id: string, emoji: ReactionEmoji, on: boolean): Promise<void> {
         const current = this.#store.status(id);
-        if (current === undefined) throw new Error(`The status ${id} isn't in the store`);
+        if (current === undefined) return;
 
         const key = `${id}:${emoji.name}`;
         const optimistic = withMine(current, emoji, on);

@@ -24,10 +24,14 @@ export class PollActions {
     /**
      * Votes for `choices` in the poll of the status `statusId`, which is the one shown and not a
      * boost of it. Nothing shows before the server answers, as a vote is final. Rejects with the
-     * server's error, unless it refused because the poll ended or the viewer had voted.
+     * server's error, unless it refused because the poll ended or the viewer had voted. Undefined,
+     * asking nothing, for a status that is gone.
      */
-    async vote(statusId: string, choices: readonly number[]): Promise<VoteOutcome> {
-        const pollId = this.#store.status(statusId)?.poll?.id;
+    async vote(statusId: string, choices: readonly number[]): Promise<VoteOutcome | undefined> {
+        const status = this.#store.status(statusId);
+        if (status === undefined) return undefined;
+
+        const pollId = status.poll?.id;
         if (pollId === undefined) {
             throw new Error(`The status ${statusId} has no poll in the store`);
         }

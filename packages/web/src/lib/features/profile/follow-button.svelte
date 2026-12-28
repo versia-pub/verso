@@ -19,10 +19,10 @@ const button = $derived(relationButton(relationship, `@${account.acct}`));
 
 // The store shows the change at once and puts it back if the server refuses.
 const press = (): void => {
-    const { relationships, toasts } = app;
-    const { action, error } = button;
+    const { action, task } = button;
+    const { id } = account;
 
-    void toasts.act(relationships?.[action](account.id), error);
+    void app.toasts.act(() => app.relationships?.[action](id), { what: task, id });
 };
 </script>
 

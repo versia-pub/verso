@@ -4,6 +4,7 @@ import { status } from "../../api/testing.ts";
 import { fakeInstance, type Reply } from "../../session/testing.ts";
 import { type ActionApi, StatusActions } from "../../store/actions.ts";
 import { Store } from "../../store/store.ts";
+import { settle } from "../../live/testing.ts";
 import { Toasts } from "../../ui/toasts.ts";
 import type { ComposerTarget } from "../compose/target.ts";
 import { pinnedFeedName } from "../profile/sources.ts";
@@ -61,13 +62,13 @@ const withClipboardItem = async (present: boolean, test: () => Promise<void>): P
 };
 
 const COPIES = [
-    { what: "link", done: "Link copied.", failed: "Couldn't copy the link. Try again." },
+    { what: "link", done: "Link copied.", failed: "Couldn't copy the link." },
     {
         what: "originalLink",
         done: "Original link copied.",
-        failed: "Couldn't copy the original link. Try again.",
+        failed: "Couldn't copy the original link.",
     },
-    { what: "text", done: "Text copied.", failed: "Couldn't copy the text. Try again." },
+    { what: "text", done: "Text copied.", failed: "Couldn't copy the text." },
 ] as const;
 
 for (const { what, done, failed } of COPIES) {
@@ -85,6 +86,21 @@ for (const { what, done, failed } of COPIES) {
         assertEquals([refused, messagesOf(toasts)], [[`error: ${failed}`], [`error: ${failed}`]]);
     });
 }
+
+Deno.test("a Retry of a copy says it worked once it does", async () => {
+    const toasts = new Toasts();
+    let refused = true;
+    const target = {
+        writeText: () => refused ? Promise.reject(new Error("no")) : Promise.resolve(),
+    };
+
+    await copy("link", "a", target, toasts);
+    refused = false;
+    toasts.press(toasts.items[0].id);
+    await settle();
+
+    assertEquals(messagesOf(toasts), ["info: Link copied."]);
+});
 
 const body = { id: "10", newer_field: true };
 
@@ -114,7 +130,7 @@ for (const present of [true, false]) {
         );
 
         assertEquals(target.written, []);
-        assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response. Try again."]);
+        assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response."]);
     });
 }
 
@@ -143,6 +159,41 @@ Deno.test("copying the response again while it is fetched does nothing", async (
     });
 });
 
+Deno.test("a Retry of the response copy fetches it again", async () => {
+    const toasts = new Toasts();
+    const target = clipboard();
+    let fetches = 0;
+    const get = () => ++fetches === 1 ? Promise.reject(new Error("no")) : Promise.resolve(body);
+
+    await withClipboardItem(true, async () => {
+        await copyResponse("10", get, target, toasts);
+        toasts.press(toasts.items[0].id);
+        await settle();
+    });
+
+    assertEquals([fetches, target.written.length], [2, 1]);
+    assertEquals(messagesOf(toasts), ["info: API response copied."]);
+});
+
+Deno.test("copying the response again during its Retry leaves the Retry to report", async () => {
+    const toasts = new Toasts();
+    const target = clipboard();
+    const retry = Promise.withResolvers<unknown>();
+    let fetches = 0;
+    const get = () => ++fetches === 1 ? Promise.reject(new Error("no")) : retry.promise;
+
+    await withClipboardItem(true, async () => {
+        await copyResponse("10", get, target, toasts);
+        toasts.press(toasts.items[0].id);
+        await copyResponse("10", get, target, toasts);
+        retry.reject(new Error("no"));
+        await settle();
+    });
+
+    assertEquals(fetches, 2);
+    assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response."]);
+});
+
 Deno.test("with no clipboard the response isn't fetched", async () => {
     const toasts = new Toasts();
     let fetched = false;
@@ -150,7 +201,7 @@ Deno.test("with no clipboard the response isn't fetched", async () => {
     await copyResponse("10", () => Promise.resolve(fetched = true), undefined, toasts);
 
     assertEquals(fetched, false);
-    assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response. Try again."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response."]);
 });
 
 /** Actions over a store with one status, whose calls answer `reply` or fail with `failure`. */

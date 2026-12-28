@@ -79,32 +79,48 @@ const onBeforeToggle = (event: ToggleEvent): void => {
     failed = false;
     if (menu.others === undefined || load === undefined) return;
 
-    const error = `Couldn't load your relationship with ${handle}. Try again.`;
-    void app.toasts.act(load(), error).then((loaded) => failed = !loaded);
+    // Read now, as a Retry can come once this post has gone.
+    const fetch = load;
+    const loadAgain = async (): Promise<void> => {
+        await fetch();
+        failed = false;
+    };
+    const task = { what: `load your relationship with ${handle}`, id: authorId };
+    void app.toasts.act(loadAgain, task).then((loaded) => failed = !loaded);
 };
 
 const back = (): void => {
     view = "menu";
 };
 
-const change = (choice: RelationshipChoice, mute?: AccountMute): Promise<void> | undefined => {
-    const { relationships, store, toasts } = app;
-    if (relationships === undefined || store === undefined) return undefined;
+// Reads who it is about at once, as a Retry can come once this post has gone.
+const change = (
+    choice: RelationshipChoice,
+    mute?: AccountMute,
+): () => Promise<void> | undefined => {
+    const account = { id: authorId, handle };
 
-    const context = { relationships, store: store.store, toasts };
+    return () => {
+        const { relationships, store, toasts } = app;
+        if (relationships === undefined || store === undefined) return undefined;
 
-    return changeRelationship(choice, { id: authorId, handle }, context, mute);
+        const context = { relationships, store: store.store, toasts };
+
+        return changeRelationship(choice, account, context, mute);
+    };
 };
 
 // For a mute or block chosen after the fetch failed, which fetches again first.
 const changeOnceLoaded = (
     choice: "mute" | "block",
-    error: string,
+    what: string,
     mute?: AccountMute,
 ): void => {
     if (load === undefined) return;
 
-    void confirmChoice(load, async () => await change(choice, mute), error, app.toasts);
+    const make = change(choice, mute);
+    const task = { what, id: authorId };
+    void confirmChoice(load, async () => await make(), task, app.toasts);
 };
 
 // A dialog returns focus to what had it, and Safari doesn't focus a clicked button.
@@ -197,8 +213,8 @@ const chooseOther = (id: "follow" | "mute" | "block"): void => {
     if (id === "mute" && others.mute.action === "mute") view = "mute";
     else if (id === "block" && others.block.action === "block") view = "block";
     else {
-        const { action, error } = others[id];
-        void app.toasts.act(change(action), error);
+        const { action, task } = others[id];
+        void app.toasts.act(change(action), { what: task, id: authorId });
     }
 };
 
@@ -291,8 +307,8 @@ const choose = (id: ItemId): void => {
             {handle}
             {rows}
             onback={back}
-            onmute={(mute) => changeOnceLoaded("mute", strangerMenu(handle).mute.error, mute)}
-            onblock={() => changeOnceLoaded("block", strangerMenu(handle).block.error)}
+            onmute={(mute) => changeOnceLoaded("mute", strangerMenu(handle).mute.task, mute)}
+            onblock={() => changeOnceLoaded("block", strangerMenu(handle).block.task)}
         />
     {/if}
 </MenuContent>

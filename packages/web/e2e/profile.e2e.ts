@@ -285,7 +285,7 @@ test("a refused note keeps the text and the next blur sends it again", async ({ 
     await field.fill("Try me");
     await other.keyboard.press("Tab");
 
-    await expect(other.getByText("Couldn't save your note. Try again.")).toBeVisible();
+    await expect(other.getByText("Couldn't save your note.")).toBeVisible();
     await expect(field).toHaveValue("Try me");
 
     await other.unroute(notePath);

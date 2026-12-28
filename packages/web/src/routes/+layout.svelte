@@ -99,7 +99,7 @@ const session = createSession(context);
 const instance = new InstanceState(() => createClient(location.origin).instance.get());
 if (launch !== undefined) instance.seed(launch.instance);
 let started = false;
-const toasts = new Toasts();
+const toasts = new Toasts({ server: () => instance.current?.domain ?? location.host });
 // Replies then show without their parent, so the viewer should know.
 const lookupFailed = (): void => void toasts.show("Couldn't load some posts.", "error");
 
@@ -160,6 +160,15 @@ const search = new SearchState({
     signedIn: () => session.signedIn,
     origin: location.origin,
     domain: () => instance.current?.domain,
+});
+
+// A Retry would act as whichever account is current when it is pressed.
+let tasksAccount = untrack(() => session.currentId);
+$effect(() => {
+    if (session.currentId === tasksAccount) return;
+
+    tasksAccount = session.currentId;
+    toasts.forgetTasks();
 });
 
 $effect(() => {

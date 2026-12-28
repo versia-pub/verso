@@ -250,7 +250,7 @@ test.describe("while the relationship is fetched", () => {
 
         await expect(toast(
             page,
-            `Couldn't load your relationship with @${author.username}. Try again.`,
+            `Couldn't load your relationship with @${author.username}.`,
         )).toBeVisible();
         await expect(item(menu, "Mute…")).not.toHaveAttribute("aria-disabled");
         await expect(item(menu, "Block…")).not.toHaveAttribute("aria-disabled");

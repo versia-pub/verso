@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { relationship } from "../../api/testing.ts";
-import { listError, MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
+import { listTask, MUTE_DURATIONS, profileMenu } from "./profile-menu.ts";
 
 const menu = (fields: Parameters<typeof relationship>[0]) =>
     profileMenu(relationship(fields), "@bob");
@@ -32,21 +32,21 @@ Deno.test("labels leave the handle to the menu's name", () => {
     assertEquals([mute.label, block.label], ["Unmute", "Block…"]);
 });
 
-Deno.test("each error names the account and what could not be done", () => {
+Deno.test("each task names the account and what the item does", () => {
     const states = [{}, { muting: true }, { blocking: true }];
-    const errors = states.flatMap((fields) => {
+    const tasks = states.flatMap((fields) => {
         const { mute, block } = menu(fields);
 
-        return [mute.error, block.error];
+        return [mute.task, block.task];
     });
 
-    assertEquals(errors, [
-        "Couldn't mute @bob. Try again.",
-        "Couldn't block @bob. Try again.",
-        "Couldn't unmute @bob. Try again.",
-        "Couldn't block @bob. Try again.",
-        "Couldn't mute @bob. Try again.",
-        "Couldn't unblock @bob. Try again.",
+    assertEquals(tasks, [
+        "mute @bob",
+        "block @bob",
+        "unmute @bob",
+        "block @bob",
+        "mute @bob",
+        "unblock @bob",
     ]);
 });
 
@@ -68,10 +68,7 @@ Deno.test("the list item is off, and says to follow, for any other account", () 
     });
 });
 
-Deno.test("a refused list change names the account, the list and what could not be done", () => {
-    assertEquals(listError(true, "@bob", "Friends"), "Couldn't add @bob to Friends. Try again.");
-    assertEquals(
-        listError(false, "@bob", "Friends"),
-        "Couldn't remove @bob from Friends. Try again.",
-    );
+Deno.test("a list change's task names the account, the list and which way it goes", () => {
+    assertEquals(listTask(true, "@bob", "Friends"), "add @bob to Friends");
+    assertEquals(listTask(false, "@bob", "Friends"), "remove @bob from Friends");
 });

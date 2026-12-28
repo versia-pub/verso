@@ -25,37 +25,28 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 // Not state: they only decide whether a later change of the stored note is copied into the draft.
 let focused = false;
 let failed = false;
-let saving = false;
+let sending: Promise<void> | undefined;
 
 // A refused save puts the stored note back, and the draft stays so the next blur tries again.
 $effect(() => {
     const note = relationship.note;
-    if (!focused && !saving && !failed) draft = note;
+    if (!focused && sending === undefined && !failed) draft = note;
 });
 
 $effect(() => () => clearTimeout(timer));
 
-const save = async (): Promise<void> => {
-    focused = false;
-    if (saving) return;
+const typed = (): string => draft.trim() === "" ? "" : draft;
 
-    const sent = draft.trim() === "" ? "" : draft;
-    if (sent === relationship.note) {
-        if (sent === "") onempty?.();
-        return;
-    }
-
+/** Saves what the field holds as the note of the account `id`. */
+const put = async (id: string): Promise<void> => {
     failed = false;
-    saving = true;
+    const sent = typed();
 
-    const ok = await app.toasts.act(
-        app.relationships?.note(account.id, sent),
-        "Couldn't save your note. Try again.",
-    );
-    saving = false;
-    if (!ok) {
+    try {
+        await app.relationships?.note(id, sent);
+    } catch (thrown) {
         failed = true;
-        return;
+        throw thrown;
     }
 
     saved = true;
@@ -63,7 +54,24 @@ const save = async (): Promise<void> => {
     clearTimeout(timer);
     timer = setTimeout(() => (saved = false), 2000);
     if (sent === "") onempty?.();
-    else if (!focused) await save();
+    // It was changed and left while it was on its way.
+    else if (!focused && typed() !== sent) await put(id);
+};
+
+/** `put`, or the one already running, so that a Retry and leaving the field don't both send. */
+const send = (id: string): Promise<void> => sending ??= put(id).finally(() => sending = undefined);
+
+const save = (): void => {
+    focused = false;
+    if (sending !== undefined) return;
+    const sent = typed();
+    if (sent === relationship.note) {
+        if (sent === "") onempty?.();
+        return;
+    }
+
+    const { id } = account;
+    void app.toasts.act(() => send(id), { what: "save your note", id });
 };
 
 const focus = (field: HTMLTextAreaElement): void => {

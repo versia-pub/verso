@@ -27,11 +27,8 @@ Deno.test("following unfollows, and a request is withdrawn the same way", () => 
     );
 });
 
-Deno.test("a requested account's error says the request is withdrawn", () => {
-    assertEquals(
-        button({ requested: true }).error,
-        "Couldn't withdraw your request to follow @bob. Try again.",
-    );
+Deno.test("a requested account's task is withdrawing the request", () => {
+    assertEquals(button({ requested: true }).task, "withdraw your request to follow @bob");
 });
 
 Deno.test("a blocked account is unblocked, whatever else is true", () => {
@@ -40,7 +37,7 @@ Deno.test("a blocked account is unblocked, whatever else is true", () => {
     assertEquals([blocked.label, blocked.action], ["Unblock", "unblock"]);
 });
 
-Deno.test("the name of the button starts with its label and the error names the account", () => {
+Deno.test("the name of the button starts with its label and the task names the account", () => {
     for (
         const fields of [{}, { following: true }, { requested: true }, { blocking: true }, {
             followed_by: true,
@@ -49,6 +46,6 @@ Deno.test("the name of the button starts with its label and the error names the 
         const each = button(fields);
 
         assertEquals(each.name.startsWith(each.label), true);
-        assertEquals(each.error.includes("@bob"), true);
+        assertEquals(each.task.includes("@bob"), true);
     }
 });

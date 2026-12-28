@@ -219,7 +219,7 @@ test("a poll that hides its totals says so before and after the vote", async ({ 
 });
 
 test.describe("when the vote fails", () => {
-    test.use({ ignoredConsoleErrors: [/net::ERR_FAILED/] });
+    test.use({ ignoredConsoleErrors: [/status of 500/] });
 
     test("the choice stays, locked until then, and a toast says so", async ({ page, browser }) => {
         const { path, text } = await pollForViewer(browser, page);
@@ -229,7 +229,7 @@ test.describe("when the vote fails", () => {
         await page.route("**/api/v1/polls/*/votes", async (route) => {
             requests++;
             await failing;
-            await route.abort();
+            await route.fulfill({ status: 500 });
         });
         await page.goto(path);
         const { article, radio, vote } = partsOf(page, text);
@@ -249,7 +249,7 @@ test.describe("when the vote fails", () => {
 
         fail();
 
-        await expect(page.getByRole("alert")).toContainText("Couldn't vote. Try again.");
+        await expect(page.getByRole("alert")).toContainText("Couldn't vote.");
         await expect(radio("Blue")).toBeChecked();
         await expect(vote).toBeEnabled();
         expect(requests).toBe(1);

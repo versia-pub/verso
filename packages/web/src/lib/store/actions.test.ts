@@ -69,7 +69,7 @@ for (const { action, flag, count, on, off } of cases) {
             status({ [flag]: false, ...(count && { [count]: 4 }) }),
         );
 
-        void actions.toggle("10", action).catch(() => {});
+        void actions.set("10", action, true).catch(() => {});
 
         const shown = store.status("10");
         assertEquals(shown?.[flag], true);
@@ -82,7 +82,7 @@ for (const { action, flag, count, on, off } of cases) {
             status({ [flag]: true, ...(count && { [count]: 4 }) }),
         );
 
-        void actions.toggle("10", action).catch(() => {});
+        void actions.set("10", action, false).catch(() => {});
 
         const shown = store.status("10");
         assertEquals(shown?.[flag], false);
@@ -95,7 +95,7 @@ for (const { action, flag, count, on, off } of cases) {
         const { store, calls, actions } = setup(stored);
         const failure = new Error("offline");
 
-        const done = actions.toggle("10", action);
+        const done = actions.set("10", action, true);
         calls[0]?.done.reject(failure);
 
         assertEquals(await assertRejects(() => done), failure);
@@ -106,7 +106,7 @@ for (const { action, flag, count, on, off } of cases) {
         const stored = status({ [flag]: true, ...(count && { [count]: 4 }) });
         const { store, calls, actions } = setup(stored);
 
-        const done = actions.toggle("10", action);
+        const done = actions.set("10", action, false);
         calls[0]?.done.reject(new Error("offline"));
 
         await assertRejects(() => done, Error, "offline");
@@ -116,18 +116,18 @@ for (const { action, flag, count, on, off } of cases) {
     Deno.test(`a ${action} is not repeated while it is being made, and can be after`, async () => {
         const { calls, actions } = setup(status({ [flag]: false }));
 
-        const first = actions.toggle("10", action);
-        await actions.toggle("10", action);
+        const first = actions.set("10", action, true);
+        await actions.set("10", action, false);
         assertEquals(calls.length, 1);
 
         calls[0]?.done.reject(new Error("offline"));
         await assertRejects(() => first);
-        const second = actions.toggle("10", action);
+        const second = actions.set("10", action, true);
         assertEquals(calls.length, 2);
 
         calls[1]?.done.resolve(status({ [flag]: true }));
         await second;
-        void actions.toggle("10", action).catch(() => {});
+        void actions.set("10", action, false).catch(() => {});
         assertEquals(calls.length, 3);
     });
 }
@@ -135,7 +135,7 @@ for (const { action, flag, count, on, off } of cases) {
 Deno.test("the server's answer is stored", async () => {
     const { store, calls, actions } = setup(status({ favourites_count: 4 }));
 
-    const done = actions.toggle("10", "favourite");
+    const done = actions.set("10", "favourite", true);
     calls[0]?.done.resolve(status({ favourited: true, favourites_count: 9 }));
     await done;
 
@@ -146,7 +146,7 @@ Deno.test("the server's answer is stored", async () => {
 Deno.test("a boost's answer, which wraps the status, stores both", async () => {
     const { store, calls, actions } = setup(status({ reblogs_count: 1 }));
 
-    const done = actions.toggle("10", "boost");
+    const done = actions.set("10", "boost", true);
     const shown = status({ reblogged: true, reblogs_count: 2 });
     calls[0]?.done.resolve(status({ id: "11", reblog: shown }));
     await done;
@@ -158,7 +158,7 @@ Deno.test("a boost's answer, which wraps the status, stores both", async () => {
 Deno.test("a failure puts back its own change on top of what arrived meanwhile", async () => {
     const { store, calls, actions } = setup(status({ favourited: false, favourites_count: 4 }));
 
-    const done = actions.toggle("10", "favourite");
+    const done = actions.set("10", "favourite", true);
     store.addStatus(status({ favourited: true, favourites_count: 7, replies_count: 2 }));
     calls[0]?.done.reject(new Error("offline"));
     await assertRejects(() => done);
@@ -172,7 +172,7 @@ Deno.test("a failure puts back its own change on top of what arrived meanwhile",
 Deno.test("an undo of a count at 0 shows 0, and a failure of it leaves 0", async () => {
     const { store, calls, actions } = setup(status({ favourited: true, favourites_count: 0 }));
 
-    const done = actions.toggle("10", "favourite");
+    const done = actions.set("10", "favourite", false);
     assertEquals(store.status("10")?.favourites_count, 0);
     calls[0]?.done.reject(new Error("offline"));
     await assertRejects(() => done);
@@ -184,7 +184,7 @@ Deno.test("an undo of a count at 0 shows 0, and a failure of it leaves 0", async
 Deno.test("a count that fell to 0 meanwhile stays at 0 when a failed boost is put back", async () => {
     const { store, calls, actions } = setup(status({ reblogged: false, reblogs_count: 1 }));
 
-    const done = actions.toggle("10", "boost");
+    const done = actions.set("10", "boost", true);
     store.addStatus(status({ reblogged: true, reblogs_count: 0 }));
     calls[0]?.done.reject(new Error("offline"));
     await assertRejects(() => done);
@@ -196,9 +196,9 @@ Deno.test("another action on the same status, or the same one on another, is not
     const { store, calls, actions } = setup(status());
     store.addStatus(status({ id: "11" }));
 
-    void actions.toggle("10", "favourite").catch(() => {});
-    void actions.toggle("10", "boost").catch(() => {});
-    void actions.toggle("11", "favourite").catch(() => {});
+    void actions.set("10", "favourite", true).catch(() => {});
+    void actions.set("10", "boost", true).catch(() => {});
+    void actions.set("11", "favourite", true).catch(() => {});
 
     assertEquals(calls.map(({ method, id }) => [method, id]), [
         ["favourite", "10"],
@@ -217,7 +217,7 @@ Deno.test("a boost that holds the status shows the change, and tells its listene
     let heard = 0;
     store.listen("status:11", () => heard++);
 
-    const done = actions.toggle("10", "favourite");
+    const done = actions.set("10", "favourite", true);
 
     assertEquals(store.status("11")?.reblog?.favourited, true);
     assertEquals(store.status("11")?.reblog?.favourites_count, 2);
@@ -230,17 +230,29 @@ Deno.test("a boost that holds the status shows the change, and tells its listene
     assertEquals(heard, 2);
 });
 
-Deno.test("a status that isn't stored is an error, and asks nothing", async () => {
+Deno.test("setting an action on a status that isn't stored does nothing", async () => {
     const { calls, actions } = setup();
 
-    await assertRejects(() => actions.toggle("99", "favourite"), Error, "99");
+    await actions.set("99", "favourite", true);
+
     assertEquals(calls.length, 0);
+});
+
+Deno.test("setting what an action already is asks nothing and moves no count", async () => {
+    const stored = status({ favourited: true, favourites_count: 4, reblogged: false });
+    const { store, calls, actions } = setup(stored);
+
+    await actions.set("10", "favourite", true);
+    await actions.set("10", "boost", false);
+
+    assertEquals(calls, []);
+    assertEquals(store.status("10"), stored);
 });
 
 Deno.test("a status removed during the request is not brought back by a failure", async () => {
     const { store, calls, actions } = setup();
 
-    const done = actions.toggle("10", "bookmark");
+    const done = actions.set("10", "bookmark", true);
     store.removeStatus("10");
     calls[0]?.done.reject(new Error("offline"));
     await assertRejects(() => done);
@@ -251,7 +263,7 @@ Deno.test("a status removed during the request is not brought back by a failure"
 Deno.test("a reply for a status removed meanwhile is not stored", async () => {
     const { store, calls, actions } = setup();
 
-    const done = actions.toggle("10", "favourite");
+    const done = actions.set("10", "favourite", true);
     store.removeStatus("10");
     calls[0]?.done.resolve(status({ favourited: true, favourites_count: 1 }));
     await done;
@@ -262,7 +274,7 @@ Deno.test("a reply for a status removed meanwhile is not stored", async () => {
 Deno.test("a boost's reply for a status removed meanwhile is not stored, nor its wrapper", async () => {
     const { store, calls, actions } = setup();
 
-    const done = actions.toggle("10", "boost");
+    const done = actions.set("10", "boost", true);
     store.removeStatus("10");
     calls[0]?.done.resolve(status({ id: "11", reblog: status({ reblogged: true }) }));
     await done;
@@ -404,7 +416,7 @@ for (const { name, flag, on, off } of changes) {
         const { store, calls, actions } = setup(status({ [flag]: false, favourited: false }));
 
         const done = actions[name]("10", true);
-        void actions.toggle("10", "favourite");
+        void actions.set("10", "favourite", true);
         calls[1]?.done.resolve(status({ [flag]: false, favourited: true, favourites_count: 1 }));
         await Promise.resolve();
         // The reply was made before the like reached the server.

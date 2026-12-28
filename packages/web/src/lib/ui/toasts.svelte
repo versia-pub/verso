@@ -1,6 +1,8 @@
 <script lang="ts">
 import CircleAlert from "@lucide/svelte/icons/circle-alert";
+import WifiOff from "@lucide/svelte/icons/wifi-off";
 import X from "@lucide/svelte/icons/x";
+import { tick, untrack } from "svelte";
 import { flip } from "svelte/animate";
 import { fade } from "svelte/transition";
 import Button from "./button.svelte";
@@ -12,6 +14,8 @@ type Props = {
 };
 
 let { toasts }: Props = $props();
+
+const uid = $props.id();
 
 let root = $state<HTMLElement>();
 const newest = $derived(toasts.items.at(-1)?.id);
@@ -41,28 +45,55 @@ const unpoint = (event: PointerEvent, id: number): void => {
 };
 
 // A toast that is fading out is still in the DOM, and is not a place for focus to go.
-const sibling = (item: Element, step: "nextElementSibling" | "previousElementSibling") => {
+const sibling = (
+    item: Element,
+    step: "nextElementSibling" | "previousElementSibling",
+    stays: ReadonlySet<string>,
+): Element | null => {
     let found = item[step];
 
-    while (found?.hasAttribute("inert")) found = found[step];
+    while (found && !stays.has(found.getAttribute("data-toast") ?? "")) found = found[step];
 
     return found;
 };
 
-// Keeps focus on a toast if one is left, and in the page otherwise, so it never falls to the body.
-const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number): void => {
-    const item = event.currentTarget.closest(".toasts__item");
-    const focused = item?.contains(document.activeElement) ?? false;
-    const neighbour = item && (sibling(item, "nextElementSibling") ??
-        sibling(item, "previousElementSibling"));
+/** What had the focus before a toast took it. */
+let from: HTMLElement | undefined;
 
+const onfocusin = ({ relatedTarget }: FocusEvent): void => {
+    if (!(relatedTarget instanceof HTMLElement) || root?.contains(relatedTarget)) return;
+
+    from = relatedTarget;
+};
+
+// Keeps focus on a toast if one is left when the one it is in goes, for whatever reason. Otherwise
+// it goes back to where it was, or to the dialog or page if that is gone, so it never falls to the
+// body. It runs before the toast is removed.
+$effect.pre(() => {
+    const stays = new Set(toasts.items.map(({ id }) => String(id)));
+    const item = untrack(() => root)?.contains(document.activeElement)
+        ? document.activeElement?.closest(".toasts__item")
+        : undefined;
+    if (!item || stays.has(item.getAttribute("data-toast") ?? "")) return;
+
+    const neighbour = sibling(item, "nextElementSibling", stays) ??
+        sibling(item, "previousElementSibling", stays);
+
+    // Afterwards, as one that takes its place may not be there yet.
+    void tick().then(() => {
+        const next = neighbour ?? root?.querySelector(".toasts__item:not([inert])");
+        const target = next?.querySelector("button") ?? from;
+        target?.focus({ preventScroll: true });
+        if (target && document.activeElement === target) return;
+
+        const page = root?.closest("dialog") ?? document.getElementById("main");
+        page?.focus({ preventScroll: true });
+    });
+});
+
+const dismiss = (id: number): void => {
     pointed.delete(id);
     toasts.dismiss(id);
-
-    if (!focused) return;
-
-    const target = neighbour?.querySelector("button") ?? document.getElementById("main");
-    target?.focus({ preventScroll: true });
 };
 </script>
 
@@ -70,6 +101,8 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     {#each toasts.items.filter((toast) => toast.kind === kind) as toast (toast.id)}
         <div
     class="toasts__item"
+    class:toasts__item--action={toast.action}
+    data-toast={toast.id}
     role="presentation"
     out:fade={{ duration: motionMs(EXIT) }}
     animate:flip={{ duration: motionMs(BASE) }}
@@ -80,23 +113,39 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     onfocusin={() => toasts.hold(toast.id)}
     onfocusout={() => toasts.release(toast.id)}
 >
-    {#if kind === "error"}
-        <CircleAlert size={20} aria-hidden="true" class="toasts__icon" />
-    {/if}
-    <p class="toasts__message">{toast.message}</p>
-    <Button
-        variant="icon"
-        aria-label="Dismiss"
-        onclick={(event) => dismiss(event, toast.id)}
-    >
-        <X size={20} aria-hidden="true" />
-    </Button>
+    <div class="toasts__body">
+        {#if toast.icon === "offline"}
+            <WifiOff size={20} aria-hidden="true" class="toasts__icon" />
+        {:else if kind === "error"}
+            <CircleAlert size={20} aria-hidden="true" class="toasts__icon" />
+        {/if}
+        <p class="toasts__message" id="{uid}-{toast.id}">{toast.message}</p>
+    </div>
+    <!-- The region would read out "Retrying…" and "Retry" with no word of what they are about. -->
+    <div class="toasts__buttons" aria-live="off">
+        {#if toast.action}
+            <!-- Not `disabled`, so it keeps focus while it is busy. -->
+            <Button
+                variant="soft"
+                size="small"
+                class="toasts__action"
+                aria-disabled={toast.action.busy ? "true" : undefined}
+                aria-describedby="{uid}-{toast.id}"
+                onclick={() => toasts.press(toast.id)}
+            >
+                {toast.action.label}
+            </Button>
+        {/if}
+        <Button variant="icon" aria-label="Dismiss" onclick={() => dismiss(toast.id)}>
+            <X size={20} aria-hidden="true" />
+        </Button>
+    </div>
 </div>
     {/each}
 {/snippet}
 
 <!-- Live regions announce only what is added to them once they exist, and mustn't nest. -->
-<div class="toasts" popover="manual" bind:this={root}>
+<div class="toasts" popover="manual" bind:this={root} {onfocusin}>
     <div class="toasts__region" role="status" aria-atomic="false">{@render list("info")}</div>
     <div class="toasts__region" role="alert" aria-atomic="false">{@render list("error")}</div>
 </div>
@@ -129,8 +178,10 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         --edge: var(--pop-border);
 
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-2);
+        justify-content: flex-end;
+        column-gap: var(--space-2);
         width: fit-content;
         max-width: min(100%, 28rem);
         padding-block: var(--space-1);
@@ -143,9 +194,35 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         pointer-events: auto;
     }
 
-    .toasts__item :global(.toasts__icon) {
+    .toasts__body {
+        display: flex;
+        flex: 1 1 0;
+        /* The icon stands on the first line. */
+        align-items: flex-start;
+        gap: var(--space-2);
+    }
+
+    /* Narrower than this and the buttons go below. The window's width caps it for large text. */
+    .toasts__item--action .toasts__body {
+        min-inline-size: min(12em, 60vw);
+        padding-inline-end: var(--space-2);
+    }
+
+    .toasts__body :global(.toasts__icon) {
         flex: none;
+        margin-block-start: calc(var(--space-2) + (1lh - 20px) / 2);
         color: var(--danger);
+    }
+
+    .toasts__buttons {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .toasts__buttons :global(.toasts__action) {
+        /* With large text on a narrow phone "Retrying…" needs the room. */
+        --button-padding: min(var(--space-3), 4vw);
     }
 
     .toasts__message {

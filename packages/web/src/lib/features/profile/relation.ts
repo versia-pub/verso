@@ -14,8 +14,8 @@ export type RelationButton = {
     readonly label: string;
     /** Its name for a screen reader, which starts with `label` and says who and what it does. */
     readonly name: string;
-    /** What to tell the viewer when the server refuses. */
-    readonly error: string;
+    /** What pressing it does, to follow "Couldn't" when the server refuses. */
+    readonly task: string;
 };
 
 /** The button for `relationship` with the account `handle`, like `@bob`. */
@@ -28,7 +28,7 @@ export const relationButton = (
             action: "unblock",
             label: "Unblock",
             name: `Unblock ${handle}`,
-            error: `Couldn't unblock ${handle}. Try again.`,
+            task: `unblock ${handle}`,
         };
     }
 
@@ -37,7 +37,7 @@ export const relationButton = (
             action: "unfollow",
             label: "Requested",
             name: `Requested ${handle}, withdraw the request`,
-            error: `Couldn't withdraw your request to follow ${handle}. Try again.`,
+            task: `withdraw your request to follow ${handle}`,
         };
     }
 
@@ -46,7 +46,7 @@ export const relationButton = (
             action: "unfollow",
             label: "Following",
             name: `Following ${handle}, unfollow`,
-            error: `Couldn't unfollow ${handle}. Try again.`,
+            task: `unfollow ${handle}`,
         };
     }
 
@@ -56,6 +56,6 @@ export const relationButton = (
         action: "follow",
         label,
         name: `${label} ${handle}`,
-        error: `Couldn't follow ${handle}. Try again.`,
+        task: `follow ${handle}`,
     };
 };

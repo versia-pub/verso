@@ -4,6 +4,7 @@
  */
 import type { Status, StatusMention, StatusReaction } from "../../api/mod.ts";
 import type { StatusAction } from "../../store/actions.ts";
+import type { Task } from "../toasts.ts";
 import { plainText } from "./plain-text.ts";
 
 const formats = new Map<string | undefined, Intl.NumberFormat>();
@@ -86,12 +87,28 @@ export const newPostsLabel = (count: number): string => counted(count, "new post
 export const reactionLabel = (reaction: Pick<StatusReaction, "name" | "count" | "url">): string =>
     `${reaction.url === undefined ? reaction.name : `:${reaction.name}:`} ${reaction.count}`;
 
-const actionErrors: Record<StatusAction, readonly [make: string, undo: string]> = {
-    favourite: ["like this post", "remove your like"],
-    boost: ["boost this post", "undo your boost"],
-    bookmark: ["bookmark this post", "remove your bookmark"],
+type Words = Required<Pick<Task, "what" | "many">>;
+
+const actionWords: Record<StatusAction, readonly [make: Words, undo: Words]> = {
+    favourite: [
+        { what: "like the post", many: (count) => `like ${count} posts` },
+        { what: "remove your like", many: (count) => `remove ${count} likes` },
+    ],
+    boost: [
+        { what: "boost the post", many: (count) => `boost ${count} posts` },
+        { what: "undo your boost", many: (count) => `undo ${count} boosts` },
+    ],
+    bookmark: [
+        { what: "bookmark the post", many: (count) => `bookmark ${count} posts` },
+        { what: "remove your bookmark", many: (count) => `remove ${count} bookmarks` },
+    ],
 };
 
-/** What to say when `action` failed, turning it on, or off if `on` is the state it was in. */
-export const actionError = (action: StatusAction, on: boolean): string =>
-    `Couldn't ${actionErrors[action][on ? 1 : 0]}. Try again.`;
+/**
+ * What failed when `action` on the status `id` did, turning it on, or off if `on` is the state it
+ * was in.
+ */
+export const actionTask = (action: StatusAction, on: boolean, id: string): Task => ({
+    ...actionWords[action][on ? 1 : 0],
+    id,
+});

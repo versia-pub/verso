@@ -11,40 +11,38 @@ import type { Toasts } from "../../ui/toasts.ts";
 import { pinnedFeedName } from "../profile/sources.ts";
 
 const COPIES = {
-    link: { done: "Link copied.", failed: "Couldn't copy the link. Try again." },
-    originalLink: {
-        done: "Original link copied.",
-        failed: "Couldn't copy the original link. Try again.",
-    },
-    text: { done: "Text copied.", failed: "Couldn't copy the text. Try again." },
-    response: {
-        done: "API response copied.",
-        failed: "Couldn't copy the API response. Try again.",
-    },
+    link: { done: "Link copied.", task: "copy the link" },
+    originalLink: { done: "Original link copied.", task: "copy the original link" },
+    text: { done: "Text copied.", task: "copy the text" },
+    response: { done: "API response copied.", task: "copy the API response" },
 };
 
 type CopyToasts = Pick<Toasts, "act" | "show">;
 
-/** Tells the viewer whether `copied` worked. */
+/** Tells the viewer once `copied` has worked. */
 const tell = async (
     what: keyof typeof COPIES,
     copied: Promise<void>,
     toasts: CopyToasts,
 ): Promise<void> => {
-    const { done, failed } = COPIES[what];
-    if (await toasts.act(copied, failed)) toasts.show(done);
+    await copied;
+    toasts.show(COPIES[what].done);
 };
 
 // Browsers leave the clipboard out of a page served over plain http.
 const noClipboard = (): Promise<never> => Promise.reject(new Error("No clipboard"));
 
 /** Copies `text`, and tells the viewer whether it did. */
-export const copy = (
+export const copy = async (
     what: "link" | "originalLink" | "text",
     text: string,
     clipboard: Pick<Clipboard, "writeText"> | undefined,
     toasts: CopyToasts,
-): Promise<void> => tell(what, clipboard?.writeText(text) ?? noClipboard(), toasts);
+): Promise<void> => {
+    const write = () => tell(what, clipboard?.writeText(text) ?? noClipboard(), toasts);
+
+    await toasts.act(write, COPIES[what].task);
+};
 
 const writeLater = (
     text: Promise<string>,
@@ -62,22 +60,39 @@ const writeLater = (
     return clipboard.write([new ClipboardItem({ "text/plain": blob })]);
 };
 
+/** The statuses whose response is being copied. */
+const copying = new Set<string>();
+
 /**
  * Fetches the status `id` with `get` and copies it as formatted JSON. Call it straight from the
  * click. It does nothing while it already runs for that status.
  */
-export const copyResponse: (
+export const copyResponse = async (
     id: string,
     get: (id: string) => Promise<unknown>,
     clipboard: Pick<Clipboard, "write" | "writeText"> | undefined,
     toasts: CopyToasts,
-) => Promise<void> = oncePerId((id, get, clipboard, toasts) => {
-    const copied = clipboard === undefined
-        ? noClipboard()
-        : writeLater(get(id).then((body) => JSON.stringify(body, null, 2)), clipboard);
+): Promise<void> => {
+    // Before `act`, which would take a call that does nothing for one that worked.
+    if (copying.has(id)) return;
 
-    return tell("response", copied, toasts);
-});
+    const write = async (): Promise<void> => {
+        if (copying.has(id)) return;
+        copying.add(id);
+
+        try {
+            // No await before this: Safari only takes a write while the click is handled.
+            const copied = clipboard === undefined
+                ? noClipboard()
+                : writeLater(get(id).then((body) => JSON.stringify(body, null, 2)), clipboard);
+            await tell("response", copied, toasts);
+        } finally {
+            copying.delete(id);
+        }
+    };
+
+    await toasts.act(write, { what: COPIES.response.task, id });
+};
 
 /**
  * Opens the composer on the status `id`, which `accountId` posted, to edit it, unless one is

@@ -150,7 +150,7 @@ const muting = (stored?: Relationship) => {
         } as unknown as RelationshipApi,
     );
     const confirm = () =>
-        confirmChoice(load, () => actions.mute("2"), "Couldn't mute @bob. Try again.", toasts);
+        confirmChoice(load, () => actions.mute("2"), { what: "mute @bob" }, toasts);
 
     return { load, confirm, fetches, muted, toasts };
 };
@@ -179,14 +179,14 @@ Deno.test("confirming a mute after the load failed fetches again", async () => {
     assertEquals([await confirmed, muted], [true, ["2"]]);
 });
 
-Deno.test("a relationship that can't be fetched fails the mute with its error", async () => {
+Deno.test("a relationship that can't be fetched fails the mute with its sentence", async () => {
     const { confirm, fetches, muted, toasts } = muting();
 
     const confirmed = confirm();
     fetches[0].reject(new Error("offline"));
 
     assertEquals([await confirmed, muted], [false, []]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't mute @bob. Try again."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't mute @bob."]);
 });
 
 Deno.test("confirming a mute with a known relationship fetches nothing", async () => {

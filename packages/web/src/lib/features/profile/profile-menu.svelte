@@ -25,8 +25,6 @@ type Props = {
 let { account, relationship, canAddNote = false, onaddnote }: Props = $props();
 
 const app = useApp();
-const relationships = $derived(app.relationships);
-
 const rows: { lists?: HTMLElement; mute?: HTMLElement; block?: HTMLElement } = {};
 let view = $state<"menu" | "lists" | "mute" | "block">("menu");
 
@@ -52,6 +50,13 @@ const openLists = (): void => {
 
 const back = (): void => {
     view = "menu";
+};
+
+// Takes the account's id at once, as a Retry can come once the page has gone.
+const act = (task: string, change: (id: string) => Promise<unknown> | undefined): void => {
+    const { id } = account;
+
+    void app.toasts.act(() => change(id), { what: task, id });
 };
 </script>
 
@@ -95,9 +100,7 @@ const back = (): void => {
                 data-keep-open={items.mute.action === "mute" ? "" : undefined}
                 onclick={() => {
                     if (items.mute.action === "mute") view = "mute";
-                    else {
-                        void app.toasts.act(relationships?.unmute(account.id), items.mute.error);
-                    }
+                    else act(items.mute.task, (id) => app.relationships?.unmute(id));
                 }}
             >
                 <VolumeX size={16} aria-hidden="true" />
@@ -111,9 +114,7 @@ const back = (): void => {
                 data-keep-open={items.block.action === "block" ? "" : undefined}
                 onclick={() => {
                     if (items.block.action === "block") view = "block";
-                    else {
-                        void app.toasts.act(relationships?.unblock(account.id), items.block.error);
-                    }
+                    else act(items.block.task, (id) => app.relationships?.unblock(id));
                 }}
             >
                 <Ban size={16} aria-hidden="true" />
@@ -127,9 +128,8 @@ const back = (): void => {
                 {rows}
                 onback={back}
                 onmute={(mute) =>
-                void app.toasts.act(relationships?.mute(account.id, mute), items.mute.error)}
-                onblock={() =>
-                void app.toasts.act(relationships?.block(account.id), items.block.error)}
+                act(items.mute.task, (id) => app.relationships?.mute(id, mute))}
+                onblock={() => act(items.block.task, (id) => app.relationships?.block(id))}
             />
         {/if}
     </MenuContent>

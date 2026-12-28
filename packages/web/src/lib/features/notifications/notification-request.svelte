@@ -55,15 +55,23 @@ const announcement = $derived(
         : `${outcome === "accepted" ? "Accepted" : "Declined"} the request from ${who.name}`,
 );
 
-const answer = async (accept: boolean): Promise<void> => {
+const answer = (accept: boolean): void => {
     if (requests.pending(who.id)) return;
 
-    const ok = await app.toasts.act(
-        accept ? requests.accept(who.id) : requests.decline(who.id),
-        accept ? "Couldn't accept the request." : "Couldn't decline the request.",
-    );
+    // Read now, as a Retry can come once this row has gone.
+    const held = requests;
+    const { id } = who;
+    const answered = onanswered;
+    const send = async (): Promise<void> => {
+        // A Retry of one answer, after the other one went through.
+        if (held.outcome(id) !== undefined) return;
 
-    if (ok) onanswered?.();
+        await (accept ? held.accept(id) : held.decline(id));
+        answered?.();
+    };
+    const what = accept ? "accept the request" : "decline the request";
+
+    void app.toasts.act(send, { what, id });
 };
 </script>
 
@@ -102,13 +110,13 @@ const answer = async (accept: boolean): Promise<void> => {
                     variant="soft"
                     aria-label="Accept follow request from {who.name}"
                     aria-disabled={requests.pending(who.id)}
-                    onclick={() => void answer(true)}
+                    onclick={() => answer(true)}
                 >Accept</Button>
                 <Button
                     variant="ghost"
                     aria-label="Decline follow request from {who.name}"
                     aria-disabled={requests.pending(who.id)}
-                    onclick={() => void answer(false)}
+                    onclick={() => answer(false)}
                 >Decline</Button>
             </div>
         {:else}

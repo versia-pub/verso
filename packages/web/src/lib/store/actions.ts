@@ -81,18 +81,19 @@ export class StatusActions {
 
     /**
      * Turns `action` on or off for the status `id`, which is the one shown and not a boost of it.
-     * Does nothing while the same action on it is still being made. Rejects with the server's
-     * error after putting the status back. A reply for a status removed meanwhile is dropped.
+     * Does nothing if it already is, if the status is gone, or while the same action on it is
+     * still being made. Rejects with the server's error after putting the status back. A reply
+     * for a status removed meanwhile is dropped.
      */
-    async toggle(id: string, action: StatusAction): Promise<void> {
+    async set(id: string, action: StatusAction, on: boolean): Promise<void> {
         const current = this.#store.status(id);
-        if (current === undefined) throw new Error(`The status ${id} isn't in the store`);
+        if (current === undefined || actionOn(current, action) === on) return;
 
         const key = `${action}:${id}`;
         if (this.#inFlight.has(key)) return;
 
-        const was = actionOn(current, action);
-        const optimistic = shifted(current, action, !was, was ? -1 : 1);
+        const was = !on;
+        const optimistic = shifted(current, action, on, on ? 1 : -1);
         const delta = countOf(optimistic, action) - countOf(current, action);
         this.#inFlight.add(key);
         this.#store.addStatus(optimistic);

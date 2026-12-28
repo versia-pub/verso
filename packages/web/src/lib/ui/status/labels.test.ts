@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import {
-    actionError,
     actionLabel,
+    actionTask,
     attachmentLabel,
     capitalised,
     compactCount,
@@ -81,13 +81,14 @@ Deno.test("a reaction is named by its emoji and count, with colons around a cust
     );
 });
 
-Deno.test("a failed action says what it couldn't do, to turn it on or off", () => {
-    assertEquals(actionError("favourite", false), "Couldn't like this post. Try again.");
-    assertEquals(actionError("favourite", true), "Couldn't remove your like. Try again.");
-    assertEquals(actionError("boost", false), "Couldn't boost this post. Try again.");
-    assertEquals(actionError("boost", true), "Couldn't undo your boost. Try again.");
-    assertEquals(actionError("bookmark", false), "Couldn't bookmark this post. Try again.");
-    assertEquals(actionError("bookmark", true), "Couldn't remove your bookmark. Try again.");
+Deno.test("a failed action says which way it went, and counts several", () => {
+    const said = [true, false].map((on) => {
+        const { what, many } = actionTask("favourite", on, "1");
+
+        return [what, many?.(3)];
+    });
+
+    assertEquals(said, [["remove your like", "remove 3 likes"], ["like the post", "like 3 posts"]]);
 });
 
 Deno.test("a post without text or warning is labelled by its media, else its poll", () => {

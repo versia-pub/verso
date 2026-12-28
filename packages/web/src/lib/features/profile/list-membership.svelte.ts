@@ -17,7 +17,8 @@ export type ListMembershipApi = {
 export class ListMembership {
     readonly #api: ListMembershipApi;
     readonly #lists: Pick<ListsState, "lists" | "task">;
-    readonly #accountId: string;
+    /** The account whose place in the lists this is. */
+    readonly accountId: string;
     readonly #pending = new Set<string>();
     /** The lists toggled since the running load began, or still pending then. */
     #touched = new Set<string>();
@@ -34,7 +35,7 @@ export class ListMembership {
     ) {
         this.#api = api;
         this.#lists = lists;
-        this.#accountId = accountId;
+        this.accountId = accountId;
     }
 
     /** The viewer's lists, or none until a load has answered. */
@@ -64,7 +65,7 @@ export class ListMembership {
         this.#touched = new Set(this.#pending);
         const [, mine] = await Promise.all([
             this.#loadLists(),
-            this.#api.accountLists(this.#accountId),
+            this.#api.accountLists(this.accountId),
         ]);
         const members = new Set(mine.map(({ id }) => id));
 
@@ -92,8 +93,8 @@ export class ListMembership {
         this.#set(listId, !was);
         try {
             await (was
-                ? this.#api.remove(listId, this.#accountId)
-                : this.#api.add(listId, this.#accountId));
+                ? this.#api.remove(listId, this.accountId)
+                : this.#api.add(listId, this.accountId));
         } catch (error) {
             this.#set(listId, was);
             throw error;

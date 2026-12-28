@@ -152,10 +152,10 @@ for (const latest of [poll({ id: "other" }), null]) {
     });
 }
 
-Deno.test("a vote on a status that isn't stored rejects and asks nothing", async () => {
+Deno.test("a vote on a status that isn't stored asks nothing", async () => {
     const { calls, polls } = setup();
 
-    await assertRejects(() => polls.vote("unknown", [0]), Error, "no poll");
+    assertEquals(await polls.vote("unknown", [0]), undefined);
     assertEquals(calls, []);
 });
 

@@ -27,7 +27,7 @@ import LoadState from "../../ui/load-state.svelte";
 import MenuPanel from "../../ui/menu/menu-panel.svelte";
 import ScrollFade from "../../ui/scroll-fade.svelte";
 import { notMade } from "../lists/not-made.ts";
-import { listError } from "../profile/profile-menu.ts";
+import { listTask } from "../profile/profile-menu.ts";
 
 type Props = {
     /** From `listsOf`, and loading or loaded. */
@@ -43,11 +43,19 @@ let { membership, handle, opener, onback }: Props = $props();
 
 const app = useApp();
 
-/** Resolves to whether the server took the change. */
-const toggle = (list: List): Promise<boolean> => {
-    const error = listError(!membership.has(list.id), handle, list.title);
+/** Puts the account in `list` or takes it out, and calls `done` once the server has. */
+const toggle = (list: List, done?: () => void): void => {
+    // Read now, as a Retry can come once the panel has gone. It sets what was wanted, so it
+    // does nothing if the list already is that way.
+    const held = membership;
+    const wanted = !held.has(list.id);
+    const set = async (): Promise<void> => {
+        if (held.has(list.id) !== wanted) await held.toggle(list.id);
+        done?.();
+    };
+    const what = listTask(wanted, handle, list.title);
 
-    return app.toasts.act(membership.toggle(list.id), error);
+    void app.toasts.act(set, { what, id: `${held.accountId}:${list.id}` });
 };
 
 let title = $state("");
@@ -76,14 +84,13 @@ const create = async (event: SubmitEvent): Promise<void> => {
     }
 
     if (title === sent) title = "";
-    const added = toggle(made);
+    const who = handle;
+    toggle(made, () => announce(`Added ${who} to ${made.title}`));
 
     await tick();
     // The new list is last, and its row may push the field out of a short sheet.
     body?.querySelector(".lists-panel__lists > :last-child")?.scrollIntoView({ block: "nearest" });
     field?.scrollIntoView({ block: "nearest" });
-
-    if (await added) announce(`Added ${handle} to ${made.title}`);
 };
 </script>
 
@@ -105,7 +112,7 @@ const create = async (event: SubmitEvent): Promise<void> => {
                         {#each membership.lists as list (list.id)}
                             <Checkbox
                                 checked={membership.has(list.id)}
-                                onChange={() => void toggle(list)}
+                                onChange={() => toggle(list)}
                                 onclick={(event) => {
                                     // A change on its way would leave the box out of step with the lists.
                                     if (membership.pending(list.id)) event.preventDefault();

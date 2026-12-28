@@ -46,15 +46,19 @@ type Approval = Status["quote_approval"]["current_user"];
 const quotable = (id: string, current_user: Approval): Status =>
     status({ id, quote_approval: { automatic: [], manual: [], current_user } });
 
-const toggling = (toggle: (id: string, action: string) => Promise<void>) => {
-    const shown: string[] = [];
-    const toasts = {
-        act: (done: Promise<unknown>, message: string) =>
-            done.catch(() => void shown.push(`error: ${message}`)),
-    } as unknown as Toasts;
-    const app = appWith({ actions: { toggle } as StatusActions, toasts });
+/** What the toasts say, dismissing them, so no timer is left. */
+const messagesOf = (toasts: Toasts): string[] =>
+    toasts.items.map(({ id, kind, message }) => {
+        toasts.dismiss(id);
 
-    return { on: (target: Status) => statusHandlers(app, target), shown };
+        return `${kind}: ${message}`;
+    });
+
+const toggling = (set: StatusActions["set"]) => {
+    const toasts = new Toasts();
+    const app = appWith({ actions: { set } as StatusActions, toasts });
+
+    return { on: (target: Status) => statusHandlers(app, target), toasts };
 };
 
 Deno.test("the domain and icon come from the instance", () => {
@@ -136,15 +140,33 @@ Deno.test("an action is made on the status a boost shows", () => {
 });
 
 Deno.test("a refused action says which way it was going", async () => {
-    const { on, shown } = toggling(() => Promise.reject(new Error("no")));
+    const { on, toasts } = toggling(() => Promise.reject(new Error("no")));
 
     on(status({ id: "1", favourited: true })).onfavourite?.();
     on(status({ id: "2" })).onbookmark?.();
-    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
 
-    assertEquals(shown.length, 2);
-    assertEquals(shown[0], "error: Couldn't remove your like. Try again.");
-    assertEquals(shown[1], "error: Couldn't bookmark this post. Try again.");
+    assertEquals(messagesOf(toasts), [
+        "error: Couldn't remove your like.",
+        "error: Couldn't bookmark the post.",
+    ]);
+});
+
+Deno.test("a Retry asks for the state that was wanted, not the other one", async () => {
+    const asked: unknown[] = [];
+    const { on, toasts } = toggling((id, action, state) => {
+        asked.push([id, action, state]);
+
+        return asked.length === 1 ? Promise.reject(new Error("no")) : Promise.resolve();
+    });
+
+    on(status({ id: "1", favourited: true })).onfavourite?.();
+    await settle();
+    toasts.press(toasts.items[0].id);
+    await settle();
+
+    assertEquals(asked, [["1", "favourite", false], ["1", "favourite", false]]);
+    assertEquals(messagesOf(toasts), []);
 });
 
 Deno.test("actions are off until the account is checked", () => {
@@ -171,16 +193,10 @@ Deno.test("unsent posts are the current account's, under it once it is loaded", 
 });
 
 const voting = (vote: PollActions["vote"]) => {
-    const shown: string[] = [];
     const toasts = new Toasts();
-    toasts.show = (message, kind = "info") => shown.push(`${kind}: ${message}`);
+    const app = appWith({ polls: { vote } as PollActions, toasts });
 
-    const app = appWith({
-        polls: { vote } as PollActions,
-        toasts,
-    });
-
-    return { on: (target: Status) => statusHandlers(app, target), shown };
+    return { on: (target: Status) => statusHandlers(app, target), toasts };
 };
 
 Deno.test("a vote is made on the status a boost shows, with the choices", async () => {
@@ -204,20 +220,20 @@ const outcomes: [VoteOutcome, string[]][] = [
 
 for (const [outcome, messages] of outcomes) {
     Deno.test(`a vote that comes out as ${outcome} shows ${messages.length} messages`, async () => {
-        const { on, shown } = voting(() => Promise.resolve(outcome));
+        const { on, toasts } = voting(() => Promise.resolve(outcome));
 
         await on(status({ id: "1" })).onvote?.([0]);
 
-        assertEquals(shown, messages);
+        assertEquals(messagesOf(toasts), messages);
     });
 }
 
 Deno.test("a failed vote says so as an error, and doesn't reject", async () => {
-    const { on, shown } = voting(() => Promise.reject(new Error("no")));
+    const { on, toasts } = voting(() => Promise.reject(new Error("no")));
 
     await on(status({ id: "1" })).onvote?.([0]);
 
-    assertEquals(shown, ["error: Couldn't vote. Try again."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't vote."]);
 });
 
 Deno.test("voting is off until the account is checked", () => {
@@ -225,17 +241,9 @@ Deno.test("voting is off until the account is checked", () => {
 });
 
 const reacting = (set: ReactionActions["set"]) => {
-    const shown: string[] = [];
-    const toasts = new Toasts();
-    toasts.show = (message, kind = "info") => shown.push(`${kind}: ${message}`);
+    const toasts = new Toasts({ server: () => "a.example" });
 
-    return {
-        run: reactOf({
-            reactions: { set } as ReactionActions,
-            toasts,
-        }),
-        shown,
-    };
+    return { run: reactOf({ reactions: { set } as ReactionActions, toasts }), toasts };
 };
 
 Deno.test("a reaction is set on the status a boost shows", () => {
@@ -255,12 +263,12 @@ Deno.test("a reaction is set on the status a boost shows", () => {
 });
 
 Deno.test("a reaction that works says nothing", async () => {
-    const { run, shown } = reacting(() => Promise.resolve());
+    const { run, toasts } = reacting(() => Promise.resolve());
 
     run?.(status({ id: "1" }), { name: "👍" }, true);
     await settle();
 
-    assertEquals(shown, []);
+    assertEquals(messagesOf(toasts), []);
 });
 
 const refused = new ApiError(422, "Refused", undefined, undefined);
@@ -277,36 +285,36 @@ const reactionFailures = [
         name: "a server error adding",
         thrown: broken,
         on: true,
-        message: "error: Couldn't react. Try again.",
+        message: "error: Couldn't react.",
     },
     {
         name: "being offline adding",
         thrown: new TypeError("offline"),
         on: true,
-        message: "error: Couldn't react. Try again.",
+        message: "error: Can't reach a.example.",
     },
     {
         name: "a server error taking back",
         thrown: broken,
         on: false,
-        message: "error: Couldn't remove your reaction. Try again.",
+        message: "error: Couldn't remove your reaction.",
     },
     {
         name: "a 422 taking back",
         thrown: refused,
         on: false,
-        message: "error: Couldn't remove your reaction. Try again.",
+        message: "error: Couldn't remove your reaction.",
     },
 ];
 
 for (const { name, thrown, on, message } of reactionFailures) {
     Deno.test(`a reaction failing from ${name} shows one message, and doesn't reject`, async () => {
-        const { run, shown } = reacting(() => Promise.reject(thrown));
+        const { run, toasts } = reacting(() => Promise.reject(thrown));
 
         run?.(status({ id: "1" }), { name: "👍" }, on);
         await settle();
 
-        assertEquals(shown, [message]);
+        assertEquals(messagesOf(toasts), [message]);
     });
 }
 

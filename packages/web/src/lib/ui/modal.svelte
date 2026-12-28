@@ -64,6 +64,7 @@ $effect(() => {
     {...rest}
     bind:this={element}
     class={["modal", `modal--${kind}`, className]}
+    tabindex="-1"
     onclose={(event) => {
         shown = false;
         onclose?.(event);
@@ -102,6 +103,8 @@ $effect(() => {
         --modal-fall: var(--space-2);
         --edge: var(--pop-border);
 
+        /* It only takes the focus when the toast that had it goes. */
+        outline: none;
         flex-direction: column;
         width: min(var(--modal-width), calc(100% - 2 * var(--space-4)));
         max-width: none;

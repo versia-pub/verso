@@ -13,8 +13,8 @@ export type MenuChoice = {
     readonly action: MenuAction;
     /** The words on it. An ellipsis marks one that asks first. */
     readonly label: string;
-    /** What to tell the viewer when the server refuses. */
-    readonly error: string;
+    /** What choosing it does, to follow "Couldn't" when the server refuses. */
+    readonly task: string;
 };
 
 /** The "Add to list" item. */
@@ -35,7 +35,7 @@ export const MUTE_DURATIONS: readonly { readonly label: string; readonly seconds
 
 /**
  * The list, mute and block items for `relationship` with the account `handle`, like `@bob`.
- * Labels leave the handle to the menu's own name, so long handles fit; errors name it.
+ * Labels leave the handle to the menu's own name, so long handles fit; tasks name it.
  */
 export const profileMenu = (
     relationship: Pick<Relationship, "muting" | "blocking" | "following" | "requested">,
@@ -48,28 +48,26 @@ export const profileMenu = (
         ? {
             action: "unmute",
             label: "Unmute",
-            error: `Couldn't unmute ${handle}. Try again.`,
+            task: `unmute ${handle}`,
         }
         : {
             action: "mute",
             label: "Mute…",
-            error: `Couldn't mute ${handle}. Try again.`,
+            task: `mute ${handle}`,
         },
     block: relationship.blocking
         ? {
             action: "unblock",
             label: "Unblock",
-            error: `Couldn't unblock ${handle}. Try again.`,
+            task: `unblock ${handle}`,
         }
         : {
             action: "block",
             label: "Block…",
-            error: `Couldn't block ${handle}. Try again.`,
+            task: `block ${handle}`,
         },
 });
 
-/** What to tell the viewer when the server refuses to add the account, or take it out of a list. */
-export const listError = (adding: boolean, handle: string, title: string): string =>
-    adding
-        ? `Couldn't add ${handle} to ${title}. Try again.`
-        : `Couldn't remove ${handle} from ${title}. Try again.`;
+/** Adding the account to a list, or taking it out, to follow "Couldn't". */
+export const listTask = (adding: boolean, handle: string, title: string): string =>
+    adding ? `add ${handle} to ${title}` : `remove ${handle} from ${title}`;
