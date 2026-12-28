@@ -43,6 +43,11 @@ export class RelationshipActions {
         this.#api = api;
     }
 
+    /** Whether a call of `kind` about the account `id` runs, so another gives false. */
+    busy(kind: "follow" | "mute", id: string): boolean {
+        return this.#inFlight.has(`${kind}:${id}`);
+    }
+
     /**
      * Follows the account `id`, or asks to if it is locked. It also counts the viewer among its
      * followers at once.
@@ -61,16 +66,23 @@ export class RelationshipActions {
         return this.#run("follow", id, patch, FOLLOW, () => this.#api.unfollow(id));
     }
 
-    /** Mutes the account `id`, and then takes its posts out of the timelines. */
+    /** Mutes the account `id`, and then hides its posts in the timelines. */
     mute(id: string, options?: AccountMute): Promise<boolean> {
-        const call = () => this.#hiding(id, this.#api.mute(id, options));
+        const call = async () => {
+            const reply = await this.#api.mute(id, options);
+            this.#store.hideAuthor(id);
+
+            return reply;
+        };
 
         return this.#run("mute", id, { muting: true }, MUTE, call);
     }
 
-    /** Unmutes the account `id`. */
-    unmute(id: string): Promise<boolean> {
-        return this.#run("mute", id, { muting: false }, MUTE, () => this.#api.unmute(id));
+    /** Unmutes the account `id`, and then shows its posts in the timelines again. */
+    async unmute(id: string): Promise<boolean> {
+        const call = () => this.#api.unmute(id);
+
+        return this.#showing(id, await this.#run("mute", id, { muting: false }, MUTE, call));
     }
 
     /**
@@ -79,14 +91,24 @@ export class RelationshipActions {
      */
     block(id: string): Promise<boolean> {
         const patch = { blocking: true, following: false, requested: false };
-        const call = () => this.#hiding(id, this.#api.block(id));
+        const following = this.#store.relationship(id)?.following;
+        const call = async () => {
+            const reply = await this.#api.block(id);
+            // Without the follow, unblocking wouldn't bring its posts back.
+            if (following) this.#store.dropAuthor(id);
+            else this.#store.hideAuthor(id);
+
+            return reply;
+        };
 
         return this.#run("follow", id, patch, BLOCK, call);
     }
 
-    /** Unblocks the account `id`. */
-    unblock(id: string): Promise<boolean> {
-        return this.#run("follow", id, { blocking: false }, BLOCK, () => this.#api.unblock(id));
+    /** Unblocks the account `id`, and then shows its posts in the timelines again. */
+    async unblock(id: string): Promise<boolean> {
+        const call = () => this.#api.unblock(id);
+
+        return this.#showing(id, await this.#run("follow", id, { blocking: false }, BLOCK, call));
     }
 
     /** Sets the viewer's private note about the account `id`. */
@@ -144,12 +166,12 @@ export class RelationshipActions {
         return true;
     }
 
-    /** Hides the posts of the account `id` once `call` succeeds. */
-    async #hiding(id: string, call: Promise<Relationship>): Promise<Relationship> {
-        const reply = await call;
-        this.#store.hideAuthor(id);
+    /** Shows the posts of the account `id` if a call was made and nothing hides them any more. */
+    #showing(id: string, called: boolean): boolean {
+        const now = this.#store.relationship(id);
+        if (called && !now?.muting && !now?.blocking) this.#store.showAuthor(id);
 
-        return reply;
+        return called;
     }
 
     /** Moves the followers count of the account `id` by `delta`, never below 0. Gives the move. */

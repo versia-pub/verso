@@ -346,22 +346,42 @@ export class Store {
     }
 
     /**
-     * Takes the posts of the account `accountId`, its boosts and the boosts of its posts out of the
-     * status feeds that don't keep them. The statuses stay stored.
+     * Hides the posts of the account `accountId`, its boosts and the boosts of its posts in the
+     * status feeds that don't keep them, until `showAuthor`. The statuses stay stored.
      */
     hideAuthor(accountId: string): void {
+        const by = this.#isBy(accountId);
+        for (const feed of this.#hidingFeeds()) feed.hide(accountId, by);
+    }
+
+    /** Shows what `hideAuthor` hid for `accountId`. */
+    showAuthor(accountId: string): void {
+        for (const feed of this.#hidingFeeds()) feed.show(accountId);
+    }
+
+    /** Drops what `hideAuthor` would hide, for posts that wouldn't be in the feeds any more. */
+    dropAuthor(accountId: string): void {
+        const by = this.#isBy(accountId);
+        for (const feed of this.#hidingFeeds()) {
+            feed.remove([...feed.ids, ...feed.incoming].filter(by));
+        }
+    }
+
+    #hidingFeeds(): Feed[] {
+        return [...this.#feeds]
+            .filter(([name, { kind }]) => kind === "status" && !this.#keepingHidden.has(name))
+            .map(([, feed]) => feed);
+    }
+
+    /** Gives a test for the posts and boosts that `accountId` made, and the boosts of its posts. */
+    #isBy(accountId: string): (id: string) => boolean {
         const by = (id: string): boolean => this.#statuses.get(id)?.account === accountId;
-        const hidden = (id: string): boolean => {
+
+        return (id) => {
             const reblog = this.#statuses.get(id)?.reblog;
 
             return by(id) || (typeof reblog === "string" && by(reblog));
         };
-
-        for (const [name, feed] of this.#feeds) {
-            if (feed.kind !== "status" || this.#keepingHidden.has(name)) continue;
-
-            feed.remove([...feed.ids, ...feed.incoming].filter(hidden));
-        }
     }
 
     /** Calls `fn` when what is at `key` changes, until the function returned is called. */

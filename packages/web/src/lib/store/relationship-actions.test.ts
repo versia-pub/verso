@@ -409,14 +409,35 @@ for (const action of ["mute", "block"] as const) {
     });
 }
 
-for (const action of ["unmute", "unblock"] as const) {
-    Deno.test(`${action} hides nothing`, async () => {
-        const { calls, actions, home } = await withPost();
+for (const [hide, show] of [["mute", "unmute"], ["block", "unblock"]] as const) {
+    Deno.test(`${show} puts back what ${hide} hid, unless something else hides it`, async () => {
+        for (const [left, ids] of [[{}, ["10"]], [{ muting: true, blocking: true }, []]] as const) {
+            const { calls, actions, home, store } = await withPost();
+            const hidden = actions[hide]("2");
+            calls[0]?.done.resolve(relationship());
+            await hidden;
+            store.addRelationship(relationship(left));
 
-        const done = actions[action]("2");
-        calls[0]?.done.resolve(relationship());
-        await done;
+            const shown = actions[show]("2");
+            const during = home.ids;
+            calls[1]?.done.resolve(relationship());
+            await shown;
 
-        assertEquals(home.ids, ["10"]);
+            assertEquals([during, home.ids], [[], ids]);
+        }
     });
 }
+
+Deno.test("an unblock doesn't bring back the posts of an account that the block unfollowed", async () => {
+    const { calls, actions, home, store } = await withPost();
+    store.addRelationship(relationship({ following: true }));
+    const blocked = actions.block("2");
+    calls[0]?.done.resolve(relationship({ blocking: true }));
+    await blocked;
+
+    const unblocked = actions.unblock("2");
+    calls[1]?.done.resolve(relationship());
+    await unblocked;
+
+    assertEquals(home.ids, []);
+});

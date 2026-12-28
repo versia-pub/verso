@@ -39,6 +39,10 @@ export class Feed {
     #loaded = false;
     #settled = false;
     #cached = false;
+    /** The ids that keep their place but aren't shown, with the accounts that `hide` was called for. */
+    readonly #hidden = new Map<string, Set<string>>();
+    /** What is left of a list without them, until they change. */
+    #visible = new WeakMap<readonly string[], readonly string[]>();
     /** Counts the loads of the newest page, so a result that a later one replaced is dropped. */
     #epoch = 0;
     /** The running load of the newest page, which resolves to the message of its failure. */
@@ -51,7 +55,7 @@ export class Feed {
 
     constructor(
         readonly kind: FeedKind,
-        private readonly load: LoadIds,
+        private readonly loadIds: LoadIds,
         private readonly changed: () => void,
         private readonly cursors: Cursors = IDENTITY,
         /** Whether an id that comes again moves to the front, as a group with a new notification does. */
@@ -60,12 +64,12 @@ export class Feed {
 
     /** What is shown, newest first. */
     get ids(): readonly string[] {
-        return this.#ids;
+        return this.#visibleOf(this.#ids);
     }
 
     /** What arrived live and isn't shown yet, newest first. */
     get incoming(): readonly string[] {
-        return this.#incoming;
+        return this.#visibleOf(this.#incoming);
     }
 
     get loading(): boolean {
@@ -160,7 +164,7 @@ export class Feed {
         let failure: string | undefined;
 
         try {
-            const page = unique(await this.load({}));
+            const page = unique(await this.#load({}));
             if (epoch !== this.#epoch) return;
 
             this.#apply(page, quiet);
@@ -300,7 +304,7 @@ export class Feed {
 
         try {
             if (first === undefined) {
-                missed = await this.load({});
+                missed = await this.#load({});
                 if (epoch !== this.#epoch) return;
 
                 if (missed.length > 0) this.#done = false;
@@ -315,7 +319,7 @@ export class Feed {
                     return;
                 }
 
-                const page = await this.load({ min_id: this.cursors.newer(newest) });
+                const page = await this.#load({ min_id: this.cursors.newer(newest) });
                 if (epoch !== this.#epoch) return;
 
                 newest = page[0];
@@ -372,6 +376,53 @@ export class Feed {
         this.changed();
     }
 
+    /** Stops showing the ids that `test` is true for, until `show` is called for `account` too. */
+    hide(account: string, test: (id: string) => boolean): void {
+        const ids = [...this.#ids, ...this.#incoming].filter(test);
+        if (ids.length === 0) return;
+
+        for (const id of ids) {
+            this.#hidden.set(id, (this.#hidden.get(id) ?? new Set()).add(account));
+        }
+
+        this.#hiddenChanged();
+    }
+
+    /** Shows what was hidden for `account` where it was, unless it is hidden for another. */
+    show(account: string): void {
+        if (this.#hidden.size === 0) return;
+
+        for (const [id, accounts] of this.#hidden) {
+            accounts.delete(account);
+            if (accounts.size === 0) this.#hidden.delete(id);
+        }
+
+        this.#hiddenChanged();
+    }
+
+    #hiddenChanged(): void {
+        this.#visible = new WeakMap();
+        this.changed();
+    }
+
+    #visibleOf(list: readonly string[]): readonly string[] {
+        if (this.#hidden.size === 0) return list;
+
+        const visible = this.#visible.get(list) ?? list.filter((id) => !this.#hidden.has(id));
+        this.#visible.set(list, visible);
+
+        return visible;
+    }
+
+    /** Gets a page. What the server sends is shown, as a mute can have run out. */
+    async #load(query: PageQuery): Promise<readonly string[]> {
+        const page = await this.loadIds(query);
+        for (const id of page) this.#hidden.delete(id);
+        this.#visible = new WeakMap();
+
+        return page;
+    }
+
     async #loadOlder(): Promise<void> {
         const epoch = this.#epoch;
         this.#begin();
@@ -381,7 +432,7 @@ export class Feed {
             const last = this.#tail !== undefined && this.#ids.includes(this.#tail)
                 ? this.#tail
                 : this.#ids.at(-1);
-            const page = await this.load(
+            const page = await this.#load(
                 last === undefined ? {} : { max_id: this.cursors.older(last) },
             );
             if (epoch !== this.#epoch) return;

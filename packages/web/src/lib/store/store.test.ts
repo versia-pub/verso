@@ -770,6 +770,58 @@ Deno.test("hiding an author drops its posts, its boosts and the boosts of its po
     assertEquals(store.missing("8"), false);
 });
 
+Deno.test("showing an author again puts back what was hidden, but not what was deleted", async () => {
+    const store = new Store();
+    const feed = await mixedFeed(store);
+    store.hideAuthor("2");
+    feed.push(store.addStatus(status({ id: "22" })));
+    store.removeStatus("7");
+
+    store.showAuthor("2");
+
+    assertEquals(feed.ids, ["9", "8", "6", "5"]);
+    assertEquals(feed.incoming, ["22", "21", "20"]);
+});
+
+Deno.test("new posts shown while an author is hidden have its own among them after", async () => {
+    const store = new Store();
+    const feed = await mixedFeed(store);
+    store.hideAuthor("2");
+    feed.showIncoming();
+    const hidden = feed.ids;
+
+    store.showAuthor("2");
+
+    assertEquals(hidden, ["20", "9", "5"]);
+    assertEquals(feed.ids, ["21", "20", "9", "8", "7", "6", "5"]);
+});
+
+Deno.test("a boost stays hidden until both its booster and its author are shown", async () => {
+    const store = new Store();
+    const carl = { ...bob, id: "3", acct: "carl" };
+    const boost = status({ id: "8", account: bob, reblog: status({ id: "2", account: carl }) });
+    const feed = store.feed("home", () => Promise.resolve([status({ id: "9" }), boost]));
+    await feed.loadNewest();
+    store.hideAuthor("2");
+    store.hideAuthor("3");
+
+    store.showAuthor("2");
+    const half = feed.ids;
+    store.showAuthor("3");
+
+    assertEquals([half, feed.ids], [["9"], ["9", "8"]]);
+});
+
+Deno.test("a hidden post shows once the server sends it again", async () => {
+    const store = new Store();
+    const feed = await mixedFeed(store);
+    store.hideAuthor("2");
+
+    await feed.loadNewest();
+
+    assertEquals(feed.ids, ["9", "8", "7", "6", "5"]);
+});
+
 Deno.test("hiding an author leaves a feed that keeps hidden posts", async () => {
     const store = new Store();
     const feed = await mixedFeed(store, "account:2:posts", true);
@@ -811,7 +863,7 @@ Deno.test("hiding an author leaves group feeds alone, even one with the id of it
     assertEquals(feed.ids, ["11"]);
 });
 
-Deno.test("older posts load from the last one left after hiding the author of the last", async () => {
+Deno.test("older posts load from the last one, also if its author is hidden", async () => {
     const store = new Store();
     const queries: PageQuery[] = [];
     const pages = [[status({ id: "9" }), status({ id: "8", account: bob })], [status({ id: "7" })]];
@@ -825,11 +877,11 @@ Deno.test("older posts load from the last one left after hiding the author of th
     store.hideAuthor("2");
     await feed.loadOlder();
 
-    assertEquals(queries, [{}, { max_id: "9" }]);
+    assertEquals(queries, [{}, { max_id: "8" }]);
     assertEquals(feed.ids, ["9", "7"]);
 });
 
-Deno.test("a feed emptied by hiding an author isn't done, and loads its newest page", async () => {
+Deno.test("a feed emptied by hiding an author isn't done, and loads older posts", async () => {
     const store = new Store();
     const queries: PageQuery[] = [];
     const pages = [[status({ id: "8", account: bob })], [status({ id: "7" })]];
@@ -844,7 +896,7 @@ Deno.test("a feed emptied by hiding an author isn't done, and loads its newest p
     assertEquals([feed.ids, feed.done], [[], false]);
     await feed.loadOlder();
 
-    assertEquals(queries, [{}, {}]);
+    assertEquals(queries, [{}, { max_id: "8" }]);
     assertEquals(feed.ids, ["7"]);
 });
 Deno.test("hiding an author with no posts changes nothing", async () => {
