@@ -94,9 +94,14 @@ const detail = $derived(
         display: block;
     }
 
+    /* Keeps the `@` in front in right-to-left languages. */
     .account-menu__acct {
         display: block;
+        width: fit-content;
+        max-width: 100%;
         color: var(--muted);
+        direction: ltr;
+        unicode-bidi: isolate;
     }
 
     .account-menu__button[aria-expanded="true"] {
