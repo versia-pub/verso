@@ -24,7 +24,7 @@ let { text, element = $bindable(null) }: Props = $props();
         /* A short caption sits centred; a long one wraps from the start of a readable column. */
         box-sizing: border-box;
         inline-size: fit-content;
-        max-inline-size: min(100%, 36rem);
+        max-inline-size: min(100%, var(--width-xl));
         /* Half a fifth line shows, so a longer caption reads as one that scrolls. */
         max-block-size: calc(4.5lh + var(--space-1));
         padding: var(--space-1) var(--space-2);

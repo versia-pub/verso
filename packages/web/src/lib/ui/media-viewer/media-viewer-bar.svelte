@@ -65,16 +65,18 @@ let {
         /* The counter is centred until the buttons need more room than half the bar. */
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        gap: var(--space-2);
+        gap: calc(var(--size-touch) - var(--size-control));
         padding: var(--space-2);
         padding-block-start: max(var(--space-2), env(safe-area-inset-top));
-        padding-inline: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+        padding-inline: max(var(--viewer-inset), env(safe-area-inset-left),
+            env(safe-area-inset-right));
     }
 
     .media-viewer__group {
         display: flex;
         align-items: center;
-        gap: var(--space-2);
+        /* Room for the areas a finger presses, at any text size. */
+        gap: calc(var(--size-touch) - var(--size-control));
     }
 
     .media-viewer__group--end {

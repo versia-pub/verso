@@ -70,6 +70,7 @@
         --viewer-blur: 8px;
         --viewer-control: rgb(255 255 255 / 0.12);
         --viewer-control-hover: rgb(255 255 255 / 0.22);
+        --viewer-control-press: rgb(255 255 255 / 0.32);
         /* Dims what is behind a modal dialog. */
         --scrim-color: light-dark(oklch(from var(--accent) 0.2 calc(c * 0.2) h), #000);
         /* `light-dark()` takes only colours, so the dark value is in the two blocks below. */

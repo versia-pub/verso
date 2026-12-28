@@ -251,3 +251,24 @@ test("the emoji picker's controls can each be pressed by a finger", async ({ pag
         "Skin tone",
     ]);
 });
+
+test("the media viewer's controls can each be pressed by a finger", async ({ page }) => {
+    const username = newUsername("touch");
+    await logIn(page, username);
+    const token = await tokenOf(page);
+    const media = [await uploadRed(page, token), await uploadRed(page, token)];
+    const { id } = await post(page, token, newText("pictures"), { media_ids: media });
+    await page.goto(`/@${username}/${id}`);
+
+    await page.getByRole("button", { name: "A red square" }).first().click();
+    await expect(page.getByRole("dialog", { name: "Media" })).toBeVisible();
+    // Until the view transition ends, a press lands on the page's root.
+    await expect(page.locator("html")).not.toHaveClass(/media-opening/);
+
+    await expectTouchable(page, "dialog[open]", [
+        '"Close"',
+        '"Zoom out"',
+        '"Zoom in"',
+        '"Open original',
+    ]);
+});

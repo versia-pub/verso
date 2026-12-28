@@ -50,11 +50,11 @@ let { current, count, onStep }: Props = $props();
     }
 
     .media-viewer__step--previous {
-        inset-inline-start: var(--space-3);
+        inset-inline-start: var(--viewer-inset);
     }
 
     .media-viewer__step--next {
-        inset-inline-end: var(--space-3);
+        inset-inline-end: var(--viewer-inset);
     }
 }
 </style>

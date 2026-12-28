@@ -302,6 +302,10 @@ $effect(() => {
 <style>
 @layer components {
     .media-viewer {
+        /* Between the buttons and the sides of the window. It stays in px with larger text, so the counter
+           keeps its room. */
+        --viewer-inset: min(var(--space-4), 16px);
+
         display: grid;
         /* One screen wide, so a long caption can't widen the column. */
         grid-template-columns: minmax(0, 1fr);
@@ -385,8 +389,8 @@ $effect(() => {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         place-items: center;
-        min-block-size: calc(var(--size-target) + 2 * var(--space-2));
-        padding: var(--space-2) max(var(--space-4), env(safe-area-inset-left),
+        min-block-size: calc(var(--size-control) + 2 * var(--space-2));
+        padding: var(--space-2) max(var(--viewer-inset), env(safe-area-inset-left),
             env(safe-area-inset-right));
         padding-block-end: max(var(--space-2), env(safe-area-inset-bottom));
         overflow: clip;
@@ -433,7 +437,7 @@ $effect(() => {
 
         /* Keeps the picture clear of the Previous and Next buttons, which show on these devices. */
         @media (hover: hover) and (pointer: fine) {
-            padding-inline: calc(var(--size-target) + 2 * var(--space-3));
+            padding-inline: calc(var(--size-control) + 2 * var(--viewer-inset));
             /* A zoomed picture would cover them. */
             overflow: clip;
             overflow-clip-margin: content-box;

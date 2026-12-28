@@ -19,7 +19,7 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
 
 {#if href !== undefined}
     <a
-    class="media-viewer__button"
+    class="media-viewer__button hit-area"
     {href}
     target="_blank"
     rel="noopener noreferrer"
@@ -31,7 +31,7 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
     <button
     bind:this={button}
     type="button"
-    class="media-viewer__button"
+    class="media-viewer__button hit-area"
     aria-label={label}
     aria-disabled={disabled}
     {onclick}
@@ -46,8 +46,8 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        inline-size: var(--size-target);
-        block-size: var(--size-target);
+        inline-size: var(--size-control);
+        block-size: var(--size-control);
         border-radius: var(--radius-pill);
         background: var(--viewer-control);
         color: var(--on-image);
@@ -62,6 +62,7 @@ let { label, href, disabled = false, onclick, button = $bindable(null), children
         }
 
         &:not([aria-disabled="true"]):active {
+            background: var(--viewer-control-press);
             scale: var(--scale-press);
         }
 
