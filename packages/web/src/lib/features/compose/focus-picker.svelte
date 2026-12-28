@@ -153,7 +153,7 @@ const choose = (event: PointerEvent): void => {
         box-sizing: border-box;
         inline-size: var(--focus-marker-size);
         block-size: var(--focus-marker-size);
-        border: 3px solid var(--on-inverse);
+        border: 3px solid var(--on-image);
         border-radius: var(--radius-pill);
         box-shadow:
             0 0 0 1px var(--image-dim),

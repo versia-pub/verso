@@ -43,11 +43,9 @@
         --here: light-dark(oklch(from var(--accent) 0.912 calc(c * 0.52) h), oklch(from var(--accent) 0.37 calc(c * 0.58) h));
         --on-here: light-dark(oklch(from var(--accent) 0.31 calc(c * 0.75) h), oklch(from var(--accent) 0.93 calc(c * 0.35) h));
 
-        /* The strong button and what floats: a deep shade of the accent, never black. */
+        /* The strong button: a deep shade of the accent, never black. */
         --deep: light-dark(oklch(from var(--accent) 0.375 calc(c * 0.72) h), oklch(from var(--accent) 0.9 calc(c * 0.38) h));
         --on-deep: light-dark(#fff, oklch(from var(--accent) 0.25 calc(c * 0.5) h));
-        /* Text on an inverse surface. */
-        --on-inverse: #fff;
 
         /* Laid over any surface by a control with no fill of its own. */
         --hover: light-dark(oklch(from var(--accent) 0.45 calc(c * 0.75) h / 0.09), oklch(from var(--accent) 0.88 calc(c * 0.5) h / 0.09));
@@ -55,8 +53,6 @@
         /* The shapes that stand for what is loading. */
         --skeleton: light-dark(oklch(from var(--accent) 0.45 calc(c * 0.6) h / 0.11), oklch(from var(--accent) 0.88 calc(c * 0.4) h / 0.1));
         --danger: light-dark(#b02a43, #ff8fa3);
-        /* `--danger` on the inverse surface, which is light in dark mode. */
-        --danger-inverse: light-dark(#ff8fa3, #b02a43);
         /* The colours of a like and a boost, as in the notification icons. Like is pink, a clear
            step in hue from danger's red. */
         --like: light-dark(oklch(0.54 0.2 350), oklch(0.79 0.14 350));

@@ -1,4 +1,6 @@
 <script lang="ts">
+import ErrorText from "../../ui/error-text.svelte";
+
 type Props = {
     /** The address typed. */
     value: string;
@@ -24,7 +26,7 @@ $effect(() => field?.focus());
     <input
         bind:this={field}
         bind:value
-        class="link-field__input"
+        class="input"
         type="url"
         inputmode="url"
         autocomplete="off"
@@ -44,9 +46,12 @@ $effect(() => field?.focus());
             }
         }}
     />
-    <p id="{id}-error" class="link-field__error" role="status">
-        {#if invalid}Use an address that starts with https://, http:// or mailto:{/if}
-    </p>
+    <ErrorText
+        id="{id}-error"
+        class="link-field__error"
+        role="status"
+        text={invalid ? "Start with https://, http:// or mailto:" : undefined}
+    />
 </div>
 
 <style>
@@ -55,38 +60,11 @@ $effect(() => field?.focus());
         padding: var(--space-1);
     }
 
-    .link-field__input {
-        --edge: var(--on-inverse);
+    .link-field :global(.link-field__error) {
+        padding-inline: var(--space-3);
 
-        box-sizing: border-box;
-        width: min(20rem, calc(100vw - 2 * var(--space-5)));
-        min-height: var(--size-target);
-        padding: 0 var(--space-3);
-        border: var(--line) solid var(--edge);
-        box-shadow: var(--edge-ring);
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: inherit;
-
-        &::placeholder {
-            color: inherit;
-            opacity: 0.7;
-        }
-
-        &[aria-invalid="true"] {
-            --edge: var(--accent-line);
-        }
-
-        &:focus-visible {
-            outline-color: var(--on-inverse);
-        }
-    }
-
-    .link-field__error {
-        margin: var(--space-1) 0 0;
-
-        &:empty {
-            display: none;
+        &:not(:empty) {
+            margin-block-start: var(--space-1);
         }
     }
 }

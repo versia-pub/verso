@@ -98,7 +98,7 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
 </script>
 
 <div
-    class="popover-surface format-bubble"
+    class={["popover-surface format-bubble", linking && "format-bubble--linking"]}
     popover="manual"
     {@attach floatNear(anchor, "above", () => view?.dom)}
     {@attach keepSelection}
@@ -110,12 +110,13 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         role="toolbar"
         aria-label="Format selection"
         tabindex="-1"
+        hidden={linking}
         onkeydown={onToolbarKey}
         {@attach rove(".format-bubble__button", "horizontal")}
     >
         {#each formats as format, index (format.label)}
             <Button
-                variant="icon-inverse"
+                variant="icon"
                 class="format-bubble__button"
                 aria-label={format.label}
                 aria-pressed={editorState !== undefined && format.pressed(editorState)}
@@ -142,21 +143,16 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
 <style>
 @layer components {
     .format-bubble {
-        /* Dark in both themes. */
-        --bubble-bg: light-dark(var(--text), var(--soft));
-        --bubble-text: var(--on-inverse);
-        --edge: color-mix(in srgb, var(--bubble-text) 14%, transparent);
-
         /* Its width doesn't depend on where it was last, and leaves 8px at both sides. */
         inline-size: max-content;
         max-inline-size: calc(100% - 16px);
         padding: var(--space-1);
-        border: var(--line) solid var(--edge);
-        box-shadow: var(--edge-ring), var(--shadow-pop);
         border-radius: var(--radius-lg);
-        background: var(--bubble-bg);
-        color: var(--bubble-text);
         overflow: visible;
+    }
+
+    .format-bubble--linking {
+        inline-size: 20rem;
     }
 
     .format-bubble__toolbar {
@@ -165,6 +161,10 @@ const onFocusOut = (event: FocusEvent & { currentTarget: HTMLElement }): void =>
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
+
+        &[hidden] {
+            display: none;
+        }
     }
 }
 </style>

@@ -85,7 +85,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     {/if}
     <p class="toasts__message">{toast.message}</p>
     <Button
-        variant="icon-inverse"
+        variant="icon"
         aria-label="Dismiss"
         onclick={(event) => dismiss(event, toast.id)}
     >
@@ -104,7 +104,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
 <style>
 @layer components {
     .toasts {
-        --toasts-from: var(--space-2);
+        --toasts-from: var(--space-3);
         position: fixed;
         inset-inline: 0;
         inset-block: auto calc(env(safe-area-inset-bottom) + var(--space-3));
@@ -126,6 +126,8 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     }
 
     .toasts__item {
+        --edge: var(--pop-border);
+
         display: flex;
         align-items: center;
         gap: var(--space-2);
@@ -133,16 +135,17 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
         max-width: min(100%, 28rem);
         padding-block: var(--space-1);
         padding-inline: var(--space-4) var(--space-1);
+        border: var(--line) solid var(--edge);
         border-radius: var(--radius-lg);
-        background: var(--text);
-        box-shadow: var(--shadow-pop);
-        color: var(--bg);
+        background: var(--surface);
+        box-shadow: var(--edge-ring), var(--shadow-pop);
+        color: var(--text);
         pointer-events: auto;
     }
 
     .toasts__item :global(.toasts__icon) {
         flex: none;
-        color: var(--danger-inverse);
+        color: var(--danger);
     }
 
     .toasts__message {
@@ -174,7 +177,7 @@ const dismiss = (event: MouseEvent & { currentTarget: HTMLElement }, id: number)
     @media (width < 43.75em) {
         /* Under the top bar, clear of the buttons at the end of a page. */
         .toasts {
-            --toasts-from: calc(-1 * var(--space-2));
+            --toasts-from: calc(-1 * var(--space-3));
             inset-block: calc(var(--size-top-bar) + var(--space-2)) auto;
         }
     }

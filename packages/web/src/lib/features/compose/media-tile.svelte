@@ -168,7 +168,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
     .media-tile__spinner {
         z-index: 1;
         display: flex;
-        color: var(--on-inverse);
+        color: var(--on-image);
     }
 
     .media-tile__button {
@@ -232,7 +232,7 @@ const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }): void 
         height: var(--size-control-sm);
         border-radius: 50%;
         background: var(--image-label);
-        color: var(--on-inverse);
+        color: var(--on-image);
         transition:
             background-color var(--duration-fast) var(--ease-out),
             scale var(--duration-press) var(--ease-out);
