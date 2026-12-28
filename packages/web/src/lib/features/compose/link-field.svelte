@@ -10,7 +10,7 @@ type Props = {
     onInput: () => void;
     /** Called when Enter is pressed. */
     apply: () => void;
-    /** Called when Escape is pressed. */
+    /** Called when Escape or Shift+Tab is pressed. */
     cancel: () => void;
 };
 
@@ -40,9 +40,12 @@ $effect(() => field?.focus());
             if (event.key === "Enter") {
                 event.preventDefault();
                 apply();
-            } else if (event.key === "Escape") {
+            } else if (event.key === "Escape" || (event.key === "Tab" && event.shiftKey)) {
                 event.preventDefault();
                 cancel();
+            } else if (event.key === "k" && (event.ctrlKey || event.metaKey)) {
+                // The browser's own shortcut would move focus away and lose the address.
+                event.preventDefault();
             }
         }}
     />

@@ -31,6 +31,7 @@ let view = $state.raw<EditorView>();
 let editorState = $state.raw<EditorState>();
 let focused = $state(false);
 let editor = $state<ReturnType<typeof Editor>>();
+let bubble = $state<ReturnType<typeof FormatBubble>>();
 let list = $state<ReturnType<typeof SuggestionList>>();
 let commandList = $state<ReturnType<typeof CommandList>>();
 
@@ -104,12 +105,13 @@ const closeOnEscape = (event: KeyboardEvent): void => {
 
             return true;
         }}
+        onLink={() => bubble?.link()}
         {onFiles}
         onSuggestionKey={(event, match) =>
         (match.kind === "command" ? commandList : list)?.handleKey(event) ?? false}
     />
 </div>
-<FormatBubble {view} {editorState} {focused} />
+<FormatBubble bind:this={bubble} {view} {editorState} {focused} />
 <SuggestionList
     bind:this={list}
     {view}

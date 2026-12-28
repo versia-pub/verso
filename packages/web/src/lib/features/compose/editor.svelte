@@ -20,6 +20,8 @@ type Props = {
     onChange?: (markdown: string) => void;
     /** Called on Mod-Enter. Returns whether it took the key. */
     onSubmit?: () => boolean;
+    /** Called on Mod-k, which the editor always takes. */
+    onLink?: () => void;
     /** Called with the files pasted or dropped on the editor, which then don't insert anything. */
     onFiles?: (files: File[]) => void;
     /** Called on the keys pressed while a suggestion shows. Returns whether it took the key. */
@@ -38,6 +40,7 @@ let {
     placeholder,
     onChange,
     onSubmit,
+    onLink,
     onFiles,
     onSuggestionKey,
     view = $bindable(),
@@ -47,6 +50,7 @@ let {
 
 const plugins = composerPlugins({
     onSubmit: () => onSubmit?.() ?? false,
+    onLink: () => onLink?.(),
     onSuggestionKey: (event, match) => onSuggestionKey?.(event, match) ?? false,
 });
 
@@ -122,8 +126,9 @@ const mount: Attachment<HTMLElement> = (node) => {
             },
             handleDOMEvents: {
                 focus: () => void (focused = true),
-                // Removing a focused editor blurs it where state can't be set, so this waits.
-                blur: () => queueMicrotask(() => (focused = false)),
+                // Waits until focus has reached the format bubble, which `focused` would close. Removing
+                // the editor also blurs it, where state can't be set.
+                blur: () => void setTimeout(() => (focused = mounted.hasFocus())),
             },
         })
     );

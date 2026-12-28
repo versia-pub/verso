@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
+import { flushSync } from "svelte";
 import { setLink } from "./editor/commands.ts";
-import { makeFormats } from "./formats.ts";
+import { makeFormats, toggleLink } from "./formats.ts";
 import LinkField from "./link-field.svelte";
 import { type Anchor, floatNear } from "./placement.ts";
 import Button from "../../ui/button.svelte";
@@ -54,6 +55,16 @@ const openLink = (): void => {
     linking = true;
 };
 
+/** What the Link button does, for the selection the bubble shows for. */
+export const link = (): void => {
+    if (view === undefined || !hasSelection) return;
+
+    // The bubble is inert while the selection is scrolled out of view, and couldn't take focus.
+    view.dispatch(view.state.tr.scrollIntoView());
+    flushSync();
+    toggleLink(view, openLink);
+};
+
 const applyLink = (): void => {
     if (view === undefined || !setLink(address)(view.state, view.dispatch)) {
         invalid = true;
@@ -71,9 +82,10 @@ const cancelLink = (): void => {
 };
 
 const onToolbarKey = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape") return;
+    if (event.key === "k" && (event.ctrlKey || event.metaKey)) link();
+    else if (event.key === "Escape" || (event.key === "Tab" && event.shiftKey)) view?.focus();
+    else return;
 
-    view?.focus();
     event.preventDefault();
 };
 

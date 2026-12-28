@@ -33,6 +33,8 @@ const { marks, nodes } = schema;
 export type ComposerOptions = {
     /** Called on Mod-Enter. Returns whether it took the key. */
     onSubmit?: () => boolean;
+    /** Called on Mod-k. The key is always taken, so the browser's own shortcut doesn't open. */
+    onLink?: () => void;
     /**
      * Called on every key pressed while a suggestion shows, before the editor's own keys. Returns
      * whether it took the key.
@@ -136,6 +138,11 @@ export const composerPlugins = (options: ComposerOptions = {}): Plugin[] => [
         "Mod-i": toggleEm,
         "Mod-e": toggleCode,
         "Mod-Shift-x": toggleStrike,
+        "Mod-k": () => {
+            options.onLink?.();
+
+            return true;
+        },
         "Mod-z": undo,
         "Mod-Shift-z": redo,
         "Mod-y": redo,

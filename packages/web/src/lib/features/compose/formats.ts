@@ -32,6 +32,12 @@ export type Format = {
 
 const { marks, nodes } = schema;
 
+/** Removes the link the selection is in, or else asks for an address with `openLink`. */
+export const toggleLink = (view: EditorView, openLink: () => void): void => {
+    if (linkAt(view.state) === undefined) openLink();
+    else removeLink(view.state, view.dispatch);
+};
+
 /** The formats the bubble offers, acting on the view `getView` returns. `openLink` asks for an address. */
 export const makeFormats = (
     getView: () => EditorView | undefined,
@@ -75,8 +81,7 @@ export const makeFormats = (
             pressed: (state) => linkAt(state) !== undefined,
             run: () => {
                 const view = getView();
-                if (view !== undefined && linkAt(view.state) !== undefined) apply(removeLink);
-                else openLink();
+                if (view !== undefined) toggleLink(view, openLink);
             },
         },
         {

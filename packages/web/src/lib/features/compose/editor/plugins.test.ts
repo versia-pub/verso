@@ -179,6 +179,17 @@ Deno.test("mod-enter calls onSubmit and reports whether it was taken", () => {
     assertEquals(press(empty(), { key: "Enter", ctrlKey: true }).handled, false);
 });
 
+Deno.test("mod-k calls onLink and is always taken", () => {
+    let calls = 0;
+    const linking = empty({ onLink: () => ++calls });
+
+    const { handled } = press(linking, { key: "k", ctrlKey: true });
+
+    assert(handled);
+    assertEquals(calls, 1);
+    assert(press(empty(), { key: "k", ctrlKey: true }).handled);
+});
+
 const { heading, paragraph } = schema.nodes;
 const on = composerPlugins();
 

@@ -687,6 +687,68 @@ test("the format bubble stays clear of a notch", async ({ page, context }) => {
     expect((await box(bubble)).y).toBeGreaterThanOrEqual(59 + 8);
 });
 
+test("the format bubble is used by keyboard, and Mod-k adds a link", async ({ page }) => {
+    await start(page, "bubblekeys");
+    const composer = await openComposer(page);
+    const editor = composer.getByRole("textbox", { name: "Write a post" });
+    await editor.click();
+    await page.keyboard.type("selected");
+    await page.keyboard.press("Shift+Home");
+    const toolbar = page.getByRole("toolbar", { name: "Format selection" });
+    await expect(toolbar).toBeVisible();
+
+    await page.keyboard.press("Tab");
+    await expect(toolbar.getByRole("button", { name: "Bold" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(editor.locator("strong")).toHaveText("selected");
+    await page.keyboard.press("Escape");
+
+    await expect(editor).toBeFocused();
+    await expect(composer).toBeVisible();
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe("selected");
+
+    await page.keyboard.press("ControlOrMeta+k");
+    const address = page.getByRole("textbox", { name: "Link address" });
+    await expect(address).toBeFocused();
+    await page.keyboard.type("stairs");
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByText("Start with https://, http:// or mailto:")).toBeVisible();
+    await expect(address).toBeFocused();
+
+    await address.fill("https://example.com/stairs");
+    await page.keyboard.press("Enter");
+
+    await expect(editor.locator("a")).toHaveAttribute("href", "https://example.com/stairs");
+    await expect(editor).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(editor.locator("a")).toHaveCount(0);
+    await page.keyboard.press("Shift+Tab");
+
+    await expect(editor).toBeFocused();
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe("selected");
+});
+
+test("Mod-k asks for the address of a selection that is scrolled out of view", async ({ page }) => {
+    await start(page, "linkscrolled");
+    await page.setViewportSize({ width: 1280, height: 500 });
+    const composer = await openComposer(page);
+    await composer.getByRole("textbox", { name: "Write a post" }).click();
+    await page.keyboard.type("selected");
+    for (let i = 0; i < 30; i++) await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.press("Shift+End");
+    const body = composer.locator(".composer-body");
+    await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+    await expect(page.locator(".format-bubble")).toHaveJSProperty("inert", true);
+
+    await page.keyboard.press("ControlOrMeta+k");
+
+    await expect(page.getByRole("textbox", { name: "Link address" })).toBeFocused();
+});
+
 test("posts with a content warning", async ({ page }) => {
     await start(page, "warning");
     const composer = await openComposer(page);
