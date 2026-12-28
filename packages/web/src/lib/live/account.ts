@@ -6,7 +6,7 @@ import { type Client, createClient, type Notification } from "../api/mod.ts";
 import { StatusActions } from "../store/actions.ts";
 import type { Feed } from "../store/feed.ts";
 import { loadGroups } from "../store/groups.ts";
-import { type StatusLookup, storeWithLookup } from "../store/lookup.ts";
+import { type LookupFailure, type StatusLookup, storeWithLookup } from "../store/lookup.ts";
 import { PollActions } from "../store/poll-actions.ts";
 import { ReactionActions } from "../store/reaction-actions.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
@@ -47,7 +47,7 @@ export const startAccount = (
     url: string | undefined,
     onNotification: (notification: Notification) => void,
     onOpen: () => void,
-    onLookupError: (error: unknown) => void,
+    onLookupError: LookupFailure,
     delay?: LiveContext["delay"],
 ): LiveAccount => {
     const client = createClient(origin, { token });

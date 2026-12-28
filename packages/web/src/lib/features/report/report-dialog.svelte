@@ -1,23 +1,22 @@
 <script lang="ts">
-import { tick } from "svelte";
-import { reportCommentLimit } from "../../api/mod.ts";
+import { tick, untrack } from "svelte";
+import { reportCommentLimit, type ReportCreate } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
 import { focusOnOpen } from "../../ui/dialog-focus.ts";
 import DialogFrame from "../../ui/dialog-frame.svelte";
-import ErrorText from "../../ui/error-text.svelte";
 import Modal from "../../ui/modal.svelte";
 import ReportReasons from "./report-reasons.svelte";
 import ReportSubject from "./report-subject.svelte";
 import {
     checkReport,
-    failureOf,
     remoteDomain,
     type ReportForm,
     type ReportProblem,
     type ReportTarget,
+    sendReport,
 } from "./report.ts";
 
 type Props = {
@@ -38,7 +37,10 @@ let form = $state<ReportForm>({ reason: undefined, ruleIds: [], comment: "", for
 /** What was missing at the last press of Report. */
 let tried = $state<ReportProblem>();
 let sending = $state(false);
-let failure = $state("");
+/** The last body the form made, for a Retry of one that closed unfinished. */
+let last: ReportCreate | undefined;
+// Read once, as a Retry can come once the dialog has gone.
+const reported = untrack(() => target);
 
 const checked = $derived(checkReport(target, form, rules));
 const problem = $derived("problem" in checked && checked.problem === tried ? tried : undefined);
@@ -50,35 +52,50 @@ const { close, closed } = closing;
 
 const held = (): boolean => form.comment.trim() !== "";
 
-const send = async (): Promise<void> => {
-    if (sending) return;
+const point = async (missing: ReportProblem): Promise<void> => {
+    tried = missing;
+    await tick();
+    reasons?.first(missing)?.focus();
+};
 
-    if ("problem" in checked) {
-        tried = checked.problem;
-        await tick();
-        reasons?.first(tried)?.focus();
+/** The form as it is, or as it was once the dialog has closed. */
+const body = (): ReportCreate | undefined => {
+    const now = checkReport(reported, form, app.instance?.rules ?? []);
+    if ("body" in now) {
+        last = now.body;
+    } else if (!closing.gone && dialog?.open) {
+        void point(now.problem);
 
-        return;
+        return undefined;
     }
+
+    return last;
+};
+
+const create = async (filled: ReportCreate): Promise<void> => {
+    if (app.client === undefined) throw new Error("A report needs a client");
 
     sending = true;
-    failure = "";
-
     try {
-        if (app.client === undefined) throw new Error("A report needs a client");
-        await app.client.reports.create(checked.body);
+        await app.client.reports.create(filled);
     } catch (thrown) {
         sending = false;
-        // A closed dialog can't show it, so a toast does.
-        if (!closing.gone && dialog?.open) failure = failureOf(thrown);
-        else app.toasts.show(failureOf(thrown), "error");
-
-        return;
+        throw thrown;
     }
+};
 
+const sent = (): void => {
     // Closed first, as the page's live regions are silent behind a modal dialog.
     close();
     app.toasts.show("Report sent.");
+};
+
+const send = async (): Promise<void> => {
+    if (sending) return;
+    if ("problem" in checked) return await point(checked.problem);
+
+    const id = `${app.session.currentId}:${reported.post?.id ?? reported.account.id}`;
+    await sendReport({ toasts: app.toasts, id, body, create, sent });
 };
 </script>
 
@@ -142,7 +159,6 @@ const send = async (): Promise<void> => {
             {/if}
 
             {#snippet footer()}
-                <ErrorText class="report-dialog__failure" role="alert" text={failure} />
                 <div class="form-foot">
                     <div class="form-foot__end">
                         <Button variant="ghost" onclick={close}>Cancel</Button>
@@ -164,10 +180,6 @@ const send = async (): Promise<void> => {
     .report-dialog__comment {
         /* Eight lines and the field's padding. */
         max-block-size: calc(7lh + var(--size-field));
-    }
-
-    .report-dialog :global(.report-dialog__failure:not(:empty)) {
-        margin-block-end: var(--space-2);
     }
 }
 </style>

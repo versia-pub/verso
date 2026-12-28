@@ -58,7 +58,12 @@ export class PageRefresh {
             announce("Refreshed.");
         } else {
             announce("");
-            toasts.show("Couldn't refresh. Try again.", "error");
+            toasts.show("Couldn't refresh.", "error", {
+                label: "Retry",
+                run: () => {
+                    if (this.current === refresh) void this.run();
+                },
+            });
         }
     }
 }

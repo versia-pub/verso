@@ -20,14 +20,14 @@ const boxOf = async (locator: Locator) => {
 
 test("an error toast over the composer shows once, and stays in its place as it closes", async ({ page }) => {
     await logIn(page, newUsername("toast"));
-    await page.route("**/api/v1/instance/languages", (route) => route.abort());
+    await page.route("**/api/v1/instance/languages", (route) => route.fulfill({ status: 500 }));
     await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().click();
     const composer = page.getByRole("dialog", { name: "New post" });
     const toasts = page.locator(".toasts__item").filter({ visible: true });
 
     await composer.getByRole("button", { name: "More options" }).click();
 
-    await expect(toasts).toHaveText("Couldn't load the languages.");
+    await expect(toasts).toHaveText("Couldn't load the languages. Retry");
     await expect(toasts.locator(".toasts__icon")).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -36,7 +36,7 @@ test("an error toast over the composer shows once, and stays in its place as it 
     await composer.getByRole("button", { name: "Close" }).click();
     await expect(composer).toBeHidden();
 
-    await expect(toasts).toHaveText("Couldn't load the languages.");
+    await expect(toasts).toHaveText("Couldn't load the languages. Retry");
     expect(await boxOf(toasts)).toEqual(over);
     await page.getByRole("button", { name: "Dismiss" }).click();
     await expect(page.locator(".toasts__item")).toHaveCount(0);

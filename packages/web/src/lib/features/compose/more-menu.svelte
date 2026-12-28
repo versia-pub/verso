@@ -46,14 +46,13 @@ const languages = new Languages({
     accountLanguage: () => app.session.account?.source.language ?? "",
     instanceLanguages: () => app.instance?.languages ?? [],
     locale: navigator.language,
-    onError: () => app.toasts.show("Couldn't load the languages.", "error"),
 });
 
 const onToggle = (event: ToggleEvent & { currentTarget: HTMLElement }): void => {
     if (event.newState !== "open") return;
 
     earliest = toLocalInput(new Date(Date.now() + SCHEDULE_LEAD_MS).toISOString());
-    void languages.load();
+    void app.toasts.act(() => languages.load(), { what: "load the languages" });
 };
 </script>
 

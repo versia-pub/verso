@@ -11,7 +11,7 @@ import {
     pollDurations,
     rehost,
     undescribed,
-    uploadFailure,
+    uploadRefusal,
 } from "./attachments.ts";
 import { emptyDraft } from "./drafts.ts";
 import { composeLimits } from "./limits.ts";
@@ -28,16 +28,18 @@ for (
     const [failure, message] of [
         [413, "Couldn't upload cat.png: it is too large for this server."],
         [422, "Couldn't upload cat.png: this server can't process it. Try another file."],
-        [500, "Couldn't upload cat.png. Try again."],
-        [undefined, "Couldn't upload cat.png. Try again."],
+        [500, undefined],
+        [undefined, undefined],
     ] as const
 ) {
-    Deno.test(`an upload that fails with ${failure ?? "no answer"} says what to do, without the server's words`, () => {
+    const does = message === undefined ? "may be tried again" : "says why it is refused";
+
+    Deno.test(`an upload that fails with ${failure ?? "no answer"} ${does}`, () => {
         const thrown = failure === undefined
             ? new TypeError("Failed to fetch")
             : new ApiError(failure, "Validation failed", "Bad header", undefined);
 
-        assertEquals(uploadFailure("cat.png", thrown), message);
+        assertEquals(uploadRefusal("cat.png", thrown), message);
     });
 }
 

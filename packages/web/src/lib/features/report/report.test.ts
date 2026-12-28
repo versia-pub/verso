@@ -1,6 +1,15 @@
 import { assertEquals } from "@std/assert";
 import { ApiError, type Rule } from "../../api/mod.ts";
-import { checkReport, failureOf, reasonsFor, remoteDomain, type ReportForm } from "./report.ts";
+import { settle } from "../../live/testing.ts";
+import { Toasts } from "../../ui/toasts.ts";
+import {
+    checkReport,
+    reasonsFor,
+    refusalOf,
+    remoteDomain,
+    type ReportForm,
+    sendReport,
+} from "./report.ts";
 
 const rule = (id: string, hint = ""): Rule => ({ id, text: `Rule ${id}`, hint, translations: {} });
 
@@ -134,22 +143,68 @@ Deno.test("a report about no post sends no status", () => {
     assertEquals(body?.status_ids, []);
 });
 
-Deno.test("the daily limit has its own message", () => {
+Deno.test("the daily limit and a target that is gone are not tried again", () => {
     const limited = new ApiError(429, "Too many requests", undefined, undefined);
-
-    assertEquals(failureOf(limited), "You've sent too many reports today. Try again tomorrow.");
-});
-
-Deno.test("a post or account that is gone has its own message", () => {
     const gone = new ApiError(404, "Record not found", undefined, undefined);
 
-    assertEquals(failureOf(gone), "That post or account is no longer available.");
+    assertEquals(refusalOf(limited), "You've sent too many reports today. Try again tomorrow.");
+    assertEquals(refusalOf(gone), "That post or account is no longer available.");
 });
 
-Deno.test("any other failure asks to try again", () => {
-    const refused = new ApiError(422, "Unprocessable", undefined, undefined);
+/** Reports with the answers in `failures`, then with success, from a form that says `comment`. */
+const reporting = (failures: Error[] = []) => {
+    const toasts = new Toasts();
+    const state = { comment: "first", sent: 0 };
+    const created: string[] = [];
+    const send = (): Promise<void> =>
+        sendReport({
+            toasts,
+            id: "42",
+            body: () => ({ account_id: "7", comment: state.comment }),
+            create: (body) => {
+                created.push(body.comment ?? "");
+                const failure = failures.shift();
 
-    for (const thrown of [refused, new TypeError("offline")]) {
-        assertEquals(failureOf(thrown), "Couldn't send the report. Try again.");
-    }
+                return failure ? Promise.reject(failure) : Promise.resolve();
+            },
+            sent: () => state.sent++,
+        });
+    const messages = (): string[] => toasts.items.map(({ message }) => message);
+
+    return { toasts, state, created, send, messages };
+};
+
+Deno.test("a Retry sends the report as the form says it by then", async () => {
+    const { toasts, state, created, send, messages } = reporting([
+        new ApiError(500, "Broken", undefined, undefined),
+    ]);
+    await send();
+    const failed = messages();
+
+    state.comment = "second";
+    toasts.press(toasts.items[0].id);
+    await settle();
+
+    assertEquals(failed, ["Couldn't send the report."]);
+    assertEquals([created, state.sent, messages()], [["first", "second"], 1, []]);
+});
+
+Deno.test("a refusal that would repeat has no Retry", async () => {
+    const { toasts, send, messages } = reporting([
+        new ApiError(429, "Too many requests", undefined, undefined),
+    ]);
+
+    await send();
+
+    assertEquals(messages(), ["You've sent too many reports today. Try again tomorrow."]);
+    assertEquals(toasts.items[0].action, undefined);
+    toasts.dismiss(toasts.items[0].id);
+});
+
+Deno.test("a second send while one runs does nothing", async () => {
+    const { created, state, send } = reporting();
+
+    await Promise.all([send(), send()]);
+
+    assertEquals([created.length, state.sent], [1, 1]);
 });

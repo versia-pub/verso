@@ -9,7 +9,7 @@ import "../lib/ui/view-transition.css";
 import "../lib/ui/type.css";
 import { untrack } from "svelte";
 import { version } from "$app/env";
-import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
+import { afterNavigate, beforeNavigate, onNavigate, pushState } from "$app/navigation";
 import { page } from "$app/state";
 import { MediaQuery } from "svelte/reactivity";
 import { createClient } from "../lib/api/mod.ts";
@@ -59,6 +59,7 @@ import { Preferences } from "../lib/session/preferences/state.svelte.ts";
 import { createSession } from "../lib/session/state.svelte.ts";
 import { deviceStore } from "../lib/session/stored.ts";
 import { announce } from "../lib/ui/announce.svelte.ts";
+import { failedToLoad } from "../lib/ui/failed-to-load.ts";
 import { type AppError, provideApp } from "../lib/ui/app-context.ts";
 import AppShell from "../lib/ui/app-shell.svelte";
 import { Toasts } from "../lib/ui/toasts.ts";
@@ -101,7 +102,16 @@ if (launch !== undefined) instance.seed(launch.instance);
 let started = false;
 const toasts = new Toasts({ server: () => instance.current?.domain ?? location.host });
 // Replies then show without their parent, so the viewer should know.
-const lookupFailed = (): void => void toasts.show("Couldn't load some posts.", "error");
+const lookupFailed = (thrown: unknown, again: () => Promise<void>): void => {
+    // The first run reports how the lookup failed, and a Retry asks again.
+    let asked: Promise<void> | undefined = Promise.reject(thrown);
+    void toasts.act(() => {
+        const pending = asked ?? again();
+        asked = undefined;
+
+        return pending;
+    }, "load some posts");
+};
 
 const runtime = new Runtime({
     origin: location.origin,
@@ -430,10 +440,20 @@ $effect(() => {
 });
 
 $effect(() => {
-    if (composer.composing === undefined || ComposerDialog !== undefined) return;
+    const asked = composer.composing;
+    if (asked === undefined || ComposerDialog !== undefined) return;
 
-    loadComposer().catch((thrown: unknown) => {
-        toasts.show(`Couldn't open the composer: ${messageOf(thrown)}`, "error");
+    loadComposer().catch(() => {
+        const account = session.currentId;
+        failedToLoad({
+            failure: "Couldn't open the composer",
+            load: loadComposer,
+            toasts,
+            opener: asked.opener,
+            again: () => {
+                if (!composer.isOpen && session.currentId === account) composer.open(asked.target);
+            },
+        });
         composer.ended("closed");
     });
 });
@@ -444,11 +464,23 @@ $effect(() => {
     if (page.state.media !== undefined) viewerMedia = page.state.media;
 });
 
+/** What would show the media asked for again, unless the person has left the page. */
+const reopenMedia = (): (() => void) | undefined => {
+    const { media } = page.state;
+    const from = page.url.href;
+    if (media === undefined) return undefined;
+
+    return () => {
+        if (page.state.media === undefined && page.url.href === from) pushState("", { media });
+    };
+};
+
 const mediaViewer = lazyDialog({
     asked: () => page.state.media !== undefined,
     load: () => import("../lib/ui/media-viewer/media-viewer.svelte"),
     failure: "Couldn't open the media",
     close: () => history.back(),
+    again: reopenMedia,
     toasts,
 });
 </script>

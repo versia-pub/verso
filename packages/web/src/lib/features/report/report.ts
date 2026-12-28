@@ -10,7 +10,9 @@ import {
     type Rule,
     type Status,
 } from "../../api/mod.ts";
+import { actOnce } from "../../ui/act-once.ts";
 import { splitAcct } from "../../ui/status/handle.ts";
+import type { Toasts } from "../../ui/toasts.ts";
 
 /** The account to report, with one of its posts if the report is about one. */
 export type ReportTarget = {
@@ -87,11 +89,46 @@ export const checkReport = (
     };
 };
 
-/** The message for a report that the server didn't take. */
-export const failureOf = (thrown: unknown): string => {
+/** Why the server didn't take a report, if sending it again can't help. */
+export const refusalOf = (thrown: unknown): string | undefined => {
     const status = thrown instanceof ApiError ? thrown.status : undefined;
     if (status === 404) return "That post or account is no longer available.";
     if (status === 429) return "You've sent too many reports today. Try again tomorrow.";
 
-    return "Couldn't send the report. Try again.";
+    return undefined;
+};
+
+type Sending = {
+    readonly toasts: Pick<Toasts, "act" | "show">;
+    /** The post or account reported. */
+    readonly id: string;
+    /** The request's body for this try, or nothing if none can be made. */
+    readonly body: () => ReportCreate | undefined;
+    readonly create: (body: ReportCreate) => Promise<unknown>;
+    /** Called once the server has taken it. */
+    readonly sent: () => void;
+};
+
+/**
+ * Sends a report and says if that failed, with a Retry unless sending again can't help. It does
+ * nothing while the same report is being sent.
+ */
+export const sendReport = async ({ toasts, id, body, create, sent }: Sending): Promise<void> => {
+    const send = async (): Promise<void> => {
+        const filled = body();
+        if (filled === undefined) return;
+
+        try {
+            await create(filled);
+        } catch (thrown) {
+            const refusal = refusalOf(thrown);
+            if (refusal === undefined) throw thrown;
+            toasts.show(refusal, "error");
+
+            return;
+        }
+        sent();
+    };
+
+    await actOnce(toasts, send, { what: "send the report", id });
 };

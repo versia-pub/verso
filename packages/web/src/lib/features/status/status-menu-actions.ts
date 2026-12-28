@@ -3,9 +3,9 @@
  * @module
  */
 import { ApiError, type Client, type Status } from "../../api/mod.ts";
-import { oncePerId } from "../../once-per-id.ts";
 import type { StatusActions } from "../../store/actions.ts";
 import type { Store } from "../../store/store.ts";
+import { actOnce } from "../../ui/act-once.ts";
 import type { ComposerOpener } from "../../ui/app-context.ts";
 import type { Toasts } from "../../ui/toasts.ts";
 import { pinnedFeedName } from "../profile/sources.ts";
@@ -60,9 +60,6 @@ const writeLater = (
     return clipboard.write([new ClipboardItem({ "text/plain": blob })]);
 };
 
-/** The statuses whose response is being copied. */
-const copying = new Set<string>();
-
 /**
  * Fetches the status `id` with `get` and copies it as formatted JSON. Call it straight from the
  * click. It does nothing while it already runs for that status.
@@ -73,46 +70,36 @@ export const copyResponse = async (
     clipboard: Pick<Clipboard, "write" | "writeText"> | undefined,
     toasts: CopyToasts,
 ): Promise<void> => {
-    // Before `act`, which would take a call that does nothing for one that worked.
-    if (copying.has(id)) return;
-
     const write = async (): Promise<void> => {
-        if (copying.has(id)) return;
-        copying.add(id);
-
-        try {
-            // No await before this: Safari only takes a write while the click is handled.
-            const copied = clipboard === undefined
-                ? noClipboard()
-                : writeLater(get(id).then((body) => JSON.stringify(body, null, 2)), clipboard);
-            await tell("response", copied, toasts);
-        } finally {
-            copying.delete(id);
-        }
+        // No await before this: Safari only takes a write while the click is handled.
+        const copied = clipboard === undefined
+            ? noClipboard()
+            : writeLater(get(id).then((body) => JSON.stringify(body, null, 2)), clipboard);
+        await tell("response", copied, toasts);
     };
 
-    await toasts.act(write, { what: COPIES.response.task, id });
+    await actOnce(toasts, write, { what: COPIES.response.task, id });
 };
 
 /**
  * Opens the composer on the status `id`, which `accountId` posted, to edit it, unless one is
  * open by then or the account has switched. It does nothing while it already runs for it.
  */
-export const openEdit: (
+export const openEdit = async (
     id: string,
-    context: {
+    { client, accountId, currentId, store, composer, toasts }: {
         readonly client: Client;
         readonly accountId: string;
         readonly currentId: () => string | undefined;
         readonly store: Pick<Store, "removeStatus">;
         readonly composer: Pick<ComposerOpener, "open" | "isOpen">;
-        readonly toasts: Pick<Toasts, "show">;
+        readonly toasts: Pick<Toasts, "act" | "show">;
     },
-) => Promise<void> = oncePerId(async (
-    id,
-    { client, accountId, currentId, store, composer, toasts },
-) => {
-    try {
+): Promise<void> => {
+    const open = async (): Promise<void> => {
+        // Only a Retry can come with a composer open, and stays for when it has closed.
+        if (composer.isOpen) throw new Error("A composer is open");
+
         // Imported on use, as it brings the editor with it.
         const { editTarget } = await import("../compose/composer-draft.ts");
         const target = await editTarget(client, id, accountId);
@@ -122,27 +109,25 @@ export const openEdit: (
         } else if (!composer.isOpen && currentId() === accountId) {
             composer.open(target);
         }
-    } catch {
-        toasts.show("Couldn't open the post to edit. Try again.", "error");
-    }
-});
+    };
+
+    await actOnce(toasts, open, { what: "open the post to edit", id });
+};
 
 /** Mutes or unmutes the conversation of the status `id`, and tells the viewer how it went. */
 export const setConversationMuted = async (
     id: string,
     mute: boolean,
     actions: Pick<StatusActions, "muteConversation">,
-    toasts: Pick<Toasts, "show">,
+    toasts: Pick<Toasts, "act" | "show">,
 ): Promise<void> => {
-    try {
+    const set = async (): Promise<void> => {
         if (!await actions.muteConversation(id, mute)) return;
-    } catch {
-        const verb = mute ? "mute" : "unmute";
-        toasts.show(`Couldn't ${verb} the conversation. Try again.`, "error");
-        return;
-    }
 
-    toasts.show(mute ? "Conversation muted." : "Conversation unmuted.");
+        toasts.show(mute ? "Conversation muted." : "Conversation unmuted.");
+    };
+
+    await actOnce(toasts, set, { what: `${mute ? "mute" : "unmute"} the conversation`, id });
 };
 
 /**
@@ -154,55 +139,56 @@ export const setPinned = async (
     pin: boolean,
     actions: Pick<StatusActions, "pin">,
     store: Pick<Store, "existingFeed">,
-    toasts: Pick<Toasts, "show">,
+    toasts: Pick<Toasts, "act" | "show">,
 ): Promise<void> => {
-    try {
-        if (!await actions.pin(post.id, pin)) return;
-    } catch (thrown) {
-        // The item is only on posts that can be pinned, so a 422 is the limit on pins.
-        const full = pin && thrown instanceof ApiError && thrown.status === 422;
-        toasts.show(
-            full
-                ? "You can't pin any more posts. Unpin one first."
-                : `Couldn't ${pin ? "pin" : "unpin"} the post. Try again.`,
-            "error",
-        );
-        return;
-    }
+    const set = async (): Promise<void> => {
+        try {
+            if (!await actions.pin(post.id, pin)) return;
+        } catch (thrown) {
+            // The item is only on posts that can be pinned, so a 422 is the limit on pins.
+            if (!pin || !(thrown instanceof ApiError) || thrown.status !== 422) throw thrown;
 
-    const pinned = store.existingFeed(pinnedFeedName(post.account.id));
-    if (pinned?.loaded) {
-        if (pin) pinned.prepend(post.id);
-        else pinned.remove([post.id]);
-    }
-    // A load under way may answer from before the change, so a newer one takes its place.
-    if (pinned?.loading) void pinned.loadNewest();
-    toasts.show(pin ? "Pinned to your profile." : "Unpinned from your profile.");
+            toasts.show("You can't pin any more posts. Unpin one first.", "error");
+            return;
+        }
+
+        const pinned = store.existingFeed(pinnedFeedName(post.account.id));
+        if (pinned?.loaded) {
+            if (pin) pinned.prepend(post.id);
+            else pinned.remove([post.id]);
+        }
+        // A load under way may answer from before the change, so a newer one takes its place.
+        if (pinned?.loading) void pinned.loadNewest();
+        toasts.show(pin ? "Pinned to your profile." : "Unpinned from your profile.");
+    };
+
+    await actOnce(toasts, set, { what: `${pin ? "pin" : "unpin"} the post`, id: post.id });
 };
 
 /**
- * Tells the viewer how deleting a post went, once `deleted` settles. If it worked, calls `leave`
- * for the post the page is about, unless the viewer has left the page meanwhile. `false` is a
- * repeated call, which says and does nothing, as the first one will.
+ * Deletes the post `id` with `remove` and tells the viewer how it went. If it worked, calls `leave`
+ * for the post the page is about, unless the viewer has left the page meanwhile. `false` from
+ * `remove` is a repeated call, which says and does nothing, as the first one will.
  */
 export const finishDelete = async (
-    deleted: Promise<boolean>,
-    { toasts, focal, path, leave }: {
-        readonly toasts: Pick<Toasts, "show">;
+    remove: () => Promise<boolean>,
+    { id, toasts, focal, path, leave }: {
+        readonly id: string;
+        readonly toasts: Pick<Toasts, "act" | "show">;
         readonly focal: boolean;
         /** The path of the page the viewer is on. */
         readonly path: () => string;
         readonly leave: () => void;
     },
 ): Promise<void> => {
+    // Read before a Retry, which can come from another page.
     const from = path();
-    try {
-        if (!await deleted) return;
-    } catch {
-        toasts.show("Couldn't delete the post. Try again.", "error");
-        return;
-    }
+    const run = async (): Promise<void> => {
+        if (!await remove()) return;
 
-    toasts.show("Post deleted.");
-    if (focal && path() === from) leave();
+        toasts.show("Post deleted.");
+        if (focal && path() === from) leave();
+    };
+
+    await actOnce(toasts, run, { what: "delete the post", id });
 };

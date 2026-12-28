@@ -1,4 +1,4 @@
-import { assertEquals, assertStrictEquals } from "@std/assert";
+import { assertEquals, assertRejects, assertStrictEquals } from "@std/assert";
 import type { Client, Language } from "../../api/mod.ts";
 import { importRunes } from "../../testing/runes.ts";
 
@@ -29,14 +29,13 @@ const setup = (
         load = () => Promise.resolve(all),
     }: Setup = {},
 ) => {
-    const calls = { load: 0, errors: 0 };
+    const calls = { load: 0 };
     const languages = new Languages({
         client: () => client ?? undefined,
         current: () => current,
         accountLanguage: () => accountLanguage,
         instanceLanguages: () => instanceLanguages,
         locale: "en",
-        onError: () => calls.errors++,
         load: (api) => {
             calls.load++;
 
@@ -103,7 +102,7 @@ Deno.test("the list is requested once, however often it is asked for", async () 
     await Promise.all([languages.load(), languages.load()]);
     await languages.load();
 
-    assertEquals(calls, { load: 1, errors: 0 });
+    assertEquals(calls, { load: 1 });
 });
 
 Deno.test("the list comes from the client's instance API", async () => {
@@ -123,17 +122,17 @@ Deno.test("the list comes from the client's instance API", async () => {
     assertStrictEquals(asked, client.instance);
 });
 
-Deno.test("a failed request is reported and can be tried again", async () => {
+Deno.test("a failed request rejects and can be tried again", async () => {
     let fail = true;
     const { languages, calls, codes } = setup({
         load: () => fail ? Promise.reject(new Error("offline")) : Promise.resolve(all),
     });
 
-    await languages.load();
+    await assertRejects(() => languages.load(), Error, "offline");
     fail = false;
     await languages.load();
 
-    assertEquals(calls, { load: 2, errors: 1 });
+    assertEquals(calls, { load: 2 });
     assertEquals(codes().others, ["en", "fr", "de"]);
 });
 

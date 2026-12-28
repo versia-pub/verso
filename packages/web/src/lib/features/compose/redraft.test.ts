@@ -1,6 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { createClient, type Status } from "../../api/mod.ts";
 import { mediaAttachment, status } from "../../api/testing.ts";
+import { settle } from "../../live/testing.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import { fakeInstance, memoryStore, type Reply } from "../../session/testing.ts";
 import { StatusActions } from "../../store/actions.ts";
@@ -17,8 +18,8 @@ const PARENT = "GET /api/v1/statuses/8";
 const QUOTED = "GET /api/v1/statuses/9";
 const DELETE = "DELETE /api/v1/statuses/10";
 
-const REFUSED = "error: Couldn't delete the post. Try again.";
-const FAILED = "error: Couldn't redraft the post. Try again.";
+const REFUSED = "error: Couldn't delete the post.";
+const FAILED = "error: Couldn't redraft the post.";
 const UNSURE = "error: Couldn't confirm that the post was deleted.";
 
 const quoted = status({ id: "9" });
@@ -124,6 +125,13 @@ const setup = (
         state,
         events,
         opened,
+        /** Presses the button of the toast, and waits for what it runs. */
+        press: async () => {
+            toasts.press(toasts.items[0].id);
+            // Leaving the page takes a task of its own.
+            await settle();
+            await settle();
+        },
         run: () => deleteAndRedraft("10", context),
         messages: () => messagesOf(toasts),
         drafts: (): Draft[] => listDrafts(device, "1"),
@@ -205,7 +213,7 @@ const FETCHES: [string, NonNullable<Options["replies"]>][] = [
     ["the post", { [POST]: { status: 500 } }],
     ["the source", { [SOURCE]: { status: 500 } }],
     ["the replied-to post", { [PARENT]: { status: 500 } }],
-    ["the quoted post", { [QUOTED]: offline }],
+    ["the quoted post", { [QUOTED]: { status: 500 } }],
 ];
 
 for (const [name, replies] of FETCHES) {
@@ -377,4 +385,47 @@ Deno.test("it stays on the page for another post, or once the viewer has left", 
     await done;
 
     assertEquals([other.events, away.events], [["open"], ["open"]]);
+});
+
+/** Answers `first` once, and then as the server would. */
+const once = (first: Reply): () => Reply => {
+    let asked = false;
+
+    return () => {
+        const reply = asked ? { body: status() } : first;
+        asked = true;
+
+        return reply;
+    };
+};
+
+Deno.test("a Retry after the post couldn't be fetched redrafts it", async () => {
+    const app = setup({ replies: { [POST]: once({ status: 500 }) } });
+    await app.run();
+
+    await app.press();
+
+    assertEquals([app.deletes().length, app.opened.length, app.messages()], [1, 1, []]);
+});
+
+Deno.test("a Retry after a refused delete redrafts it, and leaves only the post's page", async () => {
+    for (const [path, events] of [["/a", ["left", "open"]], ["/b", ["open"]]] as const) {
+        const app = setup({ replies: { [DELETE]: once({ status: 403 }) }, focal: true });
+        await app.run();
+        app.state.path = path;
+
+        await app.press();
+
+        assertEquals([app.deletes().length, app.events, app.messages()], [2, events, []]);
+    }
+});
+
+Deno.test("a Retry of a refused delete does nothing for another account", async () => {
+    const app = setup({ replies: { [DELETE]: once({ status: 403 }) } });
+    await app.run();
+    app.state.currentId = "2";
+
+    await app.press();
+
+    assertEquals([app.deletes().length, app.kept()], [1, true]);
 });

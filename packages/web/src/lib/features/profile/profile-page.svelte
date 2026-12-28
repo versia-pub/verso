@@ -66,14 +66,25 @@ const fetchAccount = async (acct: string, signal?: AbortSignal): Promise<string 
     if (client === undefined || store === undefined) return undefined;
 
     const found = await loadProfile(client, store.store, acct, app.session.signedIn, signal);
+    if (found === undefined) return undefined;
+
+    // The first run reports how this request failed, and a Retry asks again.
+    let asked: Promise<void> | undefined = found.relationships;
+    const relate = async (): Promise<void> => {
+        const pending = asked ??
+            loadProfile(client, store.store, acct, true).then((again) => again?.relationships);
+        asked = undefined;
+        await pending;
+    };
     // The account shows without the relationship, which leaves its buttons off.
-    found?.relationships.catch(() => {
-        if (signal?.aborted !== true) {
-            app.toasts.show("Couldn't load your relationship with this account.", "error");
-        }
+    found.relationships.catch(() => {
+        if (signal?.aborted === true) return;
+
+        const what = "load your relationship with this account";
+        void app.toasts.act(relate, { what, id: found.id });
     });
 
-    return found?.id;
+    return found.id;
 };
 
 // Loads the account when the page opens, and again for another account or after a retry.

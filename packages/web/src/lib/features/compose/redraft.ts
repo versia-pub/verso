@@ -4,10 +4,10 @@
  */
 import { ApiError, type Client } from "../../api/mod.ts";
 import { ifFound } from "../../errors.ts";
-import { oncePerId } from "../../once-per-id.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { StatusActions } from "../../store/actions.ts";
 import type { Store } from "../../store/store.ts";
+import { actOnce } from "../../ui/act-once.ts";
 import type { ComposerOpener } from "../../ui/app-context.ts";
 import type { Toasts } from "../../ui/toasts.ts";
 import { deleteDraft, type Draft, saveDraft } from "./drafts.ts";
@@ -25,7 +25,7 @@ export type Redrafting = {
     readonly actions: Pick<StatusActions, "delete">;
     readonly store: Pick<Store, "removeStatus">;
     readonly composer: Pick<ComposerOpener, "open" | "isOpen">;
-    readonly toasts: Pick<Toasts, "show">;
+    readonly toasts: Pick<Toasts, "act" | "show">;
     /** Whether it is the post the page is about. */
     readonly focal: boolean;
     /** The path of the page the viewer is on. */
@@ -73,17 +73,11 @@ const discard = ({ device, accountId }: Redrafting, draft: Draft): void => {
     }
 };
 
-const run = async (id: string, context: Redrafting): Promise<void> => {
+/** Redrafts the status `id` for a viewer who asked on the page `from`. */
+const run = async (id: string, context: Redrafting, from: string): Promise<void> => {
     const { actions, composer, toasts, focal, path } = context;
-    const from = path();
 
-    let prepared: Prepared | undefined;
-    try {
-        prepared = await prepare(id, context);
-    } catch {
-        toasts.show("Couldn't redraft the post. Try again.", "error");
-        return;
-    }
+    const prepared = await prepare(id, context);
     if (prepared === undefined) {
         context.store.removeStatus(id);
         toasts.show("This post has been deleted.", "error");
@@ -102,7 +96,13 @@ const run = async (id: string, context: Redrafting): Promise<void> => {
         // A 5xx may come from a proxy that gave up waiting, after the server deleted it.
         if (error instanceof ApiError && error.status < 500) {
             if (stored) discard(context, draft);
-            toasts.show("Couldn't delete the post. Try again.", "error");
+            toasts.show("Couldn't delete the post.", "error", {
+                label: "Retry",
+                run: () => {
+                    // It would delete as an account the viewer has left.
+                    if (context.currentId() === context.accountId) void attempt(id, context, from);
+                },
+            });
             return;
         }
 
@@ -121,5 +121,9 @@ const run = async (id: string, context: Redrafting): Promise<void> => {
     else open();
 };
 
+const attempt = (id: string, context: Redrafting, from: string): Promise<void> =>
+    actOnce(context.toasts, () => run(id, context, from), { what: "redraft the post", id });
+
 /** Deletes the status `id` and opens a draft of it. Does nothing while it already runs for it. */
-export const deleteAndRedraft: (id: string, context: Redrafting) => Promise<void> = oncePerId(run);
+export const deleteAndRedraft = (id: string, context: Redrafting): Promise<void> =>
+    attempt(id, context, context.path());

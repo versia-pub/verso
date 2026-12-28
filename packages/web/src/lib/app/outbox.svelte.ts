@@ -258,11 +258,18 @@ export class Outbox {
         this.#replace({ ...post, state: "failed", reason });
 
         const message = row
-            ? "Couldn't post. Try again from Home."
+            ? "Couldn't post."
             : post.accountId !== this.#context.currentId()
-            ? `Couldn't post as @${acct}: ${reason}. Try again from that account's Home.`
-            : `Couldn't schedule your post: ${reason}. Try again from Home.`;
-        this.#toasts.set(id, toasts.show(message, "error"));
+            ? `Couldn't post as @${acct}: ${reason}.`
+            : `Couldn't schedule your post: ${reason}.`;
+        // Posts with the same message share a toast, so its button sends each of them.
+        const run = (): void => {
+            for (const [failed, shown] of [...this.#toasts]) {
+                if (shown === toast) this.retry(failed);
+            }
+        };
+        const toast = toasts.show(message, "error", { label: "Retry", run });
+        this.#toasts.set(id, toast);
     }
 
     /** The post a try answered for, unless its account signed out meanwhile. */

@@ -28,8 +28,11 @@ const PAGE = 40;
 type Props = {
     members: ListMembers;
     search: PeopleSearch;
-    /** Called for each change sent, with what to say if the server refuses it. */
-    onChange: (sent: Promise<void>, failure: string) => void;
+    /**
+     * Called to add or remove the account `id` with `send`, which is called again on a Retry.
+     * `what` says it, to follow "Couldn't".
+     */
+    onChange: (send: () => Promise<void>, what: string, id: string) => void;
     /** Called when the last member's row goes, to put focus somewhere. */
     onEmptied: () => void;
     /** Called when the server no longer has the list. */
@@ -105,9 +108,12 @@ const press = async (account: Account, index: number): Promise<void> => {
     if (!members.complete || members.pending(id)) return;
 
     const member = members.has(id);
+    // Read now, as a Retry can come once the dialog has gone.
+    const held = members;
     onChange(
-        member ? members.remove(id) : members.add(account),
-        `Couldn't ${member ? "remove" : "add"} @${acct}. Try again.`,
+        () => member ? held.remove(id) : held.add(account),
+        `${member ? "remove" : "add"} @${acct}`,
+        id,
     );
     if (!member || typed) return;
 

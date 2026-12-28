@@ -36,15 +36,15 @@ export const checkFile = (
     return undefined;
 };
 
-/** What to tell the viewer when uploading the file `name` failed with `thrown`. */
-export const uploadFailure = (name: string, thrown: unknown): string => {
+/** Why uploading the file `name` failed, if the server refuses it, so trying again can't help. */
+export const uploadRefusal = (name: string, thrown: unknown): string | undefined => {
     const status = thrown instanceof ApiError ? thrown.status : undefined;
     if (status === 413) return `Couldn't upload ${name}: it is too large for this server.`;
     if (status === 422) {
         return `Couldn't upload ${name}: this server can't process it. Try another file.`;
     }
 
-    return `Couldn't upload ${name}. Try again.`;
+    return undefined;
 };
 
 const presets = [300, 1_800, 3_600, 21_600, 43_200, 86_400, 259_200, 604_800];

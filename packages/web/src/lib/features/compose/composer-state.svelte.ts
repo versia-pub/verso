@@ -13,7 +13,7 @@ import {
     moved,
     placed,
     undescribed,
-    uploadFailure,
+    uploadRefusal,
 } from "./attachments.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import type { Focus } from "./focus.ts";
@@ -57,6 +57,8 @@ export class ComposerState {
     readonly #store: KeyValueStore;
     readonly #account: DraftAccount;
     readonly #uploads = new PendingUploads();
+    /** The files that failed to upload, with the toast that offers to upload each again. */
+    readonly #failed = new Map<File, number>();
     /** The turn in which each uploaded media's file was picked, by id, and the next turn. */
     readonly #picked = new Map<string, number>();
     #nextTurn = 0;
@@ -303,12 +305,37 @@ export class ComposerState {
                     });
                     this.#askedAlt = false;
                 },
-                onError: (thrown) =>
-                    this.#app.toasts.show(uploadFailure(file.name, thrown), "error"),
+                onError: (thrown) => this.#uploadFailed(file, accountId, thrown),
             }));
         }
 
         await Promise.all(started);
+    }
+
+    /** Says that uploading `file` for `accountId` failed, with a Retry unless it was refused. */
+    #uploadFailed(file: File, accountId: string, thrown: unknown): void {
+        const refusal = uploadRefusal(file.name, thrown);
+        if (refusal === undefined) this.#offerUpload(file, accountId);
+        else this.#app.toasts.show(refusal, "error");
+    }
+
+    #offerUpload(file: File, accountId: string): void {
+        // Files with the same name share a toast, so its button uploads each of them.
+        const run = (): void => {
+            const files = [...this.#failed].filter(([, id]) => id === toast).map(([kept]) => kept);
+            for (const kept of files) this.#failed.delete(kept);
+            // `addFiles` sees to a sent post, and says why there is no room any more.
+            if (this.#destroyed || this.accountId !== accountId) return;
+
+            // It takes no files now, but can again if the save fails.
+            if (this.saving) { for (const kept of files) this.#offerUpload(kept, accountId); }
+            else void this.addFiles(files);
+        };
+        const toast = this.#app.toasts.show(`Couldn't upload ${file.name}.`, "error", {
+            label: "Retry",
+            run,
+        });
+        this.#failed.set(file, toast);
     }
 
     /** Stops the upload `key`. What the server already has is left for it to prune. */

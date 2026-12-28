@@ -14,7 +14,7 @@ import { StatusActions } from "../store/actions.ts";
 import { PollActions } from "../store/poll-actions.ts";
 import { ReactionActions } from "../store/reaction-actions.ts";
 import { RelationshipActions } from "../store/relationship-actions.ts";
-import { storeWithLookup } from "../store/lookup.ts";
+import { type LookupFailure, storeWithLookup } from "../store/lookup.ts";
 import { importRunes } from "./runes.ts";
 
 const { Runtime } = await importRunes<typeof import("../app/runtime.svelte.ts")>(
@@ -52,7 +52,7 @@ type Started = {
     readonly stream: FakeStream;
     readonly onNotification: (notification: Notification) => void;
     readonly onOpen: () => void;
-    readonly onLookupError: (error: unknown) => void;
+    readonly onLookupError: LookupFailure;
     readonly delay: LiveContext["delay"];
 };
 
@@ -150,7 +150,7 @@ export const world = (options: Options = {}): World => {
         streamingUrl: string | undefined,
         onNotification: (notification: Notification) => void,
         onOpen: () => void,
-        onLookupError: (error: unknown) => void,
+        onLookupError: LookupFailure,
         delay?: LiveContext["delay"],
     ): LiveAccount => {
         const client = createClient(origin, { token, fetch });
@@ -194,7 +194,7 @@ export const world = (options: Options = {}): World => {
         };
     };
 
-    const startGuest = (_origin: string, onLookupError: (error: unknown) => void) => {
+    const startGuest = (_origin: string, onLookupError: LookupFailure) => {
         const client = createClient(origin, { fetch });
         const { store, lookup } = storeWithLookup(client.statuses, onLookupError);
         log.push("start guest");

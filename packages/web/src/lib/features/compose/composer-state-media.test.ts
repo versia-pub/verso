@@ -237,3 +237,35 @@ Deno.test("a file uploaded before the account was switched is added as the accou
     assertEquals(c.state.accountId, "2");
     assertEquals(c.state.draft.media.map(({ id, accountId }) => [id, accountId]), [["m3", "1"]]);
 });
+
+Deno.test("a Retry uploads the file again, but not once the composer has closed", async () => {
+    const answers = [{ status: 500 }, { body: mediaAttachment({ id: "m2" }) }, { status: 500 }];
+    using c = await composer({ routes: { [upload]: () => answers.shift() ?? { status: 500 } } });
+    await c.state.addFiles([png("cat.png")]);
+    const failed = c.messages();
+
+    await c.retry();
+    const uploaded = c.state.draft.media.map(({ id }) => id);
+    await c.state.addFiles([png("dog.png")]);
+    c.state.destroy();
+    await c.retry();
+
+    assertEquals([failed, uploaded], [["Couldn't upload cat.png."], ["m2"]]);
+    assertEquals(c.seen.length, 3);
+});
+
+Deno.test("a Retry uploads every file that failed under the same name", async () => {
+    const answers = [
+        { status: 500 },
+        { status: 500 },
+        { body: mediaAttachment({ id: "m1" }) },
+        { body: mediaAttachment({ id: "m2" }) },
+    ];
+    using c = await composer({ routes: { [upload]: () => answers.shift() ?? { status: 500 } } });
+    await c.state.addFiles([png("image.png"), png("image.png")]);
+
+    await c.retry();
+
+    assertEquals(c.state.draft.media.length, 2);
+    assertEquals(c.seen.length, 4);
+});

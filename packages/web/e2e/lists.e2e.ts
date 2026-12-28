@@ -288,7 +288,7 @@ test.describe("pulled down on a phone", () => {
 
         await pull();
 
-        const failed = page.getByText("Couldn't refresh. Try again.");
+        const failed = page.getByText("Couldn't refresh.");
         await expect(failed).toBeVisible();
         await expectAtRest(page);
         await expect(failed).toHaveCount(1);

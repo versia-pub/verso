@@ -1,6 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { createClient, type Status } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
+import { settle } from "../../live/testing.ts";
 import type { KeyValueStore } from "../../session/context.ts";
 import { memoryStore, type Reply } from "../../session/testing.ts";
 import { importRunes } from "../../testing/runes.ts";
@@ -31,17 +32,25 @@ const save = async (options: Options = {}) => {
     const { store = memoryStore(), answer = { body: status() }, closed = false } = options;
     const messages: string[] = [];
     const added: Status[] = [];
+    const retries: (() => void)[] = [];
+    let requests = 0;
     const { fetch } = fakeServer({
         "PUT /api/v1/statuses/10": () => {
             options.meanwhile?.();
 
-            return answer;
+            return ++requests === 1 ? answer : { body: status() };
         },
     });
     const saved = await saveEdit(options.draft ?? draft, {
         app: {
             session: { currentId: "1" },
-            toasts: { show: (message) => messages.push(message) },
+            toasts: {
+                show: (message, _, action) => {
+                    if (action !== undefined) retries.push(action.run);
+
+                    return messages.push(message);
+                },
+            },
             store: { store: { addStatus: (next) => (added.push(next), next.id) } },
         },
         store,
@@ -51,7 +60,13 @@ const save = async (options: Options = {}) => {
         closed: () => closed,
     });
 
-    return { saved, store, messages, added };
+    /** Presses the latest Retry, and waits for what it sends. */
+    const retry = async (): Promise<void> => {
+        retries.at(-1)?.();
+        await settle();
+    };
+
+    return { saved, store, messages, added, retries, retry, requests: () => requests };
 };
 
 /** A store holding an older version of the draft, whose writes fail from the call `from` on. */
@@ -134,4 +149,32 @@ Deno.test("a failure after closing doesn't point to Drafts if the draft wasn't s
         "Couldn't keep your draft on this device.",
         "Couldn't save your changes: Nope.",
     ]);
+});
+
+Deno.test("a Retry after closing saves the same draft again", async () => {
+    const { store, messages, added, retry, requests } = await save({
+        answer: refused,
+        closed: true,
+    });
+
+    await retry();
+
+    assertEquals([requests(), added.length, listDrafts(store, "1")], [2, 1, []]);
+    assertEquals(messages.at(-1), "Post edited.");
+});
+
+Deno.test("a Retry doesn't save over a draft that was changed since", async () => {
+    const { store, retry, requests } = await save({ answer: refused, closed: true });
+    saveDraft(store, "1", { ...draft, text: "Newer" }, () => new Date("2100-01-01T00:00:00Z"));
+
+    await retry();
+
+    assertEquals(requests(), 1);
+    assertEquals(listDrafts(store, "1").map(({ text }) => text), ["Newer"]);
+});
+
+Deno.test("an open composer's failure has no Retry, as it has its own button", async () => {
+    const { retries } = await save({ answer: refused });
+
+    assertEquals(retries, []);
 });

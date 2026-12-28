@@ -268,7 +268,7 @@ test("on a boost in a timeline, reactions go to the boosted post and presses don
 test.describe("when the picker's code doesn't load", () => {
     test.use({ ignoredConsoleErrors: [/Failed to load resource|dynamically imported module/] });
 
-    test("a toast says so, focus returns to the button and pressing it again retries", async ({ page, browser }) => {
+    test("a toast says so, focus returns to the button and Retry opens the picker", async ({ page, browser }) => {
         const { path, text } = await postByAnother(browser);
         await logIn(page, newUsername("reactor"));
         let missing = true;
@@ -284,7 +284,7 @@ test.describe("when the picker's code doesn't load", () => {
         await expect(add).toBeFocused();
 
         missing = false;
-        await add.click();
+        await page.locator(".toasts__item").getByRole("button", { name: "Retry" }).click();
 
         await expect(search).toBeFocused();
         await page.unrouteAll({ behavior: "ignoreErrors" });

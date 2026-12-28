@@ -17,7 +17,7 @@ import {
 
 const statuses = "POST /api/v1/statuses";
 const refused: Route = { status: 500, body: { error: "Nope" } };
-const retryToast = "Couldn't post. Try again from Home.";
+const retryToast = "Couldn't post.";
 
 const scheduledStatus = (scheduledAt: string): ScheduledStatus => ({
     id: "s1",

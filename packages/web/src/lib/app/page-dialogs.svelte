@@ -15,13 +15,26 @@ type Props = {
 
 let { report, editHistory, listEditor }: Props = $props();
 
-const { toasts } = useApp();
+const { toasts, session } = useApp();
+
+/** What would open the dialog of `host` as it is now, unless another is open or the account left. */
+const reopening = <T>(host: DialogHost<T>): (() => void) | undefined => {
+    const asked = host.current;
+    if (asked === undefined) return undefined;
+
+    const account = session.currentId;
+
+    return () => {
+        if (host.current === undefined && session.currentId === account) host.open(asked.target);
+    };
+};
 
 const reportDialog = lazyDialog({
     asked: () => report.current !== undefined,
     load: () => import("../features/report/report-dialog.svelte"),
     failure: "Couldn't open the report form",
     close: () => report.close(),
+    again: () => reopening(report),
     toasts,
 });
 const historyDialog = lazyDialog({
@@ -29,6 +42,7 @@ const historyDialog = lazyDialog({
     load: () => import("../features/history/history-dialog.svelte"),
     failure: "Couldn't open the edit history",
     close: () => editHistory.close(),
+    again: () => reopening(editHistory),
     toasts,
 });
 const listDialog = lazyDialog({
@@ -36,6 +50,7 @@ const listDialog = lazyDialog({
     load: () => import("../features/lists/list-dialog.svelte"),
     failure: "Couldn't open the list",
     close: () => listEditor.close(),
+    again: () => reopening(listEditor),
     toasts,
 });
 

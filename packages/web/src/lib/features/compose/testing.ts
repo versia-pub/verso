@@ -122,6 +122,8 @@ export type TestComposer = Disposable & {
     settled(): Promise<void>;
     /** The messages shown, oldest first. */
     messages(): string[];
+    /** Presses the button of the oldest message, and waits for what it starts. */
+    retry(): Promise<void>;
 };
 
 /** A composer signed in as `current`. */
@@ -211,6 +213,10 @@ export const composer = async (options: SetupOptions = {}): Promise<TestComposer
         },
         settled,
         messages: () => toasts.items.map(({ message }) => message),
+        retry: async (): Promise<void> => {
+            toasts.press(toasts.items[0].id);
+            await settle();
+        },
         [Symbol.dispose]: (): void => {
             state.destroy();
             // Info toasts time out, which would leave a timer behind.

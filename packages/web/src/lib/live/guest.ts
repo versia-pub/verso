@@ -3,7 +3,7 @@
  * @module
  */
 import { type Client, createClient } from "../api/mod.ts";
-import { type StatusLookup, storeWithLookup } from "../store/lookup.ts";
+import { type LookupFailure, type StatusLookup, storeWithLookup } from "../store/lookup.ts";
 import { StoreState } from "../store/state.svelte.ts";
 
 /** A client with no token, and a store for what it gets. */
@@ -15,7 +15,7 @@ export type Guest = {
 };
 
 /** Makes a guest for the instance at `origin`, calling `onLookupError` when fetching statuses fails. */
-export const startGuest = (origin: string, onLookupError: (error: unknown) => void): Guest => {
+export const startGuest = (origin: string, onLookupError: LookupFailure): Guest => {
     const client = createClient(origin);
     const { store, lookup } = storeWithLookup(client.statuses, onLookupError);
 

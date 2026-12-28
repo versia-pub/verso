@@ -179,14 +179,13 @@ test.describe("when the server fails", () => {
         await send.click({ force: true });
         release();
 
-        await expect(dialog.getByRole("alert").filter({ hasText: /./ })).toHaveText(
-            "Couldn't send the report. Try again.",
-        );
+        const failed = dialog.locator(".toasts__item");
+        await expect(failed).toContainText("Couldn't send the report.");
         await expect(comment).toHaveValue("Keep me");
         await expect(spam).toBeChecked();
         expect(requests).toBe(1);
 
-        await send.click();
+        await failed.getByRole("button", { name: "Retry" }).click();
 
         await expect(toast(page, "Report sent.")).toBeVisible();
         await expect(dialog).toBeHidden();

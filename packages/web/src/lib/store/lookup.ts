@@ -8,11 +8,19 @@ import { Store } from "./store.ts";
 /** The most ids the server takes in one request. */
 const BATCH = 20;
 
+/**
+ * Told when a request for posts fails. `again` asks for all that have failed, and rejects if that
+ * does.
+ */
+export type LookupFailure = (error: unknown, again: () => Promise<void>) => void;
+
 /** Fetches statuses by id into a store, and notes which ones the server doesn't have. */
 export class StatusLookup {
     readonly #store: Store;
     readonly #fetchMany: (ids: readonly string[]) => Promise<readonly Status[]>;
-    readonly #onError: (error: unknown) => void;
+    readonly #onError: LookupFailure;
+    /** The ids whose latest request failed. */
+    readonly #failed = new Set<string>();
     readonly #queued = new Set<string>();
     /** The ids requested before, which are not asked for again, and when each request settles. */
     readonly #asked = new Map<string, PromiseWithResolvers<void>>();
@@ -22,7 +30,7 @@ export class StatusLookup {
     constructor(
         store: Store,
         fetchMany: (ids: readonly string[]) => Promise<readonly Status[]>,
-        onError: (error: unknown) => void,
+        onError: LookupFailure,
     ) {
         this.#store = store;
         this.#fetchMany = fetchMany;
@@ -80,19 +88,35 @@ export class StatusLookup {
 
     async #request(ids: readonly string[]): Promise<void> {
         try {
-            const statuses = await this.#fetchMany(ids);
-            // One deleted during the request mustn't come back.
-            this.#store.addStatuses(statuses.filter(({ id }) => !this.#store.missing(id)));
-
-            const found = new Set(statuses.map((status) => status.id));
-            const gone = ids.filter((id) => !found.has(id));
-            for (const id of gone) if (this.#saved.has(id)) this.#store.removeStatus(id);
-            this.#store.markMissing(gone);
+            await this.#take(ids);
         } catch (error) {
-            this.#onError(error);
+            for (const id of ids) this.#failed.add(id);
+            this.#onError(error, () => this.#again());
         } finally {
             for (const id of ids) this.#asked.get(id)?.resolve();
         }
+    }
+
+    /** Asks for the posts of every failed request. */
+    async #again(): Promise<void> {
+        const ids = [...this.#failed];
+        for (let start = 0; start < ids.length; start += BATCH) {
+            const batch = ids.slice(start, start + BATCH);
+            await this.#take(batch);
+            for (const id of batch) this.#failed.delete(id);
+        }
+    }
+
+    /** Asks the server for `ids`, and stores what it says of them. */
+    async #take(ids: readonly string[]): Promise<void> {
+        const statuses = await this.#fetchMany(ids);
+        // One deleted during the request mustn't come back.
+        this.#store.addStatuses(statuses.filter(({ id }) => !this.#store.missing(id)));
+
+        const found = new Set(statuses.map((status) => status.id));
+        const gone = ids.filter((id) => !found.has(id));
+        for (const id of gone) if (this.#saved.has(id)) this.#store.removeStatus(id);
+        this.#store.markMissing(gone);
     }
 }
 
@@ -102,7 +126,7 @@ export class StatusLookup {
  */
 export const storeWithLookup = (
     statuses: Pick<Client["statuses"], "getMany">,
-    onError: (error: unknown) => void,
+    onError: LookupFailure,
 ): { readonly store: Store; readonly lookup: StatusLookup } => {
     const store = new Store((ids) => lookup.load(ids));
     // The type breaks the inference cycle between the store and the lookup.

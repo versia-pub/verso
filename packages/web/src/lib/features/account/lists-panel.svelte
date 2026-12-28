@@ -20,6 +20,7 @@ export const listsOf = (client: Client, lists: ListsState, accountId: string): L
 import { tick } from "svelte";
 import { listTitleLimit } from "../../api/mod.ts";
 import { announce } from "../../ui/announce.svelte.ts";
+import { actOnce } from "../../ui/act-once.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import Checkbox from "../../ui/checkbox.svelte";
@@ -44,16 +45,15 @@ let { membership, handle, opener, onback }: Props = $props();
 const app = useApp();
 
 /** Puts the account in `list` or takes it out, and calls `done` once the server has. */
-const toggle = (list: List, done?: () => void): void => {
-    // Read now, as a Retry can come once the panel has gone. It sets what was wanted, so it
-    // does nothing if the list already is that way.
-    const held = membership;
+const toggle = (list: List, done?: () => void, held = membership, who = handle): void => {
+    // `held` and `who` are read now, as a Retry can come once the panel has gone. It sets what was
+    // wanted, so it does nothing if the list already is that way.
     const wanted = !held.has(list.id);
     const set = async (): Promise<void> => {
         if (held.has(list.id) !== wanted) await held.toggle(list.id);
         done?.();
     };
-    const what = listTask(wanted, handle, list.title);
+    const what = listTask(wanted, who, list.title);
 
     void app.toasts.act(set, { what, id: `${held.accountId}:${list.id}` });
 };
@@ -69,28 +69,40 @@ const create = async (event: SubmitEvent): Promise<void> => {
     field?.focus();
 
     const sent = title;
-    if (app.lists === undefined || sent.trim() === "" || sending) return;
+    const { lists } = app;
+    if (lists === undefined || sent.trim() === "" || sending) return;
 
-    sending = true;
-    let made: List;
-    try {
-        made = await app.lists.create({ title: sent.trim() });
-    } catch (error) {
-        app.toasts.show(notMade(error), "error");
-
-        return;
-    } finally {
-        sending = false;
-    }
-
-    if (title === sent) title = "";
+    // Read now, as a Retry can come once the panel has gone.
+    const held = membership;
     const who = handle;
-    toggle(made, () => announce(`Added ${who} to ${made.title}`));
 
-    await tick();
-    // The new list is last, and its row may push the field out of a short sheet.
-    body?.querySelector(".lists-panel__lists > :last-child")?.scrollIntoView({ block: "nearest" });
-    field?.scrollIntoView({ block: "nearest" });
+    const make = async (): Promise<void> => {
+        sending = true;
+        let made: List;
+        try {
+            made = await lists.create({ title: sent.trim() });
+        } catch (thrown) {
+            const refusal = notMade(thrown);
+            if (refusal === undefined) throw thrown;
+            app.toasts.show(refusal, "error");
+
+            return;
+        } finally {
+            sending = false;
+        }
+
+        if (title === sent) title = "";
+        toggle(made, () => announce(`Added ${who} to ${made.title}`), held, who);
+
+        await tick();
+        // The new list is last, and its row may push the field out of a short sheet.
+        body?.querySelector(".lists-panel__lists > :last-child")?.scrollIntoView({
+            block: "nearest",
+        });
+        field?.scrollIntoView({ block: "nearest" });
+    };
+
+    await actOnce(app.toasts, make, { what: "make the list", id: sent });
 };
 </script>
 

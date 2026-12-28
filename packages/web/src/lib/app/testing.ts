@@ -84,6 +84,8 @@ type Setup = Disposable & {
     holds: { ms: number; end: () => void }[];
     messages: () => string[];
     kinds: () => string[];
+    /** Presses the button of the oldest toast. */
+    press: () => Promise<void>;
     switchTo: (id: string) => Promise<void>;
     signOut: (id: string) => Promise<void>;
     /** Signs out every account without the effects seeing it. */
@@ -124,6 +126,10 @@ export const setup = async (): Promise<Setup> => {
         holds,
         messages: () => toasts.items.map(({ message }) => message),
         kinds: () => toasts.items.map(({ kind }) => kind),
+        press: async (): Promise<void> => {
+            toasts.press(toasts.items[0].id);
+            await settle();
+        },
         switchTo: async (id: string): Promise<void> => {
             current.value = id;
             await settle();

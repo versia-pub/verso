@@ -175,9 +175,13 @@ const leaveForComposer = (): Promise<void> => {
 };
 
 const remove = (): void => {
-    if (app.actions === undefined) return;
+    const { actions } = app;
+    if (actions === undefined) return;
 
-    void finishDelete(app.actions.delete(post.id), {
+    // Read now, as a Retry can come once this post has gone.
+    const { id } = post;
+    void finishDelete(() => actions.delete(id), {
+        id,
         toasts: app.toasts,
         focal,
         path: () => location.pathname,

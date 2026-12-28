@@ -240,7 +240,7 @@ test.describe("when the server refuses", () => {
 
         await button(dialog, `Add ${author.username}`).click();
 
-        await expect(failure(dialog)).toHaveText(`Couldn't add @${author.username}. Try again.`);
+        await expect(failure(dialog)).toContainText(`Couldn't add @${author.username}.`);
         await expect(button(dialog, `Add ${author.username}`)).toBeFocused();
     });
 
@@ -254,7 +254,7 @@ test.describe("when the server refuses", () => {
 
         await button(question, "Delete list").click();
 
-        await expect(failure(question)).toHaveText("Couldn't delete the list. Try again.");
+        await expect(failure(question)).toContainText("Couldn't delete the list.");
         await page.unroute(list);
         await button(question, "Delete list").click();
         await expect(toast(page, "Kitchen deleted")).toBeVisible();
@@ -270,7 +270,7 @@ test.describe("when the server refuses", () => {
         await name.fill("Evening");
         await name.press("Enter");
 
-        await expect(failure(dialog)).toHaveText("Couldn't rename the list. Try again.");
+        await expect(failure(dialog)).toContainText("Couldn't rename the list.");
         await expect(name).toHaveValue("Kitchen");
     });
 

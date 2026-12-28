@@ -250,7 +250,7 @@ Deno.test("a refused conversation mute says so, and a second press says nothing"
     ]);
 
     assertEquals(calls, ["mute"]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't mute the conversation. Try again."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't mute the conversation."]);
 });
 
 /** The viewer's post, and its pinned feed, loaded with `ids` unless there are none to load. */
@@ -298,7 +298,7 @@ Deno.test("a pin over the limit says to unpin one, and pins nothing", async () =
     assertEquals([...feed.ids], ["7"]);
     assertEquals(messagesOf(toasts), [
         "error: You can't pin any more posts. Unpin one first.",
-        "error: Couldn't unpin the post. Try again.",
+        "error: Couldn't unpin the post.",
     ]);
 });
 
@@ -316,7 +316,7 @@ Deno.test("a second pin while one runs doesn't show a pin the server then refuse
     await Promise.all([set(true), set(true)]);
 
     assertEquals([...feed.ids], ["7"]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't pin the post. Try again."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't pin the post."]);
 });
 
 /** A load that is held open across a pin or unpin of the post in the pinned posts. */
@@ -365,7 +365,8 @@ const deletion = async (deleted: Promise<boolean>, focal: boolean, after = "/a")
     let path = "/a";
     let left = false;
 
-    const done = finishDelete(deleted, {
+    const done = finishDelete(() => deleted, {
+        id: "10",
         toasts,
         focal,
         path: () => path,
@@ -391,7 +392,7 @@ Deno.test("deleting stays on the page for another post, or once the viewer has l
 
 Deno.test("a delete the server refuses says so and stays", async () => {
     assertEquals(await deletion(Promise.reject(new Error("no")), true), {
-        messages: ["error: Couldn't delete the post. Try again."],
+        messages: ["error: Couldn't delete the post."],
         left: false,
     });
 });
@@ -461,7 +462,7 @@ Deno.test("a post that can't be fetched to edit says so, and can be tried again"
     await edit();
 
     assertEquals([opened, store.status("10")?.id, seen.length], [[], "10", 4]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't open the post to edit. Try again."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn't open the post to edit."]);
 });
 
 Deno.test("editing doesn't open over a newer composer, or for another account", async () => {
@@ -475,4 +476,46 @@ Deno.test("editing doesn't open over a newer composer, or for another account", 
     await done;
 
     assertEquals([busy.opened, switched.opened], [[], []]);
+});
+
+Deno.test("a Retry of a delete deletes again, and leaves only the post's page", async () => {
+    for (const [after, leaves] of [["/a", 1], ["/b", 0]] as const) {
+        const toasts = new Toasts();
+        let path = "/a";
+        let deletes = 0;
+        let left = 0;
+        await finishDelete(
+            () => ++deletes === 1 ? Promise.reject(new Error("no")) : Promise.resolve(true),
+            { id: "10", toasts, focal: true, path: () => path, leave: () => left++ },
+        );
+        path = after;
+
+        toasts.press(toasts.items[0].id);
+        await settle();
+
+        assertEquals([deletes, left, messagesOf(toasts)], [2, leaves, ["info: Post deleted."]]);
+    }
+});
+
+Deno.test("a repeated delete during a Retry leaves the Retry to report", async () => {
+    const toasts = new Toasts();
+    const retried = Promise.withResolvers<boolean>();
+    let deletes = 0;
+    const remove = () => ++deletes === 1 ? Promise.reject(new Error("no")) : retried.promise;
+    const run = () =>
+        finishDelete(remove, {
+            id: "10",
+            toasts,
+            focal: false,
+            path: () => "/a",
+            leave: () => {},
+        });
+    await run();
+
+    toasts.press(toasts.items[0].id);
+    await run();
+    retried.reject(new Error("still no"));
+    await settle();
+
+    assertEquals([deletes, messagesOf(toasts)], [2, ["error: Couldn't delete the post."]]);
 });

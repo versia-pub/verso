@@ -372,7 +372,7 @@ test.describe("deleting from a list", () => {
                     : route.continue(),
         );
         await confirm();
-        await expect(toast(page, "Couldn't delete the post. Try again.")).toBeVisible();
+        await expect(toast(page, "Couldn't delete the post.")).toBeVisible();
         await expect(target).toBeVisible();
 
         await page.unroute("**/api/v1/statuses/*");

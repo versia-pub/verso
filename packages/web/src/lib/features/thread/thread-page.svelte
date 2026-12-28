@@ -88,7 +88,15 @@ const load = new PageLoad({
             if (!signal.aborted) holdFocal(from);
         });
     },
-    onrefreshfail: () => app.toasts.show("Couldn't refresh the thread.", "error"),
+    onrefreshfail: () => {
+        const failed = id;
+        app.toasts.show("Couldn't refresh the thread.", "error", {
+            label: "Retry",
+            run: () => {
+                if (id === failed) load.retry();
+            },
+        });
+    },
 });
 const thread = $derived(load.loaded?.value);
 

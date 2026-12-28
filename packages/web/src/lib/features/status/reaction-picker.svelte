@@ -1,8 +1,8 @@
 <!-- The React button's popover: the emoji picker, loaded when first opened. -->
 <script lang="ts">
 import type { Status } from "../../api/mod.ts";
-import { messageOf } from "../../errors.ts";
 import { useApp } from "../../ui/app-context.ts";
+import { failedToLoad } from "../../ui/failed-to-load.ts";
 import { useMenu } from "../../ui/menu/menu-context.ts";
 import type { Emoji } from "../emoji/emoji-catalog.ts";
 import EmojiPanel from "../emoji/emoji-panel.svelte";
@@ -26,14 +26,26 @@ let open = $state(false);
 let loading = false;
 
 const load = async (): Promise<void> => {
+    Picker = (await import("../emoji/emoji-picker.svelte")).default;
+};
+
+const loadFirst = async (): Promise<void> => {
     if (loading) return;
 
     loading = true;
     try {
-        Picker = (await import("../emoji/emoji-picker.svelte")).default;
-    } catch (thrown) {
+        await load();
+    } catch {
         if (open) close();
-        app.toasts.show(`Couldn't open the emoji picker: ${messageOf(thrown)}`, "error");
+        failedToLoad({
+            failure: "Couldn't open the emoji picker",
+            load,
+            toasts: app.toasts,
+            opener: null,
+            again: () => {
+                if (!open) panel?.show();
+            },
+        });
     } finally {
         loading = false;
     }
@@ -45,7 +57,7 @@ const setOpen = (value: boolean): void => {
     if (!value || Picker !== undefined) return;
 
     panel?.focus();
-    void load();
+    void loadFirst();
 };
 
 const pick = (picked: Emoji): void => {

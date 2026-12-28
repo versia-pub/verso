@@ -13,7 +13,7 @@ import { startGuest } from "../live/guest.ts";
 import type { Live, LiveContext } from "../live/live.svelte.ts";
 import type { Session } from "../session/state.svelte.ts";
 import type { StatusActions } from "../store/actions.ts";
-import type { StatusLookup } from "../store/lookup.ts";
+import type { LookupFailure, StatusLookup } from "../store/lookup.ts";
 import type { PollActions } from "../store/poll-actions.ts";
 import type { ReactionActions } from "../store/reaction-actions.ts";
 import type { RelationshipActions } from "../store/relationship-actions.ts";
@@ -42,7 +42,7 @@ export type RuntimeOptions = {
     /** The instance, once it has answered. */
     readonly instance: () => Instance | undefined;
     /** Called when fetching the statuses a store lacks fails. */
-    readonly onLookupError: (error: unknown) => void;
+    readonly onLookupError: LookupFailure;
     /** `LiveContext.delay` for an account's connection. */
     readonly delay?: LiveContext["delay"];
     /** The home statuses saved for the account, shown until the server answers. */

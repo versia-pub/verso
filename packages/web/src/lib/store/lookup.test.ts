@@ -344,3 +344,23 @@ Deno.test("a store with a lookup lists a reply once its parent is fetched", asyn
     assertEquals(store.status("1")?.id, "1");
     assertEquals(feed.ids, ["2"]);
 });
+
+Deno.test("a failed request can be made again, for all that failed", async () => {
+    const store = new Store();
+    const requests: (readonly string[])[] = [];
+    let again: (() => Promise<void>) | undefined;
+    const lookup = new StatusLookup(store, (ids) => {
+        requests.push(ids);
+
+        return requests.length > 2
+            ? Promise.resolve(ids.map((id) => status({ id })))
+            : Promise.reject(new Error("offline"));
+    }, (_, retry) => again = retry);
+    await lookup.load(["1"]);
+    await lookup.load(["2"]);
+
+    await again?.();
+
+    assertEquals(requests.at(-1), ["1", "2"]);
+    assertEquals([store.status("1")?.id, store.status("2")?.id], ["1", "2"]);
+});

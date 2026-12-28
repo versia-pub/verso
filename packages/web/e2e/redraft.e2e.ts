@@ -85,7 +85,7 @@ test.describe("when deleting fails", () => {
             {
                 name: "a refusal keeps the post and no draft",
                 status: 403,
-                message: "Couldn't delete the post. Try again.",
+                message: "Couldn't delete the post.",
                 drafts: 0,
             },
             {

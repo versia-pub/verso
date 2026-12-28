@@ -7,6 +7,7 @@ import { tick, untrack } from "svelte";
 import { afterNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
 import type { List, ListUpdate } from "../../api/mod.ts";
+import { actOnce } from "../../ui/act-once.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import { dialogClosing } from "../../ui/dialog-closing.svelte.ts";
@@ -114,95 +115,111 @@ const onDialogClose = (): void => {
     if (made && !left && lists.find(shown) !== undefined) void goto(listHref(shown));
 };
 
-/** Waits for a change, and shows why the server refused it. Resolves to whether it took it. */
-const attempt = async (
-    sent: Promise<unknown>,
-    failureOf: (thrown: unknown) => string,
-): Promise<boolean> => {
-    try {
-        await sent;
-    } catch (thrown) {
-        app.toasts.show(failureOf(thrown), "error");
+const shown = (): boolean => !closing.gone && dialog?.open === true;
 
-        return false;
-    }
+/** Notes a change to the list `of`, whose feeds load when the dialog closes, or now if it has. */
+const noted = (of: string, kind: ListChange, sent: Promise<void>): Promise<void> => {
+    if (lists === undefined || store === undefined) return sent;
 
-    return true;
+    const changes = shown() ? feeds : new ListFeedChanges();
+    changes.note(kind, sent);
+    if (changes !== feeds) void changes.reload(of, () => lists.find(of), store.store);
+
+    return sent;
 };
 
 const make = async (title: string): Promise<void> => {
     if (lists === undefined) return;
 
-    sending = true;
-    const sent = lists.create({ title });
-    const taken = await attempt(
-        sent,
-        notMade,
-    );
-    if (!taken) {
-        sending = false;
-        return;
-    }
+    const send = async (): Promise<void> => {
+        sending = true;
+        let madeId: string;
+        try {
+            ({ id: madeId } = await lists.create({ title }));
+        } catch (thrown) {
+            sending = false;
+            const refusal = notMade(thrown);
+            if (refusal === undefined) throw thrown;
+            app.toasts.show(refusal, "error");
 
-    const { id: madeId } = await sent;
-    // Lists that were never loaded don't take the new one.
-    if (lists.find(madeId) === undefined) await lists.lookFor(madeId);
-    if (closing.gone || !dialog?.open) return;
+            return;
+        }
 
-    // Its page says that the lists couldn't be loaded.
-    if (lists.find(madeId) === undefined) {
-        close();
-        void goto(listHref(madeId));
+        // Lists that were never loaded don't take the new one.
+        if (lists.find(madeId) === undefined) await lists.lookFor(madeId);
+        if (!shown()) return;
 
-        return;
-    }
+        // Its page says that the lists couldn't be loaded.
+        if (lists.find(madeId) === undefined) {
+            close();
+            void goto(listHref(madeId));
 
-    made = true;
-    listId = madeId;
-    await tick();
-    searchField?.focus();
+            return;
+        }
+
+        made = true;
+        listId = madeId;
+        await tick();
+        searchField?.focus();
+    };
+
+    await actOnce(app.toasts, send, { what: "make the list", id: title });
 };
 
 const change = (changes: ListUpdate, kind: ListChange, setting: string): void => {
     if (lists === undefined || listId === undefined) return;
 
-    const sent = lists.update(listId, changes);
-    feeds.note(kind, sent);
-    void attempt(sent, () => `Couldn't change ${setting}. Try again.`);
+    const of = listId;
+    void app.toasts.act(() => noted(of, kind, lists.update(of, changes)), {
+        what: `change ${setting}`,
+        id: of,
+    });
 };
 
 const rename = async (title: string): Promise<boolean> => {
     if (lists === undefined || listId === undefined) return false;
 
-    return await attempt(
-        lists.update(listId, { title }),
-        () => "Couldn't rename the list. Try again.",
-    );
+    const of = listId;
+
+    return await app.toasts.act(() => lists.update(of, { title }), {
+        what: "rename the list",
+        id: of,
+    });
 };
 
-const changeMembers = (sent: Promise<void>, message: string): void => {
-    feeds.note("members", sent);
-    void attempt(sent, () => message);
+const changeMembers = (send: () => Promise<void>, what: string, person: string): void => {
+    if (listId === undefined) return;
+
+    const of = listId;
+    void app.toasts.act(() => noted(of, "members", send()), { what, id: `${of}:${person}` });
 };
 
 const remove = async (): Promise<void> => {
     if (lists === undefined || list === undefined || removing) return;
 
     const { id: gone, title, exclusive } = list;
-    removing = true;
-    const sent = lists.remove(gone);
-    // Its members go back to Home.
-    if (exclusive) feeds.note("exclusive", sent);
-    if (!await attempt(sent, () => "Couldn't delete the list. Try again.")) {
-        removing = false;
-        return;
-    }
+    const send = async (): Promise<void> => {
+        removing = true;
+        const sent = lists.remove(gone);
+        try {
+            // Its members go back to Home.
+            await (exclusive ? noted(gone, "exclusive", sent) : sent);
+        } catch (thrown) {
+            removing = false;
+            throw thrown;
+        }
 
-    const onItsPage = page.url.pathname === listHref(gone);
-    close();
-    if (onItsPage) void goto("/lists", { replaceState: true });
-    // After closing, as the dialog's list goes with it.
-    app.toasts.show(`${clip(title, 40)} deleted`);
+        // A Retry can come once the dialog has closed, and the page is then left as it is.
+        if (shown()) {
+            const onItsPage = page.url.pathname === listHref(gone);
+            close();
+            if (onItsPage) void goto("/lists", { replaceState: true });
+        }
+        // After closing, as the dialog's list goes with it.
+        app.toasts.show(`${clip(title, 40)} deleted`);
+    };
+
+    await actOnce(app.toasts, send, { what: "delete the list", id: gone });
 };
 </script>
 

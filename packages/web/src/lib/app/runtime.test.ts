@@ -283,7 +283,7 @@ Deno.test("a failed lookup is reported to the layout", async () => {
     await settle();
     const error = new Error("down");
 
-    app.started[0]?.onLookupError(error);
+    app.started[0]?.onLookupError(error, () => Promise.resolve());
 
     assertEquals(app.lookupErrors, [error]);
 });

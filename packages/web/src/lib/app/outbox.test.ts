@@ -11,7 +11,7 @@ const { observe } = await importRunes<typeof import("../testing/root.svelte.ts")
     import.meta.resolve("../testing/root.svelte.ts"),
 );
 
-const retryToast = "Couldn't post. Try again from Home.";
+const retryToast = "Couldn't post.";
 
 Deno.test("a sent post is a row that is posting, the newest first", async () => {
     using s = await setup();
@@ -103,6 +103,25 @@ Deno.test("a retry posts again with no reason and no error toast", async () => {
     assertEquals(s.announced, ["Posting…", "Posting…"]);
 });
 
+Deno.test("the toast's Retry sends every failed post that shares it, and no other", async () => {
+    using s = await setup();
+    const first = tries();
+    const second = tries();
+    const other = tries();
+    s.outbox.send(post("a"), first.run);
+    s.outbox.send(post("b"), second.run);
+    s.outbox.send(post("c", { accountId: "2", saved: false }), other.run);
+    await first.fail();
+    await second.fail();
+    await other.fail();
+
+    await s.press();
+
+    assertEquals([s.rows(), s.rows("2")], [["b:posting", "a:posting"], ["c:failed"]]);
+    assertEquals([first.count(), second.count(), other.count()], [2, 2, 1]);
+    assertEquals(s.messages(), ["Couldn't post as @bob: Nope."]);
+});
+
 Deno.test("retry, dismiss and edit do nothing to a post that is posting or unknown", async () => {
     using s = await setup();
     const a = tries();
@@ -171,7 +190,7 @@ Deno.test("editing a failed post clears the toasts of the account's other rows, 
     s.outbox.edit("a");
 
     assertEquals(s.messages(), [
-        "Couldn't post as @bob: Nope. Try again from that account's Home.",
+        "Couldn't post as @bob: Nope.",
     ]);
     assertEquals(s.rows(), ["b:failed"]);
 });
@@ -350,7 +369,7 @@ Deno.test("an unsaved scheduled post has a row, which stays if it fails and says
     await a.fail(apiError("Too soon."));
 
     assertEquals([posting, s.rows()], [["a:posting"], ["a:failed"]]);
-    assertEquals(s.messages(), ["Couldn't schedule your post: Too soon. Try again from Home."]);
+    assertEquals(s.messages(), ["Couldn't schedule your post: Too soon."]);
 });
 
 Deno.test("an unsaved post of another account that fails stays as its row", async () => {
@@ -365,7 +384,7 @@ Deno.test("an unsaved post of another account that fails stays as its row", asyn
 
     assertEquals(s.rows("2"), ["b:failed", "a:failed"]);
     assertEquals(s.messages(), [
-        "Couldn't post as @bob: Nope. Try again from that account's Home.",
+        "Couldn't post as @bob: Nope.",
     ]);
     s.outbox.dismiss("a");
     s.outbox.dismiss("b");

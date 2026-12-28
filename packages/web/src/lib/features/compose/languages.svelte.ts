@@ -13,8 +13,6 @@ type Options = {
     accountLanguage: () => string;
     instanceLanguages: () => readonly string[];
     locale: string;
-    /** Called when the list can't be fetched. */
-    onError: () => void;
     load?: typeof loadLanguages;
 };
 
@@ -22,7 +20,7 @@ type Options = {
 export class Languages {
     readonly #options: Options;
     #all = $state.raw<readonly LanguageOption[]>();
-    #loading = false;
+    #loading: Promise<void> | undefined;
 
     readonly choices: ReturnType<typeof languageOptions>;
     readonly defaultLabel: string;
@@ -51,18 +49,15 @@ export class Languages {
         });
     }
 
-    /** Fetches the full list, unless it is here or on its way. */
-    async load(): Promise<void> {
+    /** Fetches the full list, unless it is here. A call while it is on its way waits for it. */
+    load(): Promise<void> {
         const client = this.#options.client();
-        if (this.#all !== undefined || this.#loading || client === undefined) return;
+        if (this.#all !== undefined || client === undefined) return Promise.resolve();
 
-        this.#loading = true;
-        try {
-            this.#all = await (this.#options.load ?? loadLanguages)(client.instance);
-        } catch {
-            this.#options.onError();
-        } finally {
-            this.#loading = false;
-        }
+        this.#loading ??= (this.#options.load ?? loadLanguages)(client.instance)
+            .then((all) => void (this.#all = all))
+            .finally(() => this.#loading = undefined);
+
+        return this.#loading;
     }
 }

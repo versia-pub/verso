@@ -23,20 +23,27 @@ const held = () => {
 
 const setup = () => {
     const log: string[] = [];
+    const retries: (() => void)[] = [];
     const waits: number[] = [];
     const waited = Promise.withResolvers<void>();
     const late = Promise.withResolvers<void>();
     const page = new PageRefresh({
         wake: () => log.push("wake"),
         announce: (text) => log.push(text),
-        toasts: { show: (message, kind) => log.push(`${kind}: ${message}`) },
+        toasts: {
+            show: (message, kind, action) => {
+                if (action !== undefined) retries.push(action.run);
+
+                return log.push(`${kind}: ${message}`);
+            },
+        },
         wait: (ms) => {
             waits.push(ms);
             return ms === 400 ? waited.promise : late.promise;
         },
     });
 
-    return { page, log, waits, elapse: waited.resolve, expire: late.resolve };
+    return { page, log, waits, retries, elapse: waited.resolve, expire: late.resolve };
 };
 
 Deno.test("nothing happens on a page that offers no refresh", async () => {
@@ -95,8 +102,25 @@ Deno.test("a failed refresh shows a toast and can run again", async () => {
         "wake",
         "Refreshing…",
         "",
-        "error: Couldn't refresh. Try again.",
+        "error: Couldn't refresh.",
     ]);
+});
+
+Deno.test("a Retry refreshes the page again, unless another is open by then", async () => {
+    const { page, retries, elapse } = setup();
+    const feed = held();
+    const next = held();
+    page.current = feed.run;
+    elapse();
+    feed.answer("offline");
+    await page.run();
+
+    retries.at(-1)?.();
+    await settle();
+    page.current = next.run;
+    retries.at(-1)?.();
+
+    assertEquals([feed.calls(), next.calls()], [2, 0]);
 });
 
 Deno.test("a refresh that never answers fails after 30 seconds, and can run again", async () => {
@@ -113,7 +137,7 @@ Deno.test("a refresh that never answers fails after 30 seconds, and can run agai
 
     assertEquals([early, page.running], [true, false]);
     assertEquals(waits, [30_000, 400]);
-    assertEquals(log.at(-1), "error: Couldn't refresh. Try again.");
+    assertEquals(log.at(-1), "error: Couldn't refresh.");
 });
 
 Deno.test("the outcome is dropped once the page has changed", async () => {
