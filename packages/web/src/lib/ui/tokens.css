@@ -66,8 +66,9 @@
         /* Text and icons over a picture or the viewer's ground, in both themes. */
         --on-image: #fff;
         /* The media viewer: its blurred ground, dark enough for white text over a light page. */
-        --viewer-ground: oklch(from var(--accent) 0.2 calc(c * 0.2) h / 0.8);
-        --viewer-blur: 8px;
+        --viewer-ground: oklch(from var(--accent) 0.2 calc(c * 0.2) h / var(--viewer-alpha));
+        --viewer-alpha: 0.8;
+        --viewer-blur: var(--blur);
         --viewer-control: rgb(255 255 255 / 0.12);
         --viewer-control-hover: rgb(255 255 255 / 0.22);
         --viewer-control-press: rgb(255 255 255 / 0.32);
@@ -245,6 +246,7 @@
         :root[data-theme="light"] {
             --blur: 0px;
             --scrim-alpha: 75%;
+            --viewer-alpha: 1;
         }
     }
 }
