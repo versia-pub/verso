@@ -3,18 +3,24 @@ import { type Snippet, tick } from "svelte";
 import type { HTMLDialogAttributes } from "svelte/elements";
 import Announcer from "./announcer.svelte";
 import { useApp } from "./app-context.ts";
+import { isPhone } from "./phone.ts";
+import { sheetDrag } from "./sheet-drag.ts";
+import SheetHandle from "./sheet-handle.svelte";
 import ToastList from "./toasts.svelte";
 
 type Props = Omit<HTMLDialogAttributes, "open" | "onclick" | "onpointerdown"> & {
     /** Whether it is open. The dialog may close itself while this stays true, and it stays closed. */
     open: boolean;
-    /** `page` sits near the top and fills a phone. `sheet` is centred and rises from a phone's bottom edge. */
+    /**
+     * `page` sits near the top and fills a phone. `sheet` is centred, and on a phone rises from
+     * the bottom edge and can be dragged down to close.
+     */
     kind: "page" | "sheet";
     /** The dialog element. */
     element?: HTMLDialogElement;
     /** Called once it is open and drawn, to put focus where it belongs. */
     onOpen?: () => void;
-    /** Whether what was typed keeps it open after a stray press on the backdrop. */
+    /** Whether what was typed keeps it open after a stray press on the backdrop or a drag. */
     held?: () => boolean;
     /** Added to its own; to override a property set here, style it as `.parent :global(.class)`. */
     class?: HTMLDialogAttributes["class"];
@@ -70,7 +76,16 @@ $effect(() => {
 
         if (!held?.()) element.close();
     }}
+    {@attach kind === "sheet" && sheetDrag({
+        sheet: () => element,
+        isSheet: isPhone,
+        close: () => element?.close(),
+        held: () => held?.() ?? false,
+    })}
 >
+    {#if kind === "sheet"}
+        <SheetHandle />
+    {/if}
     {@render children()}
     <!-- A modal dialog makes the app shell inert, so its toasts and live region are out of reach. -->
     {#if shown}
@@ -131,9 +146,10 @@ $effect(() => {
             transition: opacity var(--duration-exit) var(--ease-out);
         }
 
+        /* A sheet's drag sets both: the dim follows the finger, with no transition to lag behind. */
         &[open]::backdrop {
-            opacity: 1;
-            transition: opacity var(--duration-base) var(--ease-out);
+            opacity: var(--sheet-shade, 1);
+            transition: opacity var(--sheet-fade, var(--duration-base)) var(--ease-out);
         }
 
         @starting-style {
@@ -167,6 +183,11 @@ $effect(() => {
     .modal--sheet {
         margin: auto;
         max-height: calc(100dvh - 2 * var(--space-5));
+    }
+
+    /* The title bar starts right under the grip's bar, over the rest of its height. */
+    .modal--sheet > :global(.sheet-handle) {
+        margin-block-end: calc(var(--space-3) - var(--sheet-handle-size));
     }
 
     /* No backdrop covers the scrollbar's gutter, which only the root's colour paints. */

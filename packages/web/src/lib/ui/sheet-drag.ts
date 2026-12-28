@@ -1,5 +1,5 @@
 /**
- * Dragging a bottom sheet down to close it.
+ * Dragging a bottom sheet, a popover's or a dialog's, down to close it.
  * @module
  */
 import type { Attachment } from "svelte/attachments";
@@ -14,12 +14,14 @@ export const shadeAt = (offset: number, height: number): number =>
 
 /** What `sheetDrag` drags and how it closes it. */
 export type SheetDragOptions = {
-    /** The element that slides, which is the popover itself or inside it. */
+    /** The element that slides, which is the attached one or inside it. */
     sheet: () => HTMLElement | undefined;
     /** Whether it is a bottom sheet now. */
     isSheet: () => boolean;
-    /** Hides the popover. */
+    /** Closes the popover or dialog. */
     close: () => void;
+    /** Whether a drag past the closing distance puts the sheet back instead. */
+    held?: () => boolean;
 };
 
 type Finger = {
@@ -33,9 +35,14 @@ type Finger = {
     samples: Sample[];
 };
 
+/** Whether `target` is a text field with a selection, which a finger there is moving. */
+const isSelecting = (target: Element): boolean =>
+    (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) &&
+    target === document.activeElement && target.selectionStart !== target.selectionEnd;
+
 /**
- * Lets one finger drag a popover's sheet down to close it. Attach it to the popover, whose touches
- * outside the sheet are on the scrim.
+ * Lets one finger drag a sheet down to close it. Attach it to the popover or dialog, whose touches
+ * outside the sheet are on the scrim. An element with `data-no-sheet-drag` keeps its own.
  */
 export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> => (node) => {
     let finger: Finger | undefined;
@@ -49,6 +56,7 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
         dragged?.style.removeProperty("transition");
         node.style.removeProperty("transition");
         node.style.removeProperty("--sheet-shade");
+        node.style.removeProperty("--sheet-fade");
     };
 
     /** Lets go of the finger, and the sheet eases back unless it is on its way out. */
@@ -81,18 +89,17 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
         reset();
     };
 
-    // Closed some other way, or about to open.
-    const onbeforetoggle = (): void => {
+    // Closed some other way, or about to open. Not every browser sends a dialog `beforetoggle`.
+    const onoutsidechange = (): void => {
         if (!closing) reset();
     };
 
     const slideOut = ({ sheet, offset }: Finger): void => {
         sheet.style.translate = "0 100%";
-        // A scrim fades with it, by its own transition.
-        if (node !== sheet) {
-            node.style.removeProperty("transition");
-            node.style.setProperty("--sheet-shade", "0");
-        }
+        // A popover's scrim fades by its own transition. A dialog is the sheet, so its own stays off.
+        if (node !== sheet) node.style.removeProperty("transition");
+        node.style.removeProperty("--sheet-fade");
+        node.style.setProperty("--sheet-shade", "0");
 
         if (prefersReducedMotion.current) {
             close();
@@ -124,8 +131,13 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
         const touch = event.touches[0];
         if (event.touches.length > 1 || !options.isSheet()) return;
         if (sheet === undefined || touch === undefined || !(target instanceof Element)) return;
-        // A popover inside this one takes its own touches.
-        if (target.closest("[popover]") !== node) return;
+        // A popover or dialog inside this one takes its own touches.
+        if (target.closest("dialog, [popover]") !== node) return;
+        if (target.closest("[data-no-sheet-drag]") !== null) return;
+
+        // A dialog's backdrop is part of it, so its touches are told apart by where they are.
+        const onSheet = sheet.contains(target) &&
+            touch.clientY >= sheet.getBoundingClientRect().top;
 
         dragged = sheet;
         finger = {
@@ -133,7 +145,7 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
             y: touch.clientY,
             target,
             sheet,
-            mode: slide === undefined && sheet.contains(target) ? "undecided" : "blocked",
+            mode: slide === undefined && onSheet ? "undecided" : "blocked",
             offset: 0,
             samples: [],
         };
@@ -156,12 +168,14 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
             if (axis === undefined) return;
 
             // An event that can't be cancelled means the browser is already scrolling.
-            const browser = axis === "x" || !event.cancelable ||
+            const browser = axis === "x" || !event.cancelable || isSelecting(finger.target) ||
                 canScroll(scrollersOf(finger.target, finger.sheet), dy);
             finger.mode = browser ? "browser" : "drag";
             if (!browser) {
                 finger.sheet.style.transition = "none";
                 node.style.transition = "none";
+                // The duration of a `::backdrop`'s fade, which inline styles can't reach.
+                node.style.setProperty("--sheet-fade", "0s");
             }
         }
         if (finger.mode === "browser") return;
@@ -175,10 +189,8 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
             { time: event.timeStamp, offset: finger.offset },
         ];
         finger.sheet.style.translate = `0 ${finger.offset}px`;
-        if (node !== finger.sheet) {
-            const shade = shadeAt(finger.offset, finger.sheet.offsetHeight);
-            node.style.setProperty("--sheet-shade", String(shade));
-        }
+        const shade = shadeAt(finger.offset, finger.sheet.offsetHeight);
+        node.style.setProperty("--sheet-shade", String(shade));
     };
 
     const ontouchend = (event: TouchEvent): void => {
@@ -186,11 +198,12 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
         finger = undefined;
         if (ended?.mode !== "drag") return;
 
-        // Keeps a short drag from also being a click.
-        if (event.cancelable) event.preventDefault();
+        // Keeps a short drag from also being a click, unless the sheet never moved.
+        if (event.cancelable && ended.offset > 0) event.preventDefault();
 
         const velocity = velocityOf(ended.samples, event.timeStamp);
-        if (dismisses(ended.offset, velocity, ended.sheet.offsetHeight)) slideOut(ended);
+        const past = dismisses(ended.offset, velocity, ended.sheet.offsetHeight);
+        if (past && !options.held?.()) slideOut(ended);
         else unstyle();
     };
 
@@ -200,7 +213,8 @@ export const sheetDrag = (options: SheetDragOptions): Attachment<HTMLElement> =>
     node.addEventListener("touchmove", ontouchmove, { passive: false, signal });
     node.addEventListener("touchend", ontouchend, { signal });
     node.addEventListener("touchcancel", drop, { signal });
-    node.addEventListener("beforetoggle", onbeforetoggle, { signal });
+    node.addEventListener("beforetoggle", onoutsidechange, { signal });
+    node.addEventListener("close", onoutsidechange, { signal });
 
     return () => {
         listeners.abort();

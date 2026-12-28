@@ -4,10 +4,12 @@
 <style>
 @layer components {
     .sheet-handle {
+        --sheet-handle-size: 1.25rem;
+
         display: none;
         flex: none;
         place-items: center;
-        block-size: 1.25rem;
+        block-size: var(--sheet-handle-size);
         touch-action: none;
 
         &::after {
@@ -15,7 +17,11 @@
             inline-size: 36px;
             block-size: 4px;
             border-radius: var(--radius-pill);
-            background: color-mix(in srgb, var(--muted) 45%, transparent);
+            background: var(--border);
+
+            @media (forced-colors: active) {
+                background: CanvasText;
+            }
         }
 
         @media (width < 43.75em) {

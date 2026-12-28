@@ -57,6 +57,7 @@ const choose = (event: PointerEvent): void => {
     <div
         bind:this={picture}
         class="focus-picker__picture"
+        data-no-sheet-drag
         onpointerdown={(event) => {
             if (event.button !== 0) return;
 

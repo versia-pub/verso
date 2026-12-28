@@ -1,14 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { red, settled } from "./media-fixtures.ts";
 import { touches } from "./touch.ts";
 
 const viewport = { width: 390, height: 844 };
 // A phone's scrollbars overlay the page, so they take no width from the sheet.
 test.use({ viewport, hasTouch: true, isMobile: true });
-
-// A slide is still running when `toBeVisible` passes.
-const settled = (page: Page) =>
-    page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 
 const boxOf = async (locator: Locator) => {
     await expect(locator).toBeVisible();
@@ -423,6 +420,123 @@ test("a drag still closes the menu with reduced motion", async ({ page }) => {
 
     await expect(menu).toBeHidden();
     await expect(button).toBeFocused();
+});
+
+const openNewList = async (page: Page) => {
+    await page.goto("/lists");
+    const button = page.getByRole("button", { name: "New list" }).filter({ visible: true }).first();
+    await button.tap();
+    const dialog = page.getByRole("dialog", { name: "New list" });
+    const name = dialog.getByRole("textbox", { name: "Name" });
+    await expect(name).toBeFocused();
+    await settled(page);
+
+    return { button, dialog, name };
+};
+
+/** The composer with one picture, and the media editor over it. */
+const openMediaEditor = async (page: Page) => {
+    await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().tap();
+    const composer = page.getByRole("dialog", { name: "New post" });
+    await composer.locator('input[type="file"]').setInputFiles([red]);
+    await composer.getByRole("button", { name: "Image 1, no description", exact: true }).tap();
+    await page.getByRole("menuitem", { name: "Edit" }).tap();
+    const editor = page.getByRole("dialog", { name: "Edit image 1" });
+    await expect(editor.getByRole("textbox", { name: "Description" })).toBeFocused();
+    await settled(page);
+
+    return { composer, editor };
+};
+
+const expectDialogAtRest = async (dialog: Locator) => {
+    expect(await dialog.getAttribute("style") ?? "").not.toMatch(/translate|transition|--sheet/);
+};
+
+const dimOf = (dialog: Locator) =>
+    dialog.evaluate((element) => Number(getComputedStyle(element, "::backdrop").opacity));
+
+test("a long drag down closes a dialog, which opens again in its place", async ({ page }) => {
+    const { button, dialog } = await openNewList(page);
+    const box = await boxOf(dialog);
+
+    await swipe(page, dialog, { by: box.height * 0.6, wait: 50 });
+
+    await expect(page.locator("dialog.list-dialog")).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await button.tap();
+    expect((await boxOf(dialog)).y).toBe(box.y);
+    expect(await dimOf(dialog)).toBe(1);
+    await expectDialogAtRest(dialog);
+});
+
+test("a short drag dims less while it lasts and springs a dialog back", async ({ page }) => {
+    const { dialog } = await openNewList(page);
+    const box = await boxOf(dialog);
+    const x = box.x + box.width / 2;
+    const { send } = await touches(page);
+
+    await send("touchStart", [{ x, y: box.y + 10 }]);
+    await send("touchMove", [{ x, y: box.y + 50 }]);
+    await expect.poll(() => dimOf(dialog)).toBeCloseTo(1 - 40 / box.height, 2);
+    // Held still, so that the release isn't a flick.
+    await page.waitForTimeout(150);
+    await send("touchEnd", []);
+
+    await expect(dialog).toBeVisible();
+    expect((await boxOf(dialog)).y).toBe(box.y);
+    expect(await dimOf(dialog)).toBe(1);
+    await expectDialogAtRest(dialog);
+});
+
+test("a long drag springs back a new list with a name typed", async ({ page }) => {
+    const { dialog, name } = await openNewList(page);
+    await name.fill("Print night");
+    const box = await boxOf(dialog);
+
+    await swipe(page, dialog, { by: box.height * 0.6, wait: 50 });
+    await settled(page);
+
+    await expect(dialog).toBeVisible();
+    await expect(name).toHaveValue("Print night");
+    expect((await boxOf(dialog)).y).toBe(box.y);
+    await expectDialogAtRest(dialog);
+});
+
+test("a drag in the media editor's picture moves the ring and not the sheet", async ({ page }) => {
+    const { editor } = await openMediaEditor(page);
+    const picture = editor.locator(".focus-picker__picture");
+    const ring = editor.getByRole("button", { name: "Focus point", exact: true });
+    const box = await boxOf(editor);
+    const { height } = await boxOf(picture);
+    const before = await ring.getAttribute("style");
+
+    // Past the distance that would close the editor.
+    await swipe(page, picture, { by: Math.max(height, box.height / 3), wait: 50 });
+    await settled(page);
+
+    await expect(ring).not.toHaveAttribute("style", before ?? "");
+    await expect(editor).toBeVisible();
+    expect((await boxOf(editor)).y).toBe(box.y);
+    await expectDialogAtRest(editor);
+});
+
+test("a drag in the media editor moves it and not the composer under it", async ({ page }) => {
+    const { composer, editor } = await openMediaEditor(page);
+    const box = await boxOf(editor);
+    const x = box.x + box.width / 2;
+    const { send } = await touches(page);
+
+    await send("touchStart", [{ x, y: box.y + 10 }]);
+    await send("touchMove", [{ x, y: box.y + 10 + box.height / 2 }]);
+
+    await expect(editor).toHaveAttribute("style", /translate/);
+    await expectDialogAtRest(composer);
+
+    await send("touchEnd", []);
+    await expect(editor).toBeHidden();
+    await expect(composer).toBeVisible();
+    await expectDialogAtRest(composer);
 });
 
 test.describe("on a wide window", () => {
