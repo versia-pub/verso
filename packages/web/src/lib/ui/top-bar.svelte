@@ -136,7 +136,7 @@ const current = $derived(currentEntry(entries, pathname));
                         href={entry.href}
                         aria-current={entry === current ? "page" : undefined}
                     >
-                        <NavIcon icon={entry.icon} />
+                        <NavIcon icon={entry.icon} size={16} />
                         {entry.label}
                     </MenuItem>
                 {/each}

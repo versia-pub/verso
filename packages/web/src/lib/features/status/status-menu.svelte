@@ -262,7 +262,6 @@ const choose = (id: ItemId): void => {
     align="end"
     pinned
     aria-label="More for post by {nameOf(post.account)}"
-    style="--popover-width: 19rem"
     onbeforetoggle={onBeforeToggle}
 >
     {#if view === "menu"}

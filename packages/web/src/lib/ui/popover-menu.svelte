@@ -121,10 +121,10 @@ const isSheet = (): boolean => !anchored && isPhone();
         }
     }
 
-    /* A menu below is 18rem wide unless its parent sets `--popover-width`. */
+    /* A menu below is 20rem wide unless its parent sets `--popover-width`. */
     .popover-menu--below {
         --popover-below-width: min(
-            var(--popover-width, 18rem),
+            var(--popover-width, 20rem),
             calc(100vw - 2 * var(--space-4))
         );
 

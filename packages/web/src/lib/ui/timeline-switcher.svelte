@@ -80,7 +80,7 @@ $effect(() => {
                     onclick={entry.href === current ? stay : undefined}
                 >
                     {#snippet icon()}
-                        <NavIcon icon={entry.icon} />
+                        <NavIcon icon={entry.icon} size={16} />
                     {/snippet}
                     {entry.label}
                 </MenuItem>
@@ -100,7 +100,7 @@ $effect(() => {
                             onclick={href === current ? stay : undefined}
                         >
                             {#snippet icon()}
-                                <NavIcon icon="list" />
+                                <NavIcon icon="list" size={16} />
                             {/snippet}
                             <bdi>{list.title}</bdi>
                         </MenuItem>
@@ -111,7 +111,7 @@ $effect(() => {
                 <MenuSeparator />
                 <MenuItem onclick={newList}>
                     {#snippet icon()}
-                        <Plus size={20} aria-hidden="true" />
+                        <Plus size={16} aria-hidden="true" />
                     {/snippet}
                     New list
                 </MenuItem>

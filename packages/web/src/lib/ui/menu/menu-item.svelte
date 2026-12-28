@@ -50,7 +50,6 @@ const menu = findMenu();
     class={[
         "menu-item",
         danger && "menu-item--danger",
-        checked !== undefined && "menu-item--choice",
         checked && "menu-item--checked",
         className,
     ]}
@@ -62,20 +61,22 @@ const menu = findMenu();
         <OptionText {id} {description}>{@render children()}</OptionText>
     {/if}
     {#if checked}
-        <Check size={20} aria-hidden="true" class="menu-item__check" />
+        <Check size={16} aria-hidden="true" class="menu-item__check" />
     {/if}
 </svelte:element>
 
 <style>
 @layer components {
     .menu-item {
+        --menu-icon: var(--muted);
+
         display: flex;
         align-items: center;
         gap: var(--space-3);
         box-sizing: border-box;
         width: 100%;
         min-height: var(--size-target);
-        padding: var(--space-2) var(--space-3);
+        padding: var(--space-1) var(--space-3);
         border-radius: var(--radius-md);
         color: var(--text);
         text-align: start;
@@ -89,26 +90,47 @@ const menu = findMenu();
             flex: none;
         }
 
-        /* Centred on the 20px icons' column, so labels line up. */
+        & :global(.lucide) {
+            color: var(--menu-icon);
+
+            /* An icon with a colour of its own would keep it. */
+            @media (forced-colors: active) {
+                color: inherit;
+            }
+        }
+
+        /* Centred on the 16px icons' column, so labels line up. */
         & :global(.avatar) {
-            margin-inline: calc((20px - var(--avatar-size)) / 2);
+            margin-inline: calc((var(--size-icon-sm) - var(--avatar-size)) / 2);
         }
 
         &.menu-item--danger {
+            --menu-icon: currentcolor;
+
             color: var(--danger);
         }
 
         &.menu-item--checked {
-            background: var(--accent-soft);
+            --menu-icon: var(--link);
         }
 
         &[aria-current="page"] {
-            background: var(--accent);
-            color: var(--on-accent);
+            --menu-icon: var(--link);
 
-            /* Forced colors drop the background, so the border shows the state there. */
+            background: var(--accent-soft);
+
+            & :global(.lucide) {
+                --stroke: var(--stroke-icon-on);
+
+                fill: color-mix(in srgb, currentcolor 22%, transparent);
+            }
+
+            /* Forced colors drop the background. The focus ring is an outline too, so it wins. */
             @media (forced-colors: active) {
-                border: var(--line) solid Highlight;
+                &:not(:focus-visible) {
+                    outline: var(--line) solid Highlight;
+                    outline-offset: calc(-1 * var(--line));
+                }
             }
         }
 
@@ -117,17 +139,13 @@ const menu = findMenu();
         }
     }
 
-    :global(.menu-item--choice + .menu-item--choice) {
-        margin-block-start: var(--space-1);
-    }
-
     @media (hover: hover) {
-        .menu-item:not([aria-disabled="true"], [aria-current="page"], .menu-item--checked):hover {
+        .menu-item:not([aria-disabled="true"], [aria-current="page"]):hover {
             background: var(--hover);
         }
 
         .menu-item[aria-current="page"]:hover {
-            background: var(--accent-hover);
+            background: color-mix(in oklab, var(--accent-soft) 94%, var(--text));
         }
     }
 
@@ -135,17 +153,8 @@ const menu = findMenu();
         background: var(--press);
     }
 
-    .menu-item--checked:not([aria-disabled="true"]):active {
-        background: var(--accent-strong);
-
-        /* `--muted` is under 4.5:1 here. */
-        & :global(.option-text__description) {
-            color: var(--text);
-        }
-    }
-
     .menu-item[aria-current="page"]:not([aria-disabled="true"]):active {
-        background: var(--accent-press);
+        background: var(--accent-strong);
     }
 }
 </style>

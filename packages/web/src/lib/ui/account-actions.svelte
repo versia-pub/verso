@@ -19,7 +19,7 @@ const others = $derived(session.accounts.filter(({ id }) => id !== session.curre
                     if (!session.pending) session.switchTo(other.id);
                 }}
 >
-                <Avatar name={other.acct} size={28} />
+                <Avatar name={other.acct} size={20} />
                 Switch to @{other.acct}
             </MenuItem>
     {/each}
@@ -29,7 +29,7 @@ const others = $derived(session.accounts.filter(({ id }) => id !== session.curre
             <MenuItem
     onclick={() => session.login()}
 >
-                <UserPlus size={20} aria-hidden="true" />
+                <UserPlus size={16} aria-hidden="true" />
                 Add account
             </MenuItem>
             <MenuItem
@@ -39,7 +39,7 @@ const others = $derived(session.accounts.filter(({ id }) => id !== session.curre
                     if (!session.pending) session.logout(id);
                 }}
 >
-                <LogOut size={20} aria-hidden="true" />
+                <LogOut size={16} aria-hidden="true" />
                 Log out
             </MenuItem>
     {/if}

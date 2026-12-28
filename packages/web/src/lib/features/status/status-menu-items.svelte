@@ -83,7 +83,7 @@ const row = (id: ItemId): Attachment<HTMLElement> => (element) => {
                     if (!entry.disabled) onchoose(entry.id);
                 }}
 >
-                <Icon size={20} aria-hidden="true" />
+                <Icon size={16} aria-hidden="true" />
                 {entry.label}
             </MenuItem>
         {/if}

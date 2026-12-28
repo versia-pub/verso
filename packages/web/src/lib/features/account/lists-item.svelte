@@ -23,7 +23,7 @@ let { choice, onopen, ...rest }: Props = $props();
     }}
 >
     {#snippet icon()}
-        <ListPlus size={20} aria-hidden="true" />
+        <ListPlus size={16} aria-hidden="true" />
     {/snippet}
     {choice.label}
 </MenuItem>

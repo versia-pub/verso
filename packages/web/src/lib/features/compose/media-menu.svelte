@@ -19,11 +19,11 @@ let { label, previewable, onChoose }: Props = $props();
 {#snippet item(action: MediaAction, text: string)}
     <MenuItem danger={action === "remove"} onclick={() => onChoose(action)}>
         {#if action === "edit"}
-            <Pencil size={20} aria-hidden="true" />
+            <Pencil size={16} aria-hidden="true" />
         {:else if action === "preview"}
-            <Eye size={20} aria-hidden="true" />
+            <Eye size={16} aria-hidden="true" />
         {:else}
-            <Trash2 size={20} aria-hidden="true" />
+            <Trash2 size={16} aria-hidden="true" />
         {/if}
         {text}
     </MenuItem>

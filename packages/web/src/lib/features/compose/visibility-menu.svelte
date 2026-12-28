@@ -44,7 +44,7 @@ const current = $derived(visibilityLabel(value));
                     onclick={() => onChange(option.value)}
                 >
                     {#snippet icon()}
-                        <VisibilityIcon visibility={option.value} size={20} />
+                        <VisibilityIcon visibility={option.value} size={16} />
                     {/snippet}
                     {visibilityLabel(option.value)}
                 </MenuItem>

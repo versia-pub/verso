@@ -139,7 +139,7 @@ export const pickMedia = (): void => {
                     {#each blocks as insert (insert.id)}
                         {@const Icon = insertIcons[insert.id]}
                         <MenuItem onclickcapture={() => onBlock(insert)}>
-                            <Icon size={20} aria-hidden="true" />
+                            <Icon size={16} aria-hidden="true" />
                             {insert.label}
                         </MenuItem>
                     {/each}

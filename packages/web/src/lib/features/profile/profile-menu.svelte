@@ -64,20 +64,19 @@ const back = (): void => {
         placement="below"
         pinned
         aria-label={label}
-        style="--popover-width: 18rem"
         onbeforetoggle={onBeforeToggle}
     >
         {#if view === "menu"}
             {#if original !== undefined}
                 <MenuItem href={original} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink size={20} aria-hidden="true" />
+                    <ExternalLink size={16} aria-hidden="true" />
                     Open original
                 </MenuItem>
                 <MenuSeparator />
             {/if}
             {#if canAddNote}
                 <MenuItem onclick={() => onaddnote?.()}>
-                    <NotebookPen size={20} aria-hidden="true" />
+                    <NotebookPen size={16} aria-hidden="true" />
                     Add note
                 </MenuItem>
                 <MenuSeparator />
@@ -101,7 +100,7 @@ const back = (): void => {
                     }
                 }}
             >
-                <VolumeX size={20} aria-hidden="true" />
+                <VolumeX size={16} aria-hidden="true" />
                 {items.mute.label}
             </MenuItem>
             <MenuItem
@@ -117,7 +116,7 @@ const back = (): void => {
                     }
                 }}
             >
-                <Ban size={20} aria-hidden="true" />
+                <Ban size={16} aria-hidden="true" />
                 {items.block.label}
             </MenuItem>
         {:else}

@@ -35,7 +35,7 @@ const detail = $derived(
 
                 <MenuContent placement="above" aria-label="Account">
                     <MenuItem href="/@{acct}">
-                        <NavIcon icon="user" />
+                        <NavIcon icon="user" size={16} />
                         Your profile
                     </MenuItem>
                     <MenuSeparator />
