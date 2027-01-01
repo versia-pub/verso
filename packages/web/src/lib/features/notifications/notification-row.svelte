@@ -22,7 +22,8 @@ type Props = {
     message?: Snippet;
     /** Whether the row is unread, which a screen reader is told. */
     unread: boolean;
-    icon: IconKey;
+    /** Without one, the avatar has no badge. */
+    icon?: IconKey;
     /** A reaction's emoji, in place of the icon. */
     emoji?: { readonly emoji: string; readonly emoji_url: string | null };
     /** When it happened, as an ISO time. No time is shown without it. */
@@ -70,12 +71,14 @@ let {
         tabindex={lead?.href === undefined ? undefined : -1}
         aria-hidden={lead?.href === undefined ? undefined : "true"}
     >
-        {#if lead === undefined}
-            <NotificationIcon {icon} {emoji} />
-        {:else}
+        {#if lead !== undefined}
             <Avatar name={lead.name} src={lead.avatar}
                 data-avatar={lead.href === undefined ? undefined : avatarKey(lead.acct)} />
-            <NotificationIcon {icon} {emoji} variant="badge" />
+            {#if icon !== undefined}
+                <NotificationIcon {icon} {emoji} variant="badge" />
+            {/if}
+        {:else if icon !== undefined}
+            <NotificationIcon {icon} {emoji} />
         {/if}
     </svelte:element>
     <div class="notification-row__main">

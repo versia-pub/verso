@@ -6,8 +6,8 @@ import { personOf } from "../../ui/person.ts";
 import { domainOf } from "../status/app-status.ts";
 import { collapseAnswered, focusAfterAnswer } from "./answered.svelte.ts";
 import { EMPTY_REQUESTS } from "./empty.ts";
-import NotificationRequest from "./notification-request.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
+import RequestRow from "./request-row.svelte";
 import RequestsSkeleton from "./requests-skeleton.svelte";
 
 type Props = {
@@ -36,11 +36,9 @@ const leave = collapseAnswered({
 </script>
 
 {#snippet row(id: string)}
-    <li data-id={id} out:leave|global={id}>
-    <NotificationRequest
+    <li class="request-list__item" data-id={id} out:leave|global={id}>
+    <RequestRow
         who={personOf(id, app.store?.account(id))}
-        compact
-        unread={false}
         domain={domainOf(app)}
         requests={notifications.requests}
         onanswered={() => void focusAfterAnswer(list, id)}
@@ -71,3 +69,16 @@ const leave = collapseAnswered({
     {skeleton}
     empty={emptyState}
 />
+
+<style>
+@layer components {
+    :global(.paged-list-view__list:has(> .request-list__item)) {
+        padding-block: var(--space-2);
+    }
+
+    /* No lines between rows. */
+    .request-list__item {
+        border-top-width: 0;
+    }
+}
+</style>

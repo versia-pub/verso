@@ -3,7 +3,6 @@ import type { NotificationGroup } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { type Person, personOf } from "../../ui/person.ts";
 import type { FollowList } from "../profile/follow-list.svelte.ts";
-import { domainOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import NotificationRequest from "./notification-request.svelte";
 import NotificationSentence from "./notification-sentence.svelte";
@@ -92,7 +91,6 @@ $effect(() => {
                     what={text.action}
                     {icon}
                     {unread}
-                    domain={domainOf(app)}
                     {requests}
                     {onanswered}
                     at={group.latest_page_notification_at}
