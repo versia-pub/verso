@@ -86,10 +86,22 @@ export const focus = (): void => list?.focus({ preventScroll: true });
         inline-size: var(--share);
         background: var(--press);
         transition: inline-size var(--duration-spring) var(--ease-out);
+
+        /* A bar below the words, as system colours promise no contrast for text on a fill. */
+        @media (forced-colors: active) {
+            forced-color-adjust: none;
+            inset-block-start: auto;
+            block-size: var(--space-1);
+            background: Highlight;
+        }
     }
 
     .poll-results__option--own .poll-results__fill {
         background: var(--accent-soft);
+
+        @media (forced-colors: active) {
+            background: Highlight;
+        }
     }
 
     .poll-results--grow .poll-results__fill {
