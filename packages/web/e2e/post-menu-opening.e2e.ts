@@ -1,18 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, logIn, newText, newUsername, post, test, tokenOf } from "./fixtures.ts";
-import { red, settled } from "./media-fixtures.ts";
+import { boxOf, red } from "./media-fixtures.ts";
 import { items, opener, openMenu, postMenu, postWith } from "./post-menu-fixtures.ts";
 import { member } from "./profile-fixtures.ts";
-
-/** The box once popovers and fades have settled. */
-const boxOf = async (locator: Locator) => {
-    await expect(locator).toBeVisible();
-    await settled(locator.page());
-    const box = await locator.boundingBox();
-    if (box === null) throw new Error("Not on screen");
-
-    return box;
-};
 
 test("right-clicking a post's text opens its menu at the pointer, and another right-click moves it", async ({ page }) => {
     // Room below the pointer, so the menu doesn't flip above it.

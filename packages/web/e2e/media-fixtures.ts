@@ -130,3 +130,15 @@ export const settled = async (page: Page): Promise<void> => {
         )
     );
 };
+
+/** Where `locator` is once popovers and fades have settled. */
+export const boxOf = async (
+    locator: Locator,
+): Promise<{ x: number; y: number; width: number; height: number }> => {
+    await expect(locator).toBeVisible();
+    await settled(locator.page());
+    const box = await locator.boundingBox();
+    if (box === null) throw new Error("Not on screen");
+
+    return box;
+};

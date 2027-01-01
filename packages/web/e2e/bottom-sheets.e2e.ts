@@ -1,20 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
-import { red, settled } from "./media-fixtures.ts";
+import { boxOf, red, settled } from "./media-fixtures.ts";
 import { touches } from "./touch.ts";
 
 const viewport = { width: 390, height: 844 };
 // A phone's scrollbars overlay the page, so they take no width from the sheet.
 test.use({ viewport, hasTouch: true, isMobile: true });
-
-const boxOf = async (locator: Locator) => {
-    await expect(locator).toBeVisible();
-    await settled(locator.page());
-    const box = await locator.boundingBox();
-    if (box === null) throw new Error("Not on screen");
-
-    return box;
-};
 
 /** The top bar's menu, the button that opens it and the sheet it is on a phone. */
 const avatarMenu = (page: Page) => {
