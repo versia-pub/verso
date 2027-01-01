@@ -205,6 +205,7 @@
     .pending-footer__error,
     .notification-request__outcome,
     .notifications-panel__all,
+    .side-nav-lists__link,
     .report-reasons__reason > .radio {
         font: var(--type-ui-sm);
     }
@@ -272,6 +273,7 @@
     strong,
     b,
     .notification-name,
+    .side-nav-lists__link[aria-current="page"],
     .profile-chips__text--time {
         font-weight: var(--weight-name);
     }

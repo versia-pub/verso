@@ -2,7 +2,7 @@
  * Keeping the scroll position of the pages in the nav, so coming back to one by a link finds it again.
  * @module
  */
-import { currentEntry, navEntries, type NavEntry, youEntry } from "../routes/nav.ts";
+import { currentEntry, navEntries, type NavEntry, type NavPlace, youEntry } from "../routes/nav.ts";
 import { hasModifier } from "../ui/modifiers.ts";
 
 /**
@@ -59,7 +59,7 @@ export const restoresScroll = (
  */
 export const staysOnPage = (
     event: MouseEvent,
-    entry: NavEntry,
+    entry: NavPlace,
     pathname: string,
     refreshes: boolean,
 ): boolean => {

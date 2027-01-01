@@ -25,6 +25,9 @@ export type NavEntry = {
     readonly ownPagesBelow?: boolean;
 };
 
+/** What of an entry says which pages it is current on. */
+export type NavPlace = Pick<NavEntry, "href" | "below" | "ownPagesBelow">;
+
 /** Every entry, in the order they're shown. */
 export const navEntries: readonly NavEntry[] = [
     { href: "/", label: "Home", icon: "home", signedIn: true, phone: "tab" },
@@ -43,19 +46,19 @@ export const navEntries: readonly NavEntry[] = [
         phone: "tab",
     },
     {
+        href: "/bookmarks",
+        label: "Bookmarks",
+        icon: "bookmark",
+        permission: "owner:bookmark",
+        phone: "menu",
+    },
+    {
         href: "/lists",
         label: "Lists",
         icon: "list",
         permission: "owner:list",
         phone: "menu",
         ownPagesBelow: true,
-    },
-    {
-        href: "/bookmarks",
-        label: "Bookmarks",
-        icon: "bookmark",
-        permission: "owner:bookmark",
-        phone: "menu",
     },
     { href: "/settings", label: "Settings", icon: "settings", signedIn: true, phone: "menu" },
 ];
@@ -87,10 +90,10 @@ export const visibleEntries = <
     );
 
 /** The entry `pathname` is on: its own page or one below it. `/` matches only itself. */
-export const currentEntry = (
-    entries: readonly NavEntry[],
+export const currentEntry = <E extends NavPlace>(
+    entries: readonly E[],
     pathname: string,
-): NavEntry | undefined =>
+): E | undefined =>
     entries.find(({ href, below }) =>
         pathname === href ||
         (href !== "/" && pathname.startsWith(`${href}/`) &&

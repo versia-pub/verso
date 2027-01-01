@@ -17,7 +17,7 @@ Deno.test("a signed-out visitor doesn't see entries for signed-in viewers", () =
 
     assertEquals(shown.includes("/"), false);
     assertEquals(shown.includes("/settings"), false);
-    assertEquals(shown, ["/notifications", "/lists", "/bookmarks"]);
+    assertEquals(shown, ["/notifications", "/bookmarks", "/lists"]);
 });
 
 Deno.test("a signed-in viewer sees entries by their own permissions, not the anonymous ones", () => {

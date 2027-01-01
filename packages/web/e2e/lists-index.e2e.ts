@@ -234,7 +234,7 @@ test.describe("when the lists can't be loaded", () => {
 
         await page.unroute("**/api/v1/lists");
         await retry.press("Enter");
-        await expect(page.getByRole("list", { name: "Your lists" })).toBeFocused();
+        await expect(main(page).getByRole("list", { name: "Your lists" })).toBeFocused();
     });
 });
 

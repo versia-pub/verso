@@ -4,7 +4,7 @@
  */
 import { prefersReducedMotion } from "svelte/motion";
 import { staysOnPage } from "../app/tab-scroll.ts";
-import type { NavEntry } from "../routes/nav.ts";
+import type { NavPlace } from "../routes/nav.ts";
 import { TOP } from "./scrollers.ts";
 
 /**
@@ -13,7 +13,7 @@ import { TOP } from "./scrollers.ts";
  */
 export const onNavClick = (
     event: MouseEvent,
-    entry: NavEntry,
+    entry: NavPlace,
     pathname: string,
     refresh: (() => void) | undefined,
 ): void => {

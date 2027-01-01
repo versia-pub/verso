@@ -2,15 +2,19 @@
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import type { Instance } from "../api/mod.ts";
+import { viewerLists } from "../features/lists/access.ts";
+import { listHref } from "../features/lists/names.ts";
 import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountMenu from "./account-menu.svelte";
+import { useApp } from "./app-context.ts";
 import BrandMark from "./brand-mark.svelte";
 import Button from "./button.svelte";
 import CountBadge from "./count-badge.svelte";
 import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
 import ScrollFade from "./scroll-fade.svelte";
+import SideNavLists from "./side-nav-lists.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
     session: Session;
@@ -43,7 +47,11 @@ let {
     ...rest
 }: Props = $props();
 
-const current = $derived(currentEntry(entries, pathname));
+const app = useApp();
+const lists = $derived(viewerLists(app));
+const onList = $derived(lists?.lists.some(({ id }) => listHref(id) === pathname) ?? false);
+// An open list is current itself.
+const current = $derived(onList ? undefined : currentEntry(entries, pathname));
 const title = $derived(instance?.title ?? "Verso");
 </script>
 
@@ -84,6 +92,9 @@ const title = $derived(instance?.title ?? "Verso");
                                     <span class="visually-hidden">({badge} unread)</span>
                                 {/if}
                             </a>
+                            {#if entry.href === "/lists" && lists !== undefined}
+                                <SideNavLists {lists} {pathname} {onrefresh} />
+                            {/if}
                         </li>
                     {/each}
                 </ul>
