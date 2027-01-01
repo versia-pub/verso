@@ -205,12 +205,15 @@ afterNavigate(() => {
         /* The last track stays without an aside too, so the main column is in one place on every page. */
         @media (width >= 72.5em) {
             --app-shell-side: min(19rem, 26.5vw);
+            /* Wider than the side, as a panel's faint edge makes it look narrower. */
+            --app-shell-aside: min(20rem, 28vw);
             --app-shell-group: calc(
-                2 * (var(--app-shell-side) + var(--app-shell-gap)) + var(--app-shell-main)
+                var(--app-shell-side) + var(--app-shell-main) + var(--app-shell-aside) + 2 *
+                    var(--app-shell-gap)
             );
 
             grid-template-columns:
-                var(--app-shell-side) minmax(0, var(--app-shell-main)) var(--app-shell-side);
+                var(--app-shell-side) minmax(0, var(--app-shell-main)) var(--app-shell-aside);
         }
     }
 
