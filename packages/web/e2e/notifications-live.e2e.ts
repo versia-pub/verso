@@ -10,6 +10,7 @@ import {
     test,
     tokenOf,
 } from "./fixtures.ts";
+import { forgetLaunch } from "./launch-fixtures.ts";
 import { settled } from "./media-fixtures.ts";
 import { likeAll } from "./notification-fixtures.ts";
 import { scrollPageTo, scrollTop } from "./page-scroll.ts";
@@ -133,6 +134,8 @@ test("a parent that arrives late grows in above its reply, which stays readable 
     await logIn(page, name);
     const parent = await post(page, await tokenOf(page), "The parent");
     await replyTo(browser, name, parent.id);
+    // The saved Home can have the parent.
+    await forgetLaunch(page);
     const release = await holdLookups(page);
 
     await page.goto("/notifications");
@@ -184,6 +187,8 @@ test.describe("with reduced motion", () => {
         await logIn(page, name);
         const parent = await post(page, await tokenOf(page), "The parent");
         await replyTo(browser, name, parent.id);
+        // The saved Home can have the parent.
+        await forgetLaunch(page);
         const release = await holdLookups(page);
         await page.goto("/notifications");
         await expect(page.getByRole("article").filter({ hasText: "the reply" })).toBeVisible();

@@ -143,15 +143,14 @@ test.describe("on a touch screen", () => {
 
     test("zooms in on a double-tap and out on another", async ({ page }) => {
         const { viewer } = await openOnPhone(page, "tap");
-        const { x, y } = await centreOf(await currentFrame(viewer));
+        const { doubleTap } = await touches(page);
+        const centre = await centreOf(await currentFrame(viewer));
 
-        await page.touchscreen.tap(x, y);
-        await page.touchscreen.tap(x, y);
+        await doubleTap(centre);
         await settled(page);
         expect(await scaleOf(viewer)).toBeCloseTo(2.5);
 
-        await page.touchscreen.tap(x, y);
-        await page.touchscreen.tap(x, y);
+        await doubleTap(centre);
         await settled(page);
         expect(await scaleOf(viewer)).toBe(1);
     });

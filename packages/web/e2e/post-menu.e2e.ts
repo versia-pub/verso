@@ -272,6 +272,8 @@ test("a mute is undone from its toast by keyboard, which leaves focus in the pag
     await page.goto(`/@${author.username}/${id}`);
     const target = postWith(page, text);
     const menu = await openMenu(target);
+    // `press` doesn't wait for an item that is disabled until the relationship loads.
+    await expect(item(menu, "Mute…")).toBeEnabled();
     await item(menu, "Mute…").press("Enter");
     await item(menu, "Mute").press("Enter");
     await expect(toast(page, `Muted @${author.username}.`)).toBeVisible();

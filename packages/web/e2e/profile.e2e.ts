@@ -349,12 +349,13 @@ test("blocking from a profile's menu asks first", async ({ page, browser }) => {
 
     await menu.getByRole("button", { name: "Block…" }).click();
 
-    const request = other.waitForRequest((sent) =>
-        sent.method() === "POST" &&
-        /^\/api\/v1\/accounts\/[^/]+\/block$/.test(new URL(sent.url()).pathname)
+    // Unblocking does nothing until the block is answered.
+    const blocked = other.waitForResponse((response) =>
+        response.request().method() === "POST" &&
+        /^\/api\/v1\/accounts\/[^/]+\/block$/.test(new URL(response.url()).pathname)
     );
     await menu.getByRole("button", { name: "Block", exact: true }).click();
-    await request;
+    await (await blocked).finished();
     await expect(main.getByRole("button", { name: `Unblock @${username}`, exact: true }))
         .toBeVisible();
 

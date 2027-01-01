@@ -736,8 +736,12 @@ test("Mod-k asks for the address of a selection that is scrolled out of view", a
     await page.keyboard.press("ControlOrMeta+Home");
     await page.keyboard.press("Shift+End");
     const body = composer.locator(".composer-body");
-    await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
-    await expect(page.locator(".format-bubble")).toHaveJSProperty("inert", true);
+    // The editor can still be scrolling to the selection, which would undo this.
+    await expect(async () => {
+        await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+        await expect(page.locator(".format-bubble"))
+            .toHaveJSProperty("inert", true, { timeout: 500 });
+    }).toPass();
 
     await page.keyboard.press("ControlOrMeta+k");
 

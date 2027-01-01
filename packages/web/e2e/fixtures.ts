@@ -1,4 +1,16 @@
-import { expect, type Locator, type Page, test as base } from "@playwright/test";
+import {
+    type ConsoleMessage,
+    expect,
+    type Locator,
+    type Page,
+    test as base,
+} from "@playwright/test";
+import { remoteDomain } from "../src/lib/dev/domains.ts";
+
+/** Whether `message` is about an avatar or a picture of the second instance, which only the server reaches. */
+const isRemoteFile = (message: ConsoleMessage): boolean =>
+    message.text().includes("net::ERR_") &&
+    URL.parse(message.location().url)?.hostname === remoteDomain;
 
 /** Every test fails on a console error or an uncaught exception in the page. */
 export const test = base.extend<{ ignoredConsoleErrors: RegExp[] }>({
@@ -8,15 +20,17 @@ export const test = base.extend<{ ignoredConsoleErrors: RegExp[] }>({
         const problems: string[] = [];
         page.on("console", (message) => {
             const text = message.text();
-            if (message.type() === "error" && !ignoredConsoleErrors.some((m) => m.test(text))) {
-                problems.push(`console: ${text}`);
-            }
+            if (message.type() !== "error" || isRemoteFile(message)) return;
+            if (!ignoredConsoleErrors.some((m) => m.test(text))) problems.push(`console: ${text}`);
         });
         page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
 
         await use(page);
 
-        expect(problems).toEqual([]);
+        const seen = [...problems];
+        // A handler still fetching when the page closes would fail the whole run.
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+        expect(seen).toEqual([]);
     },
 });
 
@@ -68,6 +82,10 @@ export const subscribed = (page: Page, key: "stream" | "list", name: string): Pr
                 if (message.type === "subscribe" && message[key] === name) resolve();
             }));
     });
+
+/** Keeps the live connection from opening, which would load a list that failed again. */
+export const closeSocket = (page: Page): Promise<void> =>
+    page.routeWebSocket(/\/api\/v1\/streaming/, (route) => void route.close());
 
 /** The side nav's account menu button, named after the current account. */
 export const accountMenu = (page: Page, username: string): Locator =>

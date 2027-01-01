@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import {
+    closeSocket,
     expect,
     newText,
     post,
@@ -188,8 +189,11 @@ test("shows lists made elsewhere when the menu opens, and misses a deleted one",
 
     const id = await makeList(page, token, "<b>Elsewhere</b>");
     await switcher(page).click();
+    // Deleting the list while this is asked for would answer it with a 404.
+    const members = page.waitForResponse(`**/api/v1/lists/${id}/accounts*`);
     await listItem(page, "<b>Elsewhere</b>").click();
     await expect(page).toHaveURL(new RegExp(`/lists/${id}$`));
+    await members;
 
     const deleted = await page.request.delete(`/api/v1/lists/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -247,6 +251,7 @@ test.describe("when the lists can't be loaded", () => {
     test("says so, and loads them again on Retry", async ({ page }) => {
         const token = await logInLister(page);
         const id = await makeList(page, token, "Flaky");
+        await closeSocket(page);
         await page.route("**/api/v1/lists", (route) => route.abort());
         await page.goto(`/lists/${id}`);
         await expect(page.getByText("Couldn’t load your lists.")).toBeVisible();

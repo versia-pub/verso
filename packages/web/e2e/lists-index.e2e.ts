@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, newText, post, test } from "./fixtures.ts";
+import { closeSocket, expect, newText, post, test } from "./fixtures.ts";
 import { addMember, followed, logInLister, makeList, sideways } from "./lists-fixtures.ts";
 import { scrollPageTo, scrollTop } from "./page-scroll.ts";
 import { expectAtRest } from "./refresh.ts";
@@ -224,6 +224,7 @@ test.describe("when the lists can't be loaded", () => {
     test("focus stays on Retry while it fails, and goes to the lists once they load", async ({ page }) => {
         const token = await logInLister(page);
         await makeList(page, token, "Flaky");
+        await closeSocket(page);
         await page.route("**/api/v1/lists", (route) => route.abort());
         await page.goto("/lists");
         const retry = page.getByRole("main").getByRole("button", { name: "Retry" });

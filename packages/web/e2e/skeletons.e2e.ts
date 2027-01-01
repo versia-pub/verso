@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, post, test, tokenOf } from "./fixtures.ts";
+import { closeSocket, expect, post, test, tokenOf } from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
 import { scrollPageTo } from "./page-scroll.ts";
 import { freshViewer, hold, main, rows } from "./skeleton-fixtures.ts";
@@ -159,6 +159,7 @@ test.describe("when Home fails to load", () => {
 
     test("no rows show, and Retry brings them back", async ({ page }) => {
         await freshViewer(page);
+        await closeSocket(page);
         await page.route(HOME, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/");
         await expect(page.getByText("Couldn’t load posts.")).toBeVisible();
@@ -177,6 +178,7 @@ test.describe("when Home fails to load", () => {
 
     test("Retry has focus again after it fails", async ({ page }) => {
         await freshViewer(page);
+        await closeSocket(page);
         await page.route(HOME, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/");
         const retry = main(page).getByRole("button", { name: "Retry" });
@@ -305,6 +307,7 @@ test.describe("when notifications fail to load", () => {
 
     test("no rows show, and Retry brings them back", async ({ page }) => {
         await freshViewer(page);
+        await closeSocket(page);
         await page.route(NOTIFICATIONS, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/notifications");
         await expect(page.getByText("Couldn’t load notifications.")).toBeVisible();
