@@ -30,6 +30,11 @@ export const joinsAbove = (statuses: readonly Status[]): boolean[] =>
 export const parentToShow = (status: Status, joinsRowAbove: boolean): string | null =>
     joinsRowAbove ? null : (status.reblog ?? status).in_reply_to_id;
 
+/** Whether `status` replies to a deleted post, of which the server keeps only the author. */
+export const parentDeleted = (
+    status: Pick<Status, "in_reply_to_id" | "in_reply_to_account_id">,
+): boolean => status.in_reply_to_id === null && status.in_reply_to_account_id !== null;
+
 /** What to say instead of the quote, or null when there is no quote or it can be shown. */
 export const quoteNotice = (quote: Quote | ShallowQuote | null): string | null => {
     if (quote === null) return null;

@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { status } from "../../api/testing.ts";
-import { joinsAbove, parentToShow, quoteNotice } from "./thread.ts";
+import { joinsAbove, parentDeleted, parentToShow, quoteNotice } from "./thread.ts";
 
 const root = status({ id: "9" });
 const reply = status({ id: "10", in_reply_to_id: "9" });
@@ -61,6 +61,15 @@ Deno.test("a row that joins the row above never shows a parent, boost or not", (
 
     assertEquals(parentToShow(boost, true), null);
     assertEquals(parentToShow(reply, true), null);
+});
+
+Deno.test("a reply whose parent was deleted has only the parent's author", () => {
+    assertEquals(parentDeleted(status({ in_reply_to_account_id: "2" })), true);
+    assertEquals(
+        parentDeleted(status({ in_reply_to_id: "9", in_reply_to_account_id: "2" })),
+        false,
+    );
+    assertEquals(parentDeleted(root), false);
 });
 
 Deno.test("each state that can't show the quote has its notice", () => {

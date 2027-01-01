@@ -25,7 +25,7 @@ import StatusMedia from "./status-media.svelte";
 import StatusPoll from "./status-poll.svelte";
 import StatusQuote from "./status-quote.svelte";
 import StatusReactions from "./status-reactions.svelte";
-import { quoteNotice } from "./thread.ts";
+import { parentDeleted, quoteNotice } from "./thread.ts";
 
 type Props = HTMLAttributes<HTMLElement> & {
     status: Status;
@@ -44,7 +44,7 @@ type Props = HTMLAttributes<HTMLElement> & {
     joinAbove?: boolean;
     /** Whether a line runs down from the avatar to the status below. */
     joinBelow?: boolean;
-    /** Whether the status it replies to can't be shown, which its reply line says. */
+    /** Whether the status it replies to couldn't be found, which its reply line says. */
     parentGone?: boolean;
     /** Whether it is the post its page is about, shown larger with its time, audience and quotes. */
     focal?: boolean;
@@ -79,6 +79,7 @@ const nameId = `${id}-name`;
 const shown = $derived(status.reblog ?? status);
 const quoted = $derived(quotedStatus(shown.quote));
 const notice = $derived(quoteNotice(shown.quote));
+const replyGone = $derived(parentGone || parentDeleted(shown));
 const boostedBy = $derived(status.reblog === null || !boostLine ? undefined : status.account);
 const page = $derived(footer === undefined ? postPath(shown) : undefined);
 const tappable = $derived(!focal && page !== undefined);
@@ -153,13 +154,13 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                 {nameId}
                 {layout}
             />
-            {#if shown.in_reply_to_account_id !== null || parentGone}
+            {#if shown.in_reply_to_account_id !== null || replyGone}
                 <!-- The line up to the post it replies to says so already, but only by sight. -->
                 <p
                     class="status__reply"
-                    class:visually-hidden={(joinAbove || !replyShown) && !parentGone}
+                    class:visually-hidden={(joinAbove || !replyShown) && !replyGone}
                 >
-                    {replyLine(shown.mentions, shown.in_reply_to_account_id, parentGone)}
+                    {replyLine(shown.mentions, shown.in_reply_to_account_id, replyGone)}
                 </p>
             {/if}
             <StatusContent status={shown}>
