@@ -3,6 +3,7 @@ import type { HTMLAttributes } from "svelte/elements";
 import { useApp } from "../../ui/app-context.ts";
 import ButtonTabs from "../../ui/button-tabs.svelte";
 import Panel from "../../ui/panel.svelte";
+import MarkReadButton from "./mark-read-button.svelte";
 import NotificationList from "./notification-list.svelte";
 import NotificationsWaiting from "./notifications-waiting.svelte";
 import RequestList from "./request-list.svelte";
@@ -47,6 +48,9 @@ const select = (tab: string): void => {
                 onselect={select}
             />
         </div>
+        {#if notifications !== undefined}
+            <MarkReadButton {notifications} />
+        {/if}
     {/snippet}
 
     <div

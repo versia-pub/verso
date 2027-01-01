@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { FakeTime } from "@std/testing/time";
 import { flushSync } from "svelte";
 import { createClient, type NotificationType } from "../../api/mod.ts";
@@ -22,64 +22,99 @@ const { observe } = await importRunes<typeof import("../../testing/root.svelte.t
 const origin = "https://social.example";
 
 /** What the fake server answers, which a test may change. */
-type Server = { count: number; countFails: boolean; marker: string | undefined };
+type Server = {
+    count: number;
+    countFails: boolean;
+    marker: string | undefined;
+    markFails: boolean;
+    /** The newest notification that the client's list has. */
+    newest: string;
+    /** What catching All up finds, once. */
+    missed: string | undefined;
+};
+
+const groupAt = (id: string) =>
+    notificationGroup({ group_key: `ungrouped-${id}`, most_recent_notification_id: id });
 
 /** A `NotificationsState` on a client with a fake fetch, which records each request as path?query. */
 const world = () => {
-    const server: Server = { count: 2, countFails: false, marker: "10" };
+    const server: Server = {
+        count: 2,
+        countFails: false,
+        marker: "10",
+        markFails: false,
+        newest: "30",
+        missed: undefined,
+    };
+    const marks: string[] = [];
     const requests: string[] = [];
     const queries: URLSearchParams[] = [];
     const disposers: (() => void)[] = [];
 
-    const fetch = (input: URL | string | Request): Promise<Response> => {
-        const url = new URL(input instanceof Request ? input.url : input);
+    const fetch = async (input: URL | string | Request, init?: RequestInit): Promise<Response> => {
+        const request = new Request(input, init);
+        const url = new URL(request.url);
         requests.push(url.pathname + url.search);
         queries.push(url.searchParams);
 
+        if (url.pathname === "/api/v1/markers" && request.method === "POST") {
+            const body = await request.json();
+            marks.push(body.notifications.last_read_id);
+
+            return server.markFails
+                ? Response.json({ error: "refused" }, { status: 422 })
+                : Response.json({});
+        }
+
         if (url.pathname === "/api/v1/markers") {
-            return Promise.resolve(Response.json(
+            return Response.json(
                 server.marker === undefined ? {} : { notifications: marker(server.marker) },
-            ));
+            );
         }
 
         if (url.pathname === "/api/v2/notifications/unread_count") {
-            return Promise.resolve(
-                server.countFails
-                    ? Response.json({ error: "down" }, { status: 500 })
-                    : Response.json({ count: server.count }),
-            );
+            return server.countFails
+                ? Response.json({ error: "down" }, { status: 500 })
+                : Response.json({ count: server.count });
         }
 
         if (url.pathname === "/api/v2/notifications") {
             // A page after `min_id` has nothing newer.
-            return Promise.resolve(Response.json(groupResults({
-                notification_groups: url.searchParams.has("min_id")
-                    ? []
-                    : [notificationGroup({ group_key: "ungrouped-30" })],
-            })));
+            return Response.json(groupResults({
+                notification_groups: url.searchParams.has("min_id") ? [] : [groupAt(server.newest)],
+            }));
         }
 
         if (url.pathname === "/api/v1/follow_requests") {
-            return Promise.resolve(Response.json([account]));
+            return Response.json([account]);
         }
 
         if (url.pathname === "/api/v1/follow_requests/1/authorize") {
-            return Promise.resolve(Response.json(relationship({ id: "1" })));
+            return Response.json(relationship({ id: "1" }));
         }
 
-        return Promise.reject(new Error(`Unexpected request: ${url.pathname}`));
+        throw new Error(`Unexpected request: ${url.pathname}`);
     };
 
     const client = createClient(origin, { token: "token", fetch });
     const store = new StoreState(new Store());
-    const all = store.store.groupFeed("notifications", () =>
-        Promise.resolve(groupResults({
-            notification_groups: [notificationGroup({
-                group_key: "ungrouped-30",
-                type: "follow_request",
-                sample_account_ids: ["1"],
-            })],
-        })));
+    const all = store.store.groupFeed("notifications", ({ min_id }) => {
+        const missed = server.missed;
+        if (min_id !== undefined) server.missed = undefined;
+
+        return Promise.resolve(groupResults({
+            notification_groups: min_id === undefined
+                ? [notificationGroup({
+                    group_key: "ungrouped-30",
+                    type: "follow_request",
+                    most_recent_notification_id: "30",
+                    sample_account_ids: ["1"],
+                })]
+                : missed === undefined
+                ? []
+                : [groupAt(missed)],
+        }));
+    });
     const state = new NotificationsState(client, store, all, 1);
 
     /** Runs `read` in an effect, and gives what it read each time it ran. */
@@ -94,6 +129,7 @@ const world = () => {
     return {
         server,
         requests,
+        marks,
         queries,
         state,
         watch,
@@ -285,4 +321,63 @@ Deno.test("keepUpToDate has the mentions caught up after a reconnect, and not on
     await settle();
 
     assertEquals(asked(), 1);
+});
+
+Deno.test("markAllRead asks for the newest when All never loaded, and marks up to it", async () => {
+    using app = world();
+    await app.state.start();
+    app.server.newest = "40";
+
+    await app.state.markAllRead();
+
+    assertEquals(app.marks, ["40"]);
+    assertEquals([app.state.cleared, app.state.unread.count], ["40", 0]);
+});
+
+Deno.test("markAllRead marks up to the newest that the feeds hold, shown or held back", async () => {
+    using app = world();
+    await app.state.start();
+    await app.state.all.loadNewest();
+    app.server.newest = "50";
+    await app.state.mentions.loadNewest();
+
+    await app.state.markAllRead();
+
+    app.server.missed = "60";
+    await app.state.all.catchUp();
+    assertEquals(app.state.all.incoming, ["ungrouped-60"]);
+
+    await app.state.markAllRead();
+
+    assertEquals(app.marks, ["50", "60"]);
+});
+
+Deno.test("a refused markAllRead rejects and takes back what it cleared", async () => {
+    using app = world();
+    await app.state.start();
+    app.server.markFails = true;
+
+    await assertRejects(() => app.state.markAllRead());
+
+    assertEquals([app.state.cleared, app.state.unread.marker], [undefined, "10"]);
+});
+
+Deno.test("markAllRead pressed twice at once sends one mark", async () => {
+    using app = world();
+    await app.state.start();
+
+    await Promise.all([app.state.markAllRead(), app.state.markAllRead()]);
+
+    assertEquals(app.marks, ["30"]);
+});
+
+Deno.test("markAllRead with everything read sends nothing and still clears", async () => {
+    using app = world();
+    app.server.marker = "30";
+    await app.state.start();
+
+    await app.state.markAllRead();
+
+    assertEquals(app.marks, []);
+    assertEquals(app.state.cleared, "30");
 });

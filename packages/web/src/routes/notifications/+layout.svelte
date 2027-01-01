@@ -2,6 +2,7 @@
 import type { Snippet } from "svelte";
 import { page } from "$app/state";
 import { usePageTopBar } from "../../lib/app/page-top-bar.svelte.ts";
+import MarkReadButton from "../../lib/features/notifications/mark-read-button.svelte";
 import NotificationsWaiting from "../../lib/features/notifications/notifications-waiting.svelte";
 import { useApp } from "../../lib/ui/app-context.ts";
 import LinkTabs from "../../lib/ui/link-tabs.svelte";
@@ -40,6 +41,9 @@ const tabs = $derived([
     <div class="notifications__tabs">
     <LinkTabs label="Notifications" {tabs} />
 </div>
+    {#if notifications !== undefined}
+        <MarkReadButton {notifications} />
+    {/if}
 {/snippet}
 
 <PagePanel

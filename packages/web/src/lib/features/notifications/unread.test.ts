@@ -1,10 +1,9 @@
 import { assertEquals } from "@std/assert";
-import { notificationGroup } from "../../api/testing.ts";
 import { settle } from "../../live/testing.ts";
 import { importRunes } from "../../testing/runes.ts";
 import type { UnreadContext } from "./unread.svelte.ts";
 
-const { isUnread, Unread } = await importRunes<typeof import("./unread.svelte.ts")>(
+const { Unread } = await importRunes<typeof import("./unread.svelte.ts")>(
     import.meta.resolve("./unread.svelte.ts"),
 );
 
@@ -398,10 +397,11 @@ Deno.test("when the older markRead fails and the newer one is sent, the newer on
     await unread.load();
     answers.set = (id) => id === "5" ? Promise.reject(new Error("refused")) : Promise.resolve({});
 
-    await Promise.all([unread.markRead("5"), unread.markRead("7")]);
+    const results = await Promise.all([unread.markRead("5"), unread.markRead("7")]);
 
     assertEquals(calls.sets, ["5", "7"]);
     assertEquals([unread.marker, unread.count, unread.error], ["7", 0, undefined]);
+    assertEquals(results, [undefined, undefined]);
 });
 
 Deno.test("when the newer markRead fails after the older one worked, the older one stays", async () => {
@@ -409,9 +409,10 @@ Deno.test("when the newer markRead fails after the older one worked, the older o
     await unread.load();
     answers.set = (id) => id === "7" ? Promise.reject(new Error("refused")) : Promise.resolve({});
 
-    await Promise.all([unread.markRead("5"), unread.markRead("7")]);
+    const [older, newer] = await Promise.all([unread.markRead("5"), unread.markRead("7")]);
 
     assertEquals([unread.marker, unread.count, unread.error], ["5", 0, "refused"]);
+    assertEquals([older === undefined, newer === undefined], [true, false]);
 });
 
 Deno.test("a markRead refused after an earlier one worked goes back to the earlier one", async () => {
@@ -443,9 +444,27 @@ Deno.test("when both markReads fail, the state before them comes back", async ()
     await unread.load();
     answers.set = () => Promise.reject(new Error("refused"));
 
-    await Promise.all([unread.markRead("5"), unread.markRead("7")]);
+    const results = await Promise.all([unread.markRead("5"), unread.markRead("7")]);
 
     assertEquals([unread.marker, unread.count, unread.error], ["1", 4, "refused"]);
+    assertEquals(results.map((result) => result !== undefined), [true, true]);
+});
+
+Deno.test("markRead of what is already being sent is told when that fails, without sending again", async () => {
+    const { unread, calls, answers } = setup("1", 4);
+    await unread.load();
+    const sent = Promise.withResolvers<unknown>();
+    answers.set = () => sent.promise;
+    const refusal = new Error("refused");
+
+    const automatic = unread.markRead("9");
+    const pressed = unread.markRead("9");
+    await settle();
+    sent.reject(refusal);
+
+    assertEquals(await pressed, { error: refusal });
+    assertEquals(await automatic, { error: refusal });
+    assertEquals(calls.sets, ["9"]);
 });
 
 Deno.test("a count asked for before markRead doesn't undo it", async () => {
@@ -466,13 +485,4 @@ Deno.test("a count asked for before markRead doesn't undo it", async () => {
     await refreshed;
 
     assertEquals(unread.count, 0);
-});
-
-Deno.test("isUnread compares the newest notification of a group with the marker", () => {
-    const group = notificationGroup({ most_recent_notification_id: "5" });
-
-    assertEquals(isUnread(group, undefined), true);
-    assertEquals(isUnread(group, "4"), true);
-    assertEquals(isUnread(group, "5"), false);
-    assertEquals(isUnread(group, "6"), false);
 });

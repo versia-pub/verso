@@ -6,7 +6,10 @@ import {
     accountCount,
     expandLabel,
     hiddenCount,
+    isUnread,
+    laterMarker,
     mergePeople,
+    newCount,
     newestShownId,
     newNotificationsLabel,
     othersLabel,
@@ -87,4 +90,46 @@ Deno.test("there is no newest shown id for an empty list or a group the store la
         ),
         undefined,
     );
+});
+
+const idGroups = new Map(
+    ["9", "7", "5"].map((id) => [id, { most_recent_notification_id: id }]),
+);
+const countNew = (keys: readonly string[], marker?: { readonly id: string | undefined }) =>
+    newCount(keys, (key) => idGroups.get(key), marker);
+
+Deno.test("the new rows are those after the marker: none, some or all", () => {
+    const keys = ["9", "7", "5"];
+
+    assertEquals(countNew(keys, { id: "9" }), 0);
+    assertEquals(countNew(keys, { id: "7" }), 1);
+    assertEquals(countNew(keys, { id: "4" }), 3);
+    assertEquals(countNew(keys, { id: undefined }), 3);
+    assertEquals(countNew([], { id: "4" }), 0);
+});
+
+Deno.test("no row is new while the marker isn't known", () => {
+    assertEquals(countNew(["9", "7"], undefined), 0);
+});
+
+Deno.test("a read group that moves up behind the pill doesn't make those above it new", () => {
+    const moved = new Map([...idGroups, ["5", { most_recent_notification_id: "10" }]]);
+
+    assertEquals(newCount(["9", "7", "5"], (key) => moved.get(key), { id: "9" }), 0);
+});
+
+Deno.test("what was marked as read counts only past the marker shown", () => {
+    assertEquals(laterMarker({ id: "5" }, "7"), { id: "7" });
+    assertEquals(laterMarker({ id: undefined }, "7"), { id: "7" });
+    assertEquals(laterMarker({ id: "9" }, "7"), { id: "9" });
+    assertEquals(laterMarker(undefined, "7"), undefined);
+});
+
+Deno.test("isUnread compares the newest notification of a group with the marker", () => {
+    const group = notificationGroup({ most_recent_notification_id: "5" });
+
+    assertEquals(isUnread(group, undefined), true);
+    assertEquals(isUnread(group, "4"), true);
+    assertEquals(isUnread(group, "5"), false);
+    assertEquals(isUnread(group, "6"), false);
 });

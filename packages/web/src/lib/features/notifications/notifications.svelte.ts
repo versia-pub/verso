@@ -33,7 +33,10 @@ export class NotificationsState {
     /** The marker and the count of unread groups. */
     readonly unread: Unread;
     readonly requests: FollowRequests;
+    /** The id up to which "Mark all as read" was pressed, which lists take as read at once. */
+    cleared = $state.raw<string | undefined>(undefined);
 
+    #marking: Promise<void> | undefined;
     readonly #mentionsFeed: Feed;
     readonly #client: Client;
     readonly #store: Store;
@@ -86,6 +89,42 @@ export class NotificationsState {
     /** Gets the unread count again. A failure lands in `unread.error`. */
     refreshUnread(): void {
         void this.unread.refresh();
+    }
+
+    /** Marks every notification read, and rejects if it can't. A call while one runs joins it. */
+    markAllRead(): Promise<void> {
+        this.#marking ??= this.#markAllRead().finally(() => (this.#marking = undefined));
+
+        return this.#marking;
+    }
+
+    async #markAllRead(): Promise<void> {
+        const newest = await this.#newestId();
+        if (newest === undefined) return;
+
+        const before = this.cleared;
+        this.cleared = newest;
+
+        const failure = await this.unread.markRead(newest);
+        if (failure !== undefined) {
+            this.cleared = before;
+            throw failure.error;
+        }
+    }
+
+    /** The id of the newest notification, which is asked for if All may be out of date. */
+    async #newestId(): Promise<string | undefined> {
+        const { all, mentions } = this;
+        const ids = [all.ids, all.incoming, mentions.ids, mentions.incoming]
+            .flat()
+            .map((key) => this.#store.group(key)?.most_recent_notification_id);
+
+        if (!all.loaded || all.stale || all.cached) {
+            const page = await loadGroups(this.#client, { limit: 1 });
+            ids.push(page.notification_groups[0]?.most_recent_notification_id);
+        }
+
+        return ids.filter((id) => id !== undefined).sort().at(-1);
     }
 
     /**

@@ -75,3 +75,39 @@ export const newestShownId = (
     group: (key: string) => Pick<NotificationGroup, "most_recent_notification_id"> | undefined,
 ): string | undefined =>
     keys.length === 0 ? undefined : group(keys[0])?.most_recent_notification_id;
+
+/** The marker a list was shown with. It is undefined while the marker isn't known. */
+type ShownMarker = { readonly id: string | undefined } | undefined;
+
+/** Whether `group` has a notification after `marker`, or any, when there is no marker. */
+export const isUnread = (
+    group: Pick<NotificationGroup, "most_recent_notification_id">,
+    marker: string | undefined,
+): boolean => marker === undefined || group.most_recent_notification_id > marker;
+
+/** The later of `shown` and `cleared`, the id up to which the viewer marked all as read. */
+export const laterMarker = (shown: ShownMarker, cleared: string | undefined): ShownMarker => {
+    if (shown === undefined || cleared === undefined) return shown;
+
+    return shown.id !== undefined && shown.id > cleared ? shown : { id: cleared };
+};
+
+/**
+ * How many of `keys`, newest first, come before the first that is read. An unread group further
+ * down is one whose place waits behind the pill.
+ */
+export const newCount = (
+    keys: readonly string[],
+    group: (key: string) => Pick<NotificationGroup, "most_recent_notification_id"> | undefined,
+    marker: ShownMarker,
+): number => {
+    if (marker === undefined) return 0;
+
+    const firstRead = keys.findIndex((key) => {
+        const found = group(key);
+
+        return found !== undefined && !isUnread(found, marker.id);
+    });
+
+    return firstRead === -1 ? keys.length : firstRead;
+};

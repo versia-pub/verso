@@ -8,9 +8,10 @@ import { grow } from "../../ui/motion.ts";
 import { collapseAnswered, focusAfterAnswer } from "./answered.svelte.ts";
 import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
+import NotificationHeading from "./notification-heading.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
 import NotificationsSkeleton from "./notifications-skeleton.svelte";
-import { newestShownId, newNotificationsLabel, rowKind } from "./row.ts";
+import { laterMarker, newCount, newestShownId, newNotificationsLabel, rowKind } from "./row.ts";
 
 type Props = {
     /** Where the feeds, follow requests and read marker are read from. */
@@ -31,6 +32,10 @@ const TEXT: FeedListText = {
     more: "Load older notifications",
     incoming: newNotificationsLabel,
 };
+
+// The headings' entries among the keys of the groups, which are never these words.
+const NEW = "New";
+const EARLIER = "Earlier";
 
 let { notifications, feed, compact = false, limit, scroller }: Props = $props();
 
@@ -56,6 +61,16 @@ const keys = $derived(
 );
 const newest = $derived(newestShownId(keys, (key) => app.store?.group(key)));
 const isEmpty = $derived(feedState.ids.length === 0);
+// What the dots and headings take as read: the later of the snapshot and what was cleared since.
+const readUpTo = $derived(laterMarker(shownMarker, notifications.cleared));
+const fresh = $derived(newCount(keys, (key) => app.store?.group(key), readUpTo));
+const entries = $derived.by(() => {
+    if (fresh === 0) return keys;
+
+    const earlier = keys.slice(fresh);
+
+    return [NEW, ...keys.slice(0, fresh), ...(earlier.length > 0 ? [EARLIER, ...earlier] : [])];
+});
 
 $effect(() => {
     if (notifications.unread.loaded && shownMarker === undefined) {
@@ -82,7 +97,9 @@ $effect(() => {
     }
 
     // A row that is collapsing is inert, and still in the list.
-    const rows = [...list.querySelectorAll<HTMLElement>(":scope > li:not([inert])")];
+    const rows = [
+        ...list.querySelectorAll<HTMLElement>(":scope > .notification-list__item:not([inert])"),
+    ];
 
     for (const [index, key] of keys.entries()) {
         if (!arriving.delete(key)) continue;
@@ -163,37 +180,47 @@ const leave = collapseAnswered({
         <EmptyState {...emptyState} />
     {/snippet}
 
-    {#each keys as key (key)}
-        <li
-            class="notification-list__item"
-            class:notification-list__item--post={wholePost(key)}
-            data-id={key}
-            data-feed-keep={answered(key) === false ? "" : undefined}
-            out:leave|global={key}
-        >
-            <FeedRow id={key}>
-                <NotificationGroup
-                    groupKey={key}
-                    marker={shownMarker}
-                    {compact}
-                    requests={notifications.requests}
-                    peopleOf={(group) => notifications.peopleOf(group)}
-                    onanswered={() => void focusAfterAnswer(list, key)}
-                />
-            </FeedRow>
-        </li>
+    {#each entries as key (key)}
+        {#if key === NEW || key === EARLIER}
+            <NotificationHeading level={compact ? 3 : 2}>{key}</NotificationHeading>
+        {:else}
+            <li
+                class="notification-list__item"
+                class:notification-list__item--post={wholePost(key)}
+                data-id={key}
+                data-feed-keep={answered(key) === false ? "" : undefined}
+                out:leave|global={key}
+            >
+                <FeedRow id={key}>
+                    <NotificationGroup
+                        groupKey={key}
+                        marker={readUpTo}
+                        {compact}
+                        requests={notifications.requests}
+                        peopleOf={(group) => notifications.peopleOf(group)}
+                        onanswered={() => void focusAfterAnswer(list, key)}
+                    />
+                </FeedRow>
+            </li>
+        {/if}
     {/each}
 </FeedList>
 
 <style>
 @layer components {
     /* A whole post brings its own room. */
-    :global(.feed-list__list:has(> .notification-list__item:first-child:not(.notification-list__item--post))) {
+    :global(.feed-list__list:has(> .notification-list__item:first-child:not(.notification-list__item--post))),
+    :global(.feed-list__list:has(> .notification-heading:first-child)) {
         padding-block-start: var(--space-2);
     }
 
     :global(.feed-list__list:has(> .notification-list__item:last-child:not(.notification-list__item--post))) {
         padding-block-end: var(--space-2);
+    }
+
+    /* A post's line stands apart from the heading, which would else close the rows above it. */
+    :global(.notification-heading:has(+ .notification-list__item--post) > .notification-heading__text) {
+        padding-block-end: var(--space-3);
     }
 
     /* Only a whole post has lines, one above and one below. */

@@ -48,6 +48,39 @@ test("opening Mentions does not move the marker", async ({ page, browser }) => {
     expect(await markerOf(page)).toBeUndefined();
 });
 
+test("Mark all as read on Mentions clears the badge and what was new", async ({ page, browser }) => {
+    // Below 1160px, so the panel beside the page doesn't mark them read first.
+    await page.setViewportSize({ width: 1024, height: 800 });
+    const name = newUsername("marker");
+    await logIn(page, name);
+    const mine = await post(page, await tokenOf(page), "Liked before the press");
+    await likeAll(browser, [mine.id]);
+    const other = await browser.newPage();
+    await logIn(other, newUsername("mira"));
+    await post(other, await tokenOf(other), `@${name} hello`);
+    await other.close();
+    await page.goto("/notifications/mentions");
+    const badge = page.getByRole("navigation")
+        .getByRole("link", { name: /^Notifications \(\d+ unread\)/ });
+    const heading = page.getByRole("heading", { name: "New", exact: true });
+    // Both have to be made before the press, or the later one is unread again.
+    await expect(badge).toHaveAccessibleName("Notifications (2 unread)");
+    await expect(heading).toBeVisible();
+
+    await page.getByRole("button", { name: "Mark all as read" }).click();
+
+    await expect(badge).toHaveCount(0);
+    await expect(heading).toHaveCount(0);
+    await expect.poll(() => markerOf(page)).toBeDefined();
+
+    await page.getByRole("navigation", { name: "Notifications" })
+        .getByRole("link", { name: "All" })
+        .click();
+
+    await expect(page.getByText("Liked before the press")).toBeVisible();
+    await expect(heading).toHaveCount(0);
+});
+
 test("a live notification does not move the marker until the viewer is back at the top", async ({ page, browser }) => {
     await logIn(page, newUsername("scroller"));
     const token = await tokenOf(page);

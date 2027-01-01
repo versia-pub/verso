@@ -79,7 +79,9 @@ const retry = async (): Promise<void> => {
     await onretry();
     await tick();
 
-    const first = last?.isConnected ? last.nextElementSibling : undefined;
+    let first = last?.isConnected ? last.nextElementSibling : undefined;
+    // A heading's item only names the rows after it.
+    while (first?.matches("[data-heading]")) first = first.nextElementSibling;
     if (first instanceof HTMLElement && footer?.contains(document.activeElement)) focusOn(first);
 };
 </script>
