@@ -48,7 +48,7 @@ export const wholeStatusesOf = (results: GroupedNotificationsResults): Status[] 
 };
 
 /** The most accounts the server samples for a group. */
-const SAMPLE_SIZE = 8;
+export const SAMPLE_SIZE = 8;
 
 /** The key of the group of `notification`, when only the types `grouped` are grouped. */
 export const groupKeyOf = (

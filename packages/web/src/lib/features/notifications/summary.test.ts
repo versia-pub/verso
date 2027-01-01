@@ -47,7 +47,7 @@ Deno.test("a poll is the viewer's own when their status has it", () => {
 Deno.test("a group names at most two accounts and counts the rest as others", () => {
     const group = notificationGroup({
         notifications_count: 12,
-        sample_account_ids: ["a", "b", "c", "d"],
+        sample_account_ids: ["a", "b", "c", "d", "e", "f", "g", "h"],
     });
 
     const { actors, others } = summary(group, undefined, VIEWER);
@@ -56,10 +56,10 @@ Deno.test("a group names at most two accounts and counts the rest as others", ()
     assertEquals(others, 10);
 });
 
-Deno.test("a group with fewer sample accounts than its count has others", () => {
+Deno.test("one account behind several notifications has no others", () => {
     const group = notificationGroup({ notifications_count: 4, sample_account_ids: ["a"] });
 
-    assertEquals(summary(group, undefined, VIEWER).others, 3);
+    assertEquals(summary(group, undefined, VIEWER).others, 0);
 });
 
 Deno.test("others is never negative", () => {

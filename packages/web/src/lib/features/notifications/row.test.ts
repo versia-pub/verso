@@ -34,25 +34,18 @@ Deno.test("the hidden count is what the shown faces leave out, never negative", 
     assertEquals(hiddenCount(5, 0), 5);
 });
 
-Deno.test("the account count is the notifications, or the sample if that is larger", () => {
-    const sample = ["a", "b", "c"];
+Deno.test("the account count is the sample's, or the notifications' once the sample is full", () => {
+    const counted = (notifications_count: number, sampled: number): number =>
+        accountCount(
+            notificationGroup({
+                notifications_count,
+                sample_account_ids: Array.from({ length: sampled }, (_, id) => String(id)),
+            }),
+        );
 
-    assertEquals(
-        accountCount(
-            notificationGroup({ notifications_count: 14, sample_account_ids: [...sample] }),
-        ),
-        14,
-    );
-    assertEquals(
-        accountCount(
-            notificationGroup({ notifications_count: 1, sample_account_ids: [...sample] }),
-        ),
-        3,
-    );
-    assertEquals(
-        accountCount(notificationGroup({ notifications_count: 0, sample_account_ids: [] })),
-        0,
-    );
+    assertEquals(counted(2, 1), 1);
+    assertEquals(counted(14, 8), 14);
+    assertEquals(counted(3, 8), 8);
 });
 
 Deno.test("labels count the accounts and the others", () => {
@@ -162,19 +155,19 @@ const crowds: readonly {
         said: "@a, @b and 1 other liked your post",
     },
     {
-        sample: ["a", "b", "c", "d", "e"],
+        sample: ["a", "b", "c", "d", "e", "f", "g", "h"],
         count: 14,
         stack: ["a", "b", "c", "d"],
         total: 14,
         said: "@a, @b and 12 others liked your post",
     },
-    { sample: ["a"], count: 14, stack: ["a"], total: 14, said: "@a and 13 others liked your post" },
+    { sample: ["a"], count: 14, stack: ["a"], total: 1, said: "@a liked your post" },
     {
         sample: ["a", "b", "c"],
         count: 1,
         stack: ["a", "b", "c"],
         total: 3,
-        said: "@a and @b liked your post",
+        said: "@a, @b and 1 other liked your post",
     },
 ];
 

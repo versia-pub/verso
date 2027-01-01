@@ -3,6 +3,7 @@
  * @module
  */
 import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
+import { accountCount } from "./row.ts";
 
 /** The icon a row shows, named like its file in `@lucide/svelte/icons`. */
 export type IconKey =
@@ -91,7 +92,7 @@ export const summary = (
     if (impersonal) return { actors: [], others: 0, action, icon };
 
     const actors = group.sample_account_ids.slice(0, NAMED);
-    const others = Math.max(0, group.notifications_count - actors.length);
+    const others = Math.max(0, accountCount(group) - actors.length);
 
     return { actors, others, action, icon };
 };

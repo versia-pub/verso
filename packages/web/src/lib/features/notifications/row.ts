@@ -3,7 +3,7 @@
  * @module
  */
 import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
-import { WHOLE_STATUS_TYPES } from "../../store/groups.ts";
+import { SAMPLE_SIZE, WHOLE_STATUS_TYPES } from "../../store/groups.ts";
 import type { Person } from "../../ui/person.ts";
 import { counted } from "../../ui/status/labels.ts";
 import { clip, quoted } from "../../ui/status/plain-text.ts";
@@ -43,10 +43,14 @@ export const stackOf = <T>(accounts: readonly T[]): readonly T[] => accounts.sli
 /** How many of `others` accounts the stack of `shown` faces leaves out. */
 export const hiddenCount = (others: number, shown: number): number => Math.max(0, others - shown);
 
-/** How many accounts caused `group`, which is more than its sample when the sample is cut. */
+/** How many accounts caused `group`. Its count is of notifications, several of which one can cause. */
 export const accountCount = (
     group: Pick<NotificationGroup, "notifications_count" | "sample_account_ids">,
-): number => Math.max(group.notifications_count, group.sample_account_ids.length);
+): number => {
+    const sampled = group.sample_account_ids.length;
+
+    return sampled < SAMPLE_SIZE ? sampled : Math.max(group.notifications_count, sampled);
+};
 
 /** The label of the button that shows all `count` accounts of a group. */
 export const expandLabel = (count: number): string => `Show all ${count} accounts`;
