@@ -132,7 +132,7 @@ Deno.test("a draft that can't be deleted is said to still be there", async () =>
     const { saved, messages } = await save({ store: failingStore(2) });
 
     assertEquals(saved, true);
-    assertEquals(messages, ["Couldn't remove the sent draft from this device.", "Post edited."]);
+    assertEquals(messages, ["Couldn’t remove the sent draft from this device.", "Post edited."]);
 });
 
 const refused: Reply = { status: 500, body: { error: "Nope." } };
@@ -146,8 +146,8 @@ Deno.test("a failure after closing doesn't point to Drafts if the draft wasn't s
 
     assertEquals(saved, false);
     assertEquals(messages, [
-        "Couldn't keep your draft on this device.",
-        "Couldn't save your changes: Nope.",
+        "Couldn’t keep your draft on this device.",
+        "Couldn’t save your changes. Nope.",
     ]);
 });
 

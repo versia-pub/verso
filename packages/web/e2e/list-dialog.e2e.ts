@@ -130,7 +130,7 @@ test("asks before deleting a list, then lands on Lists and says it is gone", asy
     await button(question, "Delete list").click();
 
     await expect(page).toHaveURL(/\/lists$/);
-    await expect(toast(page, "Kitchen deleted")).toBeVisible();
+    await expect(toast(page, "Kitchen deleted.")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Kitchen", exact: true })).toHaveCount(0);
 });
@@ -240,7 +240,7 @@ test.describe("when the server refuses", () => {
 
         await button(dialog, `Add ${author.username}`).click();
 
-        await expect(failure(dialog)).toContainText(`Couldn't add @${author.username}.`);
+        await expect(failure(dialog)).toContainText(`Couldn’t add @${author.username}.`);
         await expect(button(dialog, `Add ${author.username}`)).toBeFocused();
     });
 
@@ -254,10 +254,10 @@ test.describe("when the server refuses", () => {
 
         await button(question, "Delete list").click();
 
-        await expect(failure(question)).toContainText("Couldn't delete the list.");
+        await expect(failure(question)).toContainText("Couldn’t delete the list.");
         await page.unroute(list);
         await button(question, "Delete list").click();
-        await expect(toast(page, "Kitchen deleted")).toBeVisible();
+        await expect(toast(page, "Kitchen deleted.")).toBeVisible();
     });
 
     test("a rename says so and brings the old name back", async ({ page }) => {
@@ -270,7 +270,7 @@ test.describe("when the server refuses", () => {
         await name.fill("Evening");
         await name.press("Enter");
 
-        await expect(failure(dialog)).toContainText("Couldn't rename the list.");
+        await expect(failure(dialog)).toContainText("Couldn’t rename the list.");
         await expect(name).toHaveValue("Kitchen");
     });
 
@@ -284,7 +284,7 @@ test.describe("when the server refuses", () => {
         await search(dialog).fill(author.username);
         const add = button(dialog, `Add ${author.username}`);
         await expect(add).toHaveAttribute("aria-disabled", "true");
-        await expect(dialog.getByText("Couldn't load members")).toBeVisible();
+        await expect(dialog.getByText("Couldn’t load members")).toBeVisible();
 
         await page.unroute(loads);
         await button(dialog, "Retry").click();

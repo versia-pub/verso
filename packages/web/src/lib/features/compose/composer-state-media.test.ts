@@ -22,7 +22,7 @@ Deno.test("a file the instance doesn't take is said so and left out", async () =
 
     await c.state.addFiles([png("big.png", 20 * 1_048_576), png("small.png")]);
 
-    assertEquals(c.messages(), ["Can't add big.png: it is 20 MB and the limit is 16 MB."]);
+    assertEquals(c.messages(), ["Can’t add big.png. It is 20 MB and the limit is 16 MB."]);
     assertEquals(c.state.draft.media.map(({ id }) => id), ["m2"]);
     assertEquals(c.seen.length, 1);
 });
@@ -33,7 +33,7 @@ Deno.test("files beyond the limit on media are said so and left out", async () =
 
     await c.state.addFiles(files);
 
-    assertEquals(c.messages(), ["Can't add 4.png: a post holds up to 4 files."]);
+    assertEquals(c.messages(), ["Can’t add 4.png. A post holds up to 4 files."]);
     assertEquals(c.seen.length, 4);
 });
 
@@ -112,7 +112,7 @@ Deno.test("a failed upload is said so, and leaves the draft as it was", async ()
 
     await c.state.addFiles([png("cat.png")]);
 
-    assertEquals(c.messages(), ["Couldn't upload cat.png: it is too large for this server."]);
+    assertEquals(c.messages(), ["Couldn’t upload cat.png. It is too large for this server."]);
     assertEquals(c.state.draft.media, []);
     assertEquals(c.state.pending, []);
 });
@@ -250,7 +250,7 @@ Deno.test("a Retry uploads the file again, but not once the composer has closed"
     c.state.destroy();
     await c.retry();
 
-    assertEquals([failed, uploaded], [["Couldn't upload cat.png."], ["m2"]]);
+    assertEquals([failed, uploaded], [["Couldn’t upload cat.png."], ["m2"]]);
     assertEquals(c.seen.length, 3);
 });
 

@@ -9,6 +9,7 @@ import type { Submitted } from "../features/compose/submit.ts";
 import type { StoredAccount } from "../session/accounts.ts";
 import { wait } from "../timers.ts";
 import type { ComposerTarget } from "../features/compose/target.ts";
+import { capitalised } from "../ui/status/labels.ts";
 import type { Toasts } from "../ui/toasts.ts";
 
 export type OutboxPost = {
@@ -49,16 +50,19 @@ export type OutboxContext = {
 /** A stalled request would otherwise hide a similar post made on another device. */
 const longestHold = 10_000;
 
-/** Why a try failed, to go in a sentence: with no status code and no full stop. */
+/** Why a try failed, as a sentence of its own with no status code. */
 export const failureReason = (error: unknown): string => {
     // What `fetch` throws when there is no answer.
-    if (error instanceof TypeError) return "can't reach the server";
+    if (error instanceof TypeError) return "Can’t reach the server.";
 
     const message = error instanceof ApiError
         ? [error.error, error.description].filter(Boolean).join(": ")
         : messageOf(error);
 
-    return message.replace(/[.\s]+$/, "") || "no reason given";
+    const reason = capitalised(message.replace(/[.\s]+$/, ""));
+    if (reason === "") return "The server gave no reason.";
+
+    return /[.!?…。！？]["”'’)]?$/.test(reason) ? reason : `${reason}.`;
 };
 
 /** Whether `status`, from the stream, may be what `post` is becoming. */
@@ -247,8 +251,8 @@ export class Outbox {
             this.#remove(id);
             toasts.show(
                 post.scheduled
-                    ? `Couldn't schedule your post: ${reason}. It's in Drafts.`
-                    : `Couldn't post as @${acct}: ${reason}. It's in Drafts.`,
+                    ? `Couldn’t schedule your post. ${reason} It’s in Drafts.`
+                    : `Couldn’t post as @${acct}. ${reason} It’s in Drafts.`,
                 "error",
             );
 
@@ -258,10 +262,10 @@ export class Outbox {
         this.#replace({ ...post, state: "failed", reason });
 
         const message = row
-            ? "Couldn't post."
+            ? "Couldn’t post."
             : post.accountId !== this.#context.currentId()
-            ? `Couldn't post as @${acct}: ${reason}.`
-            : `Couldn't schedule your post: ${reason}.`;
+            ? `Couldn’t post as @${acct}. ${reason}`
+            : `Couldn’t schedule your post. ${reason}`;
         // Posts with the same message share a toast, so its button sends each of them.
         const run = (): void => {
             for (const [failed, shown] of [...this.#toasts]) {

@@ -17,7 +17,7 @@ import {
 
 const statuses = "POST /api/v1/statuses";
 const refused: Route = { status: 500, body: { error: "Nope" } };
-const retryToast = "Couldn't post.";
+const retryToast = "Couldn’t post.";
 
 const scheduledStatus = (scheduledAt: string): ScheduledStatus => ({
     id: "s1",
@@ -178,7 +178,7 @@ Deno.test("a post that fails stays in the outbox and in storage, with its reason
     await c.post();
 
     const [row] = c.outbox.of("1");
-    assertEquals([row?.state, row?.reason], ["failed", "Nope"]);
+    assertEquals([row?.state, row?.reason], ["failed", "Nope."]);
     assertEquals(c.messages(), [retryToast]);
     assertEquals(saved(c), [[row?.id ?? "", "Hi"]]);
     assertEquals([c.posted, c.texts], [[], []]);
@@ -218,7 +218,7 @@ Deno.test("a draft that can't be saved is said so and still posted", async () =>
 
     await c.post();
 
-    assertEquals(c.messages(), ["Couldn't keep your draft on this device."]);
+    assertEquals(c.messages(), ["Couldn’t keep your draft on this device."]);
     assertEquals(c.posted.length, 1);
 });
 
@@ -265,7 +265,7 @@ Deno.test("media that can't be moved is left out, said so and gone from the save
     await withFiles(404, () => c.post());
 
     assertEquals(c.messages(), [
-        "2 attachments couldn't be moved to this account and were left out.",
+        "2 attachments couldn’t be moved to this account and were left out.",
         retryToast,
     ]);
     assertEquals(listDrafts(c.store, "1").map(({ media }) => media), [[]]);

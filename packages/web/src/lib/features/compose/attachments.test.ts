@@ -26,8 +26,8 @@ const png = { name: "cat.png", type: "image/png", size: 1000 };
 
 for (
     const [failure, message] of [
-        [413, "Couldn't upload cat.png: it is too large for this server."],
-        [422, "Couldn't upload cat.png: this server can't process it. Try another file."],
+        [413, "Couldn’t upload cat.png. It is too large for this server."],
+        [422, "Couldn’t upload cat.png. This server can’t process it. Try another file."],
         [500, undefined],
         [undefined, undefined],
     ] as const
@@ -74,7 +74,7 @@ Deno.test("images and other files have their own size limits, which the message 
     assertEquals(checkFile(exact, limits, 0), undefined);
     assertEquals(
         checkFile({ ...exact, size: 2_097_153 }, limits, 0),
-        "Can't add cat.png: it is 2 MB and the limit is 2 MB.",
+        "Can’t add cat.png. It is 2 MB and the limit is 2 MB.",
     );
     assertEquals(
         checkFile({ name: "a.mp4", type: "video/mp4", size: 5_242_880 }, limits, 0),
@@ -82,7 +82,7 @@ Deno.test("images and other files have their own size limits, which the message 
     );
     assertEquals(
         checkFile({ name: "a.mp4", type: "video/mp4", size: 11_534_336 }, limits, 0),
-        "Can't add a.mp4: it is 11 MB and the limit is 10 MB.",
+        "Can’t add a.mp4. It is 11 MB and the limit is 10 MB.",
     );
 });
 

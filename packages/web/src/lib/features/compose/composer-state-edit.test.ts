@@ -155,7 +155,7 @@ Deno.test("a published post takes no new poll, and one with a poll takes no medi
     await test.state.addFiles([png()]);
 
     assertEquals([test.state.hasPoll, test.state.canAddMedia], [true, false]);
-    assertEquals(test.messages(), ["A post with a poll can't have media."]);
+    assertEquals(test.messages(), ["A post with a poll can’t have media."]);
     assertEquals(test.state.pending, []);
     assertEquals(test.seen, []);
 });
@@ -297,11 +297,11 @@ Deno.test("while an edit saves, nothing changes the draft and it isn't sent twic
 
 for (
     const [name, answer, reason] of [
-        ["422", { status: 422, body: { error: "Too long" } }, "Too long"],
-        ["404", { status: 404, body: { error: "Record not found" } }, "Record not found"],
+        ["422", { status: 422, body: { error: "Too long" } }, "Too long."],
+        ["404", { status: 404, body: { error: "Record not found" } }, "Record not found."],
         ["no answer", (): never => {
             throw new TypeError("offline");
-        }, "can't reach the server"],
+        }, "Can’t reach the server."],
     ] as const
 ) {
     Deno.test(`a save that fails with ${name} keeps the draft and says why`, async () => {
@@ -310,7 +310,7 @@ for (
 
         await test.post();
 
-        assertEquals(test.messages(), [`Couldn't save your changes: ${reason}.`]);
+        assertEquals(test.messages(), [`Couldn’t save your changes. ${reason}`]);
         assertEquals([test.state.saving, test.state.disabled], [false, false]);
         assertEquals(test.state.draft.text, "New");
         assertEquals(texts(test), ["New"]);
@@ -345,7 +345,7 @@ Deno.test("an edit closed while it saves says where the changes are if that fail
     request.answer({ status: 500, body: { error: "Nope" } });
     await test.settled();
 
-    assertEquals(test.messages(), ["Couldn't save your changes: Nope. They're in Drafts."]);
+    assertEquals(test.messages(), ["Couldn’t save your changes. Nope. They’re in Drafts."]);
     assertEquals(texts(test), ["New"]);
 });
 
@@ -363,7 +363,7 @@ Deno.test("an edit is saved although the device can't keep its draft", async () 
 
     await test.post();
 
-    assertEquals(test.messages(), ["Couldn't keep your draft on this device.", "Post edited."]);
+    assertEquals(test.messages(), ["Couldn’t keep your draft on this device.", "Post edited."]);
     assertEquals(test.sent(), 1);
 });
 

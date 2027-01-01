@@ -18,17 +18,17 @@ export const checkFile = (
     taken: number,
 ): string | undefined => {
     if (taken >= limits.mediaAttachments) {
-        return `Can't add ${file.name}: a post holds up to ${limits.mediaAttachments} files.`;
+        return `Can’t add ${file.name}. A post holds up to ${limits.mediaAttachments} files.`;
     }
 
     const accepted = limits.supportedMimeTypes;
     if (accepted !== undefined && !accepted.includes("*/*") && !accepted.includes(file.type)) {
-        return `Can't add ${file.name}: this server doesn't accept that type of file.`;
+        return `Can’t add ${file.name}. This server doesn’t accept that type of file.`;
     }
 
     const max = file.type.startsWith("image/") ? limits.imageSizeLimit : limits.videoSizeLimit;
     if (file.size > max) {
-        return `Can't add ${file.name}: it is ${fileSize(file.size)} and the limit is ${
+        return `Can’t add ${file.name}. It is ${fileSize(file.size)} and the limit is ${
             fileSize(max)
         }.`;
     }
@@ -39,9 +39,9 @@ export const checkFile = (
 /** Why uploading the file `name` failed, if the server refuses it, so trying again can't help. */
 export const uploadRefusal = (name: string, thrown: unknown): string | undefined => {
     const status = thrown instanceof ApiError ? thrown.status : undefined;
-    if (status === 413) return `Couldn't upload ${name}: it is too large for this server.`;
+    if (status === 413) return `Couldn’t upload ${name}. It is too large for this server.`;
     if (status === 422) {
-        return `Couldn't upload ${name}: this server can't process it. Try another file.`;
+        return `Couldn’t upload ${name}. This server can’t process it. Try another file.`;
     }
 
     return undefined;

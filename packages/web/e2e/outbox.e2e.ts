@@ -184,14 +184,14 @@ test("a post on a Home that failed to load shows its row", async ({ page }) => {
     await forgetLaunch(page);
     await page.route("**/api/v1/timelines/home*", down);
     await page.goto("/");
-    await expect(page.getByText("Couldn't load posts.")).toBeVisible();
+    await expect(page.getByText("Couldn’t load posts.")).toBeVisible();
     await holdPosts(page);
     const text = newText("anyway");
 
     await submit(await write(page, text));
 
     await expect(rows(page, text).getByText("Posting…")).toBeVisible();
-    await expect(page.getByText("Couldn't load posts.")).toBeVisible();
+    await expect(page.getByText("Couldn’t load posts.")).toBeVisible();
 });
 
 test("a failed post says why, and Retry sends it again with the same key and keeps focus near", async ({ page }) => {
@@ -208,8 +208,8 @@ test("a failed post says why, and Retry sends it again with the same key and kee
     await submit(await write(page, text));
 
     const row = rows(page, text);
-    await expect(row.getByText("Couldn't post: Down for maintenance")).toBeVisible();
-    await expect(page.getByRole("alert").filter({ hasText: "Couldn't post." })).toBeVisible();
+    await expect(row.getByText("Couldn’t post. Down for maintenance")).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Couldn’t post." })).toBeVisible();
 
     await row.getByRole("button", { name: "Retry" }).press("Enter");
 
@@ -236,7 +236,7 @@ test("a post the server took, whose answer was lost, isn't posted twice by Retry
     });
     const text = newText("lost");
     await submit(await write(page, text));
-    const failed = rows(page, text).filter({ hasText: "Couldn't post: can't reach the server" });
+    const failed = rows(page, text).filter({ hasText: "Couldn’t post. Can’t reach the server." });
     await expect(failed).toBeVisible();
 
     await failed.getByRole("button", { name: "Retry" }).click();
@@ -393,7 +393,7 @@ test("a failed reply in a thread can be dismissed, which leaves focus on its lis
     await onPost(page, down);
     await submit(composer);
     const row = rows(page, reply);
-    await expect(row.getByText("Couldn't post: Down for maintenance")).toBeVisible();
+    await expect(row.getByText("Couldn’t post. Down for maintenance")).toBeVisible();
 
     await row.getByRole("button", { name: "Dismiss" }).press("Enter");
 
@@ -408,10 +408,10 @@ test("on a phone, the error for a failed reply leaves the reply's buttons uncove
     const composer = await writeReply(page, username, reply);
     await onPost(page, down);
     await submit(composer);
-    await expect(page.getByRole("alert").filter({ hasText: "Couldn't post." })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Couldn’t post." })).toBeVisible();
 
     const row = rows(page, reply);
-    const toast = await box(page.getByRole("alert").getByText("Couldn't post."));
+    const toast = await box(page.getByRole("alert").getByText("Couldn’t post."));
 
     expect(toast.y).toBeLessThan((await box(row)).y);
     for (const name of ["Retry", "Edit", "Dismiss"]) {
@@ -456,7 +456,7 @@ test("a scheduled post that fails says so and is in Drafts", async ({ page }) =>
 
     await expect(
         page.getByRole("alert").filter({
-            hasText: "Couldn't schedule your post: Down for maintenance. It's in Drafts.",
+            hasText: "Couldn’t schedule your post. Down for maintenance. It’s in Drafts.",
         }),
     ).toBeVisible();
     await expect(rows(page, text)).toHaveCount(0);

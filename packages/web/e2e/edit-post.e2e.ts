@@ -99,7 +99,7 @@ test("a post's poll shows without fields, and its text can be edited", async ({ 
     const composer = await edit(page, text);
     await expect(composer.getByRole("list", { name: "Poll" }).getByRole("listitem"))
         .toHaveText(["Tea", "Coffee"]);
-    await expect(composer.getByText("A poll can't be changed after posting.")).toBeVisible();
+    await expect(composer.getByText("A poll can’t be changed after posting.")).toBeVisible();
     await expect(composer.getByRole("button", { name: "Add media" }))
         .toHaveAttribute("aria-disabled", "true");
 
@@ -139,7 +139,7 @@ test.describe("when saving fails", () => {
         await page.keyboard.type("lost");
         answer();
 
-        await expect(toast(page, "Couldn't save your changes: Not today.")).toBeVisible();
+        await expect(toast(page, "Couldn’t save your changes. Not today.")).toBeVisible();
         await expect(field(composer)).toHaveText(`${text} once`);
         await expect(field(composer)).toBeFocused();
 
@@ -169,7 +169,7 @@ test.describe("when saving fails", () => {
         await save(composer).click();
         await composer.getByRole("button", { name: "Save anyway" }).click();
 
-        await expect(toast(page, "Couldn't save your changes: Not today.")).toBeVisible();
+        await expect(toast(page, "Couldn’t save your changes. Not today.")).toBeVisible();
         await expect(field(composer)).toBeFocused();
     });
 });

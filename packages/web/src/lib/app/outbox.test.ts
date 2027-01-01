@@ -11,7 +11,7 @@ const { observe } = await importRunes<typeof import("../testing/root.svelte.ts")
     import.meta.resolve("../testing/root.svelte.ts"),
 );
 
-const retryToast = "Couldn't post.";
+const retryToast = "Couldn’t post.";
 
 Deno.test("a sent post is a row that is posting, the newest first", async () => {
     using s = await setup();
@@ -70,7 +70,7 @@ Deno.test("a post that fails stays with its reason, and an error says where to t
     await a.fail(apiError("Too long."));
 
     assertEquals(s.rows(), ["a:failed"]);
-    assertEquals(s.outbox.of("1")[0]?.reason, "Too long");
+    assertEquals(s.outbox.of("1")[0]?.reason, "Too long.");
     assertEquals([s.messages(), s.kinds()], [[retryToast], ["error"]]);
     assertEquals(s.outbox.posted, 0);
 });
@@ -119,7 +119,7 @@ Deno.test("the toast's Retry sends every failed post that shares it, and no othe
 
     assertEquals([s.rows(), s.rows("2")], [["b:posting", "a:posting"], ["c:failed"]]);
     assertEquals([first.count(), second.count(), other.count()], [2, 2, 1]);
-    assertEquals(s.messages(), ["Couldn't post as @bob: Nope."]);
+    assertEquals(s.messages(), ["Couldn’t post as @bob. Nope."]);
 });
 
 Deno.test("retry, dismiss and edit do nothing to a post that is posting or unknown", async () => {
@@ -147,7 +147,7 @@ Deno.test("a retry that fails again has the new reason", async () => {
     await a.fail(new TypeError("Failed to fetch"));
 
     assertEquals(s.rows(), ["a:failed"]);
-    assertEquals(s.outbox.of("1")[0]?.reason, "can't reach the server");
+    assertEquals(s.outbox.of("1")[0]?.reason, "Can’t reach the server.");
     assertEquals(s.messages(), [retryToast]);
 });
 
@@ -190,7 +190,7 @@ Deno.test("editing a failed post clears the toasts of the account's other rows, 
     s.outbox.edit("a");
 
     assertEquals(s.messages(), [
-        "Couldn't post as @bob: Nope.",
+        "Couldn’t post as @bob. Nope.",
     ]);
     assertEquals(s.rows(), ["b:failed"]);
 });
@@ -242,7 +242,7 @@ Deno.test("a scheduled post that fails leaves for Drafts, and is said so", async
 
     await a.fail(apiError("Too soon."));
 
-    assertEquals(s.messages(), ["Couldn't schedule your post: Too soon. It's in Drafts."]);
+    assertEquals(s.messages(), ["Couldn’t schedule your post. Too soon. It’s in Drafts."]);
     assertEquals([s.kinds(), s.outbox.holds("a")], [["error"], false]);
 });
 
@@ -258,7 +258,7 @@ Deno.test("another account's post is said so by name, taken or not", async () =>
 
     assertEquals(s.messages(), [
         "Posted as @bob.",
-        "Couldn't post as @bob: Nope. It's in Drafts.",
+        "Couldn’t post as @bob. Nope. It’s in Drafts.",
     ]);
     assertEquals(s.posted, [["11", "2"]]);
     assertEquals([s.announced, s.outbox.replies, s.outbox.holds("b")], [[], [], false]);
@@ -277,7 +277,7 @@ Deno.test("switching accounts mid-send gets a toast for what would have been a r
 
     assertEquals(s.messages(), [
         "Posted as @alice.",
-        "Couldn't post as @alice: Nope. It's in Drafts.",
+        "Couldn’t post as @alice. Nope. It’s in Drafts.",
     ]);
     assertEquals(s.announced, ["Posting…", "Posting…"]);
     assertEquals([s.outbox.replies, s.outbox.holds("b")], [[], false]);
@@ -345,19 +345,22 @@ Deno.test("an answer that comes as the account is signed out does nothing", asyn
     assertEquals([s.posted, s.messages(), s.outbox.holds("a")], [[], [], false]);
 });
 
-Deno.test("a reason has no status code and no full stop", () => {
-    assertEquals(
-        failureReason(apiError("Validation failed", "Too long.")),
-        [
-            "Validation failed",
-            "Too long",
-        ].join(": "),
-    );
-    assertStrictEquals(failureReason(apiError("Nope...")), "Nope");
-    assertStrictEquals(failureReason(apiError("")), "no reason given");
-    assertStrictEquals(failureReason(new TypeError("x")), "can't reach the server");
-    assertStrictEquals(failureReason(new Error("It broke. ")), "It broke");
-    assertStrictEquals(failureReason("boom"), "boom");
+Deno.test("a reason is a sentence with no status code", () => {
+    for (
+        const [thrown, reason] of [
+            [apiError("Validation failed", "Too long."), "Validation failed: Too long."],
+            [apiError("nope..."), "Nope."],
+            [apiError("Why me?"), "Why me?"],
+            [apiError('It said "No."'), 'It said "No."'],
+            [apiError("长すぎます。"), "长すぎます。"],
+            [apiError(""), "The server gave no reason."],
+            [new TypeError("x"), "Can’t reach the server."],
+            [new Error("It broke. "), "It broke."],
+            ["boom", "Boom."],
+        ] as const
+    ) {
+        assertStrictEquals(failureReason(thrown), reason);
+    }
 });
 
 Deno.test("an unsaved scheduled post has a row, which stays if it fails and says to try again", async () => {
@@ -369,7 +372,7 @@ Deno.test("an unsaved scheduled post has a row, which stays if it fails and says
     await a.fail(apiError("Too soon."));
 
     assertEquals([posting, s.rows()], [["a:posting"], ["a:failed"]]);
-    assertEquals(s.messages(), ["Couldn't schedule your post: Too soon."]);
+    assertEquals(s.messages(), ["Couldn’t schedule your post. Too soon."]);
 });
 
 Deno.test("an unsaved post of another account that fails stays as its row", async () => {
@@ -384,7 +387,7 @@ Deno.test("an unsaved post of another account that fails stays as its row", asyn
 
     assertEquals(s.rows("2"), ["b:failed", "a:failed"]);
     assertEquals(s.messages(), [
-        "Couldn't post as @bob: Nope.",
+        "Couldn’t post as @bob. Nope.",
     ]);
     s.outbox.dismiss("a");
     s.outbox.dismiss("b");

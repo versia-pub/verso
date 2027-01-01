@@ -31,7 +31,7 @@ const retry = (): void => {
     {:else}
         <p class="pending-footer__error">
             <CircleAlert size={16} aria-hidden="true" />
-            <span>Couldn't {post.scheduled ? "schedule" : "post"}: {post.reason}</span>
+            <span>Couldn’t {post.scheduled ? "schedule your post" : "post"}. {post.reason}</span>
         </p>
         <div class="pending-footer__actions">
             <Button variant="soft" onclick={retry}>Retry</Button>

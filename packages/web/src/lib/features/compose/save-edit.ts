@@ -59,7 +59,7 @@ export const saveEdit = async (draft: Draft, options: SaveEditOptions): Promise<
     try {
         status = await trackSave(statusId, client.statuses.edit(statusId, toStatusUpdate(draft)));
     } catch (error) {
-        const where = closed() && stored ? " They're in Drafts." : "";
+        const where = closed() && stored ? " They’re in Drafts." : "";
         // The open composer has its own button. With nothing stored, a newer save can't be told.
         const retry = closed() && version !== undefined
             ? {
@@ -72,7 +72,7 @@ export const saveEdit = async (draft: Draft, options: SaveEditOptions): Promise<
                 },
             }
             : undefined;
-        toasts.show(`Couldn't save your changes: ${failureReason(error)}.${where}`, "error", retry);
+        toasts.show(`Couldn’t save your changes. ${failureReason(error)}${where}`, "error", retry);
 
         return false;
     }

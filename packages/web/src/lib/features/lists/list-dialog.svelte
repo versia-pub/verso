@@ -216,7 +216,7 @@ const remove = async (): Promise<void> => {
             if (onItsPage) void goto("/lists", { replaceState: true });
         }
         // After closing, as the dialog's list goes with it.
-        app.toasts.show(`${clip(title, 40)} deleted`);
+        app.toasts.show(`${clip(title, 40)} deleted.`);
     };
 
     await actOnce(app.toasts, send, { what: "delete the list", id: gone });
