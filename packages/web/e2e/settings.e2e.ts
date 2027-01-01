@@ -103,6 +103,32 @@ test.describe("on a wide screen", () => {
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     });
 
+    test("a setting the device can't keep goes back, and Retry changes it", async ({ page }) => {
+        await page.goto("/settings/appearance");
+        const dark = page.getByRole("radio", { name: "Dark" });
+        const system = page.getByRole("radio", { name: "System" });
+        await expect(system).toBeChecked();
+        await page.evaluate(() => {
+            const keep = Storage.prototype.setItem;
+            Storage.prototype.setItem = () => {
+                throw new DOMException("Full", "QuotaExceededError");
+            };
+            addEventListener("room", () => Storage.prototype.setItem = keep);
+        });
+
+        await dark.click({ force: true });
+
+        const failure = page.locator(".toasts__item", { hasText: "Couldn’t change that setting." });
+        await expect(failure).toBeVisible();
+        await expect(system).toBeChecked();
+
+        await page.evaluate(() => dispatchEvent(new Event("room")));
+        await failure.getByRole("button", { name: "Retry" }).click();
+
+        await expect(dark).toBeChecked();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    });
+
     test("a setting's scope chip moves it between this device and every device, and keeps it there", async ({ browser }) => {
         const page = await signedIn(browser, desktop);
         await page.goto("/settings/appearance");

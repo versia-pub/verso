@@ -1,5 +1,4 @@
 <script lang="ts">
-import { messageOf } from "../../errors.ts";
 import type { PreferenceKey, PreferenceValues, Scope } from "../../session/preferences/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import NumberStepper from "../../ui/number-stepper.svelte";
@@ -18,16 +17,12 @@ const accent = $derived(preferences.get("accent"));
 const textSize = $derived(preferences.get("textSize"));
 const showBackgrounds = $derived(!preferences.get("hideBackgrounds"));
 
-const attempt = (change: () => void): void => {
-    try {
-        change();
-    } catch (thrown) {
-        app.toasts.show(`Couldn't change that setting: ${messageOf(thrown)}`, "error");
-    }
-};
+/** Makes `change` now, with a Retry if it fails. `id` names what it changes. */
+const attempt = (id: string, change: () => void): void =>
+    void app.toasts.act(async () => change(), { what: "change that setting", id });
 
 const set = <K extends PreferenceKey>(key: K, value: PreferenceValues[K]): void =>
-    attempt(() => preferences.set(key, value));
+    attempt(key, () => preferences.set(key, value));
 
 let textSizeInput: HTMLElement | undefined;
 
@@ -43,14 +38,15 @@ const scopeOf = (key: PreferenceKey): { scope?: Scope; onScopeChange?: (scope: S
     app.session.signedIn
         ? {
             scope: preferences.scope(key),
-            onScopeChange: (scope) => attempt(() => preferences.setScope(key, scope)),
+            onScopeChange: (scope) =>
+                attempt(`${key}:scope`, () => preferences.setScope(key, scope)),
         }
         : {};
 </script>
 
 <SettingsRow
     label="Theme"
-    description="System follows your device's light or dark setting."
+    description="System follows your device’s light or dark setting."
     stacked="narrow"
     {...scopeOf("theme")}
 >

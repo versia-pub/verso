@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import type { HTMLInputAttributes } from "svelte/elements";
 
 type Props = Omit<HTMLInputAttributes, "type" | "role" | "checked" | "onchange" | "children"> & {
@@ -8,6 +9,13 @@ type Props = Omit<HTMLInputAttributes, "type" | "role" | "checked" | "onchange" 
 };
 
 let { checked, onChange, ...rest }: Props = $props();
+
+const toggle = async (input: HTMLInputElement): Promise<void> => {
+    onChange(input.checked);
+    // A refused change leaves `checked` as it was, so the input has to be put back.
+    await tick();
+    input.checked = checked;
+};
 </script>
 
 <!-- It has no text of its own, so the caller names it with `aria-label` or `aria-labelledby`. -->
@@ -18,7 +26,7 @@ let { checked, onChange, ...rest }: Props = $props();
         type="checkbox"
         role="switch"
         {checked}
-        onchange={(event) => onChange(event.currentTarget.checked)}
+        onchange={(event) => toggle(event.currentTarget)}
     />
 </label>
 

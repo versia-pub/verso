@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends string">
 import type { HTMLAttributes } from "svelte/elements";
+import { settleRadios } from "./put-back.ts";
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "role" | "children"> & {
     /** The group's accessible name, unless `aria-labelledby` gives it. */
@@ -13,6 +14,11 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "role" | "children"> & {
 };
 
 let { label, name, options, value, onChange, ...rest }: Props = $props();
+
+const pick = (input: HTMLInputElement, picked: T): void => {
+    onChange(picked);
+    void settleRadios(input, () => value);
+};
 </script>
 
 <div {...rest} class="segmented-control" role="radiogroup" aria-label={label}>
@@ -24,7 +30,7 @@ let { label, name, options, value, onChange, ...rest }: Props = $props();
                 {name}
                 value={option.value}
                 checked={value === option.value}
-                onchange={() => onChange(option.value)}
+                onchange={(event) => pick(event.currentTarget, option.value)}
             />
             {option.label}
         </label>

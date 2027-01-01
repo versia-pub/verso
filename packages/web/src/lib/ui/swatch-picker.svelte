@@ -1,5 +1,7 @@
 <script lang="ts">
+import { tick } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
+import { settleRadios } from "./put-back.ts";
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "role" | "children"> & {
     /** The group's accessible name, unless `aria-labelledby` gives it. */
@@ -16,6 +18,17 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "role" | "children"> & {
 let { label, name, swatches, value, onChange, ...rest }: Props = $props();
 
 const custom = $derived(!swatches.some(({ hex }) => hex === value));
+
+const pick = (input: HTMLInputElement, hex: string): void => {
+    onChange(hex);
+    void settleRadios(input, () => value);
+};
+
+const pickCustom = async (input: HTMLInputElement): Promise<void> => {
+    onChange(input.value);
+    await tick();
+    input.value = value;
+};
 </script>
 
 <div
@@ -33,7 +46,7 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
             aria-label={swatch.name}
             style:--swatch={swatch.hex}
             checked={value === swatch.hex}
-            onchange={() => onChange(swatch.hex)}
+            onchange={(event) => pick(event.currentTarget, swatch.hex)}
         />
     {/each}
     <label
@@ -47,7 +60,7 @@ const custom = $derived(!swatches.some(({ hex }) => hex === value));
             type="color"
             aria-label={custom ? `Custom colour, ${value}, selected` : "Custom colour"}
             {value}
-            onchange={(event) => onChange(event.currentTarget.value)}
+            onchange={(event) => pickCustom(event.currentTarget)}
         />
     </label>
 </div>

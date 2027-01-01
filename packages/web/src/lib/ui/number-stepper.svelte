@@ -1,6 +1,7 @@
 <script lang="ts">
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
+import { tick } from "svelte";
 import type { HTMLInputAttributes } from "svelte/elements";
 import { parseEntry, stepBy } from "./number-stepper.ts";
 
@@ -42,11 +43,14 @@ const change = (next: number): void => {
 };
 
 // The typed text is read on change, so a half-typed number isn't applied; a rejected entry is put back.
-const commit = (input: HTMLInputElement): void => {
+const commit = async (input: HTMLInputElement): Promise<void> => {
     const next = parseEntry(input.value, range, value);
 
     input.value = String(next);
     change(next);
+
+    await tick();
+    input.value = String(value);
 };
 </script>
 
