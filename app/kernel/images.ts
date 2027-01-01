@@ -77,6 +77,16 @@ export const imageFormatOf = (bytes: Uint8Array): ImageFormat | undefined => {
     return undefined;
 };
 
+/** The width and height in a PNG's header, or `undefined` if `bytes` aren't a PNG with both. */
+export const pngSize = (bytes: Uint8Array): { width: number; height: number } | undefined => {
+    if (bytes.length < 24 || imageFormatOf(bytes) !== "png") return undefined;
+
+    const header = new DataView(bytes.buffer, bytes.byteOffset);
+    const width = header.getUint32(16);
+    const height = header.getUint32(20);
+    return width > 0 && height > 0 ? { width, height } : undefined;
+};
+
 /** An image as Verso stores it. */
 export type Picture = {
     readonly bytes: Uint8Array<ArrayBuffer>;

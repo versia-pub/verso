@@ -10,6 +10,7 @@ const sources = (
         Object.hasOwn(files, path)
             ? Promise.resolve(files[path])
             : Promise.reject(new Error(`No such file: ${path}`)),
+    readBytes: (path) => Promise.reject(new Error(`No such file: ${path}`)),
 });
 
 Deno.test("references in strings are filled in, anywhere in the config", async () => {

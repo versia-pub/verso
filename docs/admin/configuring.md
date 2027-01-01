@@ -49,6 +49,8 @@ give the client's address in `X-Forwarded-For`, which rate limits use.
 [instance]
 name = "Example Social"
 description = "A small place to talk."
+icon = "/etc/verso/icon.png"
+thumbnail = "/etc/verso/thumbnail.jpg"
 contact = { email = "admin@social.example", account = "admin" }
 rules = [
     { id = "kind", text = "Be kind" },
@@ -60,6 +62,11 @@ rules = [
 text = "${file:/etc/verso/privacy.txt}"
 updated = 2026-10-01
 ```
+
+`icon` and `thumbnail` are the paths of image files that apps show for the instance. The icon is a
+square PNG. The thumbnail is a wide PNG, JPEG, WebP, GIF or AVIF, and without one, Verso generates a
+pattern from the domain. Verso doesn't start if it can't use a file. It reads them as it starts, so
+restart it after replacing one.
 
 `contact.account` is the username of a local account to show as the instance's contact.
 

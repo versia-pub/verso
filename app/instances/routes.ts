@@ -14,7 +14,9 @@ import { NotFound } from "../kernel/errors.ts";
 import { defineRoute, type Route } from "../http/route.ts";
 import { Binary } from "../http/responses.ts";
 import { cached } from "../kernel/cache.ts";
-import { dayMs } from "../kernel/clock.ts";
+import { dayMs, hourMs } from "../kernel/clock.ts";
+import type { Pictures } from "../config/instance_pictures.ts";
+import type { Picture } from "../kernel/images.ts";
 import { weeklyActivity } from "./activity.ts";
 import { instanceDomains } from "./instance_queries.ts";
 import { languages } from "./languages.ts";
@@ -28,8 +30,34 @@ import {
     renderV1Instance,
 } from "./render.ts";
 
-/** The instance's picture, generated from its domain once, when first requested. */
-const thumbnailRoute = () => {
+/** Short, so a new icon or picture shows soon after the restart that loads it. */
+const configuredMaxAge = hourMs / 1000;
+
+const iconRoute = (icon: Picture) =>
+    defineRoute({
+        method: "GET",
+        path: "/instance/icon.png",
+        summary: "Get instance icon",
+        tags: ["instance"],
+        maxAge: configuredMaxAge,
+        responses: { 200: Binary("image/png") },
+        handler: () => Promise.resolve({ status: 200, file: icon.bytes }),
+    });
+
+const thumbnailRoute = (thumbnail: NonNullable<Pictures["thumbnail"]>) =>
+    defineRoute({
+        method: "GET",
+        path: "/instance/picture",
+        summary: "Get instance picture",
+        tags: ["instance"],
+        maxAge: configuredMaxAge,
+        responses: { 200: Binary("application/octet-stream") },
+        handler: () =>
+            Promise.resolve({ status: 200, file: thumbnail.bytes, type: thumbnail.mediaType }),
+    });
+
+/** The instance's default picture, generated from its domain once, when first requested. */
+const patternRoute = () => {
     let drawn: Promise<Uint8Array> | undefined;
 
     return defineRoute({
@@ -56,6 +84,7 @@ const daySeconds = dayMs / 1000;
 export const instanceRoutes = (settings: AboutSettings): readonly Route[] => {
     const stats = cached(statsMs, instanceStats);
     const activity = cached(dayMs, weeklyActivity);
+    const { icon, thumbnail } = settings.instance;
 
     return [
         defineRoute({
@@ -71,7 +100,9 @@ export const instanceRoutes = (settings: AboutSettings): readonly Route[] => {
                 body: await renderInstance(ctx, settings, await stats.get(ctx)),
             }),
         }),
-        thumbnailRoute(),
+        patternRoute(),
+        ...icon ? [iconRoute(icon)] : [],
+        ...thumbnail ? [thumbnailRoute(thumbnail)] : [],
         defineRoute({
             method: "GET",
             path: "/api/v1/instance",

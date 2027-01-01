@@ -67,6 +67,10 @@ const Audience = z.enum(["none", "users", "all"]);
 export const Instance = z.strictObject({
     name: z.string().trim().min(1).optional(),
     description: z.string().trim().default(""),
+    /** The path of a square PNG. */
+    icon: z.string().min(1).optional(),
+    /** The path of a wide picture, shown where the instance is introduced. */
+    thumbnail: z.string().min(1).optional(),
     contact: z.strictObject({
         email: z.email().optional(),
         account: z.string().min(1).optional(),

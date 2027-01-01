@@ -16,6 +16,7 @@ import {
     StreamingLimits,
     TimelinesAccess,
 } from "./config_sections.ts";
+import { loadPictures, type Pictures } from "./instance_pictures.ts";
 
 const developmentOnly = 'Only allowed with mode = "development"';
 
@@ -147,7 +148,12 @@ export const Config = z.strictObject({
     }
 });
 
-export type Config = z.infer<typeof Config>;
+type Parsed = z.infer<typeof Config>;
+
+/** The config as parsed, with the instance's pictures read from the files it names. */
+export type Config = Omit<Parsed, "instance"> & {
+    instance: Omit<Parsed["instance"], keyof Pictures> & Pictures;
+};
 
 export type ConfigResult =
     | { readonly ok: true; readonly config: Config }
@@ -155,7 +161,7 @@ export type ConfigResult =
 
 /**
  * Parses and validates the text of a TOML config file, after filling in its `${env:…}` and
- * `${file:…}` references from `sources`.
+ * `${file:…}` references from `sources`, and reads the pictures it names.
  */
 export const parseConfig = async (
     toml: string,
@@ -175,9 +181,13 @@ export const parseConfig = async (
     if (!filled.ok) return filled;
 
     const result = Config.safeParse(filled.data);
-    return result.success
-        ? { ok: true, config: result.data }
-        : { ok: false, error: z.prettifyError(result.error) };
+    if (!result.success) return { ok: false, error: z.prettifyError(result.error) };
+
+    const { icon, thumbnail, ...instance } = result.data.instance;
+    const loaded = await loadPictures({ icon, thumbnail }, sources);
+    if (!loaded.ok) return loaded;
+
+    return { ok: true, config: { ...result.data, instance: { ...instance, ...loaded.pictures } } };
 };
 
 /** Reads the config file at `path`. */

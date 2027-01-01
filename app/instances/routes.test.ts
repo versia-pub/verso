@@ -175,7 +175,7 @@ Deno.test("an instance with no settings goes by its domain, and claims Mastodon 
             approval_required: false,
             reason_required: false,
             min_age: null,
-            message: "<p>This instance isn&#39;t taking new accounts.</p>",
+            message: "<p>This server isn’t taking new accounts.</p>",
             url: null,
         },
         api_versions: { mastodon: 11 },
@@ -333,6 +333,60 @@ Deno.test("the thumbnail is the domain's banner, which anyone may cache for a da
         new Uint8Array(await response.arrayBuffer()),
         await identiconBanner("social.example"),
     );
+});
+
+Deno.test("a configured icon and picture are served, and described to clients", async () => {
+    const directory = await Deno.makeTempDir();
+    // A PNG's header, which is all that is read of it here.
+    const icon = Uint8Array.fromBase64("iVBORw0KGgoAAAANSUhEUgAAAgAAAAIA");
+    const picture = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0);
+    await Deno.writeFile(`${directory}/icon`, icon);
+    await Deno.writeFile(`${directory}/picture`, picture);
+    const settings = await configured(
+        `instance = { icon = "${directory}/icon", thumbnail = "${directory}/picture" }`,
+    );
+    // Both are held from startup, so the files may go.
+    await Deno.remove(directory, { recursive: true });
+    await using test = await open(settings);
+
+    const v2 = await test.get();
+    const v1 = (await test.fetch("/api/v1/instance")).body;
+
+    assertEquals(v2.icon, [{ src: "https://social.example/instance/icon.png", size: "512x512" }]);
+    assertEquals(v2.thumbnail, {
+        url: "https://social.example/instance/picture",
+        description: "",
+    });
+    assertEquals(v1.thumbnail, "https://social.example/instance/picture");
+    for (
+        const [path, type, bytes] of [
+            ["/instance/icon.png", "image/png", icon],
+            ["/instance/picture", "image/jpeg", picture],
+        ] as const
+    ) {
+        const response = await test.app.request(path);
+
+        assertEquals(response.status, 200, path);
+        assertEquals(response.headers.get("content-type"), type);
+        assertEquals(response.headers.get("cache-control"), "public, max-age=3600");
+        assertEquals(new Uint8Array(await response.arrayBuffer()), bytes);
+    }
+
+    // Link previews made before the picture was set still name the pattern.
+    const pattern = await test.app.request("/instance/thumbnail.png");
+    await pattern.body?.cancel();
+    assertEquals(pattern.status, 200);
+});
+
+Deno.test("without a configured icon or picture, there is nothing to serve", async () => {
+    await using test = await open();
+
+    for (const path of ["/instance/icon.png", "/instance/picture"]) {
+        const response = await test.app.request(path);
+        await response.body?.cancel();
+
+        assertEquals(response.status, 404, path);
+    }
 });
 
 Deno.test("older clients get the instance as Mastodon described it before 4.0", async () => {

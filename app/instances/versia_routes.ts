@@ -45,7 +45,7 @@ const staffRoute = (name: string, permission: Permission, description: string): 
  * @see https://versia.pub/federation/discovery
  */
 export const versiaInstanceRoutes = (
-    instance: Config["instance"],
+    instance: Pick<Config["instance"], "name" | "description">,
     extensions: readonly string[],
 ): readonly Route[] => [
     defineRoute({

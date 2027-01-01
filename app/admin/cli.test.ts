@@ -32,8 +32,15 @@ import { fileReport } from "../reports/reports.ts";
 import { refreshTrends } from "../trends/refresh.ts";
 import { adminCommand, AdminError } from "./cli.ts";
 
+/** `input` as a config file that names no pictures is read. */
+const configOf = (input: object): Config => {
+    const parsed = Config.parse(input);
+
+    return { ...parsed, instance: { ...parsed.instance, icon: undefined, thumbnail: undefined } };
+};
+
 /** The config the commands are given, which blocks config.example. */
-const config = Config.parse({
+const config = configOf({
     domain: "social.example",
     database: { sqlite: ":memory:" },
     media: { storage: { filesystem: "media" } },
@@ -739,7 +746,7 @@ Deno.test("what trends is approved by default when the config says so", async ()
     await createNote(test.ctx, "alice", { likes_count: 5 });
     await refreshTrends(test.ctx);
 
-    const given = Config.parse({ ...config, instance: { trendable_by_default: true } });
+    const given = configOf({ ...config, instance: { trendable_by_default: true } });
     const { printed } = await adminWith(test.ctx, given, "trends", "list");
 
     assertEquals(JSON.parse(printed.join("")).accounts[0].state, "approved");
@@ -861,7 +868,7 @@ Deno.test("the SQLite database is copied to a new file, and PostgreSQL's refused
     const source = `${dir}/verso.sqlite`;
     const path = `${dir}/backup.sqlite`;
     const on = (database: object) =>
-        Config.parse({
+        configOf({
             domain: "social.example",
             database,
             media: { storage: { filesystem: "media" } },

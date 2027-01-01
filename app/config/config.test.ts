@@ -703,6 +703,7 @@ Deno.test("values can come from the environment or files, before they are checke
     const sources = {
         env: (name: string) => name === "PGPASS" ? "hunter2" : undefined,
         readFile: () => Promise.reject(new Error("No such file")),
+        readBytes: () => Promise.reject(new Error("No such file")),
     };
 
     const filled = await parseConfig(
@@ -763,6 +764,7 @@ Deno.test("the example config in the docs is valid", async () => {
     const result = await parseConfig(example, {
         env: (name) => name === "PGPASSWORD" ? "secret" : undefined,
         readFile: (path) => Promise.resolve(`Contents of ${path}`),
+        readBytes: (path) => Promise.reject(new Error(`No such file: ${path}`)),
     });
 
     assertEquals(result.ok && [result.config.domain, result.config.instance.name], [
@@ -783,4 +785,19 @@ Deno.test("the example config's permissions, commented out, are the defaults", a
         .join("\n");
 
     assertEquals(parseToml(settings), Permissions.parse({}));
+});
+
+Deno.test("the configured pictures are read from their files", async () => {
+    const bytes = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0);
+
+    const result = await parseConfig(`${minimal}[instance]\nthumbnail = "t"`, {
+        env: () => undefined,
+        readFile: () => Promise.reject(new Error("No such file")),
+        readBytes: () => Promise.resolve(bytes),
+    });
+
+    assertEquals(result.ok && result.config.instance.thumbnail, {
+        bytes,
+        mediaType: "image/jpeg",
+    });
 });

@@ -1,14 +1,21 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { Instance, Permissions, TimelinesAccess } from "../config/config_sections.ts";
 import { createNote } from "../notes/testing.ts";
-import type { Settings } from "../config/settings.ts";
+import { defaultSettings, type Settings } from "../config/settings.ts";
 import { open, web } from "./testing.ts";
 
-const instance = Instance.parse({
-    name: "Social <Example>",
-    description: "A place for cats & dogs.",
-    rules: [{ id: "kind", text: "Be kind", hint: "Even to dogs" }, { id: "spam", text: "No spam" }],
-});
+const instance = {
+    ...Instance.parse({
+        name: "Social <Example>",
+        description: "A place for cats & dogs.",
+        rules: [
+            { id: "kind", text: "Be kind", hint: "Even to dogs" },
+            { id: "spam", text: "No spam" },
+        ],
+    }),
+    icon: undefined,
+    thumbnail: undefined,
+};
 
 Deno.test("the front page shows the instance and its latest local posts, whatever is accepted", async () => {
     await using test = await open({ settings: { instance } });
@@ -59,6 +66,26 @@ Deno.test("the front page shows the instance and its latest local posts, whateve
         assert(!body.includes("Unlisted"));
         assert(!body.includes("Remote post"));
     }
+});
+
+Deno.test("link previews show a configured picture, without saying its size", async () => {
+    await using test = await open({
+        settings: {
+            instance: {
+                ...defaultSettings.instance,
+                thumbnail: { bytes: new Uint8Array(), mediaType: "image/jpeg" },
+            },
+        },
+    });
+
+    const { body } = await test.request("/");
+
+    assertStringIncludes(
+        body,
+        '<meta property="og:image" content="https://social.example/instance/picture">',
+    );
+    assert(!body.includes("og:image:width"));
+    assert(!body.includes("og:image:height"));
 });
 
 Deno.test("without a name or description, the front page goes by the domain", async () => {
@@ -117,7 +144,12 @@ Deno.test("the front page shows local posts when only remote ones are hidden", a
 
 Deno.test("the front page lists a single rule", async () => {
     await using test = await open({
-        settings: { instance: Instance.parse({ rules: [{ id: "kind", text: "Be kind" }] }) },
+        settings: {
+            instance: {
+                ...defaultSettings.instance,
+                rules: [{ id: "kind", text: "Be kind", hint: "", translations: {} }],
+            },
+        },
     });
 
     assertStringIncludes((await test.request("/")).body, '<ol class="rules"><li>Be kind</li></ol>');

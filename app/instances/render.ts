@@ -68,7 +68,7 @@ const registrationMessage = (issuers: AboutSettings["auth"]["issuers"]) => {
         .map((issuer) => issuer.name);
 
     const text = open.length === 0
-        ? "This instance isn't taking new accounts."
+        ? "This server isn’t taking new accounts."
         : `New accounts are made by logging in with ${
             new Intl.ListFormat("en", { type: "disjunction" }).format(open)
         }.`;
@@ -175,6 +175,13 @@ export const instanceStats = async (ctx: Context): Promise<InstanceStats> => ({
     domains: await countInstances(ctx),
 });
 
+/** The URL of the instance's picture: the configured one, or the generated pattern. */
+export const thumbnailUrl = (ctx: Context, instance: AboutSettings["instance"]): string =>
+    // The web app tells the generated pattern by its path, which the configured one never has.
+    instance.thumbnail === undefined
+        ? ctx.urls.url`/instance/thumbnail.png`
+        : ctx.urls.url`/instance/picture`;
+
 /** The instance as Mastodon's API describes it. */
 export const renderInstance = async (
     ctx: Context,
@@ -192,10 +199,17 @@ export const renderInstance = async (
         description: instance.description,
         usage: { users: { active_month: stats.activeMonth } },
         thumbnail: {
-            url: ctx.urls.url`/instance/thumbnail.png`,
-            description: "A pattern generated from the instance's domain name.",
+            url: thumbnailUrl(ctx, instance),
+            description: instance.thumbnail === undefined
+                ? "A pattern generated from the instance's domain name."
+                : "",
         },
-        icon: [],
+        icon: instance.icon
+            ? [{
+                src: ctx.urls.url`/instance/icon.png`,
+                size: `${instance.icon.width}x${instance.icon.height}`,
+            }]
+            : [],
         languages: [],
         configuration: configuration(
             ctx,

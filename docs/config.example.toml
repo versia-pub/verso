@@ -155,6 +155,10 @@ roles = [{ claim = "groups", contains = "social-admins", role = "Admin" }]
 name = "Example Social"
 # A short paragraph about it, in plain text.
 description = "A small place to talk."
+# Paths of image files. The icon is a square PNG. The thumbnail is a wide PNG, JPEG, WebP, GIF or
+# AVIF. Without one, a pattern is generated from the domain.
+# icon = "/etc/verso/icon.png"
+# thumbnail = "/etc/verso/thumbnail.jpg"
 # Who to contact about it. The account is a local one, by username.
 contact = { email = "admin@social.example", account = "admin" }
 # What people agree to follow there, each with an optional hint saying more. Each needs a unique

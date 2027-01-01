@@ -76,7 +76,9 @@ const countUsage = async (ctx: Context): Promise<Counts> => {
  * has no name for, so it reports `versia`, like Versia Server. Nobody can sign up, so registrations
  * are never open.
  */
-export const nodeInfoRoutes = (instance: Config["instance"]): readonly Route[] => {
+export const nodeInfoRoutes = (
+    instance: Pick<Config["instance"], "name" | "description">,
+): readonly Route[] => {
     const counts = cached(schemaSeconds * 1000, countUsage);
 
     return [

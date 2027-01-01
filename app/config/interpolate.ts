@@ -1,13 +1,15 @@
-/** Where `${env:…}` and `${file:…}` references in the config are read from. */
+/** Where the environment variables and files the config names are read from. */
 export type Sources = {
     readonly env: (name: string) => string | undefined;
     readonly readFile: (path: string) => Promise<string>;
+    readonly readBytes: (path: string) => Promise<Uint8Array<ArrayBuffer>>;
 };
 
 /** The process's own environment and files. */
 export const systemSources: Sources = {
     env: (name) => Deno.env.get(name),
     readFile: (path) => Deno.readTextFile(path),
+    readBytes: (path) => Deno.readFile(path),
 };
 
 export type Interpolated =
@@ -113,6 +115,10 @@ const pathText = (path: Path) =>
         typeof part === "number" ? `[${part}]` : index === 0 ? part : `.${part}`
     ).join("");
 
+/** Problems with the config, written as Zod writes its own. */
+export const problemsText = (problems: readonly Problem[]): string =>
+    problems.map(({ path, message }) => `✖ ${message}\n  → at ${pathText(path)}`).join("\n");
+
 /**
  * Replaces `${env:NAME}` and `${file:PATH}` in every string value with that environment variable or
  * file, so secrets can be kept out of the config file. Keys are left as they are. Problems name
@@ -124,8 +130,5 @@ export const interpolate = async (data: unknown, sources: Sources): Promise<Inte
 
     if (problems.length === 0) return { ok: true, data: filled };
 
-    const error = problems
-        .map(({ path, message }) => `✖ ${message}\n  → at ${pathText(path)}`)
-        .join("\n");
-    return { ok: false, error };
+    return { ok: false, error: problemsText(problems) };
 };

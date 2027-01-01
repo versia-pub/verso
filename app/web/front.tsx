@@ -11,6 +11,7 @@ import { seenOf } from "../notes/feed_access.ts";
 import { renderStatuses } from "../notes/render.ts";
 import { publicPage } from "../notes/timeline_queries.ts";
 import type { View } from "../http/views.tsx";
+import { thumbnailUrl } from "../instances/render.ts";
 import { Posts, postsShown } from "./status.tsx";
 
 /** The tags that describe the front page to link previews and search engines. */
@@ -26,9 +27,14 @@ const FrontHead = (props: { ctx: Context; title: string; description: string }) 
             <meta property="og:title" content={title} />
             {description && <meta property="og:description" content={description} />}
             <meta property="og:url" content={ctx.urls.url`/`} />
-            <meta property="og:image" content={ctx.urls.url`/instance/thumbnail.png`} />
-            <meta property="og:image:width" content={String(banner.width)} />
-            <meta property="og:image:height" content={String(banner.height)} />
+            <meta property="og:image" content={thumbnailUrl(ctx, ctx.settings.instance)} />
+            {/* A configured picture's size isn't known. */}
+            {ctx.settings.instance.thumbnail === undefined && (
+                <>
+                    <meta property="og:image:width" content={String(banner.width)} />
+                    <meta property="og:image:height" content={String(banner.height)} />
+                </>
+            )}
             <meta name="twitter:card" content="summary_large_image" />
         </>
     );

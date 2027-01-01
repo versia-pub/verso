@@ -93,7 +93,7 @@ export const defaultSettings: Settings = {
     previewCardMs: null,
     cacheRemoteMedia: true,
     remoteMediaMs: 30 * dayMs,
-    instance: Instance.parse({}),
+    instance: { ...Instance.parse({}), icon: undefined, thumbnail: undefined },
     limits: Limits.parse({}),
     auth: { issuers: [], dev_login: false, timeout_seconds: 15 },
     streaming: StreamingLimits.parse({}),
