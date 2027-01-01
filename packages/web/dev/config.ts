@@ -4,10 +4,9 @@
  */
 import { localDomain, remoteDomain } from "../src/lib/dev/domains.ts";
 
-/** What each instance says about itself, as TOML tables. */
+/** What each instance says about itself, as the rest of its `[instance]` table and those after it. */
 const about: Readonly<Record<string, string>> = {
     [localDomain]: `
-[instance]
 name = "Under the Stairs"
 description = "A small server for friends and friends of friends. Mostly trains and gardening."
 contact = { account = "nour", email = "nour@local.test" }
@@ -26,7 +25,6 @@ text = "Follow the rules. Accounts that break them can be limited or removed."
 updated = 2026-12-01
 `,
     [remoteDomain]: `
-[instance]
 name = "Remote test"
 `,
 };
@@ -39,10 +37,16 @@ export type InstanceOptions = {
     readonly origin: string;
     /** Where its database and media go. */
     readonly directory: string;
+    /** The path of its icon, a square PNG. */
+    readonly icon?: string;
+    /** The path of its picture. */
+    readonly thumbnail?: string;
 };
 
 /** Config TOML for an instance on SQLite with the development login on. */
-export const configFor = ({ domain, port, origin, directory }: InstanceOptions): string => `
+export const configFor = (
+    { domain, port, origin, directory, icon, thumbnail }: InstanceOptions,
+): string => `
 mode = "development"
 domain = "${domain}"
 database = { sqlite = "${directory}/verso.db" }
@@ -67,4 +71,8 @@ dev_login = true
 
 [logging]
 level = "warning"
+
+[instance]
+${icon === undefined ? "" : `icon = "${icon}"`}
+${thumbnail === undefined ? "" : `thumbnail = "${thumbnail}"`}
 ${about[domain] ?? ""}`;

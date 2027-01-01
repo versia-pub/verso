@@ -4,7 +4,8 @@
  * With `VERSO_DEV_REMOTE_PORT` it also runs a second instance, `remote.test`, next to the first,
  * `local.test`, and the two reach each other over a fake network. Versia needs a name with a dot.
  * With `VERSO_DEV_CONTROL_PORT` too, the browser can reach `remote.test` through a control server,
- * which also serves the seeds' photos from the folder at the absolute path `VERSO_DEV_PHOTOS`.
+ * which also serves the seeds' photos from the folder at the absolute path `VERSO_DEV_PHOTOS`. The
+ * first instance takes its icon and picture from there too.
  * @module
  */
 import { isAbsolute } from "node:path";
@@ -26,21 +27,28 @@ const portOf = (name: string): number => {
     return port;
 };
 
+/** What is at `path`, or `undefined` if nothing is. */
+const infoOf = (path: string): Promise<Deno.FileInfo | undefined> =>
+    Deno.stat(path).catch((error) => {
+        if (error instanceof Deno.errors.NotFound) return undefined;
+        throw error;
+    });
+
 /** Reads the folder in `VERSO_DEV_PHOTOS`, if it is set, or throws. */
 const photosFolder = async (): Promise<string | undefined> => {
     const path = Deno.env.get("VERSO_DEV_PHOTOS");
     if (path === undefined) return undefined;
 
-    const found = isAbsolute(path) && await Deno.stat(path).then(
-        (info) => info.isDirectory,
-        (error) => {
-            if (error instanceof Deno.errors.NotFound) return false;
-            throw error;
-        },
-    );
+    const found = isAbsolute(path) && (await infoOf(path))?.isDirectory;
     if (!found) throw new Error(`VERSO_DEV_PHOTOS isn't an absolute path to a folder: ${path}`);
 
     return path;
+};
+
+/** The path of the photo `name`, if the folder has it. */
+const photoAt = async (name: string): Promise<string | undefined> => {
+    const path = photos && `${photos}/${name}`;
+    return path && await infoOf(path) ? path : undefined;
 };
 
 const port = portOf("VERSO_DEV_PORT");
@@ -65,6 +73,8 @@ const instances = [
         port,
         origin: Deno.env.get("VERSO_DEV_ORIGIN") ?? `http://localhost:${port}`,
         directory: `${directory}/local`,
+        icon: await photoAt("server-icon.png"),
+        thumbnail: await photoAt("server-cover.jpg"),
     },
     ...(remotePort === undefined ? [] : [{
         domain: remoteDomain,

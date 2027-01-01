@@ -22,7 +22,8 @@ and follow requests. The dev server doesn't serve the pages Verso renders.
 
 To have the seeds use photos in place of generated pictures, set `VERSO_DEV_PHOTOS` to the absolute
 path of a folder of `<name>.jpg` files. The names are in `people.ts` and `stage.ts` in
-`packages/web/src/lib/dev`. A photo that's missing is generated.
+`packages/web/src/lib/dev`. A photo that's missing is generated. `local.test` also takes its icon
+from `server-icon.png` and its picture from `server-cover.jpg`, if they're there.
 
 ### Posting
 
