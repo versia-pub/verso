@@ -6,6 +6,8 @@ import type { CustomEmoji } from "../../api/mod.ts";
 import { TAG_PATTERN } from "./plain-text.ts";
 
 const SHORTCODE = "[a-zA-Z0-9_]{2,}";
+// A reaction names a remote emoji `:name@domain:`.
+const DOMAIN = "@[a-zA-Z0-9.-]+(?::[0-9]+)?";
 
 const escape = (text: string): string =>
     text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -47,7 +49,7 @@ export const emojiParts = (text: string, emojis: readonly CustomEmoji[]): TextPa
     const parts: TextPart[] = [];
 
     // Splitting on a group gives words at even indexes and shortcodes at odd ones.
-    text.split(new RegExp(`:(${SHORTCODE}):`)).forEach((piece, index) => {
+    text.split(new RegExp(`:(${SHORTCODE}(?:${DOMAIN})?):`)).forEach((piece, index) => {
         const emoji = index % 2 === 1 ? known.get(piece) : undefined;
 
         if (emoji !== undefined) parts.push({ type: "emoji", emoji });

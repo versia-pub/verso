@@ -83,3 +83,9 @@ Deno.test("a shortcode with an underscore names its emoji", () => {
         { type: "emoji", emoji: blobCat },
     ]);
 });
+
+Deno.test("text shows a remote emoji named with its domain, which may have a port", () => {
+    const remote = emoji("blob@a.example:8080");
+
+    assertEquals(emojiParts(":blob@a.example:8080:", [remote]), [{ type: "emoji", emoji: remote }]);
+});
