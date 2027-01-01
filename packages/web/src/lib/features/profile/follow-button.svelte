@@ -9,13 +9,21 @@ type Props = {
     relationship: Relationship;
     /** Always soft, even for a button that follows. */
     quiet?: boolean;
+    /** Small, and always soft, or without an edge when pressing it would unfollow. */
+    small?: boolean;
 };
 
-let { account, relationship, quiet = false }: Props = $props();
+let { account, relationship, quiet = false, small = false }: Props = $props();
 
 const app = useApp();
 
 const button = $derived(relationButton(relationship, `@${account.acct}`));
+
+const variant = $derived.by(() => {
+    if (small) return button.action === "unfollow" ? "ghost" : "soft";
+
+    return button.action === "follow" && !quiet ? "strong" : "soft";
+});
 
 // The store shows the change at once and puts it back if the server refuses.
 const press = (): void => {
@@ -27,7 +35,8 @@ const press = (): void => {
 </script>
 
 <Button
-    variant={button.action === "follow" && !quiet ? "strong" : "soft"}
+    {variant}
+    size={small ? "small" : undefined}
     aria-label={button.name}
     onclick={press}
 >

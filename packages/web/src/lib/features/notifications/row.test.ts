@@ -5,12 +5,12 @@ import { personOf } from "../../ui/person.ts";
 import {
     accountCount,
     expandLabel,
-    hasMore,
     hiddenCount,
     mergePeople,
     newestShownId,
     newNotificationsLabel,
     othersLabel,
+    peopleLeft,
     stackOf,
 } from "./row.ts";
 
@@ -52,11 +52,13 @@ Deno.test("labels count the accounts and the others", () => {
     assertEquals(newNotificationsLabel(3), "3 new notifications");
 });
 
-Deno.test("more accounts remain while some are unlisted, then while the page has a next", () => {
-    assertEquals(hasMore(14, 3, false, false), true);
-    assertEquals(hasMore(3, 3, false, false), false);
-    assertEquals(hasMore(14, 3, true, false), true);
-    assertEquals(hasMore(14, 14, true, true), false);
+Deno.test("the people left are those of the count, then those listed once all are", () => {
+    assertEquals(peopleLeft(14, 8, 4, false), 10);
+    assertEquals(peopleLeft(3, 3, 3, false), 0);
+    assertEquals(peopleLeft(14, 12, 4, true), 8);
+    assertEquals(peopleLeft(14, 12, 12, true), 0);
+    // Someone who joined the group since is listed, but not in an older count.
+    assertEquals(peopleLeft(5, 6, 4, false), 2);
 });
 
 Deno.test("merging people keeps the first of each account, in order", () => {

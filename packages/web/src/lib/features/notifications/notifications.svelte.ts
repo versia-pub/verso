@@ -3,18 +3,19 @@
  * @module
  */
 import type {
-    Account,
     Client,
     GroupedNotificationsResults,
     Notification,
+    NotificationGroup,
     NotificationType,
     PageQuery,
 } from "../../api/mod.ts";
 import type { Live } from "../../live/live.svelte.ts";
-import type { Page } from "../../load/paged-list.svelte.ts";
 import type { Feed } from "../../store/feed.ts";
 import { GROUPED_TYPES, groupKeyOf, loadGroups } from "../../store/groups.ts";
 import type { FeedState, StoreState } from "../../store/state.svelte.ts";
+import type { Store } from "../../store/store.ts";
+import { FollowList } from "../profile/follow-list.svelte.ts";
 import { FollowRequests } from "./requests.svelte.ts";
 import { Unread } from "./unread.svelte.ts";
 
@@ -35,6 +36,7 @@ export class NotificationsState {
 
     readonly #mentionsFeed: Feed;
     readonly #client: Client;
+    readonly #store: Store;
 
     /** `feed` holds every notification group; `requestCount` is how many follow requests there are. */
     constructor(client: Client, store: StoreState, feed: Feed, requestCount: number) {
@@ -42,6 +44,7 @@ export class NotificationsState {
             loadGroups(client, { ...query, types: MENTION_TYPES });
 
         this.#client = client;
+        this.#store = store.store;
         this.#mentionsFeed = store.store.groupFeed(MENTIONS, load);
         this.all = store.view("notifications", feed);
         this.mentions = store.groupFeed(MENTIONS, load);
@@ -59,9 +62,15 @@ export class NotificationsState {
         });
     }
 
-    /** Gets the first page of the accounts of a group. */
-    loadAccounts(groupKey: string): Promise<Page<Account>> {
-        return this.#client.groupedNotifications.accounts(groupKey);
+    /** A list of everyone in `group`, with the viewer's relationships with new followers. */
+    peopleOf({ group_key, type }: Pick<NotificationGroup, "group_key" | "type">): FollowList {
+        const { accounts, groupedNotifications } = this.#client;
+
+        return new FollowList({
+            list: (query) => groupedNotifications.accounts(group_key, query),
+            relationships: type === "follow" ? (ids) => accounts.relationships(ids) : undefined,
+            store: this.#store,
+        });
     }
 
     /** Takes in a newer count of follow requests. */

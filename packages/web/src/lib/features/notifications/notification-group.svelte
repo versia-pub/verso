@@ -1,8 +1,8 @@
 <script lang="ts">
-import type { Account, NotificationGroup } from "../../api/mod.ts";
-import type { Page } from "../../load/paged-list.svelte.ts";
+import type { NotificationGroup } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { type Person, personOf } from "../../ui/person.ts";
+import type { FollowList } from "../profile/follow-list.svelte.ts";
 import { domainOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import NotificationRequest from "./notification-request.svelte";
@@ -26,13 +26,13 @@ type Props = {
     compact?: boolean;
     /** Answers the follow requests. */
     requests: FollowRequests;
-    /** Gets the first page of the accounts of a group. */
-    loadAccounts: (groupKey: string) => Promise<Page<Account>>;
+    /** Makes the list of everyone in a group. */
+    peopleOf: (group: NotificationGroup) => FollowList;
     /** Called after a follow request in the row is answered, in place of focusing its outcome. */
     onanswered?: () => void;
 };
 
-let { groupKey, marker, compact = false, requests, loadAccounts, onanswered }: Props = $props();
+let { groupKey, marker, compact = false, requests, peopleOf, onanswered }: Props = $props();
 
 const app = useApp();
 
@@ -84,7 +84,7 @@ $effect(() => {
                     {icon}
                     {person}
                     {unread}
-                    {loadAccounts}
+                    {peopleOf}
                 />
             {:else if text.lead !== undefined}
                 <NotificationRequest

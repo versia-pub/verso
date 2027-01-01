@@ -1,11 +1,11 @@
 <script lang="ts">
-import type { Account, NotificationGroup, Status } from "../../api/mod.ts";
-import type { Page } from "../../load/paged-list.svelte.ts";
+import type { NotificationGroup, Status } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { collapse } from "../../ui/motion.ts";
 import type { Person } from "../../ui/person.ts";
 import EmojiText from "../../ui/status/emoji-text.svelte";
 import { postPath } from "../../ui/status/post-path.ts";
+import type { FollowList } from "../profile/follow-list.svelte.ts";
 import { domainOf } from "../status/app-status.ts";
 import NotificationAccounts from "./notification-accounts.svelte";
 import NotificationRow from "./notification-row.svelte";
@@ -24,17 +24,27 @@ type Props = {
     /** Looks up an account of the group. */
     person: (accountId: string) => Person;
     unread: boolean;
-    /** Gets the first page of the accounts of a group. */
-    loadAccounts: (groupKey: string) => Promise<Page<Account>>;
+    /** Makes the list of everyone in a group. */
+    peopleOf: (group: NotificationGroup) => FollowList;
 };
 
-let { group, status, text, icon, person, unread, loadAccounts }: Props = $props();
+let { group, status, text, icon, person, unread, peopleOf }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
 const listId = `${id}-accounts`;
 
 let expanded = $state(false);
+let list = $state.raw<FollowList>();
+
+const toggle = (): void => {
+    expanded = !expanded;
+    if (!expanded) return;
+
+    // Only the newest account of a group comes in full, so the names of the others load now.
+    list = peopleOf(group);
+    void list.loadMore();
+};
 
 const shown = $derived(status?.reblog ?? status);
 const href = $derived(shown === undefined ? undefined : postPath(shown));
@@ -111,17 +121,19 @@ const second = $derived(hasLine && (text.lead !== undefined || text.message !== 
             {count}
             {expanded}
             controls={listId}
-            ontoggle={() => (expanded = !expanded)}
+            ontoggle={toggle}
         />
-        {#if expanded}
+        {#if expanded && list !== undefined}
             <div class="notification-summary__list" id={listId} transition:collapse>
-                <NotificationAccounts
-                    {people}
-                    {count}
-                    groupKey={group.group_key}
-                    {loadAccounts}
-                    domain={domainOf(app)}
-                />
+                <!-- Opening it again while it closes brings a new list. -->
+                {#key list}
+                    <NotificationAccounts
+                        {people}
+                        {count}
+                        {list}
+                        domain={domainOf(app)}
+                    />
+                {/key}
             </div>
         {/if}
     {/if}

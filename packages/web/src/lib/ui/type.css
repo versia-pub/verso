@@ -138,6 +138,7 @@
     .notification-row__when,
     .notification-row__what,
     .notification-summary__about,
+    .notification-accounts__loading,
     .status-line,
     .status-header,
     .status-header__link,
@@ -212,6 +213,8 @@
     .notification-request__outcome,
     .notifications-panel__all,
     .side-nav-lists__link,
+    .person--inline,
+    .person--inline .person__name,
     .report-reasons__reason > .radio {
         font: var(--type-ui-sm);
     }

@@ -177,7 +177,7 @@ const leave = collapseAnswered({
                     marker={shownMarker}
                     {compact}
                     requests={notifications.requests}
-                    loadAccounts={(key) => notifications.loadAccounts(key)}
+                    peopleOf={(group) => notifications.peopleOf(group)}
                     onanswered={() => void focusAfterAnswer(list, key)}
                 />
             </FeedRow>

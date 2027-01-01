@@ -1,6 +1,7 @@
 import type { WebSocketRoute } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
 import { likeAll } from "./notification-fixtures.ts";
+import { followAs } from "./profile-fixtures.ts";
 
 test("reaches the end of notifications whose groups span older pages", async ({ page, browser }) => {
     await logIn(page, newUsername("notified"));
@@ -88,6 +89,56 @@ test("the account list of a group opens and closes while its button keeps focus"
     await expect(accounts).toHaveCount(0);
     await expect(stack).toHaveAttribute("aria-expanded", "false");
     await expect(stack).toBeFocused();
+});
+
+test("an opened group shows four people, then the rest from the keyboard", async ({ page, browser }) => {
+    await logIn(page, newUsername("popular"));
+    const mine = await post(page, await tokenOf(page), "Liked by five");
+    for (let i = 0; i < 5; i++) await likeAll(browser, [mine.id]);
+
+    await page.goto("/notifications");
+    await page.getByRole("button", { name: "Show all 5 accounts" }).click();
+    const people = page.locator(".notification-accounts").getByRole("listitem");
+    await expect(people).toHaveCount(4);
+
+    await page.getByRole("button", { name: "1 more" }).press("Enter");
+
+    await expect(people).toHaveCount(5);
+    await expect(people.nth(4)).toBeFocused();
+});
+
+test("an opened group of followers names everyone and follows back", async ({ page, browser }) => {
+    const name = newUsername("followed");
+    await logIn(page, name);
+    const followers = [newUsername("mira"), newUsername("sana")];
+    for (const follower of followers) {
+        const other = await browser.newPage();
+        await logIn(other, follower);
+        const token = await tokenOf(other);
+        const headers = { Authorization: `Bearer ${token}` };
+        const named = await other.request.patch("/api/v1/accounts/update_credentials", {
+            headers,
+            form: { display_name: `Name of ${follower}` },
+        });
+        expect(named.ok(), await named.text()).toBe(true);
+        await followAs(other, token, name);
+        await other.close();
+    }
+
+    await page.goto("/notifications");
+    await page.getByRole("button", { name: "Show all 2 accounts" }).click();
+    const accounts = page.locator(".notification-accounts");
+
+    for (const follower of followers) {
+        await expect(accounts.getByRole("link", { name: `Name of ${follower}` })).toBeVisible();
+    }
+
+    await accounts.getByRole("button", { name: `Follow back @${followers[0]}` }).click();
+
+    await expect(accounts.getByRole("button", { name: `Following @${followers[0]}, unfollow` }))
+        .toBeVisible();
+    await expect(accounts.getByRole("button", { name: `Follow back @${followers[1]}` }))
+        .toBeVisible();
 });
 
 test("Mentions and the unread count catch up after a reconnect", async ({ page, browser }) => {

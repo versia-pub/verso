@@ -12,18 +12,20 @@ type Props = {
     domain: string;
     /** Links the name to the profile, over the nearest positioned parent. */
     link?: boolean;
+    /** Puts the handle beside the name, in small text. */
+    inline?: boolean;
     /** Shown under the handle. */
     children?: Snippet;
 };
 
-let { who, domain, link = false, children }: Props = $props();
+let { who, domain, link = false, inline = false, children }: Props = $props();
 
 const href = $derived(link ? who.href : undefined);
 </script>
 
 <Avatar name={who.name} src={who.avatar}
     data-avatar={href === undefined ? undefined : avatarKey(who.acct)} />
-<span class="person">
+<span class="person" class:person--inline={inline}>
     <svelte:element
         this={href === undefined ? "span" : "a"}
         class={["person__name", "truncate", href !== undefined && "cover-link"]}
@@ -47,6 +49,38 @@ const href = $derived(link ? who.href : undefined);
         /* A wrapping row moves its button below once the text has less room than this. */
         flex: 1 1 5rem;
         min-width: 0;
+    }
+
+    /* One line: a handle with too little room wraps onto a second one, which is cut off. */
+    .person--inline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: var(--space-1);
+        height: 1lh;
+        overflow: hidden;
+
+        & > .person__name {
+            flex: none;
+            max-width: 100%;
+        }
+
+        & > :global(.account-handle) {
+            flex: 1 1 3rem;
+        }
+
+        & > :global(.account-handle:has(.account-handle__domain)) {
+            flex-basis: 5rem;
+        }
+
+        /* The domain is cut first here, as there isn't room for both. */
+        & :global(.account-handle__user) {
+            flex-shrink: 1;
+        }
+
+        & :global(.account-handle__domain) {
+            flex-shrink: 10000;
+        }
     }
 
     .person__name {

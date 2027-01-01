@@ -13,6 +13,9 @@ export type RowKind = "status" | "request" | "summary";
 /** How many avatars the stack shows. */
 const STACK = 3;
 
+/** How many people an opened group shows at first. */
+export const FIRST_PEOPLE = 4;
+
 /** What `type`'s row looks like. */
 export const rowKind = (type: NotificationType): RowKind => {
     // The store loads the replied-to posts of the same list of types.
@@ -55,13 +58,16 @@ export const newNotificationsLabel = (count: number): string => counted(count, "
 /** "1 other" or "5 others". */
 export const othersLabel = (count: number): string => counted(count, "other");
 
-/** Whether accounts are left to load: before the first page while some are unlisted, then until done. */
-export const hasMore = (
+/**
+ * How many people of a group aren't shown. `count` is only trusted until all are listed, as one
+ * account can cause several notifications.
+ */
+export const peopleLeft = (
     count: number,
     listed: number,
-    started: boolean,
+    shown: number,
     done: boolean,
-): boolean => started ? !done : count > listed;
+): number => (done ? listed : Math.max(count, listed)) - shown;
 
 /** The id of the newest notification among the groups at the top of the list, if any has loaded. */
 export const newestShownId = (
