@@ -6,6 +6,7 @@ A page's panel: the tab's title, the h1 and the bar that shows them.
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import BackButton from "./back-button.svelte";
+import { pageScroll } from "./page-scroll.svelte.ts";
 import Panel from "./panel.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
@@ -76,8 +77,10 @@ let {
     class={["page-panel", phoneBar && "page-panel--phone-bar", className]}
     {bar}
 >
-    <div class="page-panel__body">
-        {@render children()}
+    <div class="panel__scroll" {@attach pageScroll.attach}>
+        <div class="page-panel__body">
+            {@render children()}
+        </div>
     </div>
 </Panel>
 
@@ -118,32 +121,22 @@ let {
         margin-bottom: 0;
     }
 
-    @media (width >= 43.75em) {
+    @media screen and (width >= 43.75em) {
+        /* The window doesn't scroll, so it needs no room for a scrollbar. */
+        :global(:root:has(.page-panel)) {
+            scrollbar-gutter: auto;
+        }
+
+        :global(.page-panel) {
+            flex: 1 1 0;
+            min-height: 0;
+        }
+
+        /* Over the content, as its menus hang into it and a travelling post passes under it. */
         :global(.page-panel > .panel__bar) {
-            position: sticky;
-            top: 0;
+            position: relative;
             z-index: 3;
             background: var(--surface);
-        }
-
-        /* Keeps a focused element and its ring clear of the bar. */
-        :global(:root:has(.page-panel)) {
-            --ring-room: calc(var(--focus-width) + var(--focus-offset));
-        }
-
-        /* Not with a menu open: it lies over the bar, and focus in it would scroll the page. */
-        :global(:root:has(.page-panel):not(:has([popover="auto"]:popover-open))) {
-            scroll-padding-block-start: calc(var(--size-bar) + var(--ring-room));
-        }
-
-        /* A bar sits in that padding, so focus would scroll the page to clear it. Its menus scroll
-           by themselves. */
-        :global(:root:has(.page-panel) .panel__bar :not(:where([popover], [popover] *))) {
-            scroll-margin-block-start: calc(-1 * (var(--size-bar) + var(--ring-room)));
-        }
-
-        .page-panel__body {
-            --incoming-top: calc(var(--size-bar) + var(--space-4));
         }
     }
 

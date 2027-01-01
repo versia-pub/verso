@@ -81,11 +81,6 @@ $effect(() => {
         }
     }
 
-    /* The panel's bar holds it, and would give its rows the margin that keeps focus still. */
-    :global(:root .panel__bar) .search-drop :global(*) {
-        scroll-margin-block-start: 0;
-    }
-
     @media (prefers-reduced-motion: no-preference) {
         .search-drop.search-drop--waits {
             animation: search-drop-appear var(--duration-fast) var(--ease-out)

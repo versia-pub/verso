@@ -24,6 +24,7 @@ import { keepFocus } from "./keep-focus.ts";
 import ListFrame from "./list-frame.svelte";
 import ListNotice from "./list-notice.svelte";
 import { EXIT, motionMs } from "./motion.ts";
+import { pageScroll } from "./page-scroll.svelte.ts";
 import { TOP } from "./scrollers.ts";
 
 type Props = {
@@ -75,12 +76,12 @@ let {
     children,
 }: Props = $props();
 
-const feedWindow = new FeedWindow(() => feed, () => scroller);
+const scrolling = $derived(scroller ?? pageScroll.element);
+const feedWindow = new FeedWindow(() => feed, () => scrolling);
 provideFeedWindow(feedWindow);
 
 let asked = $state(false);
-let scrollY = $state(0);
-let scrollTop = $state(0);
+let top = $state(0);
 let settled = $state(false);
 
 const isEmpty = $derived(feed.ids.length === 0);
@@ -102,7 +103,7 @@ $effect(() => {
 });
 
 // Nothing moves under the viewer when the list is empty or they're at the top, so they go straight in.
-const straightIn = $derived(isEmpty || (scroller ? scrollTop : scrollY) <= TOP);
+const straightIn = $derived(isEmpty || top <= TOP);
 
 // Loads the newest page once, if it never was. A feed can hold just a post the viewer made, and a
 // saved one is refreshed by what shows it.
@@ -113,15 +114,15 @@ $effect(() => {
     });
 });
 
+const currentTop = (): number => scroller?.scrollTop ?? pageScroll.top;
+
 $effect(() => {
-    if (scroller === undefined) return;
-
-    const element = scroller;
-    const update = () => (scrollTop = element.scrollTop);
+    const target = scrolling ?? globalThis;
+    const update = () => (top = untrack(currentTop));
     update();
-    element.addEventListener("scroll", update, { passive: true });
+    target.addEventListener("scroll", update, { passive: true });
 
-    return () => element.removeEventListener("scroll", update);
+    return () => target.removeEventListener("scroll", update);
 });
 
 // Kit restores the scroll only after mounting the page, so until then the feed would seem to be at
@@ -131,7 +132,7 @@ $effect(() => {
     const settle = () => {
         if (!mounted) return;
 
-        scrollY = globalThis.scrollY;
+        top = untrack(currentTop);
         settled = true;
     };
 
@@ -166,7 +167,7 @@ $effect(() => {
 
 const showIncoming = (): void => {
     reveal();
-    (scroller ?? window).scrollTo({
+    (scrolling ?? window).scrollTo({
         top: 0,
         behavior: prefersReducedMotion.current ? "auto" : "smooth",
     });
@@ -181,8 +182,6 @@ const watchTop = (element: HTMLElement) => {
     return () => observer.disconnect();
 };
 </script>
-
-<svelte:window bind:scrollY />
 
 <ListFrame
     {firstLoad}
@@ -231,8 +230,7 @@ const watchTop = (element: HTMLElement) => {
 @layer components {
     .feed-list__incoming {
         position: sticky;
-        /* A page with a bar that sticks sets this, to clear it. */
-        top: var(--incoming-top, var(--space-4));
+        top: var(--space-4);
         z-index: 2;
         display: flex;
         justify-content: center;

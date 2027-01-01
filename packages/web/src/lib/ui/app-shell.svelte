@@ -183,7 +183,7 @@ afterNavigate(() => {
             env(safe-area-inset-right),
             calc((100vw - var(--app-shell-group)) / 2)
         );
-        /* How tall a side column is while it sticks. */
+        /* How tall a side column is while it sticks, and the main one around a page's panel. */
         --app-shell-height: calc(100dvh - var(--app-shell-gap) - var(--app-shell-end));
 
         display: grid;
@@ -243,6 +243,13 @@ afterNavigate(() => {
 
         &:focus {
             outline: none;
+        }
+    }
+
+    /* A page's panel scrolls its content, so it ends where the side columns do. */
+    @media screen and (width >= 43.75em) {
+        .app-shell__main:has(> :global(.page-panel)) {
+            height: var(--app-shell-height);
         }
     }
 

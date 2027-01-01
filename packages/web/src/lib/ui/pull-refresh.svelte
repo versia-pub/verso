@@ -1,6 +1,7 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import type { PageRefresh } from "../app/page-refresh.svelte.ts";
+import { pageScroll } from "./page-scroll.svelte.ts";
 import { HOLD, listenForPull } from "./pull-refresh.ts";
 import Spinner from "./spinner.svelte";
 
@@ -16,8 +17,11 @@ let indicator = $state<HTMLElement>();
 
 const offset = $derived(pulled ?? (refresh.running ? HOLD : 0));
 
+// `listenForPull` asks for `top` at once, so this listens again for a new scroller, which opens
+// unscrolled without a scroll event.
 $effect(() =>
     listenForPull({
+        top: () => pageScroll.top,
         ready: () => !refresh.running,
         move: (next) => (pulled = next),
         release: (far) => {

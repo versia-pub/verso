@@ -82,9 +82,11 @@ export const withMedia = async (
     page: Page,
     prefix: string,
     files = [red, blue],
+    path?: string,
 ): Promise<Locator> => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await logIn(page, newUsername(prefix));
+    if (path !== undefined) await page.goto(path);
     await page.getByRole("button", { name: "New post" }).filter({ visible: true }).first().click();
     const composer = page.getByRole("dialog", { name: "New post" });
     await composer.locator('input[type="file"]').setInputFiles(files);

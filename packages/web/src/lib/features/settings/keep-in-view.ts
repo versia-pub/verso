@@ -3,6 +3,7 @@
  * @module
  */
 import { tick } from "svelte";
+import { pageScroll } from "../../ui/page-scroll.svelte.ts";
 
 /**
  * Runs `change` and scrolls so `element` stays where it was in the viewport. The page's own
@@ -16,5 +17,5 @@ export const keepInView = async (element: Element, change: () => void): Promise<
     await tick();
 
     const shift = element.getBoundingClientRect().top - before;
-    if (shift !== 0) scrollBy({ top: shift, behavior: "instant" });
+    if (shift !== 0) pageScroll.scrollBy(shift);
 };

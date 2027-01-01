@@ -71,17 +71,6 @@ const tabs = $derived([
         margin-inline-start: calc(-1 * var(--tab-pad));
     }
 
-    :global(.notifications) {
-        container: notifications / inline-size;
-    }
-
-    /* Tabs that wrap make the bar taller than the room focus leaves for it. */
-    @container notifications (width < 22rem) {
-        :global(.notifications > .panel__bar) {
-            position: static;
-        }
-    }
-
     /* The top bar and the panel's edge are right above, so the ring is inside the tab. */
     .notifications__tabs :global(.tab) {
         outline-offset: calc(-1 * var(--focus-width));

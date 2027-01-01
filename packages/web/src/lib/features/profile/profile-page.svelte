@@ -293,7 +293,7 @@ $effect(() => {
 <style>
 @layer components {
     /* The rows follow the tabs and not the bar, so the first one draws their line. */
-    :global(.profile-page > .page-panel__body) {
+    :global(.profile-page .page-panel__body) {
         --first-divider: initial;
     }
 

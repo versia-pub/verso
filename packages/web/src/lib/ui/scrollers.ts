@@ -16,8 +16,8 @@ export const canScroll = (scrollers: readonly Scroller[], dy: number): boolean =
         dy > 0 ? scrollTop > 0 : scrollHeight - clientHeight - scrollTop >= 1
     );
 
-/** The elements from `target` up to `end` that scroll up and down. */
-export const scrollersOf = (target: Element, end: Element): Element[] => {
+/** The elements from `target` up to `end`, or the root, that scroll up and down. */
+export const scrollersOf = (target: Element, end?: Element): Element[] => {
     const found: Element[] = [];
     for (let element: Element | null = target; element !== null; element = element.parentElement) {
         if (/auto|scroll/.test(getComputedStyle(element).overflowY)) found.push(element);

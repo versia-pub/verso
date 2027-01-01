@@ -9,7 +9,7 @@ import "../lib/ui/view-transition.css";
 import "../lib/ui/type.css";
 import { untrack } from "svelte";
 import { version } from "$app/env";
-import { afterNavigate, beforeNavigate, onNavigate, pushState } from "$app/navigation";
+import { onNavigate, pushState } from "$app/navigation";
 import { page } from "$app/state";
 import { MediaQuery } from "svelte/reactivity";
 import { createClient } from "../lib/api/mod.ts";
@@ -32,17 +32,11 @@ import { LaunchSaver } from "../lib/app/launch-saver.svelte.ts";
 import { launchStore } from "../lib/app/launch-store.ts";
 import { savedHomeOnce } from "../lib/app/launch.ts";
 import PageDialogs from "../lib/app/page-dialogs.svelte";
+import PageScrollKeeper from "../lib/app/page-scroll-keeper.svelte";
 import { Reconnect } from "../lib/app/reconnect.svelte.ts";
 import { crossfade, transitionNavigation } from "../lib/app/view-transition-dom.ts";
 import { registerServiceWorker } from "../lib/app/service-worker.ts";
 import { Runtime } from "../lib/app/runtime.svelte.ts";
-import {
-    keepsScroll,
-    recalledScroll,
-    rememberScroll,
-    restoresScroll,
-    scrollEntries,
-} from "../lib/app/tab-scroll.ts";
 import { EmojiState } from "../lib/features/emoji/emoji-state.svelte.ts";
 import type { HistoryTarget } from "../lib/features/history/history.ts";
 import type { ListTarget } from "../lib/features/lists/list-target.ts";
@@ -72,28 +66,6 @@ let { children, data }: LayoutProps = $props();
 const launch = untrack(() => data.launch);
 
 onNavigate(transitionNavigation);
-
-beforeNavigate(({ from }) => {
-    const store = runtime.current?.store;
-    const entries = scrollEntries(session.current?.acct);
-    if (store === undefined || from === null || !keepsScroll(entries, from.url.pathname)) {
-        return;
-    }
-
-    rememberScroll(store, from.url.pathname, globalThis.scrollY);
-});
-
-// Registered before the feed list's, which reads the scroll Kit and this set.
-afterNavigate(({ type, from, to }) => {
-    const store = runtime.current?.store;
-    if (store === undefined || type === undefined || to === null) return;
-    const entries = scrollEntries(session.current?.acct);
-    // Kit's types say otherwise, but `url` is null on the first load.
-    if (!restoresScroll(entries, type, from?.url?.pathname, to.url.pathname)) return;
-
-    const y = recalledScroll(store, to.url.pathname);
-    if (y !== undefined) globalThis.scrollTo({ top: y, behavior: "instant" });
-});
 
 const pageTopBar = new PageTopBar();
 const context = browserContext();
@@ -480,6 +452,9 @@ const mediaViewer = lazyDialog({
 {#snippet settingsMenu()}
     <SettingsMenu />
 {/snippet}
+
+<!-- Before every page, so that its `afterNavigate` runs before theirs. -->
+<PageScrollKeeper />
 
 {#if bare}
     {@render children()}

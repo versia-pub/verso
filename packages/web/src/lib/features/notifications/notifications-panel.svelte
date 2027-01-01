@@ -50,7 +50,7 @@ const select = (tab: string): void => {
     {/snippet}
 
     <div
-        class="notifications-panel__scroll"
+        class="notifications-panel__scroll panel__scroll"
         role="tabpanel"
         id="{id}-panel"
         aria-labelledby="{id}-tab-{selected}"
@@ -102,15 +102,6 @@ const select = (tab: string): void => {
     /* The panel clips and the tabs reach its edge, so the ring is inside the tab. */
     .notifications-panel__tabs :global(.tab) {
         outline-offset: calc(-1 * var(--focus-width));
-    }
-
-    .notifications-panel__scroll {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        min-height: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
     }
 
     /* A hit area that takes no space, so it leaves the link where it is. */

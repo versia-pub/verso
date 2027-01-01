@@ -12,6 +12,7 @@ import LoginPrompt from "../../ui/login-prompt.svelte";
 import { reveal } from "../../ui/motion.ts";
 import NotFound from "../../ui/not-found.svelte";
 import PagePanel from "../../ui/page-panel.svelte";
+import { pageScroll } from "../../ui/page-scroll.svelte.ts";
 import PageStatus from "../../ui/page-status.svelte";
 import SkeletonPost from "../../ui/skeleton/skeleton-post.svelte";
 import SkeletonRows from "../../ui/skeleton/skeleton-rows.svelte";
@@ -149,24 +150,25 @@ const arrive = (node: Element, reply: boolean): TransitionConfig =>
     reply && lateFor === id ? reveal(node) : { duration: 0 };
 
 // Puts the opened post at `from`, where it was before the ancestors came in, or else at the top of
-// the window, under the bar or the phone's top bar, so no part of the post above it shows.
+// the page, under the bar or the phone's top bar, so no part of the post above it shows.
 const holdFocal = (from: number | undefined): void => {
     const to = main?.getBoundingClientRect().top;
     if (to === undefined) return;
 
     if (from === undefined) main?.scrollIntoView({ block: "start", behavior: "instant" });
-    else window.scrollBy({ top: to - from, behavior: "instant" });
+    else pageScroll.scrollBy(to - from);
 };
 
-// When the room shows, and again after Kit's own scroll to the top, which going back or forward
-// doesn't do.
+// When the room shows, and again after a navigation has scrolled to the top, which going back or
+// forward does only without a place to return to.
 $effect(() => {
     if (roomAbove && main !== undefined) untrack(() => holdFocal(undefined));
 });
 afterNavigate(({ type, from, to }) => {
     // Kit's types say otherwise, but `url` is null on the first load.
     const moved = from?.url?.pathname !== to?.url?.pathname;
-    if (type !== "popstate" && moved && roomAbove) holdFocal(undefined);
+    const toTop = type !== "popstate" || pageScroll.top === 0;
+    if (toTop && moved && roomAbove) holdFocal(undefined);
 });
 </script>
 
@@ -308,19 +310,21 @@ afterNavigate(({ type, from, to }) => {
         --first-divider: initial;
     }
 
-    /* Room for the page to scroll the opened post up to where it sits without ancestors. */
-    .thread__main--below {
-        min-height: calc(100dvh - var(--size-bar));
-    }
-
-    /* Right under the bar, without the room that the scroll padding leaves for a focus ring. */
     @media (width >= 43.75em) {
+        /* Right under the bar, without the room that the scroll padding leaves for a focus ring. */
         .thread__main {
             scroll-margin-block-start: calc(-1 * var(--ring-room));
+        }
+
+        /* Room to scroll the opened post up to where it sits without ancestors: as tall as what
+           shows under the bar. */
+        .thread__main--below {
+            min-height: calc(var(--app-shell-height) - var(--size-bar) - 2 * var(--line));
         }
     }
 
     @media (width < 43.75em) {
+        /* Room to scroll the opened post up to where it sits without ancestors. */
         .thread__main--below {
             min-height: calc(100dvh - var(--size-top-bar));
         }

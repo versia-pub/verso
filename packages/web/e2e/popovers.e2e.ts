@@ -50,7 +50,8 @@ const expectEvenGutter = async (page: Page): Promise<number[]> => {
 };
 
 test("the scrollbar's gutter is dimmed with the page beside a dialog and a sheet over it", async ({ page }) => {
-    const composer = await withMedia(page, "gutter");
+    // The window scrolls Settings, so it has the gutter that other wide pages don't.
+    const composer = await withMedia(page, "gutter", undefined, "/settings");
 
     const dimmed = await expectEvenGutter(page);
 
@@ -67,15 +68,6 @@ test("the scrollbar's gutter is dimmed with the page beside a dialog and a sheet
     const dimmer = await expectEvenGutter(page);
 
     expect(dimmer[0]).toBeLessThan(dimmed[0]);
-});
-
-test("the scrollbar's gutter is dimmed with the page beside a sheet alone", async ({ page }) => {
-    await logInLister(page);
-    await page.goto("/lists");
-    await page.getByRole("button", { name: "New list" }).click();
-    await expect(page.getByRole("dialog", { name: "New list" })).toBeVisible();
-
-    await expectEvenGutter(page);
 });
 
 test("less transparency dims the page more behind a dialog, without blurring it", async ({ page }) => {

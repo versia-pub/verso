@@ -18,6 +18,8 @@ export const pullOffset = (dy: number): number =>
 
 /** What `listenForPull` asks and tells. */
 export type PullOptions = {
+    /** Where the page is scrolled to. */
+    top: () => number;
     /** Whether a pull may start now. */
     ready: () => boolean;
     /** Puts the page `offset` px down, under the finger. */
@@ -37,7 +39,7 @@ type Finger = {
 };
 
 /** Follows one finger pulling the page down, until the returned function is called. */
-export const listenForPull = ({ ready, move, release }: PullOptions): () => void => {
+export const listenForPull = ({ top, ready, move, release }: PullOptions): () => void => {
     let finger: Finger | undefined;
 
     /** Lets go without refreshing. */
@@ -65,7 +67,7 @@ export const listenForPull = ({ ready, move, release }: PullOptions): () => void
         ) return;
         const area = target.closest("main, header.top-bar");
         const zoomed = (globalThis.visualViewport?.scale ?? 1) > 1;
-        if (area === null || globalThis.scrollY > 0 || zoomed || !ready()) return;
+        if (area === null || top() > 0 || zoomed || !ready()) return;
 
         const { clientX: x, clientY: y } = touch;
         finger = { x, y, target, area, pulling: false, offset: 0 };
@@ -118,7 +120,7 @@ export const listenForPull = ({ ready, move, release }: PullOptions): () => void
 
     // Only at the top, so that scrolling further down never waits for script.
     const onscroll = (): void => {
-        if (globalThis.scrollY <= 0) {
+        if (top() <= 0) {
             document.addEventListener("touchmove", ontouchmove, { passive: false, signal });
         } else {
             document.removeEventListener("touchmove", ontouchmove);
@@ -128,8 +130,12 @@ export const listenForPull = ({ ready, move, release }: PullOptions): () => void
     document.addEventListener("touchstart", ontouchstart, { passive: true, signal });
     document.addEventListener("touchend", ontouchend, { signal });
     document.addEventListener("touchcancel", drop, { signal });
-    globalThis.addEventListener("scroll", onscroll, { passive: true, signal });
+    // In the capture phase, as the scroll of a panel doesn't bubble.
+    globalThis.addEventListener("scroll", onscroll, { passive: true, capture: true, signal });
     onscroll();
 
-    return () => listeners.abort();
+    return () => {
+        drop();
+        listeners.abort();
+    };
 };

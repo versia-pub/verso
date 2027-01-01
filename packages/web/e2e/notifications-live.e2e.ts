@@ -10,7 +10,9 @@ import {
     test,
     tokenOf,
 } from "./fixtures.ts";
+import { settled } from "./media-fixtures.ts";
 import { likeAll } from "./notification-fixtures.ts";
+import { scrollPageTo, scrollTop } from "./page-scroll.ts";
 
 /** Notes each row of the list that animates from now on, and gives their text when called. */
 const recordGrowing = async (page: Page): Promise<() => Promise<string[]>> => {
@@ -86,12 +88,14 @@ test("a live notification grows into an empty list", async ({ page, browser }) =
 test("a row pushed down by a newer arrival doesn't grow in", async ({ page, browser }) => {
     const { older, newer, live, rows } = await openLiked(page, browser);
     // Arrivals wait behind the pill, so these are shown together.
-    await page.setViewportSize({ width: 800, height: 120 });
-    await page.mouse.wheel(0, 200);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(8);
+    await page.setViewportSize({ width: 800, height: 260 });
+    await scrollPageTo(page, 200);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(8);
     await likeAll(browser, [live.id, newer.id, older.id]);
     const pill = page.getByRole("button", { name: "3 new notifications" });
     await expect(pill).toBeVisible();
+    // A click on a pill still moving scrolls the page to retry, which brings the rows in.
+    await settled(page);
     const grown = await recordGrowing(page);
 
     await pill.click();

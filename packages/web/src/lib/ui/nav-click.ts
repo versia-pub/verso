@@ -5,6 +5,7 @@
 import { prefersReducedMotion } from "svelte/motion";
 import { staysOnPage } from "../app/tab-scroll.ts";
 import type { NavPlace } from "../routes/nav.ts";
+import { pageScroll } from "./page-scroll.svelte.ts";
 import { TOP } from "./scrollers.ts";
 
 /**
@@ -20,10 +21,10 @@ export const onNavClick = (
     if (!staysOnPage(event, entry, pathname, refresh !== undefined)) return;
 
     event.preventDefault();
-    if (refresh !== undefined && globalThis.scrollY <= TOP) {
+    if (refresh !== undefined && pageScroll.top <= TOP) {
         refresh();
     } else {
         const behavior = prefersReducedMotion.current ? "auto" : "smooth";
-        globalThis.scrollTo({ top: 0, behavior });
+        pageScroll.scrollTo(0, behavior);
     }
 };
