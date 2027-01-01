@@ -24,7 +24,7 @@
     :where(h1, h2, h3, h4),
     .title,
     .brand-mark--letter,
-    .side-nav__title {
+    .server-card__title {
         font: var(--type-heading);
     }
 
@@ -87,7 +87,8 @@
     .poll-results__percent,
     .number-stepper__field,
     .swatch-picker__swatch--custom,
-    .side-nav__brand .brand-mark--letter {
+    .server-details__label,
+    .server-card .brand-mark--letter {
         font: var(--type-name);
     }
 
@@ -103,7 +104,12 @@
     .account-handle,
     .account-menu__acct,
     .status-author__address,
-    .side-nav__domain,
+    .server-card__domain,
+    .server-about__domain,
+    .server-details__facts,
+    .server-details__hint,
+    .server-details__email,
+    .server-details__version,
     .profile-person__bio,
     .profile-chips,
     .profile-counts,

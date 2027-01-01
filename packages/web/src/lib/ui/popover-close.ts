@@ -55,13 +55,13 @@ export const closeOnScrim = (isSheet: () => boolean): Attachment<HTMLElement> =>
     };
 };
 
-/** Closes a popover that is a bottom sheet once focus moves out of it, to what it may cover. */
-export const closeOnLeave = (isSheet: () => boolean): Attachment<HTMLElement> => (popover) => {
+/** Closes a popover once focus moves out of it, while it covers what focus may move to. */
+export const closeOnLeave = (covers: () => boolean): Attachment<HTMLElement> => (popover) => {
     const onfocusout = ({ relatedTarget }: FocusEvent): void => {
         // There is no related target when the window loses focus or a focused element is removed.
         if (!(relatedTarget instanceof Node) || popover.contains(relatedTarget)) return;
 
-        if (isSheet()) popover.hidePopover();
+        if (covers()) popover.hidePopover();
     };
     popover.addEventListener("focusout", onfocusout);
 

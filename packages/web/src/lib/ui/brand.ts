@@ -14,3 +14,10 @@ export const brandIcon = (icons: Instance["icon"]): string | undefined => {
         undefined,
     )?.src;
 };
+
+/**
+ * The URL of the picture someone chose for the instance, not of its generated pattern, whose path
+ * is from `app/instances/routes.ts`.
+ */
+export const brandPicture = ({ thumbnail }: Pick<Instance, "thumbnail">): string | undefined =>
+    new URL(thumbnail.url).pathname === "/instance/thumbnail.png" ? undefined : thumbnail.url;

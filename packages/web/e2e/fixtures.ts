@@ -25,12 +25,7 @@ export { expect };
 /** Changes what the server says about itself, and what it shows to visitors. */
 export const describeAs = async (
     page: Page,
-    { anonymous, ...changes }: {
-        title?: string;
-        description?: string;
-        icon?: [];
-        anonymous?: [];
-    },
+    { anonymous, ...changes }: Record<string, unknown> & { anonymous?: [] },
 ): Promise<void> => {
     await page.route("**/api/v2/instance", async (route) => {
         const response = await route.fetch();

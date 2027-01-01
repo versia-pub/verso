@@ -354,6 +354,32 @@ test.describe("on a wide screen", () => {
         ignoredConsoleErrors: [/status of 404/],
     });
 
+    test("a server's panel fits its long name, description and rules", async ({ page }) => {
+        const word = "a".repeat(80);
+        await describeAs(page, {
+            title: word,
+            description: word,
+            rules: [{ id: "1", text: word, hint: word, translations: {} }],
+        });
+        await page.goto("/");
+        await enlarge(page);
+
+        await page.getByRole("banner").getByRole("button", { name: new RegExp(`^${word}`) })
+            .click();
+        const about = page.getByRole("dialog", { name: word });
+        await expect(about.getByRole("listitem")).toBeVisible();
+        await settled(page);
+
+        await expectFits(page, about, "the server's panel");
+
+        // The name alone fills a short window, and the rest has to stay in reach.
+        await page.setViewportSize({ width: 1280, height: 600 });
+        await about.hover();
+        await page.mouse.wheel(0, 10_000);
+
+        await expect(about.getByText(/^Verso \S+$/)).toBeInViewport();
+    });
+
     test("a very long tag wraps, and a very long list title leaves Search in the card", async ({ page }) => {
         const tag = "long".repeat(40);
 

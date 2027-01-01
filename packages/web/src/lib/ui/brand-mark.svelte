@@ -11,13 +11,18 @@ type Props = HTMLAttributes<HTMLElement> & {
 
 let { instance, size, class: className, ...rest }: Props = $props();
 
-const icon = $derived(instance === undefined ? undefined : brandIcon(instance.icon));
+// The instance, not the URL, so its next load tries the icon again.
+let failed = $state.raw<Instance>();
+
+const icon = $derived(
+    instance === undefined || instance === failed ? undefined : brandIcon(instance.icon),
+);
 const initial = $derived(Array.from(instance?.title ?? "Verso")[0]?.toUpperCase());
 const classes = $derived(["brand-mark", size === "large" && "brand-mark--large", className]);
 </script>
 
 {#if icon !== undefined}
-    <img {...rest} class={classes} src={icon} alt="" />
+    <img {...rest} class={classes} src={icon} alt="" onerror={() => failed = instance} />
 {:else}
     <span {...rest} class={[classes, "brand-mark--letter"]} aria-hidden="true">{initial}</span>
 {/if}
@@ -40,14 +45,12 @@ const classes = $derived(["brand-mark", size === "large" && "brand-mark--large",
     }
 
     .brand-mark--letter {
-        --edge: var(--border);
-
         align-items: center;
         justify-content: center;
-        border: var(--line) solid var(--edge);
-        box-shadow: var(--edge-ring);
-        background: var(--surface);
-        color: var(--text);
+        /* Forced colors draw it, as they drop the fill. */
+        border: var(--line) solid transparent;
+        background: var(--here);
+        color: var(--on-here);
     }
 }
 </style>

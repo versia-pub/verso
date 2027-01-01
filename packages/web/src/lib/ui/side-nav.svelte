@@ -8,12 +8,12 @@ import { currentEntry, type NavEntry } from "../routes/nav.ts";
 import type { Session } from "../session/state.svelte.ts";
 import AccountMenu from "./account-menu.svelte";
 import { useApp } from "./app-context.ts";
-import BrandMark from "./brand-mark.svelte";
 import Button from "./button.svelte";
 import CountBadge from "./count-badge.svelte";
 import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
 import ScrollFade from "./scroll-fade.svelte";
+import ServerCard from "./server-panel/server-card.svelte";
 import SideNavLists from "./side-nav-lists.svelte";
 
 type Props = HTMLAttributes<HTMLElement> & {
@@ -52,22 +52,11 @@ const lists = $derived(viewerLists(app));
 const onList = $derived(lists?.lists.some(({ id }) => listHref(id) === pathname) ?? false);
 // An open list is current itself.
 const current = $derived(onList ? undefined : currentEntry(entries, pathname));
-const title = $derived(instance?.title ?? "Verso");
 </script>
 
 <header {...rest} class="side-nav">
     {#if menu === undefined}
-        <div class="side-nav__brand">
-            <BrandMark {instance} />
-            <div class="side-nav__names">
-                <p class="side-nav__title" {title}>
-                    {title}
-                </p>
-                {#if instance !== undefined && instance.domain !== title}
-                    <p class="side-nav__domain">{instance.domain}</p>
-                {/if}
-            </div>
-        </div>
+        <ServerCard {instance} />
     {/if}
 
     <nav class="side-nav__nav" aria-label={menu === undefined ? "Main" : menuLabel}>
@@ -122,6 +111,7 @@ const title = $derived(instance?.title ?? "Verso");
         --side-nav-inset: var(--space-2);
         /* The server's icon, the links' icons and the avatar are centred in this width. */
         --side-nav-lead: var(--size-avatar-sm);
+        --side-nav-height: calc(100dvh - var(--space-5) - var(--app-shell-end, var(--space-5)));
         position: sticky;
         -webkit-touch-callout: none;
         user-select: none;
@@ -133,42 +123,7 @@ const title = $derived(instance?.title ?? "Verso");
         padding-block: var(--space-3);
         min-width: 12.5rem;
         max-width: var(--side-nav-width);
-        height: calc(100dvh - var(--space-5) - var(--app-shell-end, var(--space-5)));
-    }
-
-    .side-nav__brand {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        padding-inline: var(--side-nav-inset);
-    }
-
-    .side-nav__brand :global(.brand-mark) {
-        width: var(--side-nav-lead);
-        height: var(--side-nav-lead);
-    }
-
-    .side-nav__names {
-        min-width: 0;
-    }
-
-    .side-nav__title,
-    .side-nav__domain {
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .side-nav__title {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        overflow: hidden;
-        text-wrap: balance;
-    }
-
-    .side-nav__domain {
-        color: var(--muted);
+        height: var(--side-nav-height);
     }
 
     .side-nav__nav {
