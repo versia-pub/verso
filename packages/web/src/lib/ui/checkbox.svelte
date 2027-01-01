@@ -10,11 +10,13 @@ type Props = Omit<HTMLInputAttributes, "type" | "checked" | "onchange" | "childr
     onChange: (checked: boolean) => void;
     /** A muted line under the label. */
     description?: string;
+    /** The language of `description`, if it isn't the page's. */
+    descriptionLang?: string;
     /** The label text. */
     children: Snippet;
 };
 
-let { checked, onChange, description, children, ...rest }: Props = $props();
+let { checked, onChange, description, descriptionLang, children, ...rest }: Props = $props();
 
 const id = $props.id();
 </script>
@@ -30,7 +32,7 @@ const id = $props.id();
     {#if description === undefined}
         {@render children()}
     {:else}
-        <OptionText {id} {description}>{@render children()}</OptionText>
+        <OptionText {id} {description} {descriptionLang}>{@render children()}</OptionText>
     {/if}
 </label>
 

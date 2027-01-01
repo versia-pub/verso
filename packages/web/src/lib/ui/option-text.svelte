@@ -5,17 +5,25 @@ type Props = {
     /** The hint's id, for the control's `aria-describedby`. */
     id: string;
     description: string;
+    /** The language of `description`, if it isn't the page's. */
+    descriptionLang?: string;
     /** The label. */
     children: Snippet;
 };
 
-let { id, description, children }: Props = $props();
+let { id, description, descriptionLang, children }: Props = $props();
 </script>
 
 <span class="option-text">
     <span>{@render children()}</span>
     <!-- Hidden, or it would be in the control's name too and read twice. -->
-    <span class="option-text__description" {id} dir="auto" aria-hidden="true">{description}</span>
+    <span
+        class="option-text__description"
+        {id}
+        lang={descriptionLang}
+        dir="auto"
+        aria-hidden="true"
+    >{description}</span>
 </span>
 
 <style>

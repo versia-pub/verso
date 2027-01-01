@@ -4,6 +4,7 @@ import Checkbox from "../../ui/checkbox.svelte";
 import ErrorText from "../../ui/error-text.svelte";
 import { conceal, reveal } from "../../ui/motion.ts";
 import Radio from "../../ui/radio.svelte";
+import { ruleIn } from "../../ui/server-panel/about.ts";
 import { reasonsFor, type ReportProblem } from "./report.ts";
 
 type Props = {
@@ -70,13 +71,15 @@ const tick = (ruleId: string, ticked: boolean): void => {
                         <ErrorText class="report-reasons__error" id={rulesError} text="Choose at least one rule" />
                     {/if}
                     {#each rules as rule (rule.id)}
+                        {@const { text, hint, lang } = ruleIn(rule, navigator.languages)}
                         <Checkbox
                             checked={ruleIds.includes(rule.id)}
                             aria-invalid={rulesError !== undefined || undefined}
                             onChange={(ticked) => tick(rule.id, ticked)}
-                            description={rule.hint === "" ? undefined : rule.hint}
+                            description={hint === "" ? undefined : hint}
+                            descriptionLang={lang}
                         >
-                            <span class="report-reasons__text" dir="auto">{rule.text}</span>
+                            <span class="report-reasons__text" {lang} dir="auto">{text}</span>
                         </Checkbox>
                     {/each}
                 </fieldset>
