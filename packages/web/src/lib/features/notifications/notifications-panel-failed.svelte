@@ -25,7 +25,7 @@ import Panel from "../../ui/panel.svelte";
     :global(.notifications-panel-failed) {
         --post-inset: var(--space-4);
 
-        height: calc(100dvh - 2 * var(--space-5));
+        height: var(--app-shell-height);
     }
 }
 </style>

@@ -24,9 +24,14 @@ const detail = $derived(
     {#if session.signedIn}
         <Menu>
             {#snippet children(trigger)}
-                <button {...trigger} type="button" class="account-menu__button">
+                <button
+                    {...trigger}
+                    type="button"
+                    class="account-menu__button"
+                    title={name}
+                >
                     <Avatar {name} src={account?.avatar_static} />
-                    <span class="account-menu__text">
+                    <span class="account-menu__text visually-hidden-icons">
                         <span class="account-menu__name truncate">{name}</span>
                         <span class="account-menu__acct truncate">{detail}</span>
                     </span>
@@ -58,7 +63,7 @@ const detail = $derived(
 
     .account-menu :global(.account-menu__login) {
         min-height: var(--size-touch);
-        border-radius: var(--radius-lg);
+        border-radius: var(--side-nav-round);
     }
 
     /* Wider than the button by its padding and border, so its rows line up with the button's edges. */
@@ -85,7 +90,7 @@ const detail = $derived(
             calc(var(--space-3) - var(--line));
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
-        border-radius: var(--radius-lg);
+        border-radius: var(--side-nav-round);
         background: linear-gradient(var(--button-tint), var(--button-tint)), var(--surface);
         color: var(--text);
         text-align: start;
@@ -113,6 +118,34 @@ const detail = $derived(
         color: var(--muted);
         direction: ltr;
         unicode-bidi: isolate;
+    }
+
+    @media (43.75em <= width < 61.25em) {
+        .account-menu__button {
+            position: relative;
+            justify-content: center;
+            width: var(--size-touch);
+            min-height: var(--size-touch);
+            margin-inline: auto;
+            padding: 0;
+            border-radius: var(--radius-md);
+        }
+
+        .account-menu__button > :global(.lucide) {
+            display: none;
+        }
+
+        .account-menu :global(.account-menu__login) {
+            --button-padding: 0px;
+
+            border-radius: var(--radius-md);
+        }
+
+        .account-menu :global(.popover-menu) {
+            --popover-width: 19rem;
+
+            margin-left: 0;
+        }
     }
 
     .account-menu__button[aria-expanded="true"] {

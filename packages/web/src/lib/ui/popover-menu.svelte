@@ -171,8 +171,8 @@ const isSheet = (): boolean => !anchored && isPhone();
     /* Without anchor positioning: above the side nav's account button, below the top bar. */
     @supports not (anchor-name: --x) {
         .popover-menu--above {
-            bottom: calc(var(--space-5) + var(--size-target) + var(--space-5));
-            left: max(var(--space-5), env(safe-area-inset-left));
+            bottom: calc(var(--app-shell-gap, var(--space-3)) + var(--size-row) + var(--space-2));
+            inset-inline-start: var(--app-shell-start, var(--space-3));
             width: min(var(--popover-width, 15rem), calc(100vw - 2 * var(--space-4)));
             margin: 0;
         }

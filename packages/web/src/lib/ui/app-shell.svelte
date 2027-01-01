@@ -38,7 +38,7 @@ type Props = HTMLAttributes<HTMLDivElement> & {
     topBar?: TopBarContent;
     /** The search button and field of the phone's top bar, for content that has them. */
     topBarSearch?: Snippet;
-    /** Lets the main column run on under the side column's track, for a page with no side column. */
+    /** Lets the main column run on over the side column's track, for a page with no side column. */
     wide?: boolean;
     /** Whether a signed-in viewer's phone has the floating New post button. */
     fab?: boolean;
@@ -109,7 +109,6 @@ afterNavigate(() => {
     class="app-shell"
     class:app-shell--tabs={tabs.length > 1}
     class:app-shell--fab={hasFab}
-    class:app-shell--aside={aside !== undefined}
     class:app-shell--wide={wide}
 >
     <SideNav
@@ -170,34 +169,53 @@ afterNavigate(() => {
     .app-shell {
         --fab-size: var(--size-fab);
         --app-shell-bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
-        --app-shell-nav-min: 12.5rem;
-        --app-shell-aside-min: 0px;
-        --app-shell-end: max(var(--space-5), env(safe-area-inset-bottom));
-        /* Equal side tracks keep the main column on the viewport's centre while they fit. */
+        --app-shell-gap: var(--space-3);
+        --app-shell-end: max(var(--app-shell-gap), env(safe-area-inset-bottom));
+        --app-shell-side: 4.5rem;
+        --app-shell-main: 40rem;
+        --app-shell-group: calc(
+            var(--app-shell-side) + var(--app-shell-gap) + var(--app-shell-main)
+        );
+        /* Where the centred columns start, for popovers in browsers without anchor positioning. */
+        --app-shell-start: max(
+            var(--app-shell-gap),
+            env(safe-area-inset-left),
+            env(safe-area-inset-right),
+            calc((100vw - var(--app-shell-group)) / 2)
+        );
+        /* How tall a side column is while it sticks. */
+        --app-shell-height: calc(100dvh - var(--app-shell-gap) - var(--app-shell-end));
+
         display: grid;
-        grid-template-columns:
-            minmax(var(--app-shell-nav-min), 1fr) minmax(0, 42.5rem)
-            minmax(var(--app-shell-aside-min), 1fr);
+        grid-template-columns: var(--app-shell-side) minmax(0, var(--app-shell-main));
         align-items: start;
-        gap: var(--space-5);
+        justify-content: center;
+        gap: var(--app-shell-gap);
         min-height: 100dvh;
         /* A phone on its side has this layout, with the notch on the left or right. */
-        padding: var(--space-5) max(var(--space-5), env(safe-area-inset-right))
-            var(--app-shell-end) max(var(--space-5), env(safe-area-inset-left));
+        padding: var(--app-shell-gap) max(var(--app-shell-gap), env(safe-area-inset-right))
+            var(--app-shell-end) max(var(--app-shell-gap), env(safe-area-inset-left));
 
-        &.app-shell--aside {
-            --app-shell-aside-min: 19rem;
+        /* The app's own text size grows `rem` but not these widths. The `vw` is just over the side's
+           width at each one, so only large text is capped. */
+        @media (width >= 61.25em) {
+            --app-shell-side: min(19rem, 31.25vw);
         }
 
-        /* Where three columns have the room, the side nav is as wide as the panel its card opens. */
+        /* The last track stays without an aside too, so the main column is in one place on every page. */
         @media (width >= 72.5em) {
-            --app-shell-nav-min: 19rem;
+            --app-shell-side: min(19rem, 26.5vw);
+            --app-shell-group: calc(
+                2 * (var(--app-shell-side) + var(--app-shell-gap)) + var(--app-shell-main)
+            );
+
+            grid-template-columns:
+                var(--app-shell-side) minmax(0, var(--app-shell-main)) var(--app-shell-side);
         }
     }
 
     .app-shell--wide .app-shell__main {
-        grid-column: 2 / 4;
-        max-width: 60rem;
+        grid-column: 2 / -1;
     }
 
     .app-shell__skip {
@@ -218,28 +236,26 @@ afterNavigate(() => {
         flex-direction: column;
         gap: var(--space-4);
         min-width: 0;
-        min-height: calc(100dvh - var(--space-5) - var(--app-shell-end));
+        min-height: var(--app-shell-height);
 
         &:focus {
             outline: none;
         }
     }
 
-    /* Over a picture the nav needs a surface, drawn past its sides so its content stays put.
-       It fades with the picture. */
+    /* Over a picture the nav needs a surface, which fades with the picture. */
     .app-shell:has(:global(.page-backdrop)) :global(.side-nav) {
+        --side-nav-padding: var(--space-1);
+        /* Inside the surface's corner. */
+        --side-nav-round: var(--radius-md);
+
         isolation: isolate;
 
         &::before {
-            --edge: var(--border);
-
             content: "";
             position: absolute;
-            inset-block: 0;
-            inset-inline: calc(-1 * var(--space-3));
+            inset: 0;
             z-index: -1;
-            border: var(--line) solid var(--edge);
-            box-shadow: var(--edge-ring);
             border-radius: var(--radius-lg);
             background: var(--surface);
             opacity: 0;
@@ -253,11 +269,8 @@ afterNavigate(() => {
 
     .app-shell__aside {
         position: sticky;
-        top: var(--space-5);
+        top: var(--app-shell-gap);
         grid-area: 1 / 3;
-        justify-self: end;
-        width: 100%;
-        max-width: 23.75rem;
     }
 
     /* An open dialog's own list stands in, as this one is behind its scrim. */
@@ -307,16 +320,6 @@ afterNavigate(() => {
     .app-shell__fab:active {
         background: var(--accent-press);
         scale: var(--scale-press);
-    }
-
-    @media (width < 68.75em) {
-        .app-shell.app-shell--aside {
-            --app-shell-aside-min: 0px;
-        }
-
-        .app-shell__aside {
-            display: none;
-        }
     }
 
     @media (width < 43.75em) {

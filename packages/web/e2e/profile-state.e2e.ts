@@ -165,8 +165,9 @@ test("a background shows behind the app until the viewer hides it, and the choic
     await expect(backdrop).toHaveAttribute("src", backgroundUrl);
     await expect(backdrop).toHaveCSS("position", "fixed");
     // Only the shell's own boxes are above the image beside the nav, which a covered image fails.
+    // The nav's focus rings have room up to 4px from the edge.
     const stack = await other.evaluate(() =>
-        document.elementsFromPoint(10, 300).map((element) =>
+        document.elementsFromPoint(2, 300).map((element) =>
             element.matches(".page-backdrop")
                 ? "backdrop"
                 : element.matches(".app-shell")

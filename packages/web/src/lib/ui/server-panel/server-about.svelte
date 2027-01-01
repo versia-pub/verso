@@ -72,9 +72,9 @@ let { id, anchor, instance, picture, class: className, ...rest }: Props = $props
         inset-inline-start: anchor(start);
         flex-direction: column;
         width: max(anchor-size(width), var(--server-about-width));
-        max-width: calc(100vw - 2 * var(--space-5));
+        max-width: calc(100vw - 2 * var(--app-shell-gap));
         /* Down to the bottom of the left column, which sets the height. */
-        max-height: calc(var(--side-nav-height) - 2 * var(--space-3));
+        max-height: calc(var(--app-shell-height) - 2 * var(--side-nav-padding));
         padding: 0;
         overflow: hidden;
         border-radius: var(--radius-lg);
@@ -150,12 +150,8 @@ let { id, anchor, instance, picture, class: className, ...rest }: Props = $props
 
     @supports not (anchor-name: --x) {
         .server-about {
-            top: calc(var(--space-5) + var(--space-3));
-            inset-inline-start: max(
-                var(--space-5),
-                env(safe-area-inset-left),
-                env(safe-area-inset-right)
-            );
+            top: var(--app-shell-gap);
+            inset-inline-start: var(--app-shell-start);
             width: var(--server-about-width);
         }
     }

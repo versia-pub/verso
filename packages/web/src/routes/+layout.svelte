@@ -332,8 +332,8 @@ const topBar = $derived(
         : { ...askedTopBar, back: { href: "/", label: "Back to Home" } },
 );
 
-// Matches where the shell shows its aside, so narrower screens never load the panel.
-const asideFits = new MediaQuery("width >= 68.75em");
+// Matches where the shell has a track for its aside, so narrower screens never load the panel.
+const asideFits = new MediaQuery("width >= 72.5em");
 const notificationsPanel = $derived(
     asideFits.current
         ? import("../lib/features/notifications/notifications-panel.svelte")

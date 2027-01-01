@@ -10,6 +10,7 @@ import AccountMenu from "./account-menu.svelte";
 import { useApp } from "./app-context.ts";
 import Button from "./button.svelte";
 import CountBadge from "./count-badge.svelte";
+import { iconColumn, iconTitle } from "./icon-column.ts";
 import { onNavClick } from "./nav-click.ts";
 import NavIcon from "./nav-icon.svelte";
 import ScrollFade from "./scroll-fade.svelte";
@@ -50,8 +51,10 @@ let {
 const app = useApp();
 const lists = $derived(viewerLists(app));
 const onList = $derived(lists?.lists.some(({ id }) => listHref(id) === pathname) ?? false);
-// An open list is current itself.
-const current = $derived(onList ? undefined : currentEntry(entries, pathname));
+// An open list is current itself, where the column shows it.
+const current = $derived(
+    onList && !iconColumn.current ? undefined : currentEntry(entries, pathname),
+);
 </script>
 
 <header {...rest} class="side-nav">
@@ -71,17 +74,18 @@ const current = $derived(onList ? undefined : currentEntry(entries, pathname));
                             <a
                                 class="side-nav__link"
                                 href={entry.href}
+                                title={iconTitle(entry.label)}
                                 onclick={(event) => onNavClick(event, entry, pathname, onrefresh)}
                                 aria-current={entry === current ? "page" : undefined}
                             >
                                 <NavIcon icon={entry.icon} />
-                                {entry.label}
+                                <span class="visually-hidden-icons">{entry.label}</span>
                                 {#if badge > 0}
                                     <CountBadge class="side-nav__badge" count={badge} />
                                     <span class="visually-hidden">({badge} unread)</span>
                                 {/if}
                             </a>
-                            {#if entry.href === "/lists" && lists !== undefined}
+                            {#if entry.href === "/lists" && lists !== undefined && !iconColumn.current}
                                 <SideNavLists {lists} {pathname} {onrefresh} />
                             {/if}
                         </li>
@@ -93,9 +97,13 @@ const current = $derived(onList ? undefined : currentEntry(entries, pathname));
 
     <div class="side-nav__foot">
         {#if session.signedIn}
-            <Button class="side-nav__new" onclick={onCompose}>
+            <Button
+                class="side-nav__new"
+                title={iconTitle("New post")}
+                onclick={onCompose}
+            >
                 <NavIcon icon="pen" size={20} />
-                New post
+                <span class="visually-hidden-icons">New post</span>
             </Button>
         {/if}
         {#if !session.loading}
@@ -107,23 +115,21 @@ const current = $derived(onList ? undefined : currentEntry(entries, pathname));
 <style>
 @layer components {
     .side-nav {
-        --side-nav-width: 19rem;
         --side-nav-inset: var(--space-2);
         /* The server's icon, the links' icons and the avatar are centred in this width. */
         --side-nav-lead: var(--size-avatar-sm);
-        --side-nav-height: calc(100dvh - var(--space-5) - var(--app-shell-end, var(--space-5)));
+        --side-nav-padding: 0px;
+        --side-nav-round: var(--radius-lg);
         position: sticky;
         -webkit-touch-callout: none;
         user-select: none;
-        top: var(--space-5);
+        top: var(--app-shell-gap);
         display: flex;
         flex-direction: column;
         gap: var(--space-3);
-        /* Keeps the ends off the edges of the surface that the shell draws behind a backdrop. */
-        padding-block: var(--space-3);
-        min-width: 12.5rem;
-        max-width: var(--side-nav-width);
-        height: var(--side-nav-height);
+        min-width: 0;
+        height: var(--app-shell-height);
+        padding: var(--side-nav-padding);
     }
 
     .side-nav__nav {
@@ -216,11 +222,39 @@ const current = $derived(onList ? undefined : currentEntry(entries, pathname));
 
         justify-content: start;
         min-height: var(--size-touch);
-        border-radius: var(--radius-lg);
+        border-radius: var(--side-nav-round);
 
         /* The button's border there counts towards the inset. */
         @media (forced-colors: active) {
             --button-padding: calc(var(--side-nav-inset) - var(--line-strong));
+        }
+    }
+
+    @media (43.75em <= width < 61.25em) {
+        .side-nav {
+            gap: var(--space-4);
+        }
+
+        .side-nav :global(:is(.side-nav__link, .side-nav__new)) {
+            position: relative;
+            justify-content: center;
+            width: var(--size-touch);
+            min-height: var(--size-touch);
+            margin-inline: auto;
+            padding: 0;
+            border-radius: var(--radius-md);
+        }
+
+        .side-nav :global(:is(.side-nav__link, .side-nav__new) .lucide) {
+            margin-inline: 0;
+        }
+
+        /* Placed by the corner over the icon, so large text grows it outwards. */
+        .side-nav :global(.side-nav__badge) {
+            position: absolute;
+            inset-block-end: 24px;
+            inset-inline-start: 24px;
+            margin-inline: 0;
         }
     }
 

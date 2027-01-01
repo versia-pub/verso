@@ -3,7 +3,7 @@ import { expect, logIn, newUsername, post, subscribed, test, tokenOf } from "./f
 import { focus, likeAll, markerOf } from "./notification-fixtures.ts";
 
 test("opening All marks the notifications read", async ({ page, browser }) => {
-    // Below 1100px, so the panel beside the page doesn't mark them read first.
+    // Below 1160px, so the panel beside the page doesn't mark them read first.
     await page.setViewportSize({ width: 1024, height: 800 });
     await logIn(page, newUsername("reader"));
     const mine = await post(page, await tokenOf(page), "Read me");
@@ -26,7 +26,7 @@ test("opening All marks the notifications read", async ({ page, browser }) => {
 });
 
 test("opening Mentions does not move the marker", async ({ page, browser }) => {
-    // Below 1100px, so the panel beside the page doesn't mark them read first.
+    // Below 1160px, so the panel beside the page doesn't mark them read first.
     await page.setViewportSize({ width: 1024, height: 800 });
     const name = newUsername("quiet");
     await logIn(page, name);
@@ -134,7 +134,7 @@ const barOpacity = (row: Locator): Promise<string> =>
     );
 
 test("unread bars stay while the viewer looks and clear when they return", async ({ page, browser }) => {
-    // Below 1100px, so the panel beside the page doesn't mark them read first.
+    // Below 1160px, so the panel beside the page doesn't mark them read first.
     await page.setViewportSize({ width: 1024, height: 800 });
     await logIn(page, newUsername("returner"));
     const token = await tokenOf(page);

@@ -91,7 +91,7 @@ test("the account list of a group opens and closes while its button keeps focus"
 });
 
 test("Mentions and the unread count catch up after a reconnect", async ({ page, browser }) => {
-    // Below 1100px, so the panel beside the page doesn't mark them read first.
+    // Below 1160px, so the panel beside the page doesn't mark them read first.
     await page.setViewportSize({ width: 1024, height: 800 });
     const name = newUsername("away");
     await logIn(page, name);

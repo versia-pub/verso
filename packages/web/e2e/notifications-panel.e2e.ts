@@ -165,7 +165,7 @@ test.describe("the panel beside the page", () => {
     });
 
     test("marks the notifications read from the top of the All tab", async ({ page, browser }) => {
-        // Hidden below 1100px, so the panel is not seen while the notification arrives.
+        // Hidden below 1160px, so the panel is not seen while the notification arrives.
         await page.setViewportSize({ width: 1024, height: 800 });
         await logIn(page, newUsername("paneled"));
         const mine = await post(page, await tokenOf(page), "Read beside");
@@ -192,7 +192,7 @@ test.describe("the panel beside the page", () => {
     });
 
     test("a live notification waits behind a pill while the panel is scrolled down", async ({ page, browser }) => {
-        // Hidden below 1100px, so the panel is not seen while the notifications arrive.
+        // Hidden below 1160px, so the panel is not seen while the notifications arrive.
         await page.setViewportSize({ width: 1024, height: 800 });
         await logIn(page, newUsername("paneled"));
         const token = await tokenOf(page);

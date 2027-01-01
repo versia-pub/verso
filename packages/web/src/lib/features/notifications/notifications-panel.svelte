@@ -87,7 +87,7 @@ const select = (tab: string): void => {
     :global(.notifications-panel) {
         --post-inset: var(--space-4);
 
-        height: calc(100dvh - 2 * var(--space-5));
+        height: var(--app-shell-height);
     }
 
     /* The bar's whole height, so the underline lies on its line. */

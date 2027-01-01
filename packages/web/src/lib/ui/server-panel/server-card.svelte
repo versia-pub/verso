@@ -3,6 +3,7 @@ import type { HTMLAttributes } from "svelte/elements";
 import type { Instance } from "../../api/mod.ts";
 import BrandMark from "../brand-mark.svelte";
 import { brandPicture } from "../brand.ts";
+import { iconTitle } from "../icon-column.ts";
 import NavIcon from "../nav-icon.svelte";
 import ServerAbout from "./server-about.svelte";
 
@@ -38,7 +39,7 @@ const ontoggle = ({ newState }: ToggleEvent): void => {
 
 {#snippet row()}
     <BrandMark {instance} />
-    <span class="server-card__names">
+    <span class="server-card__names visually-hidden-icons">
         <span class="server-card__title" {title}>{title}</span>
         {#if instance !== undefined && instance.domain !== title}
             <span class="server-card__domain" title={instance.domain}>{instance.domain}</span>
@@ -55,6 +56,7 @@ const ontoggle = ({ newState }: ToggleEvent): void => {
     {...rest}
     bind:this={button}
     type="button"
+    title={iconTitle(title)}
     class={["server-card", picture !== undefined && "server-card--cover", className]}
     style:anchor-name={anchor}
     popovertarget={id}
@@ -84,7 +86,7 @@ const ontoggle = ({ newState }: ToggleEvent): void => {
         margin: 0;
         padding: var(--space-1) var(--server-card-inset);
         border: 0;
-        border-radius: var(--radius-lg);
+        border-radius: var(--side-nav-round);
         background: none;
         color: var(--text);
         text-align: start;
@@ -120,7 +122,7 @@ const ontoggle = ({ newState }: ToggleEvent): void => {
         max-width: none;
         height: var(--size-avatar-lg);
         margin: 0 calc(-1 * var(--server-card-inset)) var(--space-2);
-        border-radius: var(--radius-lg);
+        border-radius: var(--side-nav-round);
         outline: var(--line) solid var(--image-outline);
         outline-offset: calc(-1 * var(--line));
         object-fit: cover;
@@ -173,13 +175,54 @@ const ontoggle = ({ newState }: ToggleEvent): void => {
         }
     }
 
+    @media (43.75em <= width < 61.25em) {
+        .server-card {
+            position: relative;
+            display: block;
+            width: var(--size-touch);
+            height: var(--size-touch);
+            min-height: 0;
+            margin-inline: auto;
+            padding: 0;
+            border-radius: var(--radius-md);
+        }
+
+        .server-card :global(.brand-mark) {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* The icon covers the button's own background, so its states lie over it. */
+        button.server-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: var(--server-card-tint, transparent);
+            transition: background-color var(--duration-fast) var(--ease-out);
+        }
+
+        button.server-card[aria-expanded="true"] {
+            --server-card-tint: var(--hover);
+        }
+
+        .server-card__cover,
+        .server-card > :global(.lucide) {
+            display: none;
+        }
+    }
+
     @media (hover: hover) {
         button.server-card:hover {
+            --server-card-tint: var(--hover);
+
             background: var(--hover);
         }
     }
 
     button.server-card:active {
+        --server-card-tint: var(--press);
+
         background: var(--press);
     }
 }
