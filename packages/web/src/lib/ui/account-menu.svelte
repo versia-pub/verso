@@ -63,7 +63,7 @@ const detail = $derived(
 
     .account-menu :global(.account-menu__login) {
         min-height: var(--size-touch);
-        border-radius: var(--side-nav-round);
+        border-radius: var(--radius-lg);
     }
 
     /* Wider than the button by its padding and border, so its rows line up with the button's edges. */
@@ -90,7 +90,7 @@ const detail = $derived(
             calc(var(--space-3) - var(--line));
         border: var(--line) solid var(--edge);
         box-shadow: var(--edge-ring);
-        border-radius: var(--side-nav-round);
+        border-radius: var(--radius-lg);
         background: linear-gradient(var(--button-tint), var(--button-tint)), var(--surface);
         color: var(--text);
         text-align: start;

@@ -86,7 +86,7 @@ const ontoggle = ({ newState }: ToggleEvent): void => {
         margin: 0;
         padding: var(--space-1) var(--server-card-inset);
         border: 0;
-        border-radius: var(--side-nav-round);
+        border-radius: var(--radius-lg);
         background: none;
         color: var(--text);
         text-align: start;
@@ -122,7 +122,7 @@ const ontoggle = ({ newState }: ToggleEvent): void => {
         max-width: none;
         height: var(--size-avatar-lg);
         margin: 0 calc(-1 * var(--server-card-inset)) var(--space-2);
-        border-radius: var(--side-nav-round);
+        border-radius: var(--radius-lg);
         outline: var(--line) solid var(--image-outline);
         outline-offset: calc(-1 * var(--line));
         object-fit: cover;

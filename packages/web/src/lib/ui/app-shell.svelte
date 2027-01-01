@@ -245,18 +245,17 @@ afterNavigate(() => {
 
     /* Over a picture the nav needs a surface, which fades with the picture. */
     .app-shell:has(:global(.page-backdrop)) :global(.side-nav) {
-        --side-nav-padding: var(--space-1);
-        /* Inside the surface's corner. */
-        --side-nav-round: var(--radius-md);
+        --side-nav-surface: var(--space-1);
 
         isolation: isolate;
 
         &::before {
             content: "";
             position: absolute;
-            inset: 0;
+            /* Around the nav, which keeps its size. */
+            inset: calc(-1 * var(--side-nav-surface));
             z-index: -1;
-            border-radius: var(--radius-lg);
+            border-radius: calc(var(--radius-lg) + var(--side-nav-surface));
             background: var(--surface);
             opacity: 0;
             transition: opacity var(--duration-base) var(--ease-out);

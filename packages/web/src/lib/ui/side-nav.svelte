@@ -118,8 +118,6 @@ const current = $derived(
         --side-nav-inset: var(--space-2);
         /* The server's icon, the links' icons and the avatar are centred in this width. */
         --side-nav-lead: var(--size-avatar-sm);
-        --side-nav-padding: 0px;
-        --side-nav-round: var(--radius-lg);
         position: sticky;
         -webkit-touch-callout: none;
         user-select: none;
@@ -129,7 +127,6 @@ const current = $derived(
         gap: var(--space-3);
         min-width: 0;
         height: var(--app-shell-height);
-        padding: var(--side-nav-padding);
     }
 
     .side-nav__nav {
@@ -222,7 +219,7 @@ const current = $derived(
 
         justify-content: start;
         min-height: var(--size-touch);
-        border-radius: var(--side-nav-round);
+        border-radius: var(--radius-lg);
 
         /* The button's border there counts towards the inset. */
         @media (forced-colors: active) {

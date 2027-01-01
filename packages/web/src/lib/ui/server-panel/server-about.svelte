@@ -74,7 +74,7 @@ let { id, anchor, instance, picture, class: className, ...rest }: Props = $props
         width: max(anchor-size(width), var(--server-about-width));
         max-width: calc(100vw - 2 * var(--app-shell-gap));
         /* Down to the bottom of the left column, which sets the height. */
-        max-height: calc(var(--app-shell-height) - 2 * var(--side-nav-padding));
+        max-height: var(--app-shell-height);
         padding: 0;
         overflow: hidden;
         border-radius: var(--radius-lg);
