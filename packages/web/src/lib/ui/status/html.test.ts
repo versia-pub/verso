@@ -128,6 +128,12 @@ Deno.test("a code block is a named region in the tab order, and its escaped mark
     );
 });
 
+Deno.test("a table is in the tab order and stays a table", () => {
+    const rows = "<tbody><tr><td>a</td></tr></tbody></table>";
+
+    assertEquals(shown(`<table>${rows}`), `<table tabindex="0">${rows}`);
+});
+
 Deno.test("a tag's name inside a quoted attribute doesn't end that attribute", () => {
     for (const name of ["pre", "table"]) {
         const link = `<a href="https://a.test" title="<${name} onclick=x">hi</a>`;

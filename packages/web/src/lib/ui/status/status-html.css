@@ -10,8 +10,14 @@
             margin-block-start: var(--space-3);
         }
 
+        & > :is(h1, h2, h3, h4, h5, h6) + * {
+            margin-block-start: var(--space-1);
+        }
+
         & a {
             color: var(--link);
+            text-decoration-color: var(--accent);
+            text-decoration-thickness: var(--line-strong);
         }
 
         /* Other instances mark hashtags as mentions too, and those keep the underline of a link. */
@@ -38,13 +44,12 @@
         }
 
         & blockquote {
-            padding-inline-start: var(--space-3);
+            padding-inline-start: var(--space-4);
             border-inline-start: var(--line-strong) solid var(--accent-line);
-            color: var(--muted);
         }
 
         & code {
-            padding: 0.1em 0.3em;
+            padding: var(--space-0) var(--space-1);
             border-radius: var(--radius-sm);
             background: var(--soft);
         }
@@ -54,6 +59,10 @@
             padding: var(--space-3);
             border-radius: var(--radius-md);
             background: var(--soft);
+
+            @media (forced-colors: active) {
+                border: var(--line) solid;
+            }
         }
 
         & pre code {
@@ -61,9 +70,48 @@
             background: none;
         }
 
-        & ul,
-        & ol {
+        & mark {
+            padding-inline: var(--space-0);
+            border-radius: var(--radius-sm);
+            background: var(--accent-strong);
+            color: inherit;
+        }
+
+        & kbd {
+            --edge: var(--control-border);
+
+            padding-inline: var(--space-1);
+            border: var(--line) solid var(--edge);
+            border-block-end-width: calc(2 * var(--line));
+            border-radius: var(--radius-sm);
+            box-shadow: var(--edge-ring);
+        }
+
+        & :is(small, dd, figcaption) {
+            color: var(--muted);
+        }
+
+        & :is(ul, ol, dl) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-1);
+            margin-block-end: 0;
+        }
+
+        & :is(ul, ol) {
             padding-inline-start: var(--space-5);
+        }
+
+        & dd {
+            margin: 0;
+        }
+
+        & li::marker {
+            color: var(--accent-line);
+        }
+
+        & ol {
+            list-style: decimal;
         }
 
         /* Set outright, since a post inside a feed's list would otherwise nest its markers. */
@@ -77,6 +125,63 @@
 
         & ul ul ul {
             list-style: square;
+        }
+
+        /* A block, so that a wide table scrolls inside the post. */
+        & table {
+            display: block;
+            inline-size: fit-content;
+            max-inline-size: 100%;
+            overflow-x: auto;
+            border-block-end: var(--line) solid var(--border);
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            border-spacing: 0;
+        }
+
+        & :is(th, td) {
+            padding: var(--space-2) var(--space-3);
+            /* `anywhere` would break words before the table scrolls. */
+            overflow-wrap: break-word;
+            text-align: start;
+        }
+
+        & th {
+            background: var(--soft);
+        }
+
+        & td {
+            border-block-start: var(--line) solid var(--border);
+        }
+
+        & details {
+            padding-block: var(--space-2);
+            border-block: var(--line) solid var(--border);
+        }
+
+        & details > * + * {
+            margin-block: var(--space-2) 0;
+        }
+
+        & details + details {
+            margin-block-start: 0;
+            border-block-start: 0;
+        }
+
+        & details:has(+ hr) {
+            border-block-end: 0;
+        }
+
+        & summary {
+            cursor: pointer;
+
+            &::marker {
+                color: var(--accent-line);
+            }
+
+            @media (pointer: coarse) {
+                min-block-size: var(--size-touch);
+                align-content: center;
+            }
         }
 
         & hr {

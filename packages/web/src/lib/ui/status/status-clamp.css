@@ -38,12 +38,17 @@
             position: relative;
         }
 
-        & :where(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4, h5, h6) {
+        & :where(p, ul, ol, dl, blockquote, pre, table, details, figure, h1, h2, h3, h4, h5, h6) {
             margin: 0;
         }
 
-        & > * + :where(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4, h5, h6) {
+        & > * + :where(p, ul, ol, dl, blockquote, pre, table, details, figure, h1, h2, h3, h4, h5, h6) {
             margin-block-start: var(--space-1);
+        }
+
+        /* The clamp doesn't count the lines of a grid. */
+        & :where(ul, ol, dl) {
+            display: block;
         }
 
         & :where(ul, ol) {
@@ -58,6 +63,7 @@
         & pre {
             overflow: visible;
             padding: 0;
+            border: 0;
             background: none;
             white-space: pre-wrap;
         }
@@ -65,12 +71,28 @@
         /* The clamp doesn't count the lines of a table, so each row becomes a line. */
         & :where(table, thead, tbody, tfoot, tr) {
             display: block;
+            overflow: visible;
+            border: 0;
         }
 
         & :where(td, th) {
             display: inline;
             padding: 0;
             padding-inline-end: var(--space-2);
+            border: 0;
+            background: none;
+        }
+
+        & details {
+            padding: 0;
+            border: 0;
+        }
+
+        & summary {
+            min-block-size: 0;
+            list-style: none;
+            /* A press goes to the post that the excerpt stands for. */
+            pointer-events: none;
         }
     }
 }

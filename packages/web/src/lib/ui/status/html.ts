@@ -57,12 +57,14 @@ const markMentions = (html: string): string => {
     });
 };
 
-/** `html` with its code blocks in the tab order, since a long line scrolls them sideways. */
-const focusableCode = (html: string): string =>
-    // Whole tags only, as a `<pre` inside an attribute's value would end that attribute.
+/** `html` with its code blocks and tables in the tab order, since wide ones scroll sideways. */
+const focusableScrollers = (html: string): string =>
+    // Whole tags only, as a `<table` inside an attribute's value would end that attribute.
     html.replace(TAG, (tag) =>
-        tag.replace(/^<pre(?=[\s>])/, '<pre tabindex="0" role="region" aria-label="Code"'));
+        tag
+            .replace(/^<pre(?=[\s>])/, '<pre tabindex="0" role="region" aria-label="Code"')
+            .replace(/^<table(?=[\s>])/, '<table tabindex="0"'));
 
 /** The HTML to show for the text of a status. */
 export const statusHtml = ({ content, emojis }: Pick<Status, "content" | "emojis">): string =>
-    emojifyHtml(focusableCode(markMentions(content)), emojis);
+    emojifyHtml(focusableScrollers(markMentions(content)), emojis);

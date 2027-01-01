@@ -31,9 +31,11 @@ const warned = $derived(status.spoiler_text !== "");
 const lang = $derived(status.language ?? undefined);
 const html = $derived(statusHtml(status));
 
-// Clipped text has no tab stops, not even on a `pre`; the status's own link is the keyboard path.
+// Clipped text has no tab stops; the status's own link is the keyboard path.
 const unfocus = (text: HTMLElement): void => {
-    for (const element of text.querySelectorAll<HTMLElement>("a, pre")) element.tabIndex = -1;
+    for (const element of text.querySelectorAll<HTMLElement>("a, pre, details, summary, table")) {
+        element.tabIndex = -1;
+    }
 };
 </script>
 

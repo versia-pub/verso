@@ -256,13 +256,17 @@
     }
 
     /* No larger than the excerpt, which can be small text. */
-    .status-content__excerpt.status-html :is(h1, h2, h3, h4, h5, h6) {
+    .status-content__excerpt.status-html :is(h1, h2, h3, h4, h5, h6, dt, summary, th) {
         font: inherit;
         font-weight: var(--weight-name);
     }
 
     .status-html :is(table, figcaption) {
         font: var(--type-text-sm);
+    }
+
+    .status-content__excerpt.status-html :is(table, figcaption) {
+        font: inherit;
     }
 
     .status-html summary {
