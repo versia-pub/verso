@@ -137,7 +137,8 @@ Deno.test("moving a draft saves it under the new account and deletes it from the
     const store = memoryStore();
     const draft = saved("hello");
     saveDraft(store, "1", draft);
-    saveDraft(store, "2", { ...saved("other"), id: "keep" });
+    const earlier = () => new Date("2026-12-31T00:00:00Z");
+    saveDraft(store, "2", { ...saved("other"), id: "keep" }, earlier);
 
     moveDraft(store, "1", "2", draft, { now: () => new Date("2027-01-01T00:00:00Z") });
 
