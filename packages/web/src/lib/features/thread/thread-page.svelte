@@ -21,6 +21,7 @@ import { readState } from "../timeline/access.ts";
 import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import ReplyRow from "./reply-row.svelte";
+import SkeletonReplyRow from "./skeleton-reply-row.svelte";
 import {
     cachedThread,
     cacheThread,
@@ -231,6 +232,9 @@ afterNavigate(({ type, from, to }) => {
             {#snippet row(index)}
                 {#if index === 0}
                     <SkeletonPost focal />
+                    {#if app.session.signedIn}
+                        <SkeletonReplyRow />
+                    {/if}
                 {:else}
                     <SkeletonPost index={index - 1} />
                 {/if}
