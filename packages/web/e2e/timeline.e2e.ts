@@ -15,6 +15,7 @@ import {
     tokenOf,
 } from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
+import { nextFrames, pageHeight, scrollPageTo, scrollTop } from "./page-scroll.ts";
 
 test("shows a status posted before Home was opened", async ({ page }) => {
     await logIn(page, newUsername("home"));
@@ -52,12 +53,10 @@ test.describe("when scrolled down", () => {
         await page.goto("/");
         await expect(page.locator(".timeline__item")).toHaveCount(10);
         await ready;
-        await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
-        await expect.poll(() => page.evaluate("window.scrollY")).toBeGreaterThan(100);
+        await scrollPageTo(page, "end");
+        await expect.poll(() => scrollTop(page)).toBeGreaterThan(100);
         // The app learns the scroll position from a scroll event, which fires on the next frame.
-        await page.evaluate(
-            "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))",
-        );
+        await nextFrames(page);
 
         const text = newText("held");
         await post(page, token, text);
@@ -70,7 +69,7 @@ test.describe("when scrolled down", () => {
 
         await expect(pill).toHaveCount(0);
         await expect(page.getByRole("article").first()).toContainText(text);
-        await expect.poll(() => page.evaluate("window.scrollY")).toBeLessThanOrEqual(8);
+        await expect.poll(() => scrollTop(page)).toBeLessThanOrEqual(8);
     });
 });
 
@@ -89,12 +88,12 @@ test.describe("with a long Home", () => {
         await page.goto("/");
         const rows = page.locator(".timeline__item");
         await expect.poll(async () => {
-            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+            await scrollPageTo(page, "end");
 
             return await rows.count();
         }).toBe(60);
 
-        await page.evaluate("window.scrollTo(0, (document.body.scrollHeight - innerHeight) / 2)");
+        await scrollPageTo(page, "middle");
         const inView = () =>
             page.evaluate(() =>
                 [...document.querySelectorAll<HTMLElement>(".timeline__item [data-post]")]
@@ -106,7 +105,7 @@ test.describe("with a long Home", () => {
             );
         await expect.poll(inView).not.toBe("");
         const id = await inView();
-        const before = await page.evaluate(() => globalThis.scrollY);
+        const before = await scrollTop(page);
 
         await expect(rows.first().locator("article")).toHaveCount(0);
         await expect(rows.last().locator("article")).toHaveCount(0);
@@ -120,9 +119,7 @@ test.describe("with a long Home", () => {
         await expect(page).toHaveURL(/\/$/);
 
         await expect(page.locator(`[data-post="${id}"]`)).toBeInViewport();
-        await expect.poll(async () =>
-            Math.abs(await page.evaluate(() => globalThis.scrollY) - before)
-        )
+        await expect.poll(async () => Math.abs(await scrollTop(page) - before))
             .toBeLessThanOrEqual(4);
         await expect(rows.first().locator("article")).toHaveCount(0);
     });
@@ -144,12 +141,12 @@ test.describe("with a long Home", () => {
         await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
         await expect.poll(async () => {
-            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+            await scrollPageTo(page, "end");
 
             return await rows.count();
         }).toBe(41);
         await expect(rows.first().locator("article")).toHaveCount(0);
-        await page.evaluate("window.scrollTo(0, 0)");
+        await scrollPageTo(page, 0);
 
         await expect(rows.first().getByRole("button", { name: "Hide post" })).toBeVisible();
     });
@@ -472,26 +469,25 @@ test("switching tabs keeps where Home was scrolled to", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("article").filter({ hasText: "long 7" })).toBeVisible();
     // Rows far from the view are empty boxes, so the page's height says all eight are in.
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+    await expect.poll(() => pageHeight(page))
         .toBeGreaterThan(2500);
     // Mid-feed, since the footer at the end changes height as older posts load.
-    await page.evaluate(() => globalThis.scrollTo({ top: 1200, behavior: "instant" }));
-    const scrollY = (): Promise<number> => page.evaluate(() => globalThis.scrollY);
-    const scrolled = await scrollY();
+    await scrollPageTo(page, 1200);
+    const scrolled = await scrollTop(page);
     expect(scrolled).toBe(1200);
     const tabs = page.getByRole("navigation", { name: "Main" });
 
     await tabs.getByRole("link", { name: "Explore" }).click();
     await expect(page).toHaveURL(/\/explore/);
-    await expect.poll(scrollY).toBe(0);
+    await expect.poll(() => scrollTop(page)).toBe(0);
     await tabs.getByRole("link", { name: "Home" }).click();
 
     await expect(page).toHaveURL(/\/$/);
-    await expect.poll(scrollY).toBe(scrolled);
+    await expect.poll(() => scrollTop(page)).toBe(scrolled);
 
     await tabs.getByRole("link", { name: "Home" }).click();
 
-    await expect.poll(scrollY).toBe(0);
+    await expect.poll(() => scrollTop(page)).toBe(0);
     await expect(page).toHaveURL(/\/$/);
 });
 
@@ -520,18 +516,16 @@ test("going back holds posts that arrived meanwhile, and the post read stays put
     await page.goto("/");
     const rows = page.locator(".timeline__item");
     await expect.poll(async () => {
-        await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+        await scrollPageTo(page, "end");
 
         return await rows.count();
     }).toBe(30);
     await ready;
     // Without the browser's scroll anchoring, posts let in above would move it.
     await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
-    await page.evaluate("window.scrollTo(0, (document.body.scrollHeight - innerHeight) / 2)");
+    await scrollPageTo(page, "middle");
     // The feed lays out the rows it shows after the scroll event, a frame later.
-    await page.evaluate(
-        "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))",
-    );
+    await nextFrames(page);
     const id = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>(".timeline__item [data-post]")]
             .find((layout) => {

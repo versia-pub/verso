@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { scrollPageTo, scrollTop } from "./page-scroll.ts";
 import { item, openMenu, postWith, toast } from "./post-menu-fixtures.ts";
 import { member } from "./profile-fixtures.ts";
 
@@ -52,7 +53,7 @@ test("loads older bookmarks while scrolling, each once", async ({ page }) => {
             const found = text.match(/marked \d+/);
             if (found) seen.add(found[0]);
         }
-        await page.mouse.wheel(0, 600);
+        await scrollPageTo(page, await scrollTop(page) + 600);
 
         return seen.size;
     }, { timeout: 20_000 }).toBe(texts.length);

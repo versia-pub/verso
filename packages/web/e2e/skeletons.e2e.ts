@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, post, test, tokenOf } from "./fixtures.ts";
 import { forgetLaunch } from "./launch-fixtures.ts";
+import { scrollPageTo } from "./page-scroll.ts";
 import { freshViewer, hold, main, rows } from "./skeleton-fixtures.ts";
 
 const HOME = /\/api\/v1\/timelines\/home/;
@@ -284,7 +285,7 @@ test.describe("when older posts fail to load", () => {
         await page.goto("/");
         await expect(main(page).getByText("post number 21.")).toBeVisible();
         await expect(async () => {
-            await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+            await scrollPageTo(page, "end");
             await expect(main(page).getByText("Couldn’t load more posts.")).toBeInViewport({
                 timeout: 200,
             });

@@ -1,6 +1,7 @@
 import type { Locator, Page, WebSocketRoute } from "@playwright/test";
 import { expect, logIn, newUsername, post, subscribed, test, tokenOf } from "./fixtures.ts";
 import { focus, likeAll, markerOf } from "./notification-fixtures.ts";
+import { scrollPageTo, scrollTop } from "./page-scroll.ts";
 
 test("opening All marks the notifications read", async ({ page, browser }) => {
     // Below 1160px, so the panel beside the page doesn't mark them read first.
@@ -68,13 +69,11 @@ test("a live notification does not move the marker until the viewer is back at t
     const before = await markerOf(page);
 
     // Scrolls again if the page was still settling and went back to the top.
-    await expect.poll(() =>
-        page.evaluate(() => {
-            globalThis.scrollTo(0, document.documentElement.scrollHeight);
+    await expect.poll(async () => {
+        await scrollPageTo(page, "end");
 
-            return globalThis.scrollY;
-        })
-    ).toBeGreaterThan(100);
+        return scrollTop(page);
+    }).toBeGreaterThan(100);
     await likeAll(browser, [fresh.id]);
 
     await expect(page.getByRole("button", { name: /new notification/i })).toBeVisible();
@@ -82,7 +81,7 @@ test("a live notification does not move the marker until the viewer is back at t
     expect(await markerOf(page)).toBe(before);
 
     await focus(page);
-    await page.evaluate(() => globalThis.scrollTo(0, 0));
+    await scrollPageTo(page, 0);
 
     await expect.poll(() => markerOf(page)).not.toBe(before);
 });

@@ -11,7 +11,8 @@ import {
 } from "./fixtures.ts";
 import { addMember, followed, logInLister, makeList, sideways } from "./lists-fixtures.ts";
 import { postWith } from "./post-menu-fixtures.ts";
-import { expectAtRest, scrollY } from "./refresh.ts";
+import { scrollTop } from "./page-scroll.ts";
+import { expectAtRest } from "./refresh.ts";
 import { touches } from "./touch.ts";
 
 const phone = { width: 390, height: 800 };
@@ -122,8 +123,8 @@ test.describe("after a member is added", () => {
         await page.goto(`/lists/${id}`);
         await expect(rows).toHaveCount(11);
         await page.mouse.wheel(0, 500);
-        await expect.poll(() => scrollY(page)).toBeGreaterThan(400);
-        const place = await scrollY(page);
+        await expect.poll(() => scrollTop(page)).toBeGreaterThan(400);
+        const place = await scrollTop(page);
 
         await pressHere(page, switcher(page));
         await timelineItem(page, "Home").click();
@@ -132,7 +133,7 @@ test.describe("after a member is added", () => {
         await page.goBack();
 
         await expect(page).toHaveURL(new RegExp(`/lists/${id}$`));
-        await expect.poll(async () => Math.abs(await scrollY(page) - place)).toBeLessThan(5);
+        await expect.poll(async () => Math.abs(await scrollTop(page) - place)).toBeLessThan(5);
         await expect(rows).toHaveCount(11);
 
         await switcher(page).click();
@@ -144,7 +145,7 @@ test.describe("after a member is added", () => {
         // Home has as many rows.
         await expect(page).toHaveTitle("Growing - Verso");
         await expect(rows).toHaveCount(12);
-        await expect.poll(() => scrollY(page)).toBe(0);
+        await expect.poll(() => scrollTop(page)).toBe(0);
         await rows.nth(10).scrollIntoViewIfNeeded();
         await expect(postWith(page, older)).toBeVisible();
     });

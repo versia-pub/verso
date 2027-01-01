@@ -1,5 +1,6 @@
 import type { Browser, Page, WebSocketRoute } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { scrollPageTo } from "./page-scroll.ts";
 
 type PollOptions = { multiple?: boolean; hide_totals?: boolean };
 
@@ -189,13 +190,13 @@ test("a choice stays when its post goes far off screen and comes back", async ({
     await page.goto(`/@${username}`);
     const rows = page.locator(".feed-row");
     await expect(rows).toHaveCount(20);
-    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await scrollPageTo(page, "end");
     const { article, radio } = partsOf(page, text);
     await article.getByText("Blue").click();
     // A row holding focus stays anyway.
     await radio("Blue").blur();
 
-    await page.evaluate(() => scrollTo(0, 0));
+    await scrollPageTo(page, 0);
 
     // The row above the poll is as far off, and empties.
     await expect(rows.nth(18).locator("article")).toHaveCount(0);

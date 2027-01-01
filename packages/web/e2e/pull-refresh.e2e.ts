@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { HOLD } from "../src/lib/ui/pull-refresh.ts";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { scrollPageTo, scrollTop } from "./page-scroll.ts";
 import {
     article,
     counted,
@@ -10,7 +11,6 @@ import {
     indicator,
     openHome,
     openLongHome,
-    scrollY,
     slide,
 } from "./refresh.ts";
 import { type Point, touches } from "./touch.ts";
@@ -92,13 +92,13 @@ test("pulling down away from the top scrolls and doesn't refresh", async ({ page
     await openLongHome(page);
     await expect(indicator(page)).toBeAttached();
     const requests = counted(page, HOME);
-    await page.evaluate(() => globalThis.scrollTo({ top: 600, behavior: "instant" }));
-    const before = await scrollY(page);
+    await scrollPageTo(page, 600);
+    const before = await scrollTop(page);
 
     await pull(page, 150, { x: middle.x, y: 300 });
 
     expect(before).toBeGreaterThan(200);
-    await expect.poll(() => scrollY(page)).toBeLessThan(before);
+    await expect.poll(() => scrollTop(page)).toBeLessThan(before);
     await expectAtRest(page);
     expect(requests()).toBe(0);
 });
@@ -126,7 +126,7 @@ test("swiping up at the top scrolls the page", async ({ page }) => {
 
     await pull(page, -200, { x: middle.x, y: 600 });
 
-    await expect.poll(() => scrollY(page)).toBeGreaterThan(100);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(100);
     await expectAtRest(page);
 });
 
@@ -261,10 +261,10 @@ test("scrolling waits for no touch listener away from the top", async ({ page })
     await expect(indicator(page)).toBeAttached();
     await expect.poll(blocking).toBe(1);
 
-    await page.evaluate(() => globalThis.scrollTo({ top: 600, behavior: "instant" }));
+    await scrollPageTo(page, 600);
     await expect.poll(blocking).toBe(0);
 
-    await page.evaluate(() => globalThis.scrollTo({ top: 0, behavior: "instant" }));
+    await scrollPageTo(page, 0);
     await expect.poll(blocking).toBe(1);
 });
 

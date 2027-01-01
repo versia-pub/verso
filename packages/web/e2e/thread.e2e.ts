@@ -9,6 +9,7 @@ import {
     test,
     tokenOf,
 } from "./fixtures.ts";
+import { scrollPageTo, scrollTop } from "./page-scroll.ts";
 
 /** Logs in on a desktop-sized window and posts a root, a reply and a reply to that. */
 const chain = async (page: Page): Promise<{ acct: string; ids: string[]; texts: string[] }> => {
@@ -113,8 +114,6 @@ const holdContext = async (page: Page): Promise<() => void> => {
 const topOf = (locator: Locator): Promise<number> =>
     locator.evaluate((element) => element.getBoundingClientRect().top);
 
-const scrollY = (page: Page): Promise<number> => page.evaluate(() => globalThis.scrollY);
-
 /**
  * Opens the post with `text` from Home, through the link of its time. Home has only the viewer's
  * posts, so posts of other tests don't push it out of the part of the list that has posts in it.
@@ -139,7 +138,7 @@ const staysPut = async (page: Page, text: string, release: () => void): Promise<
     release();
 
     await expect(page.getByRole("article")).toHaveCount(3);
-    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
     expect(Math.abs(await topOf(focal) - before)).toBeLessThanOrEqual(1);
     await expect(page.getByText("Loading replies…")).toBeHidden();
 
@@ -174,13 +173,13 @@ test("a post opened directly starts right under the bar, with its ancestors abov
     await expect(page.getByRole("article")).toHaveCount(3);
     const root = page.getByRole("article").filter({ hasText: texts[0] });
 
-    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
     const bar = await page.locator(".thread-page .panel__bar").boundingBox();
     const under = (bar?.y ?? 0) + (bar?.height ?? 0);
     expect(Math.abs(await topOf(page.locator(".thread__main")) - under)).toBeLessThanOrEqual(1);
     expect(await topOf(root)).toBeLessThan(0);
 
-    await page.evaluate(() => globalThis.scrollTo(0, 0));
+    await scrollPageTo(page, 0);
 
     await expect(root).toBeInViewport();
 });
@@ -198,8 +197,8 @@ test("a viewer who scrolled before the ancestors arrive doesn't see the post jum
     await openFromHome(page, `tall ${tag}`, tall.id);
     const focal = page.getByRole("article").filter({ hasText: `tall ${tag}` });
     await expect(page.getByText("Loading replies…")).toBeVisible();
-    await page.evaluate(() => globalThis.scrollTo({ top: 400, behavior: "instant" }));
-    expect(await scrollY(page)).toBe(400);
+    await scrollPageTo(page, 400);
+    expect(await scrollTop(page)).toBe(400);
     const before = await topOf(focal);
 
     release();
@@ -265,10 +264,8 @@ test("going back to a thread puts it where it was scrolled to", async ({ page })
     }
     await page.goto(`/@${root.account.acct}/${root.id}`);
     await expect(page.getByRole("article")).toHaveCount(13);
-    await page.evaluate(() =>
-        globalThis.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })
-    );
-    const scrolled = await scrollY(page);
+    await scrollPageTo(page, "end");
+    const scrolled = await scrollTop(page);
     expect(scrolled).toBeGreaterThan(1000);
 
     await page.getByRole("article").filter({ hasText: `reply 11 ${tag}` }).getByRole("link", {
@@ -278,7 +275,7 @@ test("going back to a thread puts it where it was scrolled to", async ({ page })
     await page.goBack();
 
     await expect(page).toHaveURL(new RegExp(`/${root.id}$`));
-    await expect.poll(() => scrollY(page)).toBe(scrolled);
+    await expect.poll(() => scrollTop(page)).toBe(scrolled);
 });
 
 test("switching accounts loads the open thread again", async ({ page }) => {
@@ -506,12 +503,12 @@ test("focus on Back in the bar leaves a scrolled thread where it is", async ({ p
     const { acct, ids } = await chain(page);
     await page.goto(`/@${acct}/${ids[1]}`);
     await expect(page.getByRole("article")).toHaveCount(3);
-    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
-    const before = await scrollY(page);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
+    const before = await scrollTop(page);
 
     await page.locator(".thread-page .panel__bar").getByRole("link", { name: "Back" }).focus();
 
-    expect(await scrollY(page)).toBe(before);
+    expect(await scrollTop(page)).toBe(before);
 });
 
 test("the reply row of a post opens the composer to reply to it, and gets focus back", async ({ page }) => {

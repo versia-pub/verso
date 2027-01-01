@@ -9,6 +9,7 @@ import {
     SERVER,
     VERIFY,
 } from "./launch-fixtures.ts";
+import { nextFrames, scrollPageTo, scrollTop } from "./page-scroll.ts";
 import { article, hold, HOME } from "./refresh.ts";
 
 // The browser's line for each request these tests fail, and for a socket opened as its token goes.
@@ -94,12 +95,10 @@ test.describe("when scrolled down", () => {
         const release = await holdServer(page);
         await page.goto("/");
         await expect(page.locator(".timeline__item")).toHaveCount(10);
-        await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
-        await expect.poll(() => page.evaluate("window.scrollY")).toBeGreaterThan(100);
+        await scrollPageTo(page, "end");
+        await expect.poll(() => scrollTop(page)).toBeGreaterThan(100);
         // The app learns the scroll position from a scroll event, which fires on the next frame.
-        await page.evaluate(
-            "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))",
-        );
+        await nextFrames(page);
 
         release();
 

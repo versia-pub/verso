@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, logIn, newUsername, post, test, tokenOf } from "./fixtures.ts";
+import { scrollPageTo, scrollTop } from "./page-scroll.ts";
 
 type Recorded = {
     /** The pseudo-elements of the post animated when the transition was ready. */
@@ -122,11 +123,11 @@ test("going back lands at the scroll position of the timeline", async ({ page })
     const last = page.getByRole("article").filter({ hasText: texts[3] });
     // Posts far from the view are empty until the page is scrolled to them.
     await expect(async () => {
-        await page.evaluate(() => globalThis.scrollTo(0, document.body.scrollHeight));
+        await scrollPageTo(page, "end");
         await last.scrollIntoViewIfNeeded({ timeout: 2000 });
     }).toPass();
-    await expect.poll(() => page.evaluate(() => globalThis.scrollY)).toBeGreaterThan(300);
-    const before = await page.evaluate(() => globalThis.scrollY);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(300);
+    const before = await scrollTop(page);
 
     await open(page, texts[3]);
     await expect(page).toHaveURL(new RegExp(`/${ids[3]}$`));
@@ -136,7 +137,7 @@ test("going back lands at the scroll position of the timeline", async ({ page })
     await expect(page).toHaveURL(/\/$/);
     await settled(page);
 
-    expect(Math.abs(await page.evaluate(() => globalThis.scrollY) - before)).toBeLessThanOrEqual(1);
+    expect(Math.abs(await scrollTop(page) - before)).toBeLessThanOrEqual(1);
     const seen = await transitions(page);
     expect(seen).toHaveLength(2);
     expect(seen[1].groups).toEqual(expect.arrayContaining(travelled));

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { HOLD } from "../src/lib/ui/pull-refresh.ts";
 import { expect, logIn, newUsername, test } from "./fixtures.ts";
+import { pageHeight, scrollPageTo, scrollTop } from "./page-scroll.ts";
 import {
     counted,
     expectAtRest,
@@ -9,7 +10,6 @@ import {
     indicator,
     openHome,
     openLongHome,
-    scrollY,
     settled,
     slide,
     tab,
@@ -65,11 +65,11 @@ for (
             await expectRefresh(page, "Home", HOME);
             const requests = counted(page, HOME);
 
-            await page.evaluate(() => globalThis.scrollTo({ top: 600, behavior: "instant" }));
-            expect(await scrollY(page)).toBeGreaterThan(200);
+            await scrollPageTo(page, 600);
+            expect(await scrollTop(page)).toBeGreaterThan(200);
             await tab(page, "Home").click();
 
-            await expect.poll(() => scrollY(page)).toBe(0);
+            await expect.poll(() => scrollTop(page)).toBe(0);
             expect(requests()).toBe(0);
         });
 
@@ -99,7 +99,11 @@ for (
 }
 
 test("a refresh gives a page that fits the window nothing to scroll", async ({ page }) => {
-    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    // The window too, which a slid panel could give something to scroll.
+    const height = async () => [
+        await page.evaluate(() => document.documentElement.scrollHeight),
+        await pageHeight(page),
+    ];
     await openHome(page);
     await expect(indicator(page)).toBeAttached();
     const release = await hold(page, `**${HOME}*`);
@@ -112,7 +116,7 @@ test("a refresh gives a page that fits the window nothing to scroll", async ({ p
     const during = await height();
     release();
 
-    expect(during).toBe(before);
+    expect(during).toEqual(before);
     await expectAtRest(page);
 });
 

@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, newText, post, test } from "./fixtures.ts";
 import { addMember, followed, logInLister, makeList, sideways } from "./lists-fixtures.ts";
-import { expectAtRest, scrollY } from "./refresh.ts";
+import { scrollPageTo, scrollTop } from "./page-scroll.ts";
+import { expectAtRest } from "./refresh.ts";
 import { hold } from "./skeleton-fixtures.ts";
 
 const phone = { width: 390, height: 800 };
@@ -133,8 +134,8 @@ test("opens a list from its row, and comes Back to the same place", async ({ pag
     await page.goto("/lists");
     await expect(rows(page)).toHaveCount(20);
     await row(page, "List 14").scrollIntoViewIfNeeded();
-    await expect.poll(() => scrollY(page)).toBeGreaterThan(400);
-    const place = await scrollY(page);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(400);
+    const place = await scrollTop(page);
 
     // The middle of the row, which the title's link covers.
     await row(page, "List 14").click();
@@ -142,7 +143,7 @@ test("opens a list from its row, and comes Back to the same place", async ({ pag
     await page.goBack();
 
     await expect(rows(page)).toHaveCount(20);
-    await expect.poll(async () => Math.abs(await scrollY(page) - place)).toBeLessThan(5);
+    await expect.poll(async () => Math.abs(await scrollTop(page) - place)).toBeLessThan(5);
 });
 
 test("asks only for the members of rows near the screen", async ({ page }) => {
@@ -164,7 +165,7 @@ test("asks only for the members of rows near the screen", async ({ page }) => {
     expect(near).toBeGreaterThan(5);
     expect(near).toBeLessThan(20);
 
-    await page.evaluate(() => globalThis.scrollTo(0, document.body.scrollHeight));
+    await scrollPageTo(page, "end");
 
     await expect(names(page, "List 50")).toHaveText("No members yet");
     expect(await height(page, "List 50")).toBe(waiting);
