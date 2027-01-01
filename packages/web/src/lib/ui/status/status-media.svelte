@@ -180,10 +180,10 @@ const animate = (video: HTMLVideoElement): void => {
 <style>
 @layer components {
     .status-media {
-        --status-media-gap: var(--space-1);
+        --status-media-gap: var(--space-0);
         position: relative;
         overflow: hidden;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         outline: var(--line) solid var(--image-outline);
         outline-offset: calc(-1 * var(--line));
     }
@@ -199,7 +199,7 @@ const animate = (video: HTMLVideoElement): void => {
             scale var(--duration-spring) var(--ease-out);
 
         &[inert] {
-            filter: blur(28px);
+            filter: blur(var(--blur-cover));
             /* Pushes the blur's faded edge outside the clip. */
             scale: 1.15;
         }
@@ -325,11 +325,17 @@ const animate = (video: HTMLVideoElement): void => {
     }
 
     .status-media__cover-label {
+        --edge: var(--border);
+
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
-        min-height: var(--size-target);
-        padding: 0 var(--space-4);
+        min-height: var(--size-control);
+        padding: 0 var(--space-3);
+        border: var(--line) solid var(--edge);
+        border-radius: var(--radius-md);
+        box-shadow: var(--edge-ring);
+        background: var(--surface);
         transition: scale var(--duration-press) var(--ease-out);
     }
 

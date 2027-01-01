@@ -79,6 +79,8 @@
         --scrim: color-mix(in srgb, var(--scrim-color) var(--scrim-alpha), transparent);
         /* Behind a dialog. */
         --blur: 8px;
+        /* Over hidden media. */
+        --blur-cover: 28px;
         --shadow-colour: light-dark(oklch(from var(--accent) 0.25 calc(c * 0.4) h / 0.16), rgb(0 0 0 / 0.6));
         --shadow-pop: 0 4px 12px -6px var(--shadow-colour), 0 16px 40px -12px var(--shadow-colour);
         --shadow-fab: 0 1px 2px var(--shadow-colour), 0 6px 16px -4px var(--shadow-colour);
