@@ -8,7 +8,7 @@ type Props =
     & {
         message: string;
         tone?: "danger";
-        /** Keeps it off the edges of a flush sheet. */
+        /** Keeps it off the edges of a panel. */
         inset?: boolean;
     }
     & (

@@ -59,7 +59,7 @@ const expectFits = async (page: Page, scope: Locator, what: string): Promise<voi
             .filter((element) =>
                 element.checkVisibility({ visibilityProperty: true }) &&
                 // The closed search field is inert, and folded away.
-                element.closest(".visually-hidden, [inert]") === null &&
+                element.closest(".visually-hidden, .visually-hidden-narrow, [inert]") === null &&
                 !fits(element)
             )
             .map((element) => element.getAttribute("class") || element.textContent);
@@ -385,7 +385,7 @@ test.describe("on a wide screen", () => {
 
         await page.goto(`/tags/${tag}`);
 
-        const name = page.locator("p.timeline-name");
+        const name = main(page).getByRole("heading", { level: 1 });
         await expect(name).toHaveText(`#${tag}`);
         expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
         expect(await name.evaluate((element) => element.clientHeight)).toBeGreaterThan(44);

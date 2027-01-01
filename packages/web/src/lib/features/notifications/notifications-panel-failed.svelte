@@ -4,29 +4,28 @@ Stands in for the notifications panel when its code didn't load.
 -->
 <script lang="ts">
 import ErrorState from "../../ui/error-state.svelte";
+import Panel from "../../ui/panel.svelte";
 </script>
 
-<div class="notifications-panel-failed">
+<Panel class="notifications-panel-failed">
+    {#snippet bar()}
+        <h2 class="title">Notifications</h2>
+    {/snippet}
+
     <ErrorState
         message="Couldn’t load notifications."
         action="Reload"
         onretry={() => location.reload()}
     />
-</div>
+</Panel>
 
 <style>
 @layer components {
-    /* The panel's own box, whose styles come with its code. */
-    .notifications-panel-failed {
-        --edge: var(--border);
+    /* The same as in `notifications-panel.svelte`, whose styles load with its code. */
+    :global(.notifications-panel-failed) {
+        --post-inset: var(--space-4);
 
-        display: flex;
-        flex-direction: column;
         height: calc(100dvh - 2 * var(--space-5));
-        border: var(--line) solid var(--edge);
-        box-shadow: var(--edge-ring);
-        border-radius: var(--radius-lg);
-        background: var(--surface);
     }
 }
 </style>

@@ -6,8 +6,7 @@ import { usePageTopBar } from "../../app/page-top-bar.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
-import TimelineName from "../timeline/timeline-name.svelte";
-import TimelineSheet from "../timeline/timeline-sheet.svelte";
+import PagePanel from "../../ui/page-panel.svelte";
 import ListRow from "./list-row.svelte";
 import type { ListsState } from "./lists-state.svelte.ts";
 
@@ -47,19 +46,14 @@ usePageRefresh(() => {
 });
 </script>
 
-<TimelineSheet title={TITLE}>
-    {#snippet header()}
-        <div class="lists-index__head">
-            <TimelineName name={TITLE} />
-            {#if lists.lists.length > 0}
-                <Button variant="soft" size="small" onclick={newList}>
-                    <Plus size={16} aria-hidden="true" />
-                    New list
-                </Button>
-            {/if}
-        </div>
-    {/snippet}
+{#snippet tools()}
+    <Button variant="soft" size="small" onclick={newList}>
+        <Plus size={16} aria-hidden="true" />
+        New list
+    </Button>
+{/snippet}
 
+<PagePanel title={TITLE} tools={lists.lists.length > 0 ? tools : undefined}>
     {#if lists.lists.length === 0}
         <EmptyState
             icon={ListIcon}
@@ -80,27 +74,10 @@ usePageRefresh(() => {
             {/each}
         </ul>
     {/if}
-</TimelineSheet>
+</PagePanel>
 
 <style>
 @layer components {
-    .lists-index__head {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        padding-inline-end: var(--post-inset);
-
-        & :global(.timeline-name) {
-            flex: 1;
-            min-inline-size: 0;
-        }
-
-        /* The phone's top bar has the name and the button. */
-        @media (width < 43.75em) {
-            display: none;
-        }
-    }
-
     /* Closes the last row. */
     .lists-index {
         border-bottom: var(--line) solid var(--border);

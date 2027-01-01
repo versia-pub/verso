@@ -11,8 +11,8 @@ import CheckFailed from "../../ui/check-failed.svelte";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import { reveal } from "../../ui/motion.ts";
 import NotFound from "../../ui/not-found.svelte";
+import PagePanel from "../../ui/page-panel.svelte";
 import PageStatus from "../../ui/page-status.svelte";
-import Sheet from "../../ui/sheet.svelte";
 import SkeletonPost from "../../ui/skeleton/skeleton-post.svelte";
 import SkeletonRows from "../../ui/skeleton/skeleton-rows.svelte";
 import { nameOf } from "../../ui/status/name.ts";
@@ -21,7 +21,6 @@ import { readState } from "../timeline/access.ts";
 import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
 import ReplyRow from "./reply-row.svelte";
-import ThreadHeader from "./thread-header.svelte";
 import {
     cachedThread,
     cacheThread,
@@ -149,7 +148,7 @@ const arrive = (node: Element, reply: boolean): TransitionConfig =>
     reply && lateFor === id ? reveal(node) : { duration: 0 };
 
 // Puts the opened post at `from`, where it was before the ancestors came in, or else at the top of
-// the window, under the header or the phone's top bar, so no part of the post above it shows.
+// the window, under the bar or the phone's top bar, so no part of the post above it shows.
 const holdFocal = (from: number | undefined): void => {
     const to = main?.getBoundingClientRect().top;
     if (to === undefined) return;
@@ -191,8 +190,13 @@ afterNavigate(({ type, from, to }) => {
 </li>
 {/snippet}
 
-<Sheet class="thread-page" title={missing ? title : "Post"} tabTitle={title} hideTitle flush>
-    <ThreadHeader />
+<PagePanel
+    class="thread-page"
+    title={missing ? title : "Post"}
+    barTitle={missing ? "Post" : undefined}
+    tabTitle={title}
+    back={{ href: "/", label: "Back", history: true }}
+>
     {#if access === "ready" && !missing && shown !== undefined}
         {#if roomAbove}
             <div class="thread__room"></div>
@@ -265,18 +269,10 @@ afterNavigate(({ type, from, to }) => {
             <span class="visually-hidden">Thread loaded</span>
         {/if}
     </PageStatus>
-</Sheet>
+</PagePanel>
 
 <style>
 @layer components {
-    /* The first post sits by its own padding, as a row does, and its pressed fill is cut to the
-       sheet's corners. */
-    :global(.thread-page) {
-        --sheet-top: 0;
-
-        overflow: clip;
-    }
-
     /* Nothing to divide the first row from, and the line between two avatars replaces the divider. */
     .thread__item--bare {
         border-top: 0;
@@ -292,23 +288,28 @@ afterNavigate(({ type, from, to }) => {
         border-top: var(--line) solid var(--border);
     }
 
-    /* Inset, so the sheet doesn't clip the ring after focus lands here. */
+    /* Inset, so the panel doesn't clip the ring after focus lands here. */
     .thread__list:focus-visible {
         border-radius: var(--radius-lg);
         outline-offset: calc(-1 * var(--focus-width));
     }
 
-    /* Enough to scroll the opened post up past the sheet's top edge and the top bar. */
+    /* Enough to scroll the opened post up past the panel's top edge and the top bar. */
     .thread__room {
         height: calc(var(--size-top-bar) + var(--space-6));
     }
 
-    /* Room for the page to scroll the opened post up to where it sits without ancestors. */
-    .thread__main--below {
-        min-height: calc(100dvh - var(--size-thread-header));
+    /* The lists here, the replies' skeleton too, follow other content and not the bar. */
+    .thread__main {
+        --first-divider: initial;
     }
 
-    /* Right under the header, without the room that the scroll padding leaves for a focus ring. */
+    /* Room for the page to scroll the opened post up to where it sits without ancestors. */
+    .thread__main--below {
+        min-height: calc(100dvh - var(--size-bar));
+    }
+
+    /* Right under the bar, without the room that the scroll padding leaves for a focus ring. */
     @media (width >= 43.75em) {
         .thread__main {
             scroll-margin-block-start: calc(-1 * var(--ring-room));

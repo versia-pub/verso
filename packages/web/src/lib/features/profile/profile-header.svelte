@@ -77,7 +77,7 @@ const local = $derived(!account.acct.includes("@"));
         {/if}
     </div>
     <div class="profile-header__identity">
-        <!-- The page's heading, in the sheet, has the name without its emojis. The name's own
+        <!-- The page's heading has the name without its emojis. The name's own
             direction is isolated, so the line aligns to the page's start edge, like the handle. -->
         <p class="profile-header__name" aria-hidden="true">
             <bdi dir="auto"><EmojiText text={nameOf(account)} emojis={account.emojis} /></bdi>
@@ -111,11 +111,9 @@ const local = $derived(!account.acct.includes("@"));
         grid-template-columns: minmax(0, 1fr);
     }
 
-    /* The header image is as wide as the sheet, and runs up through the sheet's top padding. */
     .profile-header__banner {
         /* Without a width, large text widens the banner past the screen through its least height. */
         width: 100%;
-        margin-block-start: calc(var(--space-2) * -1);
         overflow: hidden;
         background: var(--soft);
 

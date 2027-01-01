@@ -49,7 +49,7 @@ const more = $derived(hasMore(count, listed.length, list.started, list.done));
 <style>
 @layer components {
     .notification-accounts {
-        /* The list's texts and notices start under the avatars, not in from a sheet's edge. */
+        /* The list's texts and notices start under the avatars, not in from a panel's edge. */
         --post-inset: 0;
 
         padding-block-start: var(--space-1);

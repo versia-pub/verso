@@ -331,6 +331,19 @@ test.describe("with more lists than fit", () => {
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(600);
     });
 
+    test("shows all of each list the arrow keys go up to", async ({ page }) => {
+        await manyLists(page);
+        await switcher(page).click();
+        await expect(listItem(page, "List 12")).toBeFocused();
+
+        for (let n = 11; n >= 1; n--) {
+            await page.keyboard.press("ArrowUp");
+
+            await expect(listItem(page, `List ${n}`)).toBeFocused();
+            await expect(listItem(page, `List ${n}`)).toBeInViewport({ ratio: 0.99 });
+        }
+    });
+
     test("moves through every item with the arrow keys", async ({ page }) => {
         await manyLists(page);
         await switcher(page).click();

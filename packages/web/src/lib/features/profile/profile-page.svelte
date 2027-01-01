@@ -14,8 +14,8 @@ import LinkTabs from "../../ui/link-tabs.svelte";
 import ListNotice from "../../ui/list-notice.svelte";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import NotFound from "../../ui/not-found.svelte";
+import PagePanel from "../../ui/page-panel.svelte";
 import PageStatus from "../../ui/page-status.svelte";
-import Sheet from "../../ui/sheet.svelte";
 import "../../ui/tab.css";
 import { statusHtml } from "../../ui/status/html.ts";
 import "../../ui/status/status-html.css";
@@ -149,7 +149,7 @@ const sides = $derived(
     SIDES.map((name) => ({ href: sideHref(param, name), label: SIDE_LABELS[name] })),
 );
 const plainName = $derived(account === undefined ? "Profile" : plainNameOf(account));
-// From the route, so the top bar's button doesn't change while the profile loads.
+// From the route, so the Back button doesn't change while the profile loads.
 const atOwn = $derived(wanted === app.session.current?.acct);
 usePageTopBar(() => ({ title: plainName, back: atOwn ? null : undefined }));
 
@@ -197,7 +197,13 @@ $effect(() => {
     {/key}
 {/if}
 
-<Sheet title={missing ? pageTitle : plainName} tabTitle={pageTitle} hideTitle flush>
+<PagePanel
+    class="profile-page"
+    title={missing ? pageTitle : plainName}
+    barTitle={missing ? plainName : undefined}
+    tabTitle={pageTitle}
+    back={atOwn ? undefined : { href: "/", label: "Back", history: true }}
+>
     {#if account !== undefined}
         <ProfileHeader
             {account}
@@ -282,11 +288,16 @@ $effect(() => {
             <EmptyState {...SUSPENDED} />
         {/if}
     </PageStatus>
-</Sheet>
+</PagePanel>
 
 <style>
 @layer components {
-    /* The sheet has no side padding, so what the header doesn't cover brings its own. */
+    /* The rows follow the tabs and not the bar, so the first one draws their line. */
+    :global(.profile-page > .page-panel__body) {
+        --first-divider: initial;
+    }
+
+    /* The panel has no side padding, so what the header doesn't cover brings its own. */
     .profile-page__body {
         display: grid;
         gap: var(--space-4);

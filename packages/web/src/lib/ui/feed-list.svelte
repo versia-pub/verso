@@ -231,7 +231,8 @@ const watchTop = (element: HTMLElement) => {
 @layer components {
     .feed-list__incoming {
         position: sticky;
-        top: var(--space-4);
+        /* A page with a bar that sticks sets this, to clear it. */
+        top: var(--incoming-top, var(--space-4));
         z-index: 2;
         display: flex;
         justify-content: center;

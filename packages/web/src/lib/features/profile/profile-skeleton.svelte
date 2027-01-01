@@ -69,11 +69,6 @@ const app = useApp();
 
 <style>
 @layer components {
-    .profile-skeleton__header {
-        /* Up through the sheet's top padding. On the banner, the shell's mask would cut it off. */
-        margin-block-start: calc(var(--space-2) * -1);
-    }
-
     .profile-skeleton__banner {
         background: var(--skeleton);
     }

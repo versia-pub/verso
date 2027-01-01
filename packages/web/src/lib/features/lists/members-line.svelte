@@ -75,16 +75,6 @@ const faces = $derived(
         padding: var(--space-1) var(--post-inset);
         border-bottom: var(--line) solid var(--border);
         color: var(--muted);
-
-        /* Up to the title, over the space under the timeline's line. */
-        @media (width >= 43.75em) {
-            margin-block-start: calc(-1 * var(--space-2));
-
-            /* With a finger the button is pressed over more, up to the line under the title. */
-            @media (pointer: coarse) {
-                margin-block-start: var(--line);
-            }
-        }
     }
 
     /* The first picture is on the text's edge, and its ring outside it. */

@@ -6,7 +6,7 @@ import NotificationsWaiting from "../../lib/features/notifications/notifications
 import { useApp } from "../../lib/ui/app-context.ts";
 import LinkTabs from "../../lib/ui/link-tabs.svelte";
 import LoginPrompt from "../../lib/ui/login-prompt.svelte";
-import Sheet from "../../lib/ui/sheet.svelte";
+import PagePanel from "../../lib/ui/page-panel.svelte";
 
 type Props = {
     children: Snippet;
@@ -36,45 +36,53 @@ const tabs = $derived([
 ]);
 </script>
 
-<Sheet
+{#snippet tabBar()}
+    <div class="notifications__tabs">
+    <LinkTabs label="Notifications" {tabs} />
+</div>
+{/snippet}
+
+<PagePanel
     class="notifications"
     title="Notifications"
-    hideTitle
-    flush
+    bar={app.session.expectsSignedIn ? tabBar : undefined}
+    phoneBar={app.session.expectsSignedIn}
     aria-busy={app.session.loading}
 >
     {#if !app.session.expectsSignedIn}
         <LoginPrompt title="Log in to see your notifications" />
+    {:else if notifications === undefined || app.store === undefined || app.client === undefined}
+        <NotificationsWaiting {tab} />
     {:else}
-        <div class="notifications__tabs">
-            <LinkTabs label="Notifications" {tabs} />
-        </div>
-        {#if notifications === undefined || app.store === undefined || app.client === undefined}
-            <NotificationsWaiting {tab} />
-        {:else}
-            {#key notifications}
-                {@render children()}
-            {/key}
-        {/if}
+        {#key notifications}
+            {@render children()}
+        {/key}
     {/if}
-</Sheet>
+</PagePanel>
 
 <style>
 @layer components {
-    :global(.notifications) {
-        --sheet-top: 0;
-    }
-
-    /* Its line is the one the first row's own top line lies on. */
+    /* The bar's whole height, so the underline lies on its line. */
     .notifications__tabs {
-        --tabs-height: var(--size-row);
+        --tabs-height: calc(var(--size-bar) - var(--line));
 
-        margin-block-end: calc(-1 * var(--line));
-        padding-inline: calc(var(--post-inset) - var(--tab-pad));
-        border-bottom: var(--line) solid var(--border);
+        align-self: stretch;
+        min-width: 0;
+        margin-inline-start: calc(-1 * var(--tab-pad));
     }
 
-    /* The top bar and the sheet's edge are right above, so the ring is inside the tab. */
+    :global(.notifications) {
+        container: notifications / inline-size;
+    }
+
+    /* Tabs that wrap make the bar taller than the room focus leaves for it. */
+    @container notifications (width < 22rem) {
+        :global(.notifications > .panel__bar) {
+            position: static;
+        }
+    }
+
+    /* The top bar and the panel's edge are right above, so the ring is inside the tab. */
     .notifications__tabs :global(.tab) {
         outline-offset: calc(-1 * var(--focus-width));
     }

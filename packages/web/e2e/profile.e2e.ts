@@ -381,6 +381,23 @@ test("your own profile has no follow button or menu", async ({ page }) => {
     await expect(main.locator(".profile-header__actions")).toHaveCount(0);
 });
 
+test("the bar of another account's profile has Back, and your own has none", async ({ page, browser }) => {
+    const { username } = await author(page);
+    const other = await viewer(browser);
+    const bar = other.locator(".profile-page .panel__bar");
+
+    await other.goto("/explore/local");
+    await other.goto(`/@${username}`);
+    await bar.getByRole("link", { name: "Back" }).click();
+
+    await expect(other).toHaveURL(/\/explore\/local$/);
+
+    await page.goto(`/@${username}`);
+
+    await expect(page.getByRole("main").locator(".profile-header__name")).toBeVisible();
+    await expect(page.locator(".profile-page .panel__bar").getByRole("link")).toHaveCount(0);
+});
+
 test("a signed-out visitor sees the profile with no follow button", async ({ page, browser }) => {
     const { username, name, bio } = await author(page);
     const context = await browser.newContext();

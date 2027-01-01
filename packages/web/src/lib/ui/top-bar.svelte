@@ -179,7 +179,7 @@ const current = $derived(currentEntry(entries, pathname));
         min-height: var(--size-top-bar);
         padding: env(safe-area-inset-top) var(--space-3) 0;
         background: var(--bg);
-        /* Not a border, so it covers the sheet's top border instead of moving the sheet down. */
+        /* Not a border, so it covers the panel's top border instead of moving the panel down. */
         box-shadow: 0 var(--line) var(--border);
 
         /* Forced colours drop shadows. */

@@ -144,8 +144,9 @@
         --size-fab: 56px;
         --size-thumb: 112px;
         --size-row: 3.5rem;
-        /* The title bar of a dialog. */
+        /* The bar of a panel or a dialog. */
         --size-bar: var(--size-row);
+        --size-foot: 4rem;
         /* The least room a sentence takes beside its button. */
         --width-xs: 10rem;
         /* How wide a dialog is: a short one, and one with more to show. */
@@ -180,7 +181,6 @@
         --safe-bottom: env(safe-area-inset-bottom, 0px);
         --safe-left: env(safe-area-inset-left, 0px);
         --size-top-bar: calc(var(--size-row) + env(safe-area-inset-top));
-        --size-thread-header: var(--size-row);
         --size-tab-bar: 4rem;
 
         /* Between things: rows, bars, columns. */

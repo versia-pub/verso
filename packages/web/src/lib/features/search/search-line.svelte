@@ -11,7 +11,6 @@ const app = useApp();
 usePageTopBar(() => ({ results: true }));
 </script>
 
-<!-- On phones the top bar has the arrow and the field. -->
 <div class="search-line">
     <Button
         variant="icon"
@@ -25,25 +24,17 @@ usePageTopBar(() => ({ results: true }));
 
 <style>
 @layer components {
-    /* Above the posts and their sticky pill, for the drop-down. */
+    /* The arrow and the field are on the posts' edges, and the buttons hang outside the bar's
+       padding. A container, as the field is sized by it. */
     .search-line {
         container-type: inline-size;
-        position: relative;
-        z-index: 3;
         display: flex;
+        flex: 1;
         align-items: center;
         justify-content: space-between;
-        min-height: var(--size-row);
-        /* The arrow and the field are on the posts' edges, and the buttons hang outside. */
-        padding-inline:
-            calc(var(--post-inset) - (var(--size-control) - 20px) / 2)
-            calc(var(--post-inset) - (var(--size-target) - 20px) / 2);
-    }
-
-    @media (width < 43.75em) {
-        .search-line {
-            display: none;
-        }
+        min-inline-size: 0;
+        margin-inline: calc(-1 * (var(--size-control) - 20px) / 2)
+            calc(var(--space-2) - (var(--size-target) - 20px) / 2);
     }
 }
 </style>

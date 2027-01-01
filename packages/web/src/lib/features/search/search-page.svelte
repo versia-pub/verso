@@ -10,8 +10,8 @@ import ErrorState from "../../ui/error-state.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LinkTabs from "../../ui/link-tabs.svelte";
 import LoginPrompt from "../../ui/login-prompt.svelte";
+import PagePanel from "../../ui/page-panel.svelte";
 import { quoted } from "../../ui/status/plain-text.ts";
-import TimelineSheet from "../timeline/timeline-sheet.svelte";
 import Timeline from "../timeline/timeline.svelte";
 import { searchAccess } from "./access.ts";
 import { NO_MORE, noMatch } from "./empty.ts";
@@ -84,11 +84,11 @@ $effect(() => {
 });
 </script>
 
-<TimelineSheet title={q === "" ? "Search" : `Results for ${quoted(q)}`}>
-    {#snippet header()}
-        <SearchLine />
-    {/snippet}
+{#snippet bar()}
+    <SearchLine />
+{/snippet}
 
+<PagePanel title={q === "" ? "Search" : `Results for ${quoted(q)}`} {bar}>
     {#if access === "login"}
         <LoginPrompt title="Log in to search" />
     {:else if access === "forbidden"}
@@ -141,7 +141,7 @@ $effect(() => {
             {/if}
         </div>
     {/if}
-</TimelineSheet>
+</PagePanel>
 
 <style>
 @layer components {

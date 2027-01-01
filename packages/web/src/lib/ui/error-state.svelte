@@ -67,7 +67,7 @@ const uid = $props.id();
         }
     }
 
-    /* Last in a column, it sits in the middle of the space left. Doubled to beat the sheet's zeroed
+    /* Last in a column, it sits in the middle of the space left. Doubled to beat the panel's zeroed
        last margin. */
     .error-state:not(.error-state--line):last-child:last-child {
         margin-block: auto;

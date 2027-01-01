@@ -14,7 +14,7 @@ import {
 const spaceAround = (box: Locator): Promise<{ above: number; below: number }> =>
     box.evaluate((element) => {
         const message = element.querySelector(".empty-state");
-        const list = message?.closest(".list-frame, .page-status, .sheet__body");
+        const list = message?.closest(".list-frame, .page-status, .page-panel__body");
         if (!message || !list) throw new Error("no empty state in the box");
 
         const { top, bottom } = message.getBoundingClientRect();
@@ -32,9 +32,9 @@ test("an empty list in a short window grows its page instead of clipping", async
 
     await page.goto(`/@${username}/followers`);
 
-    const sheet = page.getByRole("main").locator(".sheet");
-    await expect(sheet.locator(".empty-state")).toBeVisible();
-    const { above, below } = await spaceAround(sheet);
+    const body = page.getByRole("main").locator(".page-panel__body");
+    await expect(body.locator(".empty-state")).toBeVisible();
+    const { above, below } = await spaceAround(body);
     expect(above).toBeGreaterThanOrEqual(0);
     expect(below).toBeGreaterThanOrEqual(0);
 });

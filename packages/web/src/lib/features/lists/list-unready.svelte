@@ -7,8 +7,7 @@ import ErrorState from "../../ui/error-state.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
 import NotFound from "../../ui/not-found.svelte";
-import TimelineName from "../timeline/timeline-name.svelte";
-import TimelineSheet from "../timeline/timeline-sheet.svelte";
+import PagePanel from "../../ui/page-panel.svelte";
 import TimelineSkeleton from "../timeline/timeline-skeleton.svelte";
 import type { ListPhase } from "./access.ts";
 import type { ListsState } from "./lists-state.svelte.ts";
@@ -51,11 +50,11 @@ const NAME = "Lists";
 usePageTopBar(() => ({ title: NAME, back: phase === "missing" ? undefined : null }));
 </script>
 
-<TimelineSheet title={phase === "missing" ? missing : NAME}>
-    {#snippet header()}
-        <TimelineName name={NAME} />
-    {/snippet}
-
+<PagePanel
+    title={phase === "missing" ? missing : NAME}
+    barTitle={phase === "missing" ? NAME : undefined}
+    back={phase === "missing" ? { href: "/", label: "Back", history: true } : undefined}
+>
     {#if phase === "login"}
         <LoginPrompt title="Log in to see your lists" />
     {:else if phase === "missing"}
@@ -86,13 +85,18 @@ usePageTopBar(() => ({ title: NAME, back: phase === "missing" ? undefined : null
             {/if}
         </div>
     {/if}
-</TimelineSheet>
+</PagePanel>
 
 <style>
 @layer components {
-    /* Inset, as the sheet would clip the ring. */
+    /* Inset, as the panel would clip the ring. */
     .list-unready__loading {
         outline-offset: calc(-1 * var(--focus-width));
+    }
+
+    /* Posts under the members' line need their first line. */
+    .list-unready__loading:has(:global(.members-line)) {
+        --first-divider: initial;
     }
 }
 </style>

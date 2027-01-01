@@ -35,7 +35,7 @@ const { session } = useApp();
 {:else}
     <div {...rest} class={["welcome", closed && "welcome--closed", className]}>
         <BrandMark class={closed ? undefined : "welcome__mark"} {instance} size="large" />
-        <!-- The page's hidden heading says it too. -->
+        <!-- The page's heading says it too. -->
         <p class="welcome__title" aria-hidden="true">Welcome to {instance.title}</p>
         {#if !closed || instance.description}
             <p class="welcome__text">{instance.description || "Posts from people on this server."}</p>
@@ -62,7 +62,7 @@ const { session } = useApp();
         padding: var(--space-4) var(--post-inset) var(--space-5);
     }
 
-    /* Alone in the sheet, it sits in the middle. Doubled to beat the sheet's zeroed margins. */
+    /* Alone in the panel, it sits in the middle. Doubled to beat the panel's zeroed margins. */
     .welcome--closed:last-child:last-child {
         align-items: center;
         margin-block: auto;

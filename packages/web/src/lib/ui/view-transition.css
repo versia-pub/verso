@@ -9,8 +9,8 @@
     ::view-transition-new(root),
     ::view-transition-old(top-bar),
     ::view-transition-new(top-bar),
-    ::view-transition-old(thread-header),
-    ::view-transition-new(thread-header),
+    ::view-transition-old(panel-bar),
+    ::view-transition-new(panel-bar),
     ::view-transition-old(tab-bar),
     ::view-transition-new(tab-bar),
     ::view-transition-old(new-post),
@@ -26,14 +26,14 @@
     }
 
     ::view-transition-group(top-bar),
-    ::view-transition-group(thread-header),
+    ::view-transition-group(panel-bar),
     ::view-transition-group(tab-bar),
     ::view-transition-group(new-post) {
         animation: none;
     }
 
     /* Solid at once on a page that brings it, so the post never shows through. */
-    ::view-transition-new(thread-header):only-child {
+    ::view-transition-new(panel-bar):only-child {
         animation: none;
     }
 

@@ -10,7 +10,7 @@ import { type Move, type Travel, travelling } from "./view-transition.ts";
 // The bars that the travelling element passes under are named too, so they paint over it.
 const BARS = {
     ".top-bar": "top-bar",
-    ".thread-header": "thread-header",
+    "main .panel__bar": "panel-bar",
     ".tab-bar": "tab-bar",
     ".app-shell__fab": "new-post",
 };

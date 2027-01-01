@@ -7,7 +7,7 @@ import { expect, post, tokenOf } from "./fixtures.ts";
 
 export const HOME = "/api/v1/timelines/home";
 
-const sheet = (page: Page) => page.locator("main > .sheet");
+const panel = (page: Page) => page.locator("main > .panel");
 export const indicator = (page: Page): Locator => page.locator(".pull-refresh");
 export const tab = (page: Page, name: string): Locator =>
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
@@ -15,7 +15,7 @@ export const article = (page: Page, text: string): Locator =>
     page.getByRole("article").filter({ hasText: text });
 export const scrollY = (page: Page): Promise<number> => page.evaluate(() => globalThis.scrollY);
 export const slide = (page: Page): Promise<string> =>
-    sheet(page).evaluate((element) => element.style.translate);
+    panel(page).evaluate((element) => element.style.translate);
 
 /** Whether `request` asks for the newest page of `path`, not one before or after what is held. */
 const isNewest = (request: Request, path: string | RegExp): boolean => {

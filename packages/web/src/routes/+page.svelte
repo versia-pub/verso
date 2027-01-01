@@ -1,11 +1,10 @@
 <script lang="ts">
 import { readState } from "../lib/features/timeline/access.ts";
 import type { TimelineKind } from "../lib/features/timeline/sources.ts";
-import TimelineHeader from "../lib/features/timeline/timeline-header.svelte";
 import TimelinePage from "../lib/features/timeline/timeline-page.svelte";
 import Welcome from "../lib/features/timeline/welcome.svelte";
 import { useApp } from "../lib/ui/app-context.ts";
-import Sheet from "../lib/ui/sheet.svelte";
+import PagePanel from "../lib/ui/page-panel.svelte";
 
 const app = useApp();
 const { session } = app;
@@ -18,23 +17,18 @@ const state = $derived(readState(app));
 const title = $derived(instance === undefined ? "Home" : `Welcome to ${instance.title}`);
 </script>
 
-{#snippet homeHeader()}
-    <TimelineHeader current="/" />
-{/snippet}
-
-{#snippet welcomeAndHeader()}
+{#snippet welcome()}
     {#if instance !== undefined || state === "loading"}
         <Welcome {instance} />
     {/if}
-    <TimelineHeader current="/explore/local" />
 {/snippet}
 
 {#if session.expectsSignedIn}
-    <TimelinePage timeline={home} title="Home" header={homeHeader} />
+    <TimelinePage timeline={home} title="Home" current="/" />
 {:else if state === "login"}
-    <Sheet {title} hideTitle flush>
+    <PagePanel {title} barTitle={instance?.title}>
     <Welcome {instance} closed />
-</Sheet>
+</PagePanel>
 {:else}
-    <TimelinePage timeline={local} {title} header={welcomeAndHeader} />
+    <TimelinePage timeline={local} {title} current="/explore/local" intro={welcome} />
 {/if}

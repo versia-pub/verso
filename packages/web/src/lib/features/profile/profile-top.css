@@ -10,8 +10,6 @@
     .profile-top__banner {
         aspect-ratio: 3 / 1;
         min-height: 6rem;
-        border-start-start-radius: calc(var(--radius-lg) - var(--line));
-        border-start-end-radius: calc(var(--radius-lg) - var(--line));
     }
 
     /* Starts at the banner's edge, with the avatar half over it and the button under it. */
@@ -34,12 +32,5 @@
         padding: var(--avatar-ring);
         border-radius: calc(var(--avatar-size) * var(--avatar-round) + var(--avatar-ring));
         background: var(--surface);
-    }
-
-    @media (width < 43.75em) {
-        /* The sheet runs to the window's edges, so the banner does too. */
-        .profile-top__banner {
-            border-radius: 0;
-        }
     }
 }

@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from "svelte/elements";
 import { useApp } from "../../ui/app-context.ts";
 import ButtonTabs from "../../ui/button-tabs.svelte";
+import Panel from "../../ui/panel.svelte";
 import NotificationList from "./notification-list.svelte";
 import NotificationsWaiting from "./notifications-waiting.svelte";
 import RequestList from "./request-list.svelte";
@@ -34,17 +35,20 @@ const select = (tab: string): void => {
 };
 </script>
 
-<section {...rest} class="notifications-panel" aria-labelledby="{id}-title">
-    <h2 class="visually-hidden" id="{id}-title">Notifications</h2>
-    <div class="notifications-panel__tabs">
-        <ButtonTabs
-            label="Notifications"
-            idPrefix={id}
-            {tabs}
-            {selected}
-            onselect={select}
-        />
-    </div>
+<Panel {...rest} class="notifications-panel" aria-labelledby="{id}-title">
+    {#snippet bar()}
+        <h2 class="visually-hidden" id="{id}-title">Notifications</h2>
+        <div class="notifications-panel__tabs">
+            <ButtonTabs
+                label="Notifications"
+                idPrefix={id}
+                {tabs}
+                {selected}
+                onselect={select}
+            />
+        </div>
+    {/snippet}
+
     <div
         class="notifications-panel__scroll"
         role="tabpanel"
@@ -72,35 +76,30 @@ const select = (tab: string): void => {
             {/key}
         {/if}
     </div>
-    <div class="notifications-panel__footer">
+
+    {#snippet foot()}
         <a class="notifications-panel__all" href="/notifications">All notifications</a>
-    </div>
-</section>
+    {/snippet}
+</Panel>
 
 <style>
 @layer components {
-    .notifications-panel {
-        --edge: var(--border);
+    :global(.notifications-panel) {
+        --post-inset: var(--space-4);
 
-        display: flex;
-        flex-direction: column;
         height: calc(100dvh - 2 * var(--space-5));
-        overflow: clip;
-        border: var(--line) solid var(--edge);
-        box-shadow: var(--edge-ring);
-        border-radius: var(--radius-lg);
-        background: var(--surface);
     }
 
+    /* The bar's whole height, so the underline lies on its line. */
     .notifications-panel__tabs {
-        --tabs-height: var(--size-row);
+        --tabs-height: calc(var(--size-bar) - var(--line));
 
-        flex: none;
-        padding-inline: calc(var(--post-inset) - var(--tab-pad));
-        border-bottom: var(--line) solid var(--border);
+        align-self: stretch;
+        min-width: 0;
+        margin-inline-start: calc(-1 * var(--tab-pad));
     }
 
-    /* The panel clips and the rows follow right below, so the ring is inside the tab. */
+    /* The panel clips and the tabs reach its edge, so the ring is inside the tab. */
     .notifications-panel__tabs :global(.tab) {
         outline-offset: calc(-1 * var(--focus-width));
     }
@@ -114,18 +113,7 @@ const select = (tab: string): void => {
         overscroll-behavior: contain;
     }
 
-    /* The tabs' line is the first row's divider. */
-    .notifications-panel__scroll {
-        --first-divider: transparent;
-    }
-
-    .notifications-panel__footer {
-        flex: none;
-        padding: var(--space-3) var(--post-inset);
-        border-top: var(--line) solid var(--border);
-    }
-
-    /* A hit area that takes no space, so the footer's padding stays even. */
+    /* A hit area that takes no space, so it leaves the link where it is. */
     .notifications-panel__all {
         position: relative;
         text-decoration: none;

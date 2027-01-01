@@ -7,29 +7,33 @@ import { useApp } from "../../ui/app-context.ts";
 import CheckFailed from "../../ui/check-failed.svelte";
 import EmptyState from "../../ui/empty-state.svelte";
 import LoginPrompt from "../../ui/login-prompt.svelte";
+import PagePanel from "../../ui/page-panel.svelte";
 import { pendingOf } from "../status/app-status.ts";
 import { readState } from "./access.ts";
 import { emptyOf } from "./empty.ts";
 import { follow, openTimeline } from "./follow.ts";
 import { feedName, loader, type TimelineKind } from "./sources.ts";
-import TimelineSheet from "./timeline-sheet.svelte";
 import Timeline from "./timeline.svelte";
+import TimelineHeader from "./timeline-header.svelte";
 import TimelineSkeleton from "./timeline-skeleton.svelte";
+import TimelineTopBar from "./timeline-top-bar.svelte";
 
 type Props = {
     /** Which timeline to show. Pass the same object while it stays the same timeline. */
     timeline: TimelineKind;
-    /** The page's name, which is its heading for assistive technology and its tab's title. */
+    /** The page's name, which is its heading and its tab's title. */
     title: string;
-    /** The row above the statuses. */
-    header: Snippet;
+    /** The timeline's href, for one of those the switcher offers, which then replaces the title. */
+    current?: string;
+    /** What comes above the statuses. */
+    intro?: Snippet;
     /** Says there are no statuses in place of the timeline's own words. */
     empty?: ComponentProps<typeof EmptyState>;
     /** Gets what the page shows besides the posts, as part of its refresh. Keep it the same function. */
     onrefresh?: Refresh;
 };
 
-let { timeline, title, header, empty, onrefresh }: Props = $props();
+let { timeline, title, current, intro, empty, onrefresh }: Props = $props();
 
 const app = useApp();
 
@@ -71,7 +75,23 @@ $effect(() => {
 });
 </script>
 
-<TimelineSheet {title} {header}>
+{#snippet bar()}
+    {#if current !== undefined}
+        <TimelineHeader {current} />
+    {/if}
+{/snippet}
+
+{#if current !== undefined}
+    <TimelineTopBar {current} />
+{/if}
+
+<PagePanel
+    class="timeline-page"
+    {title}
+    bar={current === undefined || state === "login" ? undefined : bar}
+>
+    {@render intro?.()}
+
     {#if state === "login"}
         <LoginPrompt
             title="Log in to see posts"
@@ -90,4 +110,19 @@ $effect(() => {
     {:else}
         <TimelineSkeleton />
     {/if}
-</TimelineSheet>
+</PagePanel>
+
+<style>
+@layer components {
+    /* A long tag wraps, as it is nowhere else on the page in full. */
+    :global(.timeline-page .page-panel__title) {
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    /* Posts under other content need their first line. */
+    :global(section.timeline-page:has(.welcome, .members-line)) {
+        --first-divider: initial;
+    }
+}
+</style>

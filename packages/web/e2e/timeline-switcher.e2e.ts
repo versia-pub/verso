@@ -242,7 +242,7 @@ test("gives way to the timeline's name where posts need a login", async ({ page 
     }
 
     await page.setViewportSize(desktop);
-    await expect(page.locator("p.timeline-name")).toHaveText("Federated");
+    await expect(page.getByRole("heading", { level: 1, name: "Federated" })).toBeVisible();
     await expect(switcher(page)).toHaveCount(0);
 });
 

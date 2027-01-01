@@ -68,7 +68,7 @@ const label = $derived(
             background: var(--press);
         }
 
-        /* Inset, since the sheet clips. */
+        /* Inset, since the panel clips. */
         &:focus-visible {
             outline-offset: calc(-1 * var(--focus-width));
         }

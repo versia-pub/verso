@@ -70,7 +70,7 @@ $effect(() => {
         flex-direction: column;
     }
 
-    /* The sheet has no side padding, so what isn't a row brings its own. */
+    /* The panel has no side padding, so what isn't a row brings its own. */
     .page-status__message {
         margin: 0;
         padding: var(--space-4) var(--post-inset);

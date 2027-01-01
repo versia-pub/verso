@@ -34,7 +34,7 @@ let { icon: Icon, title, hint, children, class: className, ...rest }: Props = $p
         text-align: center;
     }
 
-    /* Last in a column, it sits in the middle of the space left. Doubled to beat the sheet's zeroed
+    /* Last in a column, it sits in the middle of the space left. Doubled to beat the panel's zeroed
        last margin. */
     .empty-state:last-child:last-child {
         margin-block: auto;

@@ -8,9 +8,8 @@ import { useApp } from "../../ui/app-context.ts";
 import CheckFailed from "../../ui/check-failed.svelte";
 import type { Empty } from "../../ui/empty.ts";
 import LoginPrompt from "../../ui/login-prompt.svelte";
+import PagePanel from "../../ui/page-panel.svelte";
 import { readState } from "../timeline/access.ts";
-import TimelineName from "../timeline/timeline-name.svelte";
-import TimelineSheet from "../timeline/timeline-sheet.svelte";
 import TimelineSkeleton from "../timeline/timeline-skeleton.svelte";
 import Timeline from "../timeline/timeline.svelte";
 import { BOOKMARKS, bookmarksLoader, openBookmarks } from "./sources.ts";
@@ -54,11 +53,7 @@ $effect.pre(() => {
 });
 </script>
 
-<TimelineSheet title={TITLE}>
-    {#snippet header()}
-        <TimelineName name={TITLE} />
-    {/snippet}
-
+<PagePanel title={TITLE}>
     {#if signedOut}
         <LoginPrompt title="Log in to see your bookmarks" />
     {:else if state === "failed"}
@@ -70,4 +65,4 @@ $effect.pre(() => {
     {:else}
         <TimelineSkeleton />
     {/if}
-</TimelineSheet>
+</PagePanel>

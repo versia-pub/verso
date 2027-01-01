@@ -32,7 +32,7 @@ $effect(() => {
     if (indicator === undefined || (pulled === undefined && offset === 0)) return;
 
     const moved = indicator.parentElement?.querySelectorAll<HTMLElement>(
-        ":scope > .sheet",
+        ":scope > .panel",
     ) ?? [];
     for (const element of moved) {
         if (pulled !== undefined) element.style.transition = "none";
@@ -79,7 +79,7 @@ $effect(() => {
         position: relative;
     }
 
-    :global(.app-shell__main:has(> .pull-refresh) > .sheet) {
+    :global(.app-shell__main:has(> .pull-refresh) > .panel) {
         transition: translate var(--duration-base) var(--ease-out);
     }
 

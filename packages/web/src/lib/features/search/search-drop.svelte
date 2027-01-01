@@ -65,7 +65,8 @@ $effect(() => {
         inset-block-start: calc(100% + var(--space-1));
         inset-inline-end: var(--search-bar-inset);
         inline-size: var(--search-bar-width);
-        max-block-size: calc(100dvh - var(--search-drop-top, 0px) - var(--space-4));
+        /* Ends above the panel's own end, which would clip it. */
+        max-block-size: calc(100dvh - var(--search-drop-top, 0px) - var(--space-6));
         overflow-y: auto;
         padding-block: var(--space-1) calc(var(--space-1) + var(--search-drop-covered, 0px));
         border: var(--line) solid var(--edge);
@@ -78,6 +79,11 @@ $effect(() => {
         &[hidden] {
             display: none;
         }
+    }
+
+    /* The panel's bar holds it, and would give its rows the margin that keeps focus still. */
+    :global(:root .panel__bar) .search-drop :global(*) {
+        scroll-margin-block-start: 0;
     }
 
     @media (prefers-reduced-motion: no-preference) {

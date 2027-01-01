@@ -5,7 +5,6 @@ import { untrack } from "svelte";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
 import type { TimelineKind } from "../timeline/sources.ts";
-import TimelineHeader from "../timeline/timeline-header.svelte";
 import TimelinePage from "../timeline/timeline-page.svelte";
 import { listPhase, listsLookup, viewerLists } from "./access.ts";
 import ListUnready from "./list-unready.svelte";
@@ -81,6 +80,7 @@ const memberless = $derived(members?.accounts?.length === 0 && !members.more);
     <TimelinePage
     {timeline}
     title={list.title}
+    current={listHref(id)}
     empty={memberless
         ? {
             icon: Users,
@@ -91,8 +91,7 @@ const memberless = $derived(members?.accounts?.length === 0 && !members.more);
         : undefined}
     onrefresh={refreshMembers}
 >
-        {#snippet header()}
-            <TimelineHeader current={listHref(id)} />
+        {#snippet intro()}
             <MembersLine {members} onedit={() => app.listEditor.open({ id })} />
         {/snippet}
     </TimelinePage>

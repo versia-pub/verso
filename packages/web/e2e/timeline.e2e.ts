@@ -328,8 +328,7 @@ test("shows a tag page with its heading and posts", async ({ page }) => {
 
     await page.goto(`/tags/${tag}`);
 
-    // The page's visible heading is a decorative paragraph, so the post's own link doesn't match.
-    await expect(page.locator("p.timeline-name")).toHaveText(`#${tag}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`#${tag}`);
     await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
 });
 
