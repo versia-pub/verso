@@ -170,12 +170,14 @@ afterNavigate(() => {
     .app-shell {
         --fab-size: var(--size-fab);
         --app-shell-bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
+        --app-shell-nav-min: 12.5rem;
         --app-shell-aside-min: 0px;
         --app-shell-end: max(var(--space-5), env(safe-area-inset-bottom));
         /* Equal side tracks keep the main column on the viewport's centre while they fit. */
         display: grid;
         grid-template-columns:
-            minmax(12.5rem, 1fr) minmax(0, 42.5rem) minmax(var(--app-shell-aside-min), 1fr);
+            minmax(var(--app-shell-nav-min), 1fr) minmax(0, 42.5rem)
+            minmax(var(--app-shell-aside-min), 1fr);
         align-items: start;
         gap: var(--space-5);
         min-height: 100dvh;
@@ -184,7 +186,12 @@ afterNavigate(() => {
             var(--app-shell-end) max(var(--space-5), env(safe-area-inset-left));
 
         &.app-shell--aside {
-            --app-shell-aside-min: 20rem;
+            --app-shell-aside-min: 19rem;
+        }
+
+        /* Where three columns have the room, the side nav is as wide as the panel its card opens. */
+        @media (width >= 72.5em) {
+            --app-shell-nav-min: 19rem;
         }
     }
 

@@ -118,7 +118,7 @@ const title = $derived(instance?.title ?? "Verso");
 <style>
 @layer components {
     .side-nav {
-        --side-nav-width: 15rem;
+        --side-nav-width: 19rem;
         --side-nav-inset: var(--space-2);
         /* The server's icon, the links' icons and the avatar are centred in this width. */
         --side-nav-lead: var(--size-avatar-sm);
