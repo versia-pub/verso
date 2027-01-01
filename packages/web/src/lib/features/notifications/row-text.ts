@@ -18,6 +18,8 @@ export type Words = {
     /** The post's language, or null if unknown or the words are our name for its media. */
     readonly language: string | null;
     readonly emojis: readonly CustomEmoji[];
+    /** Whether `text` is the post's content warning. */
+    readonly warning: boolean;
 };
 
 /** The words of a notification row. */
@@ -76,6 +78,7 @@ const wordsOf = (status: Status | undefined, max: number): Words | undefined => 
         text: clip(line, max),
         language: written ? status.language : null,
         emojis: status.emojis,
+        warning: warning !== undefined,
     };
 };
 

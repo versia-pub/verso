@@ -1,4 +1,5 @@
 <script lang="ts">
+import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 import type { NotificationGroup, Status } from "../../api/mod.ts";
 import { useApp } from "../../ui/app-context.ts";
 import { collapse } from "../../ui/motion.ts";
@@ -58,10 +59,16 @@ const second = $derived(hasLine && (text.lead !== undefined || text.message !== 
 </script>
 
 {#snippet theirs(words: Words)}
-    <span lang={words.language ?? undefined} dir="auto"><EmojiText
+    <!-- The label's own dir keeps it from setting the direction of their words. -->
+    <span
+    dir="auto">{#if words.warning}<span class="visually-hidden" dir="ltr">{"Content warning: "}</span><TriangleAlert
+    class="notification-summary__warning"
+    size={16}
+    aria-hidden="true"
+/>{/if}<span lang={words.language ?? undefined}><EmojiText
     text={words.text}
     emojis={words.emojis}
-/></span>
+/></span></span>
 {/snippet}
 
 {#snippet line()}
@@ -70,7 +77,7 @@ const second = $derived(hasLine && (text.lead !== undefined || text.message !== 
 {/snippet}
 
 {#snippet prefix()}
-    {#if text.prefix !== undefined}<span class="visually-hidden">{text.prefix} </span>{/if}
+    {#if text.prefix !== undefined}<span class="visually-hidden">{`${text.prefix} `}</span>{/if}
 {/snippet}
 
 {#snippet what()}
@@ -148,6 +155,11 @@ const second = $derived(hasLine && (text.lead !== undefined || text.message !== 
     .notification-summary__about {
         margin: 0;
         color: var(--muted);
+    }
+
+    :global(.notification-summary__warning) {
+        margin-inline-end: var(--space-1);
+        vertical-align: calc((1cap - var(--size-icon-sm)) / 2);
     }
 
     /* Above the row's link to its post. */

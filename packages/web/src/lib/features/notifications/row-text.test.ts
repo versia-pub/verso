@@ -68,6 +68,34 @@ Deno.test("text behind a content warning is in neither line", () => {
     assertEquals(line(liked), "Liked “Spoilers”");
 });
 
+Deno.test("a content warning is marked wherever its words stand", () => {
+    const emojis = [{
+        shortcode: "blob",
+        url: "https://a.example/blob.png",
+        static_url: "https://a.example/blob.png",
+        visible_in_picker: true,
+        category: null,
+    }];
+    const warned = status({ spoiler_text: "Food :blob:", emojis });
+    const reply = status({ ...warned, in_reply_to_account_id: VIEWER });
+
+    const direct = text({ type: "mention" }, reply, warned);
+    const quoted = text({ type: "favourite" }, warned);
+
+    assertEquals([direct.words?.warning, direct.about?.warning], [true, true]);
+    assertEquals([quoted.words?.warning, quoted.words?.emojis], [true, emojis]);
+});
+
+Deno.test("text and media names are not marked as warnings", () => {
+    const pictured = status({ content: "", media_attachments: [mediaAttachment()] });
+    const written = status({ content: "<p>Hi</p>", spoiler_text: "  " });
+
+    const media = text({ type: "favourite" }, pictured);
+    const plain = text({ type: "favourite" }, written);
+
+    assertEquals([media.words?.warning, plain.words?.warning], [false, false]);
+});
+
 Deno.test("a post of only media is named by it, in our language", () => {
     const post = status({ content: "", language: "de", media_attachments: [mediaAttachment()] });
 
@@ -95,8 +123,8 @@ Deno.test("quoted words keep their post's language and emojis apart from ours", 
     const row = text({ type: "mention" }, reply, parent);
 
     assertEquals(row.action, "");
-    assertEquals(row.words, { text: "שלום", language: "he", emojis: [] });
-    assertEquals(row.about, { text: "Meins", language: "de", emojis });
+    assertEquals(row.words, { text: "שלום", language: "he", emojis: [], warning: false });
+    assertEquals(row.about, { text: "Meins", language: "de", emojis, warning: false });
 });
 
 Deno.test("a boost is read and pictured by the post it boosts", () => {
