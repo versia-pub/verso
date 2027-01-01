@@ -1,6 +1,8 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { forgetLaunch } from "./launch-fixtures.ts";
 import { member } from "./profile-fixtures.ts";
+import { hold } from "./skeleton-fixtures.ts";
 
 const desktop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
@@ -203,6 +205,27 @@ test.describe("on a wide screen", () => {
         await page.evaluate(() => dispatchEvent(new Event("online")));
 
         await expect(page.getByRole("main").getByText("You’re offline.")).toHaveCount(0);
+    });
+
+    test("keeps a setting changed while the account is checked", async ({ browser }) => {
+        const { page, token } = await member(browser, "settings-early");
+        await page.setViewportSize(desktop);
+        await forgetLaunch(page);
+        const release = await hold(page, "**/api/v1/accounts/verify_credentials");
+        await page.goto("/settings/appearance");
+        const blue = page.getByRole("radio", { name: "Blue" });
+
+        await blue.check();
+        release();
+
+        await expect.poll(async () => {
+            const saved = await page.request.get("/api/v1/web_preferences", {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+
+            return (await saved.json()).values?.accent;
+        }).toBe("#8acef9");
+        await expect(blue).toBeChecked();
     });
 
     test("offers to try again when a save fails, and the server has the setting after it", async ({ browser }) => {

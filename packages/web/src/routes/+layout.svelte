@@ -120,7 +120,14 @@ const composer = new ComposerHost(session);
 const report = new DialogHost<ReportTarget>(session);
 const editHistory = new DialogHost<HistoryTarget>(session);
 const listEditor = new DialogHost<ListTarget>(session);
-const preferences = new Preferences({ session });
+const preferences = new Preferences({
+    session: {
+        // A setting changed during the first check has to be the account's, not the device's.
+        get current() {
+            return session.expected;
+        },
+    },
+});
 const emoji = new EmojiState({
     store: deviceStore(),
     accountId: () => session.currentId ?? "",

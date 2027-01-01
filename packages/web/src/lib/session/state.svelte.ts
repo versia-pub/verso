@@ -31,14 +31,14 @@ export class Session {
 
     readonly #context: SessionContext;
     readonly #assign: (url: URL) => void;
-    readonly #storedAtStart: boolean;
+    readonly #storedAtStart: StoredAccount | undefined;
     #started = false;
     #latest = 0;
 
     constructor(context: SessionContext, assign: (url: URL) => void) {
         this.#context = context;
         this.#assign = assign;
-        this.#storedAtStart = currentAccount(context) !== undefined;
+        this.#storedAtStart = currentAccount(context);
     }
 
     /** Whether an account is stored, even if its details haven't been checked. */
@@ -48,7 +48,12 @@ export class Session {
 
     /** Whether the viewer is signed in, or will be if the first check accepts their stored account. */
     get expectsSignedIn(): boolean {
-        return this.loading ? this.#storedAtStart : this.signedIn;
+        return this.loading ? this.#storedAtStart !== undefined : this.signedIn;
+    }
+
+    /** The stored current account, which the first check may not have accepted yet. */
+    get expected(): StoredAccount | undefined {
+        return this.loading ? this.#storedAtStart : this.current;
     }
 
     /** The stored current account. */
