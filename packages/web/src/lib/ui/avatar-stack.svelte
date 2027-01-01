@@ -13,7 +13,7 @@ type Props = {
 let { people, size, more = 0 }: Props = $props();
 </script>
 
-<!-- A parent restyles it with `--stack-ring`, `--stack-more-bg` and `--stack-border`. -->
+<!-- A parent restyles it with `--stack-tint`, `--stack-more-bg` and `--stack-border`. -->
 <span class="avatar-stack" style:--stack-avatar="{size}px">
     {#each people as person (person.id)}
         <span class="avatar-stack__item">
@@ -35,12 +35,11 @@ let { people, size, more = 0 }: Props = $props();
 
     .avatar-stack__item {
         display: inline-flex;
-        border: var(--stack-border, var(--line-strong)) solid var(--stack-ring, var(--surface));
+        border: var(--stack-border, var(--line-strong)) solid transparent;
         border-radius: calc(var(--stack-avatar) * var(--avatar-round) + var(--stack-border,
             var(--line-strong)));
-        background: var(--stack-ring, var(--surface));
-        transition: border-color var(--duration-fast) var(--ease-out),
-            background-color var(--duration-fast) var(--ease-out);
+        /* The ring is this behind the border, with the tint of what the stack lies on. */
+        background: linear-gradient(var(--stack-tint, transparent) 0 0) var(--surface);
 
         &:not(:first-child) {
             margin-inline-start: calc(-1 * var(--space-2));

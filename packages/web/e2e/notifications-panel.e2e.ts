@@ -21,10 +21,9 @@ test.describe("the panel beside the page", () => {
         const mentions = panel.getByRole("tab", { name: "Mentions" });
 
         await expect(all).toHaveAttribute("aria-selected", "true");
-        const sentence = panel.locator(".notification-sentence")
-            .filter({ hasText: /liked your post/i });
-        await expect(sentence).toBeVisible();
-        await expect(sentence.locator("time")).toBeVisible();
+        const liked = panel.locator(".notification-summary").filter({ hasText: "Liked beside" });
+        await expect(liked).toBeVisible();
+        await expect(liked.locator("time")).toBeVisible();
 
         await all.focus();
         await page.keyboard.press("ArrowRight");
@@ -33,7 +32,7 @@ test.describe("the panel beside the page", () => {
         await expect(mentions).toHaveAttribute("aria-selected", "true");
         await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("Mentions");
         await expect(panel.getByText("hello panel")).toBeVisible();
-        await expect(panel.getByText(/liked your post/i)).toHaveCount(0);
+        await expect(panel.getByText("Liked beside")).toHaveCount(0);
 
         await page.keyboard.press("Home");
 
@@ -41,47 +40,13 @@ test.describe("the panel beside the page", () => {
         await expect(all).toHaveAttribute("aria-selected", "true");
     });
 
-    test("shows a mention compactly, with every action", async ({ page, browser }) => {
+    test("shows a mention as its words and picture, and pressing the row opens it", async ({ page, browser }) => {
         const name = newUsername("compact");
         await logIn(page, name);
         const other = await browser.newPage();
         await logIn(other, newUsername("mira"));
-        const mention = await post(
-            other,
-            await tokenOf(other),
-            `@${name} first line\n\nsecond line`,
-        );
-        await other.close();
-
-        await page.goto("/");
-        const panel = page.getByRole("region", { name: "Notifications" });
-        const row = panel.getByRole("listitem").filter({ hasText: "second line" });
-
-        await expect(row.getByText("second line")).toBeVisible();
-        await expect(row.getByRole("article")).toHaveCount(0);
-        await expect(row.getByRole("button")).toHaveCount(6);
-        await expect(row.getByRole("link", { name: /posted/ })).toHaveAttribute(
-            "href",
-            new RegExp(mention.id),
-        );
-
-        const like = row.getByRole("button", { name: /^Like/ });
-        await like.click();
-
-        await expect(like).toHaveAttribute("aria-pressed", "true");
-
-        await row.getByRole("button", { name: /^Reply/ }).click();
-
-        await expect(page.getByRole("dialog", { name: "Reply" })).toBeVisible();
-    });
-
-    test("shows the thumbnail of a mention with a picture", async ({ page, browser }) => {
-        const name = newUsername("pictured");
-        await logIn(page, name);
-        const other = await browser.newPage();
-        await logIn(other, newUsername("mira"));
         const token = await tokenOf(other);
-        await post(other, token, `@${name} see this`, {
+        const mention = await post(other, token, `@${name} see this`, {
             media_ids: [await uploadRed(other, token)],
         });
         await other.close();
@@ -90,64 +55,58 @@ test.describe("the panel beside the page", () => {
         const panel = page.getByRole("region", { name: "Notifications" });
         const row = panel.getByRole("listitem").filter({ hasText: "see this" });
 
+        await expect(row.getByRole("link", { name: /^Mentioned you:\s*see this$/ })).toBeVisible();
         await expect(row.getByRole("img", { name: "A red square" })).toBeVisible();
-        // A size container with no width of its own would collapse.
-        const box = await row.locator(".status-compact").boundingBox();
-        expect(box?.width).toBeGreaterThan(150);
+        await expect(row.getByRole("article")).toHaveCount(0);
+        await expect(row.getByRole("button")).toHaveCount(0);
+
+        // Fails if the row's link covers the name's.
+        await row.getByRole("link", { name: /^mira/ }).click({ trial: true });
+
+        // A corner of the row, away from the words that are the link.
+        await row.click({ position: { x: 4, y: 4 } });
+
+        await expect(page).toHaveURL(new RegExp(`/${mention.id}$`));
     });
 
-    test("shows the options of a mention with a poll", async ({ page, browser }) => {
-        const name = newUsername("polled");
+    test("names the viewer's post under a reply, and keeps warned text and poll options out", async ({ page, browser }) => {
+        const name = newUsername("clipped");
         await logIn(page, name);
+        const mine = await post(page, await tokenOf(page), "Dinner on friday?");
         const other = await browser.newPage();
         await logIn(other, newUsername("mira"));
-        const response = await other.request.post("/api/v1/statuses", {
-            headers: { Authorization: `Bearer ${await tokenOf(other)}` },
+        const token = await tokenOf(other);
+        const code = Array.from({ length: 12 }, (_, i) => `line ${i} ${"wide".repeat(30)}`);
+        await post(other, token, `@${name}\n\n\`\`\`\n${code.join("\n")}\n\`\`\``, {
+            content_type: "text/markdown",
+        });
+        await post(other, token, `@${name} the ending`, { spoiler_text: "Finale" });
+        const reply = await other.request.post("/api/v1/statuses", {
+            headers: { Authorization: `Bearer ${token}` },
             data: {
                 status: `@${name} which one`,
+                in_reply_to_id: mine.id,
                 poll: { options: ["Tea", "Coffee"], expires_in: 3600 },
             },
         });
-        expect(response.ok()).toBe(true);
+        expect(reply.ok()).toBe(true);
         await other.close();
 
         await page.goto("/");
         const panel = page.getByRole("region", { name: "Notifications" });
         const row = panel.getByRole("listitem").filter({ hasText: "which one" });
-        const options = row.getByRole("list", { name: "Poll, one choice" });
 
-        await expect(options.getByRole("listitem")).toHaveText(["Tea", "Coffee"]);
-    });
-
-    test("cuts long code and shows only the warning of a compact mention", async ({ page, browser }) => {
-        const name = newUsername("clipped");
-        await logIn(page, name);
-        const other = await browser.newPage();
-        await logIn(other, newUsername("mira"));
-        const token = await tokenOf(other);
-        const code = Array.from({ length: 12 }, (_, i) => `line ${i} ${"wide ".repeat(30)}`);
-        await post(other, token, `@${name}\n\n\`\`\`\n${code.join("\n")}\n\`\`\``, {
-            content_type: "text/markdown",
-        });
-        await post(other, token, `@${name} the ending`, { spoiler_text: "Finale" });
-        await other.close();
-
-        await page.goto("/");
-        const panel = page.getByRole("region", { name: "Notifications" });
-
+        await expect(row).toContainText("Dinner on friday?");
+        await expect(row.getByText("Tea")).toHaveCount(0);
         await expect(panel.getByText("Finale")).toBeVisible();
         await expect(panel.getByText("the ending")).toHaveCount(0);
-        const text = panel.locator(".status-content__excerpt");
-        const lines = await text.evaluate((element) =>
-            element.clientHeight / parseFloat(getComputedStyle(element).lineHeight)
-        );
-        expect(lines).toBeLessThan(6);
         const scroll = panel.getByRole("tabpanel");
         expect(await scroll.evaluate((element) => element.scrollWidth - element.clientWidth))
             .toBe(0);
 
+        // Three whole posts, and the viewer's post above the reply to it.
         await page.goto("/notifications");
-        await expect(page.getByRole("article")).toHaveCount(2);
+        await expect(page.getByRole("article")).toHaveCount(4);
     });
 
     test("is not shown on the notifications page", async ({ page }) => {
@@ -185,7 +144,7 @@ test.describe("the panel beside the page", () => {
         await focus(page);
 
         await expect(
-            page.getByRole("region", { name: "Notifications" }).getByText(/liked your post/i),
+            page.getByRole("region", { name: "Notifications" }).getByText("Read beside"),
         )
             .toBeVisible();
         await expect.poll(() => markerOf(page)).toBeDefined();

@@ -57,6 +57,16 @@ const markMentions = (html: string): string => {
     });
 };
 
+// A whole link, from its opening tag to its end.
+const LINK = /<a(?=[\s>])[\s\S]*?<\/a\s*>/g;
+
+/** `html` without the mentions before its first words. */
+export const withoutLeadMentions = (html: string): string =>
+    markMentions(html).replace(
+        LINK,
+        (link) => CLASS_ATTRIBUTE.exec(link)?.[2].split(" ").includes("mention--lead") ? "" : link,
+    );
+
 /** `html` with its code blocks and tables in the tab order, since wide ones scroll sideways. */
 const focusableScrollers = (html: string): string =>
     // Whole tags only, as a `<table` inside an attribute's value would end that attribute.

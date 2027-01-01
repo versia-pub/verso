@@ -1,60 +1,42 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
 import Avatar from "../../ui/avatar.svelte";
 import type { Person } from "../../ui/person.ts";
 import NotificationName from "./notification-name.svelte";
-import { sentence } from "./row.ts";
-import type { Summary } from "./summary.ts";
 
 type Props = {
-    said: Summary;
-    /** Looks up an account that `said` names. */
-    person: (accountId: string) => Person;
+    /** Who did it. */
+    who: Person | undefined;
+    /** What they did, like "mentioned you". */
+    action: string;
     /** Whether the row is unread, which a screen reader is told. */
     unread: boolean;
-    /** The line over a post, with its actors' faces, rather than the one beside a row's avatar. */
-    above?: boolean;
-    /** What follows the sentence on its line. */
-    children?: Snippet;
 };
 
-let { said, person, unread, above = false, children }: Props = $props();
+let { who, action, unread }: Props = $props();
 </script>
 
-<p class="notification-sentence" class:notification-sentence--above={above}>
+<p class="notification-sentence">
     {#if unread}<span class="visually-hidden">Unread: </span>{/if}
-    {#each sentence(said) as piece}
-        {#if piece.type === "actor"}
-            {@const who = person(piece.id)}
-            {#if above}
-                <span class="notification-sentence__face">
-                    <Avatar name={who.name} src={who.avatar} size={20} />
-                </span>
-            {/if}
-            <NotificationName {who} />
-        {:else if piece.type === "others"}
-            <b>{piece.text}</b>
-        {:else}
-            {piece.text}
-        {/if}
-    {/each}
-    {@render children?.()}
+    {#if who !== undefined}
+        <span class="notification-sentence__face">
+            <Avatar name={who.name} src={who.avatar} size={20} />
+        </span>
+        <NotificationName {who} />
+    {/if}
+    {action}
 </p>
 
 <style>
 @layer components {
+    /* The line over a post. It lines up with the post's avatar, like its boost line. */
     .notification-sentence {
+        /* Names take the line's colour. */
+        --notification-name-color: currentColor;
+
         margin: 0;
+        padding: var(--space-3) var(--post-inset) 0;
+        color: var(--muted);
         overflow-wrap: anywhere;
-
-        /* Lines up with the status's avatar, like its boost line. */
-        &.notification-sentence--above {
-            /* Names take the line's colour. */
-            --notification-name-color: currentColor;
-
-            padding: var(--space-3) var(--post-inset) 0;
-            color: var(--muted);
-        }
     }
 
     .notification-sentence__face {

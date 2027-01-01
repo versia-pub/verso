@@ -1,23 +1,18 @@
 <script lang="ts">
 import { useApp } from "../../ui/app-context.ts";
-import Avatar from "../../ui/avatar.svelte";
-import { avatarKey } from "../../ui/avatar-key.ts";
 import Button from "../../ui/button.svelte";
 import { keepFocus } from "../../ui/keep-focus.ts";
 import PersonRow from "../../ui/person.svelte";
 import type { Person } from "../../ui/person.ts";
-import AccountHandle from "../../ui/status/account-handle.svelte";
-import NotificationIcon from "./notification-icon.svelte";
-import NotificationName from "./notification-name.svelte";
-import NotificationTime from "./notification-time.svelte";
+import NotificationRow from "./notification-row.svelte";
 import type { FollowRequests } from "./requests.svelte.ts";
 import type { IconKey } from "./summary.ts";
 
 type Props = {
     /** The account asking to follow. */
     who: Person;
-    /** What they did, like "asked to follow you". Not shown in the compact form. */
-    action?: string;
+    /** What they did, like "Wants to follow you". Not shown in the compact form. */
+    what?: string;
     icon?: IconKey;
     /** Shows only the account, as a link, and the buttons. `unread` and `at` aren't shown. */
     compact?: boolean;
@@ -34,8 +29,8 @@ type Props = {
 
 let {
     who,
-    action,
-    icon,
+    what = "",
+    icon = "user-plus",
     compact = false,
     unread,
     domain,
@@ -75,63 +70,56 @@ const answer = (accept: boolean): void => {
 };
 </script>
 
-<div class="notification-request">
-    <div class="notification-request__body">
-        <div class="notification-request__who">
-            {#if compact}
-                <PersonRow {who} {domain} link />
-            {:else}
-                <span class="notification-request__avatar">
-                    <Avatar name={who.name} src={who.avatar}
-                        data-avatar={who.href === undefined ? undefined : avatarKey(who.acct)} />
-                    {#if icon !== undefined}
-                        <NotificationIcon {icon} variant="badge" />
-                    {/if}
-                </span>
-                <div class="notification-request__text">
-                    <p class="notification-request__sentence">
-                        {#if unread}<span class="visually-hidden">Unread: </span>{/if}
-                        <NotificationName {who} />
-                        {action}
-                        {#if at !== undefined}{" "}<NotificationTime {at} />{/if}
-                    </p>
-                    {#if who.acct !== ""}
-                        <AccountHandle acct={who.acct} {domain} />
-                    {/if}
-                </div>
-            {/if}
-        </div>
-        {#if outcome === undefined}
-            <div
-                class="notification-request__actions"
-                {@attach onanswered === undefined ? keepFocus(() => outcomeText) : undefined}
-            >
-                <Button
-                    variant="soft"
-                    aria-label="Accept follow request from {who.name}"
-                    aria-disabled={requests.pending(who.id)}
-                    onclick={() => answer(true)}
-                >Accept</Button>
-                <Button
-                    variant="ghost"
-                    aria-label="Decline follow request from {who.name}"
-                    aria-disabled={requests.pending(who.id)}
-                    onclick={() => answer(false)}
-                >Decline</Button>
-            </div>
-        {:else}
-            <p class="notification-request__outcome" tabindex="-1" bind:this={outcomeText}>
-                {outcome === "accepted" ? "Accepted" : "Declined"}
-            </p>
-        {/if}
-    </div>
-    <span class="visually-hidden" role="status">{announcement}</span>
+{#snippet answers()}
+    {#if outcome === undefined}
+        <div
+    class="notification-request__actions"
+    {@attach onanswered === undefined ? keepFocus(() => outcomeText) : undefined}
+>
+    <Button
+        variant="soft"
+        size={compact ? undefined : "small"}
+        aria-label="Accept follow request from {who.name}"
+        aria-disabled={requests.pending(who.id)}
+        onclick={() => answer(true)}
+    >Accept</Button>
+    <Button
+        variant="ghost"
+        size={compact ? undefined : "small"}
+        aria-label="Decline follow request from {who.name}"
+        aria-disabled={requests.pending(who.id)}
+        onclick={() => answer(false)}
+    >Decline</Button>
 </div>
+    {:else}
+        <p class="notification-request__outcome" tabindex="-1" bind:this={outcomeText}>
+            {outcome === "accepted" ? "Accepted" : "Declined"}
+        </p>
+    {/if}
+    <span class="visually-hidden" role="status">{announcement}</span>
+{/snippet}
+
+{#if compact}
+    <div class="notification-request notification-request--compact">
+    <div class="notification-request__body">
+            <div class="notification-request__who">
+                <PersonRow {who} {domain} link />
+            </div>
+            {@render answers()}
+        </div>
+</div>
+{:else}
+    {#snippet line()}{what}{/snippet}
+
+    <NotificationRow class="notification-request" lead={who} {unread} {icon} {at} what={line}>
+        {@render answers()}
+    </NotificationRow>
+{/if}
 
 <style>
 @layer components {
     /* The answer buttons sit beside the name only where the row is wide, not the viewport. */
-    .notification-request {
+    .notification-request--compact {
         /* Where the text starts, which the buttons wrap under. */
         --notification-request-text: calc(var(--post-avatar) + var(--post-gap));
 
@@ -139,13 +127,6 @@ const answer = (accept: boolean): void => {
         display: flex;
         gap: var(--post-gap);
         padding: var(--row-pad) var(--post-inset);
-    }
-
-    .notification-request__avatar {
-        position: relative;
-        display: flex;
-        flex: none;
-        height: fit-content;
     }
 
     .notification-request__body {
@@ -178,27 +159,22 @@ const answer = (accept: boolean): void => {
         }
     }
 
-    .notification-request__text {
-        display: grid;
-        min-width: 0;
-    }
-
-    .notification-request__sentence {
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
-
     .notification-request__actions {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--space-3);
+        /* Wrapped buttons keep their press areas apart. */
+        gap: var(--space-3) var(--space-2);
         margin-block-start: var(--space-2);
-        margin-inline-start: var(--notification-request-text);
 
-        @container (inline-size >= 30rem) {
-            flex: none;
-            margin-block-start: 0;
-            margin-inline-start: 0;
+        :global(.notification-request--compact) & {
+            gap: var(--space-3);
+            margin-inline-start: var(--notification-request-text);
+
+            @container (inline-size >= 30rem) {
+                flex: none;
+                margin-block-start: 0;
+                margin-inline-start: 0;
+            }
         }
     }
 
@@ -206,14 +182,20 @@ const answer = (accept: boolean): void => {
     .notification-request__outcome {
         display: flex;
         align-items: center;
-        min-height: var(--size-control);
-        margin: var(--space-2) 0 0 var(--notification-request-text);
+        justify-self: start;
+        min-height: var(--size-control-sm);
+        margin: var(--space-2) 0 0;
         border-radius: var(--radius-md);
         color: var(--muted);
 
-        @container (inline-size >= 30rem) {
-            flex: none;
-            margin: 0;
+        :global(.notification-request--compact) & {
+            min-height: var(--size-control);
+            margin-inline-start: var(--notification-request-text);
+
+            @container (inline-size >= 30rem) {
+                flex: none;
+                margin: 0;
+            }
         }
     }
 }

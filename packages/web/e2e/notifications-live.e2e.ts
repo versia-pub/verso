@@ -192,3 +192,24 @@ test.describe("with reduced motion", () => {
         expect((await seen()).animated).toBe(false);
     });
 });
+
+test.describe("the panel beside the page", () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("a live reply shows the viewer's post under its words", async ({ page, browser }) => {
+        const name = newUsername("viewer");
+        await logIn(page, name);
+        const parent = await post(page, await tokenOf(page), "The parent");
+        const ready = subscribed(page, "stream", "user");
+        // A page that loads none of the viewer's posts.
+        await page.goto("/bookmarks");
+        const panel = page.getByRole("region", { name: "Notifications" });
+        await expect(panel).toBeVisible();
+        await ready;
+
+        await replyTo(browser, name, parent.id);
+
+        const row = panel.getByRole("listitem").filter({ hasText: "the reply" });
+        await expect(row.locator(".notification-summary__about")).toHaveText("“The parent”");
+    });
+});

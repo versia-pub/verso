@@ -14,8 +14,6 @@ type Props = {
     domain: string;
     /** How many lines of the warning or text show before it is cut. */
     lines: number;
-    /** Shows the author's row, which a sentence about the post can stand in for. */
-    head?: boolean;
     /** Leaves out thumbnails and poll, and names them only for a post without text or warning. */
     textOnly?: boolean;
     /** Shows a remote author's domain after the handle. */
@@ -28,7 +26,6 @@ let {
     status,
     domain,
     lines,
-    head = true,
     textOnly = false,
     showDomain = false,
     time,
@@ -42,9 +39,7 @@ const textless = $derived(textOnly ? textlessLabel(status) : undefined);
 {/snippet}
 
 <div class="status-compact">
-    {#if head}
-        <StatusCompactHead account={status.account} {domain} {showDomain} end={time ?? ago} />
-    {/if}
+    <StatusCompactHead account={status.account} {domain} {showDomain} end={time ?? ago} />
 
     <StatusContent {status} {lines}>
         {#if !textOnly}

@@ -1,23 +1,17 @@
 /**
- * How a notification group is drawn as a row: its kind, sentence, accounts and excerpt.
+ * How a notification group is drawn as a row: its kind, accounts and labels.
  * @module
  */
-import type { NotificationGroup, NotificationType, Status } from "../../api/mod.ts";
+import type { NotificationGroup, NotificationType } from "../../api/mod.ts";
 import { SAMPLE_SIZE, WHOLE_STATUS_TYPES } from "../../store/groups.ts";
 import type { Person } from "../../ui/person.ts";
 import { counted } from "../../ui/status/labels.ts";
-import { clip, quoted } from "../../ui/status/plain-text.ts";
-import { replyExcerpt } from "../compose/reply-excerpt.ts";
-import type { Summary } from "./summary.ts";
 
-/** How a row is laid out: a status with a line above, a follow request, or a sentence. */
+/** How a row is laid out: a status with a line above, a follow request, or words. */
 export type RowKind = "status" | "request" | "summary";
 
 /** How many avatars the stack shows. */
-const STACK = 4;
-
-/** How many characters of a status the excerpt shows. */
-const EXCERPT = 90;
+const STACK = 3;
 
 /** What `type`'s row looks like. */
 export const rowKind = (type: NotificationType): RowKind => {
@@ -68,42 +62,6 @@ export const hasMore = (
     started: boolean,
     done: boolean,
 ): boolean => started ? !done : count > listed;
-
-/** A piece of a row's sentence: an account's name, plain text, or how many others there are. */
-export type Piece =
-    | { readonly type: "actor"; readonly id: string }
-    | { readonly type: "text"; readonly text: string }
-    | { readonly type: "others"; readonly text: string };
-
-/** The sentence of `summary` in pieces, so each actor is a link of its own. */
-export const sentence = (
-    { actors, others, action }: Omit<Summary, "icon">,
-): readonly Piece[] => {
-    if (actors.length === 0) return [{ type: "text", text: action }];
-
-    const pieces: Piece[] = [];
-
-    actors.forEach((id, index) => {
-        if (index > 0) pieces.push({ type: "text", text: others === 0 ? " and " : ", " });
-        pieces.push({ type: "actor", id });
-    });
-    if (others > 0) {
-        pieces.push({ type: "text", text: " and " }, { type: "others", text: othersLabel(others) });
-    }
-    pieces.push({ type: "text", text: ` ${action}` });
-
-    return pieces;
-};
-
-/** What the line under a row says of the status: its warning, text or media, in quotes. */
-export const excerptLabel = (
-    status: Pick<Status, "content" | "spoiler_text" | "media_attachments">,
-): string => {
-    const { warning, text } = replyExcerpt(status);
-    const shown = warning ?? text;
-
-    return shown === "" ? "View post" : quoted(clip(shown, EXCERPT));
-};
 
 /** The id of the newest notification among the groups at the top of the list, if any has loaded. */
 export const newestShownId = (

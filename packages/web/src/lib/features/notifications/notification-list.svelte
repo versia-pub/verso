@@ -10,14 +10,14 @@ import { EMPTY_ALL, EMPTY_MENTIONS } from "./empty.ts";
 import NotificationGroup from "./notification-group.svelte";
 import type { NotificationsState } from "./notifications.svelte.ts";
 import NotificationsSkeleton from "./notifications-skeleton.svelte";
-import { newestShownId, newNotificationsLabel } from "./row.ts";
+import { newestShownId, newNotificationsLabel, rowKind } from "./row.ts";
 
 type Props = {
     /** Where the feeds, follow requests and read marker are read from. */
     notifications: NotificationsState;
     /** Which feed to show. Only `"all"` marks what the viewer sees as read. */
     feed: "all" | "mentions";
-    /** Shows a post as a line, the start of its text and its actions, not in full. */
+    /** Shows a post as a row with its words, as in the side panel, not in full. */
     compact?: boolean;
     /** Shows only the first `limit` notifications, with no way to load older ones. */
     limit?: number;
@@ -63,7 +63,7 @@ $effect(() => {
     }
 });
 
-// A bar clears when the viewer returns, before the mark that the return allows has moved the marker.
+// A dot clears when the viewer returns, before the mark that the return allows has moved the marker.
 const snapshotMarker = (): void => {
     if (shownMarker !== undefined && shownMarker.id !== notifications.unread.marker) {
         shownMarker = { id: notifications.unread.marker };
@@ -108,6 +108,13 @@ $effect(() => {
     const id = newest;
     untrack(() => void notifications.unread.markRead(id));
 });
+
+// Whether the row of the group `key` is a whole post, which has lines around it.
+const wholePost = (key: string): boolean => {
+    const type = app.store?.group(key)?.type;
+
+    return !compact && type !== undefined && rowKind(type) === "status";
+};
 
 // Whether the follow request of the group `key` is answered, or undefined for any other group.
 const answered = (key: string): boolean | undefined => {
@@ -159,6 +166,7 @@ const leave = collapseAnswered({
     {#each keys as key (key)}
         <li
             class="notification-list__item"
+            class:notification-list__item--post={wholePost(key)}
             data-id={key}
             data-feed-keep={answered(key) === false ? "" : undefined}
             out:leave|global={key}
@@ -179,8 +187,36 @@ const leave = collapseAnswered({
 
 <style>
 @layer components {
+    /* A whole post brings its own room. */
+    :global(.feed-list__list:has(> .notification-list__item:first-child:not(.notification-list__item--post))) {
+        padding-block-start: var(--space-2);
+    }
+
+    :global(.feed-list__list:has(> .notification-list__item:last-child:not(.notification-list__item--post))) {
+        padding-block-end: var(--space-2);
+    }
+
+    /* Only a whole post has lines, one above and one below. */
     .notification-list__item {
         interpolate-size: allow-keywords;
+        border-top-width: 0;
+
+        &.notification-list__item--post {
+            border-top-width: var(--line);
+            border-bottom: var(--line) solid var(--border);
+        }
+
+        /* The post above has the line between them, also past a collapsing row. The list's ends
+           have their own. */
+        &.notification-list__item--post:first-child,
+        :global(.notification-list__item--post) + &.notification-list__item--post,
+        :global(.notification-list__item--post + [inert]) + &.notification-list__item--post {
+            border-top-width: 0;
+        }
+
+        &.notification-list__item--post:last-child {
+            border-bottom-width: 0;
+        }
     }
 }
 </style>

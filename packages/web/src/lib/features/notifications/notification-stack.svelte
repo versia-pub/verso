@@ -1,4 +1,5 @@
 <script lang="ts">
+import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import AvatarStack from "../../ui/avatar-stack.svelte";
 import type { Person } from "../../ui/person.ts";
 import { expandLabel, hiddenCount, stackOf } from "./row.ts";
@@ -17,7 +18,6 @@ type Props = {
 
 let { people, count, expanded, controls, ontoggle }: Props = $props();
 
-const avatarSize = 32;
 const shown = $derived(stackOf(people));
 const hidden = $derived(hiddenCount(count - 1, shown.length));
 </script>
@@ -25,49 +25,63 @@ const hidden = $derived(hiddenCount(count - 1, shown.length));
 <button
     type="button"
     class="notification-stack"
-    style:--stack-avatar="{avatarSize}px"
     aria-expanded={expanded}
     aria-controls={controls}
     onclick={ontoggle}
 >
-    <AvatarStack people={shown} size={avatarSize} more={hidden} />
+    <AvatarStack people={shown} size={20} more={hidden} />
+    <ChevronDown size={16} aria-hidden="true" />
     <span class="visually-hidden">{expandLabel(count)}</span>
 </button>
 
 <style>
 @layer components {
     .notification-stack {
-        --stack-border: var(--line-strong);
-        --stack-tint: color-mix(in srgb, var(--accent-tint) 24%, var(--surface));
-
+        /* Above the row's link to its post. */
         position: relative;
+        z-index: 1;
         display: flex;
         align-items: center;
-        align-self: flex-start;
-        min-height: var(--size-target);
-        /* Keeps the target's height but takes only the avatars' height in the layout. */
-        margin-block: calc((var(--stack-avatar) + 2 * var(--stack-border) - var(--size-target)) /
-            2);
-        /* The first picture is on the text's edge, and its ring outside it. */
-        margin-inline-start: calc(-1 * var(--stack-border));
+        justify-self: start;
+        gap: var(--space-1);
+        margin-block-start: var(--space-1);
+        margin-inline-start: calc(-1 * var(--space-1));
+        padding: var(--space-0) var(--space-1);
         border-radius: var(--radius-md);
+        color: var(--muted);
 
-        /* Inside the box, so the ring stays off the names below. */
-        &:focus-visible {
-            outline-offset: calc(-1 * var(--focus-width));
-        }
-
-        /* Tinted while the list is open, so the stack shows it will close it. */
-        &[aria-expanded="true"] {
-            --stack-ring: var(--stack-tint);
-            --stack-more-bg: var(--stack-tint);
+        /* At least a target tall, without taking the room in the layout. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: min(0px, calc((100% - var(--size-target)) / 2)) 0;
         }
 
         @media (hover: hover) {
             &:hover {
-                --stack-ring: var(--stack-tint);
-                --stack-more-bg: var(--stack-tint);
+                --stack-tint: var(--hover);
+                background: var(--hover);
             }
+        }
+
+        /* In step with the pictures, which enlarged text doesn't grow. */
+        & :global(.avatar-stack__item + .avatar-stack__item) {
+            margin-inline-start: calc(var(--stack-avatar) * -0.4);
+        }
+
+        & :global(.avatar-stack__more) {
+            min-width: 0;
+            height: auto;
+            min-height: var(--stack-avatar);
+            padding-inline: var(--space-1);
+        }
+
+        & :global(.lucide) {
+            transition: rotate var(--duration-fast) var(--ease-out);
+        }
+
+        &[aria-expanded="true"] :global(.lucide) {
+            rotate: 180deg;
         }
     }
 }

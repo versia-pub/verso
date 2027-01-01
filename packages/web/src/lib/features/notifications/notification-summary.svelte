@@ -2,35 +2,33 @@
 import type { Account, NotificationGroup, Status } from "../../api/mod.ts";
 import type { Page } from "../../load/paged-list.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
-import Avatar from "../../ui/avatar.svelte";
 import { collapse } from "../../ui/motion.ts";
 import type { Person } from "../../ui/person.ts";
+import EmojiText from "../../ui/status/emoji-text.svelte";
 import { postPath } from "../../ui/status/post-path.ts";
 import { domainOf } from "../status/app-status.ts";
 import NotificationAccounts from "./notification-accounts.svelte";
-import NotificationIcon from "./notification-icon.svelte";
-import NotificationSentence from "./notification-sentence.svelte";
+import NotificationRow from "./notification-row.svelte";
 import NotificationStack from "./notification-stack.svelte";
-import NotificationStatus from "./notification-status.svelte";
-import NotificationTime from "./notification-time.svelte";
-import { accountCount, excerptLabel } from "./row.ts";
-import type { Summary } from "./summary.ts";
+import { accountCount } from "./row.ts";
+import type { RowText, Words } from "./row-text.ts";
+import type { IconKey } from "./summary.ts";
 
 type Props = {
     group: NotificationGroup;
     /** The status the group is about, once the store has it. */
     status: Status | undefined;
-    said: Summary;
+    /** The words of the row. */
+    text: RowText;
+    icon: IconKey;
     /** Looks up an account of the group. */
     person: (accountId: string) => Person;
     unread: boolean;
-    /** Shows `status` as the start of its text and its actions, rather than a one-line excerpt. */
-    post: boolean;
     /** Gets the first page of the accounts of a group. */
     loadAccounts: (groupKey: string) => Promise<Page<Account>>;
 };
 
-let { group, status, said, person, unread, post, loadAccounts }: Props = $props();
+let { group, status, text, icon, person, unread, loadAccounts }: Props = $props();
 
 const app = useApp();
 const id = $props.id();
@@ -38,131 +36,112 @@ const listId = `${id}-accounts`;
 
 let expanded = $state(false);
 
+const shown = $derived(status?.reblog ?? status);
+const href = $derived(shown === undefined ? undefined : postPath(shown));
 const emoji = $derived(group.type === "reaction" ? group.emojis?.[0] : undefined);
+const lead = $derived(text.lead === undefined ? undefined : person(text.lead));
 const count = $derived(accountCount(group));
 const people = $derived(group.sample_account_ids.map(person));
-const lead = $derived(people.at(0));
+const hasLine = $derived(text.action !== "" || text.words !== undefined);
+// Without a name or a message, the line stands in the name's place.
+const second = $derived(hasLine && (text.lead !== undefined || text.message !== undefined));
 </script>
 
-<div class="notification-summary">
-    <div class="notification-summary__lead"
-        class:notification-summary__lead--tile={lead === undefined}>
-        {#if lead !== undefined}
-            <Avatar name={lead.name} src={lead.avatar} />
-            <NotificationIcon icon={said.icon} {emoji} variant="badge" />
-        {:else}
-            <NotificationIcon icon={said.icon} {emoji} />
+{#snippet theirs(words: Words)}
+    <span lang={words.language ?? undefined} dir="auto"><EmojiText
+    text={words.text}
+    emojis={words.emojis}
+/></span>
+{/snippet}
+
+{#snippet line()}
+    <EmojiText text={text.action}
+    emojis={text.actionEmojis ?? []} />{#if text.words !== undefined}{text.action === "" ? "" : " "}{#if text.direct}{@render theirs(text.words)}{:else}“{@render theirs(text.words)}”{/if}{/if}
+{/snippet}
+
+{#snippet prefix()}
+    {#if text.prefix !== undefined}<span class="visually-hidden">{text.prefix} </span>{/if}
+{/snippet}
+
+{#snippet what()}
+    {#if href === undefined}
+        {@render prefix()}{@render line()}
+    {:else}
+        <a class="notification-summary__link cover-link" {href}>
+            {@render prefix()}{@render line()}
+        </a>
+    {/if}
+{/snippet}
+
+{#snippet message()}
+    <!-- Without a second line, the message is what opens the post. -->
+    {#if href !== undefined && !second}
+        <a class="notification-summary__link cover-link" {href}>
+            {#if text.message !== undefined}{text.message}{:else}{@render line()}{/if}
+        </a>
+    {:else if text.message !== undefined}
+        {text.message}
+    {:else}
+        {@render line()}
+    {/if}
+{/snippet}
+
+<NotificationRow
+    class="notification-summary"
+    {lead}
+    others={text.others}
+    {message}
+    {unread}
+    {icon}
+    {emoji}
+    at={text.direct ? shown?.created_at : group.latest_page_notification_at}
+    visibility={text.direct ? shown?.visibility : undefined}
+    what={second ? what : undefined}
+    said={text.direct}
+    picture={text.picture}
+>
+    {#if text.about !== undefined}
+        <p class="notification-summary__about truncate">
+            “{@render theirs(text.about)}”
+        </p>
+    {/if}
+    {#if lead !== undefined && count > 1}
+        <NotificationStack
+            people={people.slice(1)}
+            {count}
+            {expanded}
+            controls={listId}
+            ontoggle={() => (expanded = !expanded)}
+        />
+        {#if expanded}
+            <div class="notification-summary__list" id={listId} transition:collapse>
+                <NotificationAccounts
+                    {people}
+                    {count}
+                    groupKey={group.group_key}
+                    {loadAccounts}
+                    domain={domainOf(app)}
+                />
+            </div>
         {/if}
-    </div>
-    <div class="notification-summary__body">
-        {#if count > 1}
-            <NotificationStack
-                people={people.slice(1)}
-                {count}
-                {expanded}
-                controls={listId}
-                ontoggle={() => (expanded = !expanded)}
-            />
-        {/if}
-        <!-- One grid item, so the grid's gap doesn't open or close in a jump. -->
-        <div class="notification-summary__said">
-            <NotificationSentence {said} {person} {unread}>
-                {#if emoji !== undefined}<span class="visually-hidden"> with {emoji.emoji}</span>{/if}
-                {#if post && status !== undefined}
-                    {@const shown = status.reblog ?? status}
-                    {" "}<NotificationTime
-                        at={shown.created_at}
-                        href={postPath(shown)}
-                        visibility={shown.visibility}
-                    />
-                {:else if group.latest_page_notification_at !== undefined}
-                    {" "}<NotificationTime at={group.latest_page_notification_at} />
-                {/if}
-            </NotificationSentence>
-            {#if expanded && count > 1}
-                <div id={listId} transition:collapse>
-                    <NotificationAccounts
-                        {people}
-                        {count}
-                        groupKey={group.group_key}
-                        {loadAccounts}
-                        domain={domainOf(app)}
-                    />
-                </div>
-            {/if}
-        </div>
-        {#if post && status !== undefined}
-            <NotificationStatus {status} />
-        {:else if status !== undefined}
-            <a class="notification-summary__excerpt" href={postPath(status.reblog ?? status)}>
-                <span class="notification-summary__excerpt-text truncate">{excerptLabel(status)}</span>
-            </a>
-        {/if}
-    </div>
-</div>
+    {/if}
+</NotificationRow>
 
 <style>
 @layer components {
-    .notification-summary {
-        display: flex;
-        gap: var(--post-gap);
-        padding: var(--row-pad) var(--post-inset);
+    .notification-summary__link {
+        color: inherit;
     }
 
-    /* Only as tall as the avatar, so the badge sits on its corner and not the row's. */
-    .notification-summary__lead {
-        --size-avatar: var(--post-avatar);
-
-        position: relative;
-        display: flex;
-        flex: none;
-        align-self: flex-start;
-        width: var(--post-avatar);
-
-        &.notification-summary__lead--tile {
-            justify-content: flex-end;
-        }
+    .notification-summary__about {
+        margin: 0;
+        color: var(--muted);
     }
 
-    .notification-summary__body {
-        display: grid;
-        flex: 1;
-        grid-template-columns: minmax(0, 1fr);
-        justify-items: start;
-        gap: var(--space-1);
-    }
-
-    .notification-summary__said {
-        justify-self: stretch;
-        min-width: 0;
-    }
-
-    /* Above the excerpt's hit area, which reaches into the sentence's line. */
-    .notification-summary__said :global(.notification-time:not(:has(a))) {
+    /* Above the row's link to its post. */
+    .notification-summary__list {
         position: relative;
         z-index: 1;
-    }
-
-    .notification-summary__excerpt {
-        position: relative;
-        max-width: 100%;
-        color: var(--muted);
-        text-decoration: none;
-
-        &:hover,
-        &:focus-visible {
-            text-decoration: underline;
-        }
-
-        &::after {
-            content: "";
-            position: absolute;
-            inset: calc((1lh - var(--size-target)) / 2) 0;
-        }
-    }
-
-    .notification-summary__excerpt-text {
-        display: block;
     }
 }
 </style>

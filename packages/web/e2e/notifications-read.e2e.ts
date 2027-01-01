@@ -127,13 +127,13 @@ test.describe("when the server refuses the mark", () => {
 const looked = (page: Page, event: "blur" | "focus"): Promise<void> =>
     page.evaluate((type) => void dispatchEvent(new Event(type)), event);
 
-/** Whether the unread bar of `row` is shown, which a transition may still be fading out. */
-const barOpacity = (row: Locator): Promise<string> =>
+/** Whether the unread dot of `row` is shown, which a transition may still be fading out. */
+const dotOpacity = (row: Locator): Promise<string> =>
     row.locator(".notification").evaluate((element) =>
         getComputedStyle(element, "::before").opacity
     );
 
-test("unread bars stay while the viewer looks and clear when they return", async ({ page, browser }) => {
+test("unread dots stay while the viewer looks and clear when they return", async ({ page, browser }) => {
     // Below 1160px, so the panel beside the page doesn't mark them read first.
     await page.setViewportSize({ width: 1024, height: 800 });
     await logIn(page, newUsername("returner"));
@@ -145,35 +145,35 @@ test("unread bars stay while the viewer looks and clear when they return", async
     await page.goto("/notifications");
     await focus(page);
     const rows = page.locator(".notification-list__item");
-    const bars = page.locator(".notification--unread");
+    const dots = page.locator(".notification--unread");
     await expect(rows).toHaveCount(1);
     await ready;
-    await expect(bars).toHaveCount(1);
+    await expect(dots).toHaveCount(1);
     await expect.poll(() => markerOf(page)).toBeDefined();
     const before = await markerOf(page);
 
-    // Gives a bar that went too early time to go.
+    // Gives a dot that went too early time to go.
     await page.waitForTimeout(500);
-    await expect(bars).toHaveCount(1);
+    await expect(dots).toHaveCount(1);
 
     await looked(page, "blur");
     await likeAll(browser, [second.id]);
 
     await expect(rows).toHaveCount(2);
-    await expect(bars).toHaveCount(2);
+    await expect(dots).toHaveCount(2);
     expect(await markerOf(page)).toBe(before);
 
     await looked(page, "focus");
 
-    await expect(bars).toHaveCount(1);
+    await expect(dots).toHaveCount(1);
     await expect(rows.first().locator(".notification--unread")).toHaveCount(1);
-    expect(await barOpacity(rows.first())).toBe("1");
-    await expect.poll(() => barOpacity(rows.nth(1))).toBe("0");
+    expect(await dotOpacity(rows.first())).toBe("1");
+    await expect.poll(() => dotOpacity(rows.nth(1))).toBe("0");
     await expect.poll(() => markerOf(page)).not.toBe(before);
 
     await looked(page, "blur");
     await looked(page, "focus");
 
-    await expect(bars).toHaveCount(0);
-    await expect.poll(() => barOpacity(rows.first())).toBe("0");
+    await expect(dots).toHaveCount(0);
+    await expect.poll(() => dotOpacity(rows.first())).toBe("0");
 });

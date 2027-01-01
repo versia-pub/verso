@@ -120,10 +120,15 @@ const Glyph = $derived(glyphs[icon]);
         position: absolute;
         inset-block-end: calc(-1 * var(--space-1));
         inset-inline-end: calc(-1 * var(--space-1));
-        width: var(--size-icon-lg);
-        height: var(--size-icon-lg);
-        border: var(--line-strong) solid var(--surface);
+        width: var(--size-icon);
+        height: var(--size-icon);
+        border: var(--line-strong) solid transparent;
         border-radius: 50%;
+        /* The ring is the surface behind the border, with the row's tint. */
+        background:
+            linear-gradient(var(--notification-icon-bg) 0 0) padding-box,
+            linear-gradient(var(--row-tint, transparent) 0 0) border-box,
+            var(--surface);
 
         &.notification-icon--like {
             --notification-icon-bg: color-mix(in srgb, var(--like) 18%, var(--surface));
@@ -142,8 +147,8 @@ const Glyph = $derived(glyphs[icon]);
         }
 
         .notification-icon__emoji {
-            width: 14px;
-            height: 14px;
+            width: 12px;
+            height: 12px;
         }
     }
 

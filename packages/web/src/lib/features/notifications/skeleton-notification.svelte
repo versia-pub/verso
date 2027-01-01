@@ -1,5 +1,4 @@
 <script lang="ts">
-import SkeletonActions from "../../ui/skeleton/skeleton-actions.svelte";
 import SkeletonAvatar from "../../ui/skeleton/skeleton-avatar.svelte";
 import SkeletonBar from "../../ui/skeleton/skeleton-bar.svelte";
 import SkeletonPost from "../../ui/skeleton/skeleton-post.svelte";
@@ -15,12 +14,12 @@ type Props = {
 
 let { index, feed, compact = false }: Props = $props();
 
-// `post` is a mention or reply, `excerpt` a favourite or boost, `plain` a follow.
+// `post` is a mention or reply, `row` anything else, and `what` is the second line's bar.
 const SHAPES = [
-    { kind: "excerpt", sentence: "70%" },
-    { kind: "post", sentence: "55%" },
-    { kind: "plain", sentence: "80%" },
-    { kind: "post", sentence: "62%" },
+    { kind: "row", name: "8rem", what: "70%" },
+    { kind: "post", name: "6rem", what: "100%" },
+    { kind: "row", name: "10rem", what: "40%" },
+    { kind: "post", name: "7rem", what: "90%" },
 ];
 
 const shapes = $derived(
@@ -30,28 +29,21 @@ const shape = $derived(shapes[index % shapes.length]);
 </script>
 
 {#if shape.kind === "post" && !compact}
+    <div class="skeleton-notification__post">
     <div class="skeleton-notification__above">
-    <SkeletonAvatar size="20px" />
-    <SkeletonBar width="10rem" />
-</div>
+        <SkeletonAvatar size="20px" />
+        <SkeletonBar width="10rem" />
+    </div>
     <SkeletonPost {index} />
+</div>
 {:else}
     <div class="skeleton-notification">
     <SkeletonAvatar />
     <div class="skeleton-notification__body">
-            <SkeletonBar width={shape.sentence} />
-            {#if shape.kind === "excerpt"}
-                <div class="skeleton-notification__excerpt">
-                    <SkeletonBar width="60%" />
-                </div>
-            {:else if shape.kind === "post"}
-                <div>
-                    <SkeletonBar width="100%" />
-                    <SkeletonBar width="45%" />
-                </div>
-                <div class="skeleton-notification__actions">
-                    <SkeletonActions />
-                </div>
+            <SkeletonBar width={shape.name} />
+            <SkeletonBar width={shape.what} />
+            {#if shape.kind === "post"}
+                <SkeletonBar width="45%" />
             {/if}
         </div>
 </div>
@@ -61,8 +53,8 @@ const shape = $derived(shapes[index % shapes.length]);
 @layer components {
     .skeleton-notification {
         display: flex;
-        gap: var(--post-gap);
-        padding: var(--row-pad) var(--post-inset);
+        gap: var(--space-3);
+        padding: var(--space-2) var(--post-inset);
     }
 
     .skeleton-notification__body {
@@ -70,12 +62,7 @@ const shape = $derived(shapes[index % shapes.length]);
         flex: 1;
         grid-template-columns: minmax(0, 1fr);
         align-content: start;
-        gap: var(--space-1);
         min-width: 0;
-    }
-
-    .skeleton-notification__actions {
-        margin-block-start: var(--space-0);
     }
 
     .skeleton-notification__above {

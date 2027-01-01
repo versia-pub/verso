@@ -50,7 +50,6 @@
     .profile-skeleton__handle,
     .profile-skeleton__body,
     .profile-moved__text,
-    .notification-sentence,
     .reply-row,
     .editor,
     .search-field__input,
@@ -65,6 +64,7 @@
 
     /* Name */
     .person__name,
+    .notification-row__who,
     .status-author__name,
     .account-menu__name,
     .skeleton-post__name,
@@ -133,9 +133,11 @@
     .search-list__sub,
     .search-skeleton__lines,
     .relative-time,
-    .notification-time,
-    .notification-sentence--above,
-    .notification-summary__excerpt,
+    .notification-sentence,
+    .notification-row__count,
+    .notification-row__when,
+    .notification-row__what,
+    .notification-summary__about,
     .status-line,
     .status-header,
     .status-header__link,
@@ -173,7 +175,7 @@
     .skeleton-post__time,
     .skeleton-post__handle,
     .skeleton-post__meta,
-    .skeleton-notification__excerpt,
+    .skeleton-notification,
     .skeleton-notification__above,
     .skeleton-request__handle,
     .error-state--line .error-state__text {
@@ -296,7 +298,7 @@
         font-weight: var(--weight-ui);
     }
 
-    .notification-sentence--above .notification-name,
+    .notification-sentence .notification-name,
     .status-html .mention--lead {
         font-weight: inherit;
     }
@@ -348,8 +350,9 @@
         line-height: 1;
     }
 
+    /* As large as the icons of other badges, which enlarged text doesn't grow. */
     .notification-icon--badge .notification-icon__text {
-        font-size: var(--text-xs);
+        font-size: calc(var(--size-icon) * 0.6);
     }
 
     .avatar {
