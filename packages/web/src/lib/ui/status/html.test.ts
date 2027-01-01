@@ -128,6 +128,14 @@ Deno.test("a code block is a named region in the tab order, and its escaped mark
     );
 });
 
+Deno.test("a tag's name inside a quoted attribute doesn't end that attribute", () => {
+    for (const name of ["pre", "table"]) {
+        const link = `<a href="https://a.test" title="<${name} onclick=x">hi</a>`;
+
+        assertEquals(shown(link), link);
+    }
+});
+
 Deno.test("a `>` inside a quoted attribute doesn't end a mention's tag", () => {
     assertEquals(
         shown('<p><a title="a > b" class="mention" href="/@b">@b</a> hi</p>'),

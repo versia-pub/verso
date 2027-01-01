@@ -2,6 +2,7 @@ import type { Status } from "../../api/mod.ts";
 import { emojifyHtml } from "./emoji.ts";
 import { TAG_PATTERN } from "./plain-text.ts";
 
+const TAG = new RegExp(TAG_PATTERN, "g");
 const TOKEN = new RegExp(`${TAG_PATTERN}|[^<]+`, "g");
 const CLASS_ATTRIBUTE = /(\sclass=")([^"]*)"/;
 
@@ -58,7 +59,9 @@ const markMentions = (html: string): string => {
 
 /** `html` with its code blocks in the tab order, since a long line scrolls them sideways. */
 const focusableCode = (html: string): string =>
-    html.replace(/<pre(?=[\s>])/g, '<pre tabindex="0" role="region" aria-label="Code"');
+    // Whole tags only, as a `<pre` inside an attribute's value would end that attribute.
+    html.replace(TAG, (tag) =>
+        tag.replace(/^<pre(?=[\s>])/, '<pre tabindex="0" role="region" aria-label="Code"'));
 
 /** The HTML to show for the text of a status. */
 export const statusHtml = ({ content, emojis }: Pick<Status, "content" | "emojis">): string =>
