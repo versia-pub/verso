@@ -236,6 +236,10 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
             inset-inline-start: calc(var(--post-inset) + var(--post-avatar) / 2 - var(--line));
             width: var(--line-strong);
             background: var(--border);
+
+            @media (forced-colors: active) {
+                background: CanvasText;
+            }
         }
 
         &.status__layout--join-above::before {
