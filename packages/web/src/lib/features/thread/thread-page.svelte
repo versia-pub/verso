@@ -17,15 +17,17 @@ import PageStatus from "../../ui/page-status.svelte";
 import SkeletonPost from "../../ui/skeleton/skeleton-post.svelte";
 import SkeletonRows from "../../ui/skeleton/skeleton-rows.svelte";
 import { nameOf } from "../../ui/status/name.ts";
-import { joinsAbove } from "../../ui/status/thread.ts";
+import { joinsAbove, parentDeleted } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
 import { pendingOf } from "../status/app-status.ts";
 import ThreadStatus from "../status/thread-status.svelte";
+import GoneRow from "./gone-row.svelte";
 import ReplyRow from "./reply-row.svelte";
 import SkeletonReplyRow from "./skeleton-reply-row.svelte";
 import {
     cachedThread,
     cacheThread,
+    gapsAbove,
     loadThread,
     phaseMessage,
     phaseOf,
@@ -126,10 +128,15 @@ const joins = $derived(
     joinsAbove(statuses).map((joined, i) => joined && statuses[i - 1]?.id !== id),
 );
 const focal = $derived(statuses.find((status) => status.id === id));
+// Until the thread is there, nobody knows what is missing from it.
+const gaps = $derived(
+    thread?.focal === id && focal !== undefined ? gapsAbove([...ancestors, focal]) : [],
+);
+const earlier = $derived(ancestors.length > 0 || gaps.includes(true));
 // Room above a reply shown before its ancestors, so it starts at the top and they come in above it.
 const roomAbove = $derived(
     thread?.focal !== id && phase !== "replies-failed" && ancestors.length === 0 &&
-        (focal?.in_reply_to_id ?? null) !== null,
+        focal !== undefined && (focal.in_reply_to_id !== null || parentDeleted(focal)),
 );
 const missing = $derived(shows === "missing");
 const title = $derived(
@@ -175,13 +182,13 @@ afterNavigate(({ type, from, to }) => {
 {#snippet row(status: Status, i: number)}
     <li
     class="thread__item"
-    class:thread__item--bare={joins[i] || i === 0}
+    class:thread__item--bare={joins[i] || gaps[i] || i === 0}
     in:arrive={i > ancestors.length && !extra.some(({ id }) => id === status.id)}
 >
     <ThreadStatus
         {status}
-        joinAbove={joins[i]}
-        joinBelow={joins[i + 1] ?? false}
+        joinAbove={joins[i] || gaps[i]}
+        joinBelow={joins[i + 1] || gaps[i + 1]}
         showParent={false}
         focal={status.id === id}
         replyShown={status.in_reply_to_id !== id && !(status.id === id && roomAbove)}
@@ -203,14 +210,20 @@ afterNavigate(({ type, from, to }) => {
     {#if access === "ready" && !missing && shown !== undefined}
         {#if roomAbove}
             <div class="thread__room"></div>
-        {:else if ancestors.length > 0}
+        {:else if earlier}
             <ol class="thread__list rows" tabindex="-1" aria-label="Earlier posts">
                 {#each ancestors as status, i (status.id)}
+                    {#if gaps[i]}
+                        <GoneRow />
+                    {/if}
                     {@render row(status, i)}
                 {/each}
+                {#if gaps[ancestors.length]}
+                    <GoneRow />
+                {/if}
             </ol>
         {/if}
-        <div class="thread__main" class:thread__main--below={roomAbove || ancestors.length > 0} bind:this={main}>
+        <div class="thread__main" class:thread__main--below={roomAbove || earlier} bind:this={main}>
             <ol class="thread__list rows" tabindex="-1" aria-label="This post and its replies">
                 {#each rest as status, i (status.id)}
                     {@render row(status, ancestors.length + i)}

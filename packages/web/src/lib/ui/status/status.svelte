@@ -158,7 +158,7 @@ const open = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
                 <!-- The line up to the post it replies to says so already, but only by sight. -->
                 <p
                     class="status__reply"
-                    class:visually-hidden={(joinAbove || !replyShown) && !replyGone}
+                    class:visually-hidden={joinAbove || !replyShown}
                 >
                     {replyLine(shown.mentions, shown.in_reply_to_account_id, replyGone)}
                 </p>

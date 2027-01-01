@@ -154,6 +154,27 @@ test("a post from a timeline shows at once, and its ancestors come in above with
     await staysPut(page, texts[1], release);
 });
 
+test("a deleted post keeps its place above the one that answers it, which stays where it is", async ({ page }) => {
+    const { ids, texts } = await chain(page);
+    const token = await tokenOf(page);
+    const deleted = await page.request.delete(`/api/v1/statuses/${ids[0]}`, {
+        headers: { authorization: `Bearer ${token}` },
+    });
+    expect(deleted.ok()).toBe(true);
+    const release = await holdContext(page);
+    await openFromHome(page, texts[1], ids[1]);
+    const focal = page.getByRole("article").filter({ hasText: texts[1] });
+    await expect(page.getByText("Loading replies…")).toBeVisible();
+    const before = await topOf(focal);
+
+    release();
+
+    await expect(page.getByRole("list", { name: "Earlier posts" })).toHaveText(
+        "A post here isn’t available any more.",
+    );
+    expect(Math.abs(await topOf(focal) - before)).toBeLessThanOrEqual(1);
+});
+
 test("on a phone the opened post stays below the top bar when its ancestors come in", async ({ page }) => {
     const { ids, texts } = await chain(page);
     await page.setViewportSize({ width: 390, height: 844 });

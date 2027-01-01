@@ -6,6 +6,7 @@ import type { Client, Status } from "../../api/mod.ts";
 import { ifFound } from "../../errors.ts";
 import type { PageProblem } from "../../load/page-load.svelte.ts";
 import type { Store } from "../../store/store.ts";
+import { parentDeleted } from "../../ui/status/thread.ts";
 
 /** The posts of a thread, as ids in the store. */
 export type Thread = {
@@ -65,6 +66,23 @@ export const withReplies = <T extends Reply>(posts: readonly T[], extra: readonl
         all.splice(end, 0, reply);
     }
 };
+
+/** The most posts above the opened one that the server sends. */
+export const ANCESTORS_MAX = 40;
+
+type Parented = Pick<Status, "id" | "in_reply_to_id" | "in_reply_to_account_id">;
+
+/**
+ * For each of `posts`, the ancestors and then the opened post, whether the post it replies to is
+ * missing above it. Nothing is missing above the first of as many ancestors as the server sends.
+ */
+export const gapsAbove = (posts: readonly Parented[]): boolean[] =>
+    posts.map((post, i) => {
+        if (i === 0 && posts.length > ANCESTORS_MAX) return false;
+
+        return parentDeleted(post) ||
+            (post.in_reply_to_id !== null && post.in_reply_to_id !== posts[i - 1]?.id);
+    });
 
 /** How many threads each store keeps for going back to. */
 export const THREADS_KEPT = 100;

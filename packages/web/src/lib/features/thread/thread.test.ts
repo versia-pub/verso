@@ -3,8 +3,10 @@ import { ApiError, type Client } from "../../api/mod.ts";
 import { status } from "../../api/testing.ts";
 import { Store } from "../../store/store.ts";
 import {
+    ANCESTORS_MAX,
     cachedThread,
     cacheThread,
+    gapsAbove,
     loadThread,
     phaseMessage,
     phaseOf,
@@ -214,6 +216,31 @@ Deno.test("an extra reply whose parent isn't there, or that is there already, is
 
     assertEquals(ids(added), ["a", "b", "c", "d"]);
     assertEquals(withReplies([], [reply("x", "a")]), []);
+});
+
+const post = (id: string, parent: string | null, parentAuthor = parent) => ({
+    id,
+    in_reply_to_id: parent,
+    in_reply_to_account_id: parentAuthor,
+});
+
+Deno.test("a gap shows where a post of the thread is missing above another", () => {
+    const whole = gapsAbove([post("a", null), post("b", "a"), post("c", "b")]);
+    const hidden = gapsAbove([post("a", null), post("c", "b")]);
+    const unseenRoot = gapsAbove([post("b", "a"), post("c", "b")]);
+    const deleted = gapsAbove([post("c", null, "author")]);
+
+    assertEquals(whole, [false, false, false]);
+    assertEquals(hidden, [false, true]);
+    assertEquals(unseenRoot, [true, false]);
+    assertEquals(deleted, [true]);
+});
+
+Deno.test("no gap shows above a thread cut at the most posts the server sends", () => {
+    const posts = Array.from({ length: ANCESTORS_MAX + 1 }, (_, i) => post(`${i + 1}`, `${i}`));
+
+    assertEquals(gapsAbove(posts).includes(true), false);
+    assertEquals(gapsAbove(posts.slice(1))[0], true);
 });
 
 Deno.test("a placeholder row stands for each reply on its way, up to three", () => {
