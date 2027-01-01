@@ -69,6 +69,15 @@ type Props = Omit<SVGAttributes<SVGSVGElement>, "color"> & {
 let { icon, size = 20, ...rest }: Props = $props();
 
 const Icon = $derived(glyphs[icon]);
+const mirrors = $derived(icon === "arrow-left" || icon === "chevron-right");
 </script>
 
-<Icon {...rest} {size} aria-hidden="true" />
+<Icon {...rest} {size} class={[rest.class, mirrors && "nav-icon--mirrors"]} aria-hidden="true" />
+
+<style>
+@layer components {
+    :global(.nav-icon--mirrors:dir(rtl)) {
+        scale: -1 1;
+    }
+}
+</style>
