@@ -36,9 +36,11 @@ const remote = $derived(acct.includes("@"));
         color: var(--muted);
     }
 
-    /* Shrinks first, ahead of the domain. */
+    /* Shrinks first, ahead of the domain. Keeps the `@` in front in right-to-left languages. */
     .account-handle__user {
         flex: 0 10000 auto;
+        direction: ltr;
+        unicode-bidi: isolate;
     }
 
     .account-handle :global(.account-handle__domain) {
