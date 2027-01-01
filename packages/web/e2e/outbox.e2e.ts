@@ -386,7 +386,7 @@ test("a reply shows as pending in its open thread until it is real, and never le
     expect(new Set(counts)).toEqual(new Set([1]));
 });
 
-test("a failed reply in a thread can be dismissed, which leaves focus on its list", async ({ page }) => {
+test("a thread's only reply, which failed, can be dismissed, which leaves focus on the page", async ({ page }) => {
     const username = await start(page, "replyfail");
     const reply = newText("refused");
     const composer = await writeReply(page, username, reply);
@@ -398,7 +398,7 @@ test("a failed reply in a thread can be dismissed, which leaves focus on its lis
     await row.getByRole("button", { name: "Dismiss" }).press("Enter");
 
     await expect(row).toHaveCount(0);
-    await expect(page.getByRole("list", { name: "This post and its replies" })).toBeFocused();
+    await expect(page.getByRole("main")).toBeFocused();
 });
 
 test("on a phone, the error for a failed reply leaves the reply's buttons uncovered", async ({ page }) => {

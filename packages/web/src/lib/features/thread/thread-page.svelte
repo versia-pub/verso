@@ -16,6 +16,7 @@ import { pageScroll } from "../../ui/page-scroll.svelte.ts";
 import PageStatus from "../../ui/page-status.svelte";
 import SkeletonPost from "../../ui/skeleton/skeleton-post.svelte";
 import SkeletonRows from "../../ui/skeleton/skeleton-rows.svelte";
+import { compactCount } from "../../ui/status/labels.ts";
 import { nameOf } from "../../ui/status/name.ts";
 import { joinsAbove, parentDeleted } from "../../ui/status/thread.ts";
 import { readState } from "../timeline/access.ts";
@@ -128,6 +129,9 @@ const joins = $derived(
     joinsAbove(statuses).map((joined, i) => joined && statuses[i - 1]?.id !== id),
 );
 const focal = $derived(statuses.find((status) => status.id === id));
+// None once the opened post is deleted, which leaves the replies.
+const opened = $derived(focal === undefined ? 0 : 1);
+const replies = $derived(rest.slice(opened));
 // Until the thread is there, nobody knows what is missing from it.
 const gaps = $derived(
     thread?.focal === id && focal !== undefined ? gapsAbove([...ancestors, focal]) : [],
@@ -147,12 +151,15 @@ const message = $derived(phaseMessage(shows));
 // Nothing of the post to show yet, so its shape stands in.
 const postLoading = $derived(shows === "post-loading");
 const repliesLoading = $derived(shows === "replies-loading");
+// The number beside the reply icon, which has none for replies that only some people can see.
+const replyCount = $derived(shows === "ready" ? focal?.replies_count ?? 0 : 0);
 // The viewer's own replies show already.
 const awaited = $derived(
     repliesLoading ? replyPlaceholders((focal?.replies_count ?? 0) - extra.length) : 0,
 );
 
-// Replies that arrive after the opened post fade in. It and the ancestors don't.
+// Replies that arrive after the opened post fade in. It and the ancestors don't. It runs as
+// `|global`, as the first replies come with the block around their list.
 const arrive = (node: Element, reply: boolean): TransitionConfig =>
     reply && lateFor === id ? reveal(node) : { duration: 0 };
 
@@ -182,8 +189,8 @@ afterNavigate(({ type, from, to }) => {
 {#snippet row(status: Status, i: number)}
     <li
     class="thread__item"
-    class:thread__item--bare={joins[i] || gaps[i] || i === 0}
-    in:arrive={i > ancestors.length && !extra.some(({ id }) => id === status.id)}
+    class:thread__item--bare={joins[i] || i === 0 || i < ancestors.length + opened}
+    in:arrive|global={i > ancestors.length && !extra.some(({ id }) => id === status.id)}
 >
     <ThreadStatus
         {status}
@@ -224,11 +231,23 @@ afterNavigate(({ type, from, to }) => {
             </ol>
         {/if}
         <div class="thread__main" class:thread__main--below={roomAbove || earlier} bind:this={main}>
-            <ol class="thread__list rows" tabindex="-1" aria-label="This post and its replies">
-                {#each rest as status, i (status.id)}
-                    {@render row(status, ancestors.length + i)}
+            <ol class="thread__list rows" tabindex="-1" aria-label="This post">
+                {#each rest.slice(0, opened) as status (status.id)}
+                    {@render row(status, ancestors.length)}
                 {/each}
             </ol>
+            {#if replies.length > 0}
+                {#if replyCount > 0}
+                    <h2 class="thread__heading group-label" in:arrive|global={true}>
+                        {compactCount(replyCount)} {replyCount === 1 ? "reply" : "replies"}
+                    </h2>
+                {/if}
+                <ol class="thread__list rows" tabindex="-1" aria-label="Replies">
+                    {#each replies as status, i (status.id)}
+                        {@render row(status, ancestors.length + opened + i)}
+                    {/each}
+                </ol>
+            {/if}
             <!-- Inside, as what follows a `--below` part starts past the window. -->
             {#if awaited > 0}
                 <!-- The fade says that more follows, which one or two rows stand for in full. -->
@@ -270,9 +289,9 @@ afterNavigate(({ type, from, to }) => {
             load.retry();
         }}
         next={() => {
-            const list = main?.querySelector("ol");
+            const reply = main?.querySelectorAll<HTMLElement>(".thread__item")[1];
 
-            return (repliesOnly ? list?.querySelectorAll("li")[1] : undefined) ?? list;
+            return (repliesOnly ? reply : undefined) ?? main?.querySelector("ol");
         }}
     >
         {#if shows === "login"}
@@ -297,6 +316,16 @@ afterNavigate(({ type, from, to }) => {
         border-top: 0;
     }
 
+    .thread__heading {
+        padding: var(--space-3) var(--post-inset) 0;
+        border-top: var(--line) solid var(--border);
+    }
+
+    /* The heading draws the line above the replies. */
+    .thread__heading + .thread__list > :global(:first-child) {
+        border-top: 0;
+    }
+
     /* Without a row or a skeleton below to draw the line under it. */
     .thread__main > .thread__list:last-child > .thread__item:last-child :global(.reply-row) {
         border-bottom: var(--line) solid var(--border);
@@ -305,6 +334,10 @@ afterNavigate(({ type, from, to }) => {
     /* The reply row draws the line above a failure. Without one at the end, the failure does. */
     .thread__main:not(:has(> .thread__list:last-child > .thread__item:last-child :global(.reply-row))) + :global(.page-status .error-state--line) {
         border-top: var(--line) solid var(--border);
+    }
+
+    .thread__main :global(.skeleton-rows__row + .skeleton-rows__row) {
+        border-top: 0;
     }
 
     /* Inset, so the panel doesn't clip the ring after focus lands here. */

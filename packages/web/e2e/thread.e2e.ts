@@ -37,6 +37,7 @@ test("a post's page shows what it replies to above it and the replies below, fro
     await expect(rows.nth(2)).toContainText(texts[2]);
     // Right under the post it answers, so it names its parent only to a screen reader.
     await expect(rows.nth(2).locator(".status__reply")).toHaveClass(/visually-hidden/);
+    await expect(page.getByRole("heading", { name: "1 reply" })).toBeVisible();
     // The line from above ends at the row's padding, so the avatar starts there.
     const above = await rows.nth(1).locator(".status__layout").evaluate((layout) => {
         const avatar = layout.querySelector(".status__avatar");
