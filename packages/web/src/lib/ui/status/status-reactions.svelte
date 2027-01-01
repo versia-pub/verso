@@ -110,7 +110,7 @@ const failed = new SvelteSet<string>();
         min-width: 0;
         min-height: var(--size-control-sm);
         padding: 0 calc(var(--space-2) + var(--line));
-        border-radius: var(--radius-pill);
+        border-radius: var(--radius-md);
         background: var(--soft);
         color: var(--text);
 
@@ -150,6 +150,7 @@ const failed = new SvelteSet<string>();
 
             @media (forced-colors: active) {
                 --edge: Highlight;
+                border-width: var(--line-strong);
             }
         }
 

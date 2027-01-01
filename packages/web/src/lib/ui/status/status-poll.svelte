@@ -132,7 +132,7 @@ const vote = async (event: SubmitEvent): Promise<void> => {
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-end;
-        gap: var(--space-2);
+        gap: var(--space-1);
         margin-inline-start: auto;
     }
 }
