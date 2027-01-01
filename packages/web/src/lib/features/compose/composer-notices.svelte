@@ -25,7 +25,7 @@ const clashAcct = $derived(
     {#if composer.keptEdit !== undefined}
         <ListNotice
             message={composer.keptEdit === "kept"
-            ? "These are changes you didn't save."
+            ? "These are changes you didn’t save."
             : "The post was edited after you started. Saving replaces that edit."}
         >
             <Button variant="soft" onclick={onStartOver}>Start over</Button>
@@ -39,7 +39,7 @@ const clashAcct = $derived(
     {/if}
     {#if composer.askAlt && undescribed(composer.draft) > 0}
         <ListNotice
-            message="Some media has no description, so people using screen readers won't know what it shows."
+            message="Some media has no description, so people using screen readers won’t know what it shows."
         >
             <Button variant="soft" onclick={onDescribe}>Describe</Button>
             <Button variant="soft" onclick={() => composer.post()}>

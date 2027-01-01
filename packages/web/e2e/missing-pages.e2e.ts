@@ -19,18 +19,18 @@ test("an unknown address says so, with a way home", async ({ page }) => {
 
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: "Page not found" })).toBeAttached();
-    await expect(main.getByText("There's nothing at this address.")).toBeVisible();
+    await expect(main.getByText("There’s nothing at this address.")).toBeVisible();
     await expect(page).toHaveTitle("Page not found - Verso");
 
     await main.getByRole("link", { name: "Back to Home" }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(main.getByText("There's nothing at this address.")).toHaveCount(0);
+    await expect(main.getByText("There’s nothing at this address.")).toHaveCount(0);
 });
 
 test("an unknown settings section keeps the app's own nav", async ({ page }) => {
     await page.goto("/settings/nope");
 
-    await expect(page.getByRole("main").getByText("There's nothing at this address."))
+    await expect(page.getByRole("main").getByText("There’s nothing at this address."))
         .toBeVisible();
     await expect(page.getByRole("navigation", { name: "Settings" })).toHaveCount(0);
 });
@@ -46,7 +46,7 @@ test.describe("a page whose code doesn't load", () => {
         await page.getByRole("banner").getByRole("link", { name: "Bookmarks" }).click();
 
         const main = page.getByRole("main");
-        await expect(main.getByText("Couldn't load the page.")).toBeVisible();
+        await expect(main.getByText("Couldn’t load the page.")).toBeVisible();
 
         await page.unroute(chunks);
         await main.getByRole("button", { name: "Reload" }).click();
@@ -68,7 +68,7 @@ test.describe("a post only its author can see", () => {
 
         const main = visitor.getByRole("main");
         await expect(main.getByRole("heading", { name: "Post not found" })).toBeAttached();
-        await expect(main.getByText("It doesn't exist, or you need to log in to see it."))
+        await expect(main.getByText("It doesn’t exist, or you need to log in to see it."))
             .toBeVisible();
         await expect(visitor).toHaveTitle("Post not found - Verso");
         await expect(main.getByRole("link", { name: "Back to Home" })).toHaveCount(0);

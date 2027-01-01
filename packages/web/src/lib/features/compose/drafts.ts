@@ -157,7 +157,7 @@ export const deleteUnlessChanged = (
 };
 
 /** What to say when a draft can't be saved. */
-export const notKeptMessage = "Couldn't keep your draft on this device.";
+export const notKeptMessage = "Couldn’t keep your draft on this device.";
 
 /** What to say when a draft that was sent can't be deleted. */
-export const notRemovedMessage = "Couldn't remove the sent draft from this device.";
+export const notRemovedMessage = "Couldn’t remove the sent draft from this device.";

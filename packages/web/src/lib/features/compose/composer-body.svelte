@@ -146,7 +146,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         </div>
     {:else if composer.draft.inReplyToId !== null}
         <p class="composer-body__reply composer-body__reply--gone" in:reveal out:conceal>
-            Replying to a post that's no longer available
+            Replying to a post that’s no longer available
         </p>
     {/if}
     {#if spoilerShown}
@@ -188,7 +188,7 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         <div in:reveal out:conceal>
             <ComposerQuote
                 {quoteOf}
-                notice={quoteNotice(editedQuote) ?? "Quoting a post that's no longer available"}
+                notice={quoteNotice(editedQuote) ?? "Quoting a post that’s no longer available"}
             />
         </div>
     {/if}
@@ -271,4 +271,4 @@ const addFiles = (files: File[]): void => void composer.addFiles(files);
         }
     }
 }
-    </style>
+</style>

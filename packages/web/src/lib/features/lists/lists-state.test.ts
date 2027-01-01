@@ -126,13 +126,13 @@ Deno.test("refreshes the lists and the shown members, leaving out a list that ha
 Deno.test("says when a refresh couldn't get the lists", async () => {
     const state = answering(new Error("offline"));
 
-    assertEquals(await state.refresh([]), "Couldn't load your lists");
+    assertEquals(await state.refresh([]), "Couldn’t load your lists");
 });
 
 Deno.test("says when a refresh couldn't get a list's members", async () => {
     const { lists } = answeringMembers(new Error("offline"));
 
-    assertEquals(await lists.refresh(["7"]), "Couldn't load members");
+    assertEquals(await lists.refresh(["7"]), "Couldn’t load members");
 });
 
 /** Lists loaded with "1", titled "Old", and its requests left open. */

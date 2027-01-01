@@ -205,11 +205,11 @@ test.describe("when members can't be loaded", () => {
         const id = await makeList(page, token, "Flaky");
         await page.route(MEMBERS, (route) => route.abort());
         await page.goto("/lists");
-        await expect(names(page, "Flaky")).toHaveText("Couldn't load members");
+        await expect(names(page, "Flaky")).toHaveText("Couldn’t load members");
 
         await row(page, "Flaky").getByRole("link", { name: "Flaky" }).click();
         await expect(page).toHaveURL(new RegExp(`/lists/${id}$`));
-        await expect(said(page)).toHaveText("Couldn't load members");
+        await expect(said(page)).toHaveText("Couldn’t load members");
         await page.unroute(MEMBERS);
         await listsLink(page).click();
 

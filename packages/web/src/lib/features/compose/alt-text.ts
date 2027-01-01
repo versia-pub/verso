@@ -14,5 +14,5 @@ export const clippedTo = (text: string, limit: number): string =>
 /** The hint under the field for a description of `count` characters, of at most `limit`. */
 export const descriptionHint = (count: number, limit?: number, locale?: string): string =>
     limit !== undefined && count >= limit
-        ? `You've reached the ${limit.toLocaleString(locale)} character limit.`
+        ? `You’ve reached the ${limit.toLocaleString(locale)} character limit.`
         : "A sentence or two is enough.";

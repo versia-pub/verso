@@ -23,7 +23,7 @@ export const focus = (): void => field?.focus();
         class="spoiler-field__input"
         type="text"
         autocomplete="off"
-        placeholder="What's this post about?"
+        placeholder="What’s this post about?"
         {value}
         oninput={(event) => onChange(event.currentTarget.value)}
     />

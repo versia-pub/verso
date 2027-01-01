@@ -83,7 +83,7 @@ test("a mirrored profile and post link to their originals", async ({ page, baseU
         main.locator(".list-frame__end").getByRole("link", { name: "Browse the original" }),
     )
         .toHaveAttribute("href", account.url);
-    await expect(main.getByText("You're all caught up.")).toHaveCount(0);
+    await expect(main.getByText("You’re all caught up.")).toHaveCount(0);
 
     const menu = await openMenu(page, acct);
     await expect(menu.getByRole("link", { name: "Open original" })).toHaveAttribute(
@@ -100,7 +100,7 @@ test("a mirrored profile and post link to their originals", async ({ page, baseU
         main.locator(".list-frame__end").getByRole("link", { name: "Browse the original" }),
     )
         .toHaveAttribute("href", account.url);
-    await expect(main.getByText("You're all caught up.")).toHaveCount(0);
+    await expect(main.getByText("You’re all caught up.")).toHaveCount(0);
 
     await page.goto(`/@${acct}/${status.id}`);
     await expect(main.getByRole("link", { name: "Open original" })).toHaveAttribute(
@@ -144,7 +144,7 @@ test("a local profile and post have no link to an original", async ({ page, brow
 
     const main = other.getByRole("main");
     await expect(main.getByText("Local post")).toBeVisible();
-    await expect(main.getByText("You're all caught up.")).toBeVisible();
+    await expect(main.getByText("You’re all caught up.")).toBeVisible();
     await expect(main.getByRole("link", { name: /original/i })).toHaveCount(0);
 
     const menu = await openMenu(other, username);

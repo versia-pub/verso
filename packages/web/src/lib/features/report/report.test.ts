@@ -147,7 +147,7 @@ Deno.test("the daily limit and a target that is gone are not tried again", () =>
     const limited = new ApiError(429, "Too many requests", undefined, undefined);
     const gone = new ApiError(404, "Record not found", undefined, undefined);
 
-    assertEquals(refusalOf(limited), "You've sent too many reports today. Try again tomorrow.");
+    assertEquals(refusalOf(limited), "You’ve sent too many reports today. Try again tomorrow.");
     assertEquals(refusalOf(gone), "That post or account is no longer available.");
 });
 
@@ -185,7 +185,7 @@ Deno.test("a Retry sends the report as the form says it by then", async () => {
     toasts.press(toasts.items[0].id);
     await settle();
 
-    assertEquals(failed, ["Couldn't send the report."]);
+    assertEquals(failed, ["Couldn’t send the report."]);
     assertEquals([created, state.sent, messages()], [["first", "second"], 1, []]);
 });
 
@@ -196,7 +196,7 @@ Deno.test("a refusal that would repeat has no Retry", async () => {
 
     await send();
 
-    assertEquals(messages(), ["You've sent too many reports today. Try again tomorrow."]);
+    assertEquals(messages(), ["You’ve sent too many reports today. Try again tomorrow."]);
     assertEquals(toasts.items[0].action, undefined);
     toasts.dismiss(toasts.items[0].id);
 });

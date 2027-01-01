@@ -18,9 +18,9 @@ const PARENT = "GET /api/v1/statuses/8";
 const QUOTED = "GET /api/v1/statuses/9";
 const DELETE = "DELETE /api/v1/statuses/10";
 
-const REFUSED = "error: Couldn't delete the post.";
-const FAILED = "error: Couldn't redraft the post.";
-const UNSURE = "error: Couldn't confirm that the post was deleted.";
+const REFUSED = "error: Couldn’t delete the post.";
+const FAILED = "error: Couldn’t redraft the post.";
+const UNSURE = "error: Couldn’t confirm that the post was deleted.";
 
 const quoted = status({ id: "9" });
 const full = status({

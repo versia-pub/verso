@@ -173,7 +173,7 @@ export const setPinned = async (
             // The item is only on posts that can be pinned, so a 422 is the limit on pins.
             if (!pin || !(thrown instanceof ApiError) || thrown.status !== 422) throw thrown;
 
-            toasts.show("You can't pin any more posts. Unpin one first.", "error");
+            toasts.show("You can’t pin any more posts. Unpin one first.", "error");
             return;
         }
 

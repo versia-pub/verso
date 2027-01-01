@@ -113,7 +113,7 @@ export class ListsState {
      */
     async refresh(shown: Iterable<string>): Promise<string | undefined> {
         await this.task.run();
-        if (this.task.status === "failed") return "Couldn't load your lists";
+        if (this.task.status === "failed") return "Couldn’t load your lists";
 
         const there = [...shown].filter((id) => this.find(id) !== undefined);
         const problems = await Promise.all(there.map((id) => this.members(id).refresh()));

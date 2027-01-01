@@ -19,7 +19,7 @@ test.use({
 
 // One that is fading out is inert, and may stand beside the one that takes its place.
 const toasts = (page: Page): Locator => page.locator(".toasts__item:not([inert])");
-const connection = (page: Page): Locator => toasts(page).filter({ hasText: "Can't reach" });
+const connection = (page: Page): Locator => toasts(page).filter({ hasText: "Can’t reach" });
 const retryButton = (page: Page): Locator => toasts(page).getByRole("button", { name: "Retry" });
 
 /** Holds what a launch asks the server for, until the returned function is called. */
@@ -120,10 +120,10 @@ test.describe("when the server can't be reached", () => {
 
         await reloadUnreached(page);
 
-        await expect(connection(page).locator("p")).toHaveText(/^Can't reach \S+\.$/);
+        await expect(connection(page).locator("p")).toHaveText(/^Can’t reach \S+\.$/);
         await expect(toasts(page)).toHaveCount(1);
         await expect(retryButton(page)).toHaveCount(1);
-        await expect(page.getByText(/Couldn't load/)).toHaveCount(0);
+        await expect(page.getByText(/Couldn’t load/)).toHaveCount(0);
         await expect(article(page, text)).toBeVisible();
         expect(older).toBe(0);
     });
@@ -138,7 +138,7 @@ test.describe("when the server can't be reached", () => {
         await expect(connection(page)).toBeVisible();
         await expect(toasts(page)).toHaveCount(1);
         await expect(page.getByText(/^Nothing here yet/)).toBeVisible();
-        await expect(page.getByText(/Couldn't load posts/)).toHaveCount(0);
+        await expect(page.getByText(/Couldn’t load posts/)).toHaveCount(0);
     });
 
     test("removes the toast once the browser is online again", async ({ page }) => {
@@ -302,7 +302,7 @@ test.describe("for a logged-out visitor", () => {
             (route) => route.fulfill({ status: 403, json: { error: "Not for you" } }),
         );
         await page.goto("/");
-        const refusal = toasts(page).filter({ hasText: "Couldn't load the server's details." });
+        const refusal = toasts(page).filter({ hasText: "Couldn’t load the server’s details." });
         await expect(refusal).toBeVisible();
         const again = page.waitForResponse((response) =>
             new URL(response.url()).pathname === INSTANCE

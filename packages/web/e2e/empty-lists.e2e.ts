@@ -81,8 +81,8 @@ test.describe("when the server can't be reached", () => {
 
     for (
         const [path, title] of [
-            ["/@someone", "Couldn't load the profile."],
-            ["/@someone/1", "Couldn't load the post."],
+            ["/@someone", "Couldn’t load the profile."],
+            ["/@someone/1", "Couldn’t load the post."],
         ]
     ) {
         test(`${path} says so`, async ({ page }) => {

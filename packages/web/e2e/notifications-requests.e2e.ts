@@ -138,11 +138,11 @@ test.describe("when the server refuses an answer", () => {
         await page.goto("/notifications/requests");
         await page.getByRole("button", { name: `Accept follow request from ${name}` }).click();
 
-        await expect(page.getByText("Couldn't accept the request.")).toBeVisible();
+        await expect(page.getByText("Couldn’t accept the request.")).toBeVisible();
         await expect(page.getByRole("button", { name: `Accept follow request from ${name}` }))
             .toBeVisible();
         await expect(page.getByText("Accepted", { exact: true })).toHaveCount(0);
-        await expect(page.getByText(/Couldn't load/)).toHaveCount(0);
+        await expect(page.getByText(/Couldn’t load/)).toHaveCount(0);
     });
 
     test("a refused answer on the All tab shows the toast and no load error", async ({ page, browser }) => {
@@ -158,10 +158,10 @@ test.describe("when the server refuses an answer", () => {
         await page.goto("/notifications");
         await page.getByRole("button", { name: `Decline follow request from ${name}` }).click();
 
-        await expect(page.getByText("Couldn't decline the request.")).toBeVisible();
+        await expect(page.getByText("Couldn’t decline the request.")).toBeVisible();
         await expect(page.getByRole("button", { name: `Accept follow request from ${name}` }))
             .toBeVisible();
-        await expect(page.getByText(/Couldn't load/)).toHaveCount(0);
+        await expect(page.getByText(/Couldn’t load/)).toHaveCount(0);
     });
 });
 

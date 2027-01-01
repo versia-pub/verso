@@ -336,7 +336,7 @@ test.describe("when the server can't be reached", () => {
         await enlarge(page);
 
         const toast = page.locator(".toasts__item");
-        await expect(toast).toContainText("Can't reach");
+        await expect(toast).toContainText("Can’t reach");
         await settled(page);
         // Dismiss reaches past its box by its hit area, so only the words are measured.
         const cut = await toast.locator("p, .toasts__action").evaluateAll((parts) =>

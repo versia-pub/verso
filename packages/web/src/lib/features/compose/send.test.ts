@@ -114,11 +114,11 @@ Deno.test("media from another account that can't be fetched is left out, and cou
 Deno.test("attachments that can't be moved are counted in the singular and plural", () => {
     assertEquals(
         droppedMessage(1),
-        "1 attachment couldn't be moved to this account and was left out.",
+        "1 attachment couldn’t be moved to this account and was left out.",
     );
     assertEquals(
         droppedMessage(2),
-        "2 attachments couldn't be moved to this account and were left out.",
+        "2 attachments couldn’t be moved to this account and were left out.",
     );
 });
 

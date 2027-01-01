@@ -65,7 +65,7 @@ const failed = $derived(accounts === undefined && members?.task.status === "fail
     {:else}
         <p class="list-row__names truncate">
             {#if accounts === undefined}
-                Couldn't load members
+                Couldn’t load members
             {:else}
                 <MemberNames {accounts} more={members?.more ?? false} />
             {/if}

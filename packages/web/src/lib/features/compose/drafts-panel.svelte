@@ -55,7 +55,7 @@ const pick = async (draft: Draft): Promise<void> => {
 
         app.composer.open(target);
     } catch {
-        if (!gone) app.toasts.show("Couldn't open the draft.", "error");
+        if (!gone) app.toasts.show("Couldn’t open the draft.", "error");
     } finally {
         busy = undefined;
     }

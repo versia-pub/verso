@@ -32,7 +32,7 @@ let { panel, membership, handle, rows, onback, onmute, onblock }: Props = $props
 {:else}
     <ConfirmPanel
     title="Block {handle}?"
-    description="They won't be able to follow you or see your posts, and you'll stop following each other."
+    description="They won’t be able to follow you or see your posts, and you’ll stop following each other."
     label="Block"
     opener={() => rows.block}
     oncancel={onback}

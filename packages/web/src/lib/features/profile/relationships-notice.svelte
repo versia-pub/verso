@@ -32,7 +32,7 @@ const status = $derived(
         onretry={() => void relationships?.run()}
         next={() => next}
         loading="Loading follow buttons…"
-        failed="Couldn't load follow buttons."
+        failed="Couldn’t load follow buttons."
         line
     />
 </div>

@@ -133,7 +133,7 @@ const retry = async (): Promise<void> => {
                 />
             {:else if done}
                 <p class="list-frame__end" tabindex="-1" {@attach keepFocus(footerTarget)}>
-                    {@render content(end ?? "You're all caught up.")}
+                    {@render content(end ?? "You’re all caught up.")}
                 </p>
             {:else}
                 <div {@attach keepFocus(footerTarget)}>

@@ -22,8 +22,8 @@ export type SendOptions = {
 /** What to say when the posting account can't have `dropped` of the attachments. */
 export const droppedMessage = (dropped: number): string =>
     dropped === 1
-        ? "1 attachment couldn't be moved to this account and was left out."
-        : `${dropped} attachments couldn't be moved to this account and were left out.`;
+        ? "1 attachment couldn’t be moved to this account and was left out."
+        : `${dropped} attachments couldn’t be moved to this account and were left out.`;
 
 /** The file at `url`, which throws if the server doesn't send it. */
 const fetchFile = async (url: string): Promise<Blob> => {

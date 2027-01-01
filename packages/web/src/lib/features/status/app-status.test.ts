@@ -147,8 +147,8 @@ Deno.test("a refused action says which way it was going", async () => {
     await settle();
 
     assertEquals(messagesOf(toasts), [
-        "error: Couldn't remove your like.",
-        "error: Couldn't bookmark the post.",
+        "error: Couldn’t remove your like.",
+        "error: Couldn’t bookmark the post.",
     ]);
 });
 
@@ -215,7 +215,7 @@ Deno.test("a vote is made on the status a boost shows, with the choices", async 
 const outcomes: [VoteOutcome, string[]][] = [
     ["voted", []],
     ["ended", ["info: This poll has ended."]],
-    ["already", ["info: You've already voted in this poll."]],
+    ["already", ["info: You’ve already voted in this poll."]],
 ];
 
 for (const [outcome, messages] of outcomes) {
@@ -233,7 +233,7 @@ Deno.test("a failed vote says so as an error, and doesn't reject", async () => {
 
     await on(status({ id: "1" })).onvote?.([0]);
 
-    assertEquals(messagesOf(toasts), ["error: Couldn't vote."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t vote."]);
 });
 
 Deno.test("voting is off until the account is checked", () => {
@@ -279,31 +279,31 @@ const reactionFailures = [
         name: "a refused emoji",
         thrown: refused,
         on: true,
-        message: "error: This server can't use that emoji in reactions.",
+        message: "error: This server can’t use that emoji in reactions.",
     },
     {
         name: "a server error adding",
         thrown: broken,
         on: true,
-        message: "error: Couldn't react.",
+        message: "error: Couldn’t react.",
     },
     {
         name: "being offline adding",
         thrown: new TypeError("offline"),
         on: true,
-        message: "error: Can't reach a.example.",
+        message: "error: Can’t reach a.example.",
     },
     {
         name: "a server error taking back",
         thrown: broken,
         on: false,
-        message: "error: Couldn't remove your reaction.",
+        message: "error: Couldn’t remove your reaction.",
     },
     {
         name: "a 422 taking back",
         thrown: refused,
         on: false,
-        message: "error: Couldn't remove your reaction.",
+        message: "error: Couldn’t remove your reaction.",
     },
 ];
 

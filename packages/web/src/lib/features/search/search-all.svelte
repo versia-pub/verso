@@ -113,7 +113,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         <SearchRefused message={results.refused} />
     {:else if results.failed || retryingAll}
         <ErrorState
-            message="Couldn't search."
+            message="Couldn’t search."
             alert={false}
             busy={retryingAll}
             onretry={() => void retryAll()}
@@ -127,7 +127,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         {/if}
     {:else}
         {#if peopleFailed || retrying.has("people")}
-            {@render notice("people", "Couldn't load people.")}
+            {@render notice("people", "Couldn’t load people.")}
         {/if}
         <RelationshipsNotice list={results.people} next={root} />
         {#if people.length > 0}
@@ -141,7 +141,7 @@ const resetTags = (event: FocusEvent & { readonly currentTarget: HTMLElement }):
         {/if}
         {#if ready}
             {#if tagsFailed || retrying.has("tags")}
-                {@render notice("tags", "Couldn't load tags.")}
+                {@render notice("tags", "Couldn’t load tags.")}
             {/if}
             {#if tags.length > 0}
                 <ul class="search-all__tags" aria-label="Tags" onfocusout={resetTags}>

@@ -72,7 +72,7 @@ const status = $derived.by((): LoadStatus => {
                     {status}
                     onretry={() => load.retry()}
                     loading="Loading…"
-                    failed="Couldn't load the edit history."
+                    failed="Couldn’t load the edit history."
                     next={() => list}
                 >
                     {#if load.problem?.kind === "missing"}

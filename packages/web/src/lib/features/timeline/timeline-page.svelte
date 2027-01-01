@@ -78,7 +78,7 @@ $effect(() => {
             hint="This server only shows posts to people who are logged in."
         />
     {:else if state === "failed"}
-        <CheckFailed message="Couldn't load posts." />
+        <CheckFailed message="Couldn’t load posts." />
     {:else if state === "ready" && feed !== undefined && app.store !== undefined}
         {#key feed}
             <Timeline

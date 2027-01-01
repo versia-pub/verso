@@ -58,7 +58,7 @@ test("a report shows the post, sends the reason, comment and post, says so and g
     const dialog = await openReport(target);
     const { spam, comment, send } = controlsOf(dialog);
     await expect(dialog).toHaveAccessibleDescription(
-        new RegExp(`isn't told\\. .*@${username} ${text}$`),
+        new RegExp(`isn’t told\\. .*@${username} ${text}$`),
     );
     await expect(spam).toBeFocused();
     await expect(dialog.getByRole("checkbox", { name: /^Also send to/ })).toHaveCount(0);
@@ -180,7 +180,7 @@ test.describe("when the server fails", () => {
         release();
 
         const failed = dialog.locator(".toasts__item");
-        await expect(failed).toContainText("Couldn't send the report.");
+        await expect(failed).toContainText("Couldn’t send the report.");
         await expect(comment).toHaveValue("Keep me");
         await expect(spam).toBeChecked();
         expect(requests).toBe(1);

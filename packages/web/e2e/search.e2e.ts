@@ -252,7 +252,7 @@ test.describe("a refused search", () => {
         await page.goto(searchPath(q, "posts"));
 
         const main = page.getByRole("main");
-        await expect(main.getByText("This search doesn't work")).toBeVisible();
+        await expect(main.getByText("This search doesn’t work")).toBeVisible();
         await expect(main.getByText(error)).toBeVisible();
     });
 });
@@ -269,7 +269,7 @@ test.describe("when search fails", () => {
 
         await page.goto(searchPath(name));
 
-        await expect(main.getByText("Couldn't search.")).toBeVisible();
+        await expect(main.getByText("Couldn’t search.")).toBeVisible();
 
         await page.unroute("**/api/v2/search*");
         await main.getByRole("button", { name: "Retry" }).click();
@@ -283,7 +283,7 @@ test.describe("when search fails", () => {
         );
         await page.reload();
 
-        await expect(main.getByText("Couldn't load tags.")).toBeVisible();
+        await expect(main.getByText("Couldn’t load tags.")).toBeVisible();
         await expect(people(page)).toContainText(`@${name}`);
     });
 });

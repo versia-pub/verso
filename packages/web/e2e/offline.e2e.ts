@@ -62,16 +62,16 @@ test("shows the saved posts and a toast when launched without a connection, unti
     expect(response?.fromServiceWorker()).toBe(true);
     await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
     const toasts = page.locator(".toasts__item");
-    await expect(toasts).toContainText("Can't reach", { timeout: 10_000 });
+    await expect(toasts).toContainText("Can’t reach", { timeout: 10_000 });
     // Notifications aren't saved, so their panel has its own error.
-    await expect(page.getByText(/Couldn't load/)).toHaveText("Couldn't load notifications.");
+    await expect(page.getByText(/Couldn’t load/)).toHaveText("Couldn’t load notifications.");
 
     await context.setOffline(false);
     // The browser doesn't fire it where there is no network, as in the Nix sandbox.
     await page.evaluate(() => dispatchEvent(new Event("online")));
 
     await expect(toasts).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByText(/Couldn't load/)).toHaveCount(0);
+    await expect(page.getByText(/Couldn’t load/)).toHaveCount(0);
     await expect(page.getByRole("article").filter({ hasText: text })).toBeVisible();
 });
 

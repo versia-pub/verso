@@ -25,7 +25,7 @@ const setup = async () => {
 
                 return pending.promise;
             },
-            failure: "Couldn't open it",
+            failure: "Couldn’t open it",
             close: () => log.push("close"),
             again: () => () => log.push("again"),
             toasts: {
@@ -48,7 +48,7 @@ Deno.test("a dialog that fails to load says so and closes", async () => {
     dialog.imports[0]?.reject(new Error("offline"));
     await settle();
 
-    assertEquals(dialog.log, ["Couldn't open it.", "close"]);
+    assertEquals(dialog.log, ["Couldn’t open it.", "close"]);
 });
 
 Deno.test("a Retry loads the code again, and asks for the dialog once it has", async () => {
@@ -63,7 +63,7 @@ Deno.test("a Retry loads the code again, and asks for the dialog once it has", a
     dialog.imports[2]?.resolve({ default: "dialog" });
     await settle();
 
-    assertEquals(dialog.log, ["Couldn't open it.", "close", "Couldn't open it.", "again"]);
+    assertEquals(dialog.log, ["Couldn’t open it.", "close", "Couldn’t open it.", "again"]);
 });
 
 // The media viewer closes by going back in the history, so a second close leaves the page.

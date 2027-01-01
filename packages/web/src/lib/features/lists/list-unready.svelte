@@ -62,11 +62,11 @@ usePageTopBar(() => ({ title: NAME, back: phase === "missing" ? undefined : null
         <NotFound icon={ListIcon} title={missing} />
     {:else if phase === "failed"}
         {#if retry === undefined}
-            <CheckFailed message="Couldn't load your lists." />
+            <CheckFailed message="Couldn’t load your lists." />
         {:else}
             <ErrorState
                 bind:element={failed}
-                message="Couldn't load your lists."
+                message="Couldn’t load your lists."
                 onretry={retry}
                 {@attach keepFocus(focusTarget)}
             />

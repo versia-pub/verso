@@ -184,7 +184,7 @@ Deno.test("a saved instance with no account shows its error instead", async () =
 
     assertEquals(app.session.account, undefined);
     assertEquals(app.reconnect.unreachable, false);
-    assertEquals(app.instance.error, "Couldn't load the server's details.");
+    assertEquals(app.instance.error, "Couldn’t load the server’s details.");
 });
 
 Deno.test("a failed instance isn't unreachable once the account is confirmed", async () => {

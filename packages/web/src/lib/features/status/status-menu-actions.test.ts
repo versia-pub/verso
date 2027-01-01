@@ -62,13 +62,13 @@ const withClipboardItem = async (present: boolean, test: () => Promise<void>): P
 };
 
 const COPIES = [
-    { what: "link", done: "Link copied.", failed: "Couldn't copy the link." },
+    { what: "link", done: "Link copied.", failed: "Couldn’t copy the link." },
     {
         what: "originalLink",
         done: "Original link copied.",
-        failed: "Couldn't copy the original link.",
+        failed: "Couldn’t copy the original link.",
     },
-    { what: "text", done: "Text copied.", failed: "Couldn't copy the text." },
+    { what: "text", done: "Text copied.", failed: "Couldn’t copy the text." },
 ] as const;
 
 for (const { what, done, failed } of COPIES) {
@@ -130,7 +130,7 @@ for (const present of [true, false]) {
         );
 
         assertEquals(target.written, []);
-        assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response."]);
+        assertEquals(messagesOf(toasts), ["error: Couldn’t copy the API response."]);
     });
 }
 
@@ -191,7 +191,7 @@ Deno.test("copying the response again during its Retry leaves the Retry to repor
     });
 
     assertEquals(fetches, 2);
-    assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t copy the API response."]);
 });
 
 Deno.test("with no clipboard the response isn't fetched", async () => {
@@ -201,7 +201,7 @@ Deno.test("with no clipboard the response isn't fetched", async () => {
     await copyResponse("10", () => Promise.resolve(fetched = true), undefined, toasts);
 
     assertEquals(fetched, false);
-    assertEquals(messagesOf(toasts), ["error: Couldn't copy the API response."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t copy the API response."]);
 });
 
 /** Actions over a store with one status, whose calls answer `reply` or fail with `failure`. */
@@ -250,7 +250,7 @@ Deno.test("a refused conversation mute says so, and a second press says nothing"
     ]);
 
     assertEquals(calls, ["mute"]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't mute the conversation."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t mute the conversation."]);
 });
 
 /** The messages shown, and what each one's button says. */
@@ -285,7 +285,7 @@ Deno.test("an Undo ignored for a call still running says it failed", async () =>
 
     await pressUndo(toasts);
 
-    assertEquals(messagesOf(toasts), ["error: Couldn't unmute the conversation."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t unmute the conversation."]);
 });
 
 /** The viewer's post, and its pinned feed, loaded with `ids` unless there are none to load. */
@@ -352,8 +352,8 @@ Deno.test("a pin over the limit says to unpin one, and pins nothing", async () =
 
     assertEquals([...feed.ids], ["7"]);
     assertEquals(messagesOf(toasts), [
-        "error: You can't pin any more posts. Unpin one first.",
-        "error: Couldn't unpin the post.",
+        "error: You can’t pin any more posts. Unpin one first.",
+        "error: Couldn’t unpin the post.",
     ]);
 });
 
@@ -371,7 +371,7 @@ Deno.test("a second pin while one runs doesn't show a pin the server then refuse
     await Promise.all([set(true), set(true)]);
 
     assertEquals([...feed.ids], ["7"]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't pin the post."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t pin the post."]);
 });
 
 /** A load that is held open across a pin or unpin of the post in the pinned posts. */
@@ -447,7 +447,7 @@ Deno.test("deleting stays on the page for another post, or once the viewer has l
 
 Deno.test("a delete the server refuses says so and stays", async () => {
     assertEquals(await deletion(Promise.reject(new Error("no")), true), {
-        messages: ["error: Couldn't delete the post."],
+        messages: ["error: Couldn’t delete the post."],
         left: false,
     });
 });
@@ -517,7 +517,7 @@ Deno.test("a post that can't be fetched to edit says so, and can be tried again"
     await edit();
 
     assertEquals([opened, store.status("10")?.id, seen.length], [[], "10", 4]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't open the post to edit."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t open the post to edit."]);
 });
 
 Deno.test("editing doesn't open over a newer composer, or for another account", async () => {
@@ -572,5 +572,5 @@ Deno.test("a repeated delete during a Retry leaves the Retry to report", async (
     retried.reject(new Error("still no"));
     await settle();
 
-    assertEquals([deletes, messagesOf(toasts)], [2, ["error: Couldn't delete the post."]]);
+    assertEquals([deletes, messagesOf(toasts)], [2, ["error: Couldn’t delete the post."]]);
 });

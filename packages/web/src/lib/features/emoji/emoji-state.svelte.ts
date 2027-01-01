@@ -77,7 +77,7 @@ export class EmojiState {
 
             this.#warned = true;
             this.#options.toasts.show(
-                "Couldn't keep your emoji choices on this device.",
+                "Couldn’t keep your emoji choices on this device.",
                 "error",
             );
         }

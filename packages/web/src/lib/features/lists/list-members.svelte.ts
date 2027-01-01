@@ -45,7 +45,7 @@ export class ListMembers {
     async refresh(): Promise<string | undefined> {
         await this.task.run();
 
-        return this.task.status === "failed" ? "Couldn't load members" : undefined;
+        return this.task.status === "failed" ? "Couldn’t load members" : undefined;
     }
 
     /** The members as the store has them now, or undefined until a load has answered. */

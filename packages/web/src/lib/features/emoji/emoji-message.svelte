@@ -13,7 +13,7 @@ let { picker, onRetry }: Props = $props();
 
 {#if picker.failed}
     <div class="emoji-failed">
-    <ErrorState message="Couldn't load emoji." onretry={onRetry} />
+    <ErrorState message="Couldn’t load emoji." onretry={onRetry} />
 </div>
 {:else if picker.loading || picker.empty}
     <p class="emoji-message">{picker.status}</p>

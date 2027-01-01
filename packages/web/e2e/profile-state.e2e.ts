@@ -296,7 +296,7 @@ test("a device that won't keep the choice says so and keeps the background", asy
     const main = other.getByRole("main");
     await main.getByRole("button", { name: "Hide backgrounds" }).click();
 
-    await expect(other.getByText("Couldn't keep your choice on this device.")).toBeVisible();
+    await expect(other.getByText("Couldn’t keep your choice on this device.")).toBeVisible();
     await expect(other.locator("img.page-backdrop")).toBeVisible();
     await expect(main.getByRole("button", { name: "Hide backgrounds" })).toBeVisible();
 });

@@ -8,7 +8,7 @@ import ErrorState from "../../ui/error-state.svelte";
 
 <div class="notifications-panel-failed">
     <ErrorState
-        message="Couldn't load notifications."
+        message="Couldn’t load notifications."
         action="Reload"
         onretry={() => location.reload()}
     />

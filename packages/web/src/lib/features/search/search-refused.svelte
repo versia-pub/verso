@@ -10,4 +10,4 @@ type Props = {
 let { message }: Props = $props();
 </script>
 
-<EmptyState icon={SearchX} title="This search doesn't work" hint={message} />
+<EmptyState icon={SearchX} title="This search doesn’t work" hint={message} />

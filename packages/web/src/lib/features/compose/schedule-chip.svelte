@@ -30,7 +30,7 @@ const time = $derived(formatScheduled(scheduledAt, navigator.language));
     <Button
         variant="icon"
         class="schedule-chip__clear"
-        aria-label="Don't schedule"
+        aria-label="Don’t schedule"
         onclick={onClear}
     >
         <X size={16} aria-hidden="true" />

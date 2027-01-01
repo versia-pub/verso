@@ -112,7 +112,7 @@ const create = async (event: SubmitEvent): Promise<void> => {
         <LoadState
             task={membership.task}
             loading="Loading lists…"
-            failed="Couldn't load your lists."
+            failed="Couldn’t load your lists."
             line
             next={() => body?.querySelector<HTMLElement>("input[type=checkbox]") ?? body}
             data-keep-open

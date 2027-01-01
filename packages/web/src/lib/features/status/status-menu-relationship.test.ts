@@ -193,7 +193,7 @@ Deno.test("a relationship that can't be fetched fails the mute with its sentence
     fetches[0].reject(new Error("offline"));
 
     assertEquals([await confirmed, muted], [false, []]);
-    assertEquals(messagesOf(toasts), ["error: Couldn't mute @bob."]);
+    assertEquals(messagesOf(toasts), ["error: Couldn’t mute @bob."]);
 });
 
 Deno.test("confirming a mute with a known relationship fetches nothing", async () => {
@@ -392,7 +392,7 @@ Deno.test("Undo while a block runs fails, though the block already shows its res
 
     await Promise.all([press(), blocking]);
 
-    assertEquals(shown(), [["Couldn't unfollow @bob.", "Retry"]]);
+    assertEquals(shown(), [["Couldn’t unfollow @bob.", "Retry"]]);
     assertEquals(calls, ["follow", "block"]);
     messagesOf(toasts);
 });
@@ -407,7 +407,7 @@ Deno.test("a refused Undo says so, and its Retry makes it", async () => {
 
     await press();
 
-    assertEquals(failed, [["Couldn't unmute @bob.", "Retry"]]);
+    assertEquals(failed, [["Couldn’t unmute @bob.", "Retry"]]);
     assertEquals(calls, ["mute", "unmute", "unmute"]);
     assertEquals(shown(), [["Unmuted @bob.", undefined]]);
     messagesOf(toasts);

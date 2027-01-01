@@ -51,7 +51,7 @@ type Group = {
 /** The group of the tasks the server gave no answer to. No task's `what` is empty. */
 const CONNECTION = "";
 
-const sentence = (what: string): string => `Couldn't ${what}.`;
+const sentence = (what: string): string => `Couldn’t ${what}.`;
 
 /** Which entry of the group `key` a task takes the place of. */
 const slotOf = (key: string, { what, id }: Task): string =>
@@ -158,7 +158,7 @@ export class FailedTasks {
         const [first] = group.entries.values();
         const count = group.entries.size;
         const message = offline
-            ? `Can't reach ${this.#server()}.`
+            ? `Can’t reach ${this.#server()}.`
             : sentence(count > 1 && first?.many ? first.many(count) : group.key);
 
         group.toast ??= this.#board.show(message);

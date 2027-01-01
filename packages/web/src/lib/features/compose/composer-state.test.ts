@@ -60,7 +60,7 @@ Deno.test("a draft that can't be read is said so, and a new one opens", async ()
     using c = await composer({ store: blocked });
 
     assertEquals(c.state.draft.text, "");
-    assertEquals(c.messages().includes("Couldn't open your saved draft."), true);
+    assertEquals(c.messages().includes("Couldn’t open your saved draft."), true);
 });
 
 Deno.test("a change updates the draft", async () => {

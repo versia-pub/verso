@@ -197,7 +197,7 @@ export class SearchResults {
         if (found.length > 0) return `Found ${listFormat.format(found)}`;
         if (this.refused !== undefined) return this.refused;
 
-        return outcomes.includes("failed") ? "Couldn't search" : "Nothing found";
+        return outcomes.includes("failed") ? "Couldn’t search" : "Nothing found";
     }
 
     /**

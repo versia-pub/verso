@@ -248,7 +248,7 @@ test.describe("when the lists can't be loaded", () => {
         const id = await makeList(page, token, "Flaky");
         await page.route("**/api/v1/lists", (route) => route.abort());
         await page.goto(`/lists/${id}`);
-        await expect(page.getByText("Couldn't load your lists.")).toBeVisible();
+        await expect(page.getByText("Couldn’t load your lists.")).toBeVisible();
 
         await page.unroute("**/api/v1/lists");
         await page.getByRole("main").getByRole("button", { name: "Retry" }).click();
@@ -289,7 +289,7 @@ test.describe("pulled down on a phone", () => {
 
         await pull();
 
-        const failed = page.getByText("Couldn't refresh.");
+        const failed = page.getByText("Couldn’t refresh.");
         await expect(failed).toBeVisible();
         await expectAtRest(page);
         await expect(failed).toHaveCount(1);

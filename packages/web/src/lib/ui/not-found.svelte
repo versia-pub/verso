@@ -17,10 +17,10 @@ const { session } = useApp();
 const login = $derived(restricted && !session.signedIn);
 const hint = $derived(
     login
-        ? "It doesn't exist, or you need to log in to see it."
+        ? "It doesn’t exist, or you need to log in to see it."
         : restricted
-        ? "It doesn't exist, or you can't see it."
-        : "There's nothing at this address.",
+        ? "It doesn’t exist, or you can’t see it."
+        : "There’s nothing at this address.",
 );
 </script>
 

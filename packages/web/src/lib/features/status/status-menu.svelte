@@ -290,7 +290,7 @@ const choose = (id: ItemId): void => {
     {:else if view === "delete"}
         <ConfirmPanel
             title="Delete this post?"
-            description="You can't undo this, and other servers may keep a copy."
+            description="You can’t undo this, and other servers may keep a copy."
             label="Delete"
             opener={() => rows.delete}
             oncancel={back}

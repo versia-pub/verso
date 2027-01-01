@@ -65,11 +65,11 @@ Deno.test("a row that joins the row above never shows a parent, boost or not", (
 
 Deno.test("each state that can't show the quote has its notice", () => {
     const states = [
-        ["pending", "This quote is waiting for the author's approval."],
+        ["pending", "This quote is waiting for the author’s approval."],
         ["rejected", "The author declined this quote."],
         ["revoked", "The author removed this quote."],
         ["deleted", "The quoted post was deleted."],
-        ["unauthorized", "You can't see the quoted post."],
+        ["unauthorized", "You can’t see the quoted post."],
         ["blocked_account", "This quotes an account you blocked."],
         ["blocked_domain", "This quotes a server you blocked."],
         ["muted_account", "This quotes an account you muted."],
@@ -85,11 +85,11 @@ Deno.test("an accepted quote has no notice unless its status is hidden", () => {
     assertEquals(quoteNotice({ state: "accepted", quoted_status_id: "9" }), null);
     assertEquals(
         quoteNotice({ state: "accepted", quoted_status: null }),
-        "You can't see the quoted post.",
+        "You can’t see the quoted post.",
     );
     assertEquals(
         quoteNotice({ state: "accepted", quoted_status_id: null }),
-        "You can't see the quoted post.",
+        "You can’t see the quoted post.",
     );
 });
 

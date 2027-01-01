@@ -192,7 +192,7 @@ const watchTop = (element: HTMLElement) => {
     loading={feed.loading || waiting}
     error={feed.error === undefined
     ? undefined
-    : `Couldn't load ${isEmpty || feed.stale ? "" : "more "}${text.what}.`}
+    : `Couldn’t load ${isEmpty || feed.stale ? "" : "more "}${text.what}.`}
     onretry={retry}
     done={feed.done}
     {line}

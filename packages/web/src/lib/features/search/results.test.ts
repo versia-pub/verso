@@ -361,7 +361,7 @@ Deno.test("once every kind has settled, a screen reader is told which were found
         ],
         [{ statuses: () => 422 }, "Invalid date"],
         [{ accounts: () => accounts(1), statuses: () => 422 }, "Found people"],
-        [{ accounts: () => 500 }, "Couldn't search"],
+        [{ accounts: () => 500 }, "Couldn’t search"],
     ];
 
     for (const [answers, text] of cases) {

@@ -102,7 +102,7 @@ Deno.test("a failed refresh shows a toast and can run again", async () => {
         "wake",
         "Refreshing…",
         "",
-        "error: Couldn't refresh.",
+        "error: Couldn’t refresh.",
     ]);
 });
 
@@ -137,7 +137,7 @@ Deno.test("a refresh that never answers fails after 30 seconds, and can run agai
 
     assertEquals([early, page.running], [true, false]);
     assertEquals(waits, [30_000, 400]);
-    assertEquals(log.at(-1), "error: Couldn't refresh.");
+    assertEquals(log.at(-1), "error: Couldn’t refresh.");
 });
 
 Deno.test("the outcome is dropped once the page has changed", async () => {

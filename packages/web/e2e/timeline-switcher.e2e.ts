@@ -127,7 +127,7 @@ test.describe("when the server can't be reached", () => {
             await expect(switcher(page)).toHaveText("Local");
 
             fail();
-            await expect(page.getByText("Couldn't load posts.", { exact: true })).toBeVisible();
+            await expect(page.getByText("Couldn’t load posts.", { exact: true })).toBeVisible();
             await expect(switcher(page)).toHaveText("Local");
         });
     }

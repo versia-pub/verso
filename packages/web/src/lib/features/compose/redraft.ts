@@ -96,7 +96,7 @@ const run = async (id: string, context: Redrafting, from: string): Promise<void>
         // A 5xx may come from a proxy that gave up waiting, after the server deleted it.
         if (error instanceof ApiError && error.status < 500) {
             if (stored) discard(context, draft);
-            toasts.show("Couldn't delete the post.", "error", {
+            toasts.show("Couldn’t delete the post.", "error", {
                 label: "Retry",
                 run: () => {
                     // It would delete as an account the viewer has left.
@@ -106,7 +106,7 @@ const run = async (id: string, context: Redrafting, from: string): Promise<void>
             return;
         }
 
-        const unsure = "Couldn't confirm that the post was deleted.";
+        const unsure = "Couldn’t confirm that the post was deleted.";
         toasts.show(stored ? `${unsure} The draft is in Drafts.` : unsure, "error");
         if (!stored) open();
         return;

@@ -93,7 +93,7 @@ export const checkReport = (
 export const refusalOf = (thrown: unknown): string | undefined => {
     const status = thrown instanceof ApiError ? thrown.status : undefined;
     if (status === 404) return "That post or account is no longer available.";
-    if (status === 429) return "You've sent too many reports today. Try again tomorrow.";
+    if (status === 429) return "You’ve sent too many reports today. Try again tomorrow.";
 
     return undefined;
 };

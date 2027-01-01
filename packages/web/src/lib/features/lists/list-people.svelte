@@ -139,7 +139,7 @@ const showMore = async (): Promise<void> => {
         {status}
         onretry={() => (lost ? void members.all.run() : search.retry())}
         loading={typed ? "Searching…" : "Loading members…"}
-        failed={lost ? "Couldn't load members." : "Couldn't search."}
+        failed={lost ? "Couldn’t load members." : "Couldn’t search."}
         line
         next={() => rows}
     >

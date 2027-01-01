@@ -279,7 +279,7 @@ test.describe("when the picker's code doesn't load", () => {
         await add.click();
 
         await expect(page.locator(".toasts__item").filter({ visible: true }))
-            .toContainText("Couldn't open the emoji picker");
+            .toContainText("Couldn’t open the emoji picker");
         await expect(picker).toBeHidden();
         await expect(add).toBeFocused();
 
@@ -308,7 +308,7 @@ test.describe("when the picker's code doesn't load", () => {
         held.reject(new Error());
 
         await expect(page.locator(".toasts__item").filter({ visible: true }))
-            .toContainText("Couldn't open the emoji picker");
+            .toContainText("Couldn’t open the emoji picker");
         await expect(like).toBeFocused();
         await page.unrouteAll({ behavior: "ignoreErrors" });
     });
@@ -353,7 +353,7 @@ test.describe("when the server refuses the emoji", () => {
 
         await cell.click();
 
-        await expect(toast(page, "This server can't use that emoji in reactions.")).toBeVisible();
+        await expect(toast(page, "This server can’t use that emoji in reactions.")).toBeVisible();
         await expect(reactions).toBeHidden();
     });
 });

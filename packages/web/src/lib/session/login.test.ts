@@ -203,7 +203,7 @@ Deno.test("an answer with another state fails, and the login can't be tried agai
     await assertRejects(
         () => finishLogin(context, callback({ code: "c", state: "other" })),
         LoginError,
-        "doesn't belong",
+        "doesn’t belong",
     );
     await assertRejects(
         () =>

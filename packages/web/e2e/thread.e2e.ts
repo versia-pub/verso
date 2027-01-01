@@ -69,7 +69,7 @@ test.describe("a missing post", () => {
 
         const main = page.getByRole("main");
         await expect(main.getByRole("heading", { name: "Post not found" })).toBeAttached();
-        await expect(main.getByText("It doesn't exist, or you can't see it.")).toBeVisible();
+        await expect(main.getByText("It doesn’t exist, or you can’t see it.")).toBeVisible();
         await main.getByRole("link", { name: "Back to Home" }).click();
         await expect(page).toHaveURL(/\/$/);
     });
@@ -365,16 +365,16 @@ test.describe("a post from a timeline whose thread fails to load", () => {
 
         await openFromHome(page, texts[1], ids[1]);
 
-        await expect(page.getByText("Couldn't load the replies.")).toBeInViewport();
+        await expect(page.getByText("Couldn’t load the replies.")).toBeInViewport();
         await expect(page.getByRole("article")).toHaveCount(1);
-        await expect(page.getByText("Couldn't load the post.")).toHaveCount(0);
+        await expect(page.getByText("Couldn’t load the post.")).toHaveCount(0);
 
         failing = false;
         await page.getByRole("button", { name: "Retry" }).press("Enter");
 
         await expect(page.getByRole("article")).toHaveCount(3);
         await expect(page.locator(".thread__item").filter({ hasText: texts[2] })).toBeFocused();
-        await expect(page.getByText("Couldn't load the replies.")).toHaveCount(0);
+        await expect(page.getByText("Couldn’t load the replies.")).toHaveCount(0);
     });
 });
 
@@ -388,7 +388,7 @@ test.describe("when the server can't be reached", () => {
         await visitor.route(instance, (route) => route.abort());
         await visitor.goto(`/@${acct}/${ids[1]}`);
         const main = visitor.getByRole("main");
-        await expect(main.getByText("Couldn't load the post.")).toBeVisible();
+        await expect(main.getByText("Couldn’t load the post.")).toBeVisible();
 
         await visitor.unroute(instance);
         await main.getByRole("button", { name: "Retry" }).click();

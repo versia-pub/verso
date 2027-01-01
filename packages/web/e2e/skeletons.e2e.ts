@@ -160,7 +160,7 @@ test.describe("when Home fails to load", () => {
         await freshViewer(page);
         await page.route(HOME, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/");
-        await expect(page.getByText("Couldn't load posts.")).toBeVisible();
+        await expect(page.getByText("Couldn’t load posts.")).toBeVisible();
         await expect(page.locator(".skeleton")).toHaveCount(0);
         await page.unroute(HOME);
         const release = await hold(page, HOME);
@@ -285,7 +285,7 @@ test.describe("when older posts fail to load", () => {
         await expect(main(page).getByText("post number 21.")).toBeVisible();
         await expect(async () => {
             await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-            await expect(main(page).getByText("Couldn't load more posts.")).toBeInViewport({
+            await expect(main(page).getByText("Couldn’t load more posts.")).toBeInViewport({
                 timeout: 200,
             });
         }).toPass();
@@ -306,7 +306,7 @@ test.describe("when notifications fail to load", () => {
         await freshViewer(page);
         await page.route(NOTIFICATIONS, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/notifications");
-        await expect(page.getByText("Couldn't load notifications.")).toBeVisible();
+        await expect(page.getByText("Couldn’t load notifications.")).toBeVisible();
         await expect(page.locator(".skeleton")).toHaveCount(0);
         await page.unroute(NOTIFICATIONS);
         const release = await hold(page, NOTIFICATIONS);
@@ -324,7 +324,7 @@ test.describe("when notifications fail to load", () => {
         await freshViewer(page);
         await page.route(CHECK, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto("/notifications");
-        await expect(main(page).getByText("Couldn't load notifications.", { exact: true }))
+        await expect(main(page).getByText("Couldn’t load notifications.", { exact: true }))
             .toBeVisible();
         await expect(page.locator(".skeleton")).toHaveCount(0);
         await page.unroute(CHECK);

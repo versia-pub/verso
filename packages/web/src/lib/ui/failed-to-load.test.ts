@@ -8,7 +8,7 @@ Deno.test("a Retry asks again unless what asked for it has gone since the failur
         const opener = { isConnected, focus: () => {} };
         let run = () => {};
         failedToLoad({
-            failure: "Couldn't open it",
+            failure: "Couldn’t open it",
             load: () => Promise.resolve(),
             opener: opener as unknown as Element,
             again: () => asked.push(name),

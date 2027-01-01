@@ -166,7 +166,7 @@ test.describe("when a profile fails to load", () => {
         const username = await otherAccount(page, browser);
         await page.route(LOOKUP, (route) => route.fulfill({ status: 500, body: "{}" }));
         await page.goto(`/@${username}`);
-        await expect(main(page).getByText("Couldn't load the profile.")).toBeVisible();
+        await expect(main(page).getByText("Couldn’t load the profile.")).toBeVisible();
         await expect(main(page).locator(".skeleton")).toHaveCount(0);
         await page.unroute(LOOKUP);
         const release = await hold(page, LOOKUP);

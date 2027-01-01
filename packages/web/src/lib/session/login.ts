@@ -91,7 +91,7 @@ export const finishLogin = async (
 
     if (pending === undefined) throw new LoginError("There is no login in progress.");
     if (params.get("state") !== pending.state) {
-        throw new LoginError("The answer doesn't belong to this login.");
+        throw new LoginError("The answer doesn’t belong to this login.");
     }
 
     const error = params.get("error");

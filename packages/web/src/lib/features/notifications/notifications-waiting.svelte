@@ -23,7 +23,7 @@ const failed = $derived(
 
 {#if failed}
     <!-- The side panel stands beside a page that says it too. -->
-    <CheckFailed message="Couldn't load notifications." alert={!compact} />
+    <CheckFailed message="Couldn’t load notifications." alert={!compact} />
 {:else if tab === "requests"}
     <RequestsSkeleton />
 {:else}

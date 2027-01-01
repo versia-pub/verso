@@ -168,7 +168,7 @@ const toggleBackgrounds = (): void => {
     try {
         app.preferences.set("hideBackgrounds", !hidden);
     } catch {
-        app.toasts.show("Couldn't keep your choice on this device.", "error");
+        app.toasts.show("Couldn’t keep your choice on this device.", "error");
     }
 };
 
@@ -265,7 +265,7 @@ $effect(() => {
     <PageStatus
         {message}
         quiet={loading}
-        failed={shows === "account-failed" ? "Couldn't load the profile." : undefined}
+        failed={shows === "account-failed" ? "Couldn’t load the profile." : undefined}
         onretry={() => load.retry()}
         next={() => document.getElementById("main")}
     >
@@ -275,7 +275,7 @@ $effect(() => {
                 hint="This server only shows profiles to people who are logged in."
             />
         {:else if shows === "failed"}
-            <CheckFailed message="Couldn't load the profile." alert={false} />
+            <CheckFailed message="Couldn’t load the profile." alert={false} />
         {:else if missing}
             <NotFound icon={UserX} title={pageTitle} restricted />
         {:else if view === "suspended"}

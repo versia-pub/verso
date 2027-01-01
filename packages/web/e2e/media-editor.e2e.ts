@@ -190,7 +190,7 @@ test("the count shows only near the limit, and the hint says when it is reached"
     await field.pressSequentially("b".repeat(12));
 
     await expect(field).toHaveValue("a".repeat(limit - 10) + "b".repeat(10));
-    await expect(field).toHaveAccessibleDescription(/^You've reached the .* character limit\.$/);
+    await expect(field).toHaveAccessibleDescription(/^You’ve reached the .* character limit\.$/);
 });
 
 test("audio has a description and no picture or crops", async ({ page }) => {

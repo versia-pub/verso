@@ -72,7 +72,7 @@ test("a list with more than a page loads the rest and ends", async ({ page, brow
     await expect(rows.nth(39)).toBeVisible();
     await rows.nth(39).scrollIntoViewIfNeeded();
     await expect(rows).toHaveCount(count);
-    await expect(main.getByText("You're all caught up.")).toBeVisible();
+    await expect(main.getByText("You’re all caught up.")).toBeVisible();
 
     await context.close();
 });
@@ -105,7 +105,7 @@ test("focus on Load more follows the footer to the end of the list", async ({ pa
     // Focusing scrolls the button near the end, which loads the last page by itself.
     await more.focus();
 
-    await expect(main.getByText("You're all caught up.")).toBeFocused();
+    await expect(main.getByText("You’re all caught up.")).toBeFocused();
 
     await context.close();
 });
@@ -232,7 +232,7 @@ test("a list whose follow buttons fail to load says so, and retries", async ({ p
 
     const main = other.getByRole("main");
     const row = main.getByRole("listitem").filter({ hasText: `@${fan.username}` });
-    const status = main.getByRole("status").filter({ hasText: "Couldn't load follow buttons." });
+    const status = main.getByRole("status").filter({ hasText: "Couldn’t load follow buttons." });
     await expect(row.getByRole("link", { name: fan.username })).toBeVisible();
     await expect(status).toBeVisible();
     await expect(row.getByRole("button", { name: /^Follow/ })).toHaveCount(0);

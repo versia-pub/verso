@@ -272,7 +272,7 @@ export class ComposerState {
         if (this.hasPoll) {
             this.#app.toasts.show(
                 this.edit
-                    ? "A post with a poll can't have media."
+                    ? "A post with a poll can’t have media."
                     : "Remove the poll to add media.",
                 "error",
             );
@@ -331,7 +331,7 @@ export class ComposerState {
             if (this.saving) { for (const kept of files) this.#offerUpload(kept, accountId); }
             else void this.addFiles(files);
         };
-        const toast = this.#app.toasts.show(`Couldn't upload ${file.name}.`, "error", {
+        const toast = this.#app.toasts.show(`Couldn’t upload ${file.name}.`, "error", {
             label: "Retry",
             run,
         });
@@ -474,7 +474,7 @@ export class ComposerState {
             target,
             session.account?.source.privacy ?? "public",
         );
-        if (failed) toasts.show("Couldn't open your saved draft.", "error");
+        if (failed) toasts.show("Couldn’t open your saved draft.", "error");
         this.#restored = target.edit !== undefined && draft !== target.edit.original;
         // A draft that only the target holds would be lost on close. Of an edit that says what the
         // post does, this deletes the copy on the device.

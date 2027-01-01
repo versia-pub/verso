@@ -162,7 +162,7 @@ test.describe("on a wide screen", () => {
         const page = await signedIn(browser, desktop);
         await page.goto("/settings/appearance");
 
-        await expect(page.getByRole("main").getByText("You're offline.")).toHaveCount(0);
+        await expect(page.getByRole("main").getByText("You’re offline.")).toHaveCount(0);
 
         // The Nix sandbox has no network, so `setOffline(false)` there never fires `online`.
         await page.route(
@@ -171,12 +171,12 @@ test.describe("on a wide screen", () => {
         );
         await page.getByRole("radio", { name: "Blue" }).check();
 
-        await expect(page.getByRole("main").getByText("You're offline.")).toBeVisible();
+        await expect(page.getByRole("main").getByText("You’re offline.")).toBeVisible();
 
         await page.unroute("**/api/v1/web_preferences");
         await page.evaluate(() => dispatchEvent(new Event("online")));
 
-        await expect(page.getByRole("main").getByText("You're offline.")).toHaveCount(0);
+        await expect(page.getByRole("main").getByText("You’re offline.")).toHaveCount(0);
     });
 
     test("offers to try again when a save fails, and the server has the setting after it", async ({ browser }) => {
@@ -193,7 +193,7 @@ test.describe("on a wide screen", () => {
 
         await page.getByRole("radio", { name: "Blue" }).check();
 
-        const notice = page.getByRole("main").getByText("Couldn't save your settings.");
+        const notice = page.getByRole("main").getByText("Couldn’t save your settings.");
         await expect(notice).toBeVisible();
 
         await page.unroute("**/api/v1/web_preferences");

@@ -31,7 +31,7 @@ test("reaches the end of notifications whose groups span older pages", async ({ 
 
     await page.goto("/notifications");
 
-    await expect(page.getByText("You're all caught up.")).toBeVisible();
+    await expect(page.getByText("You’re all caught up.")).toBeVisible();
     expect(pages.length).toBeLessThanOrEqual(5);
 });
 

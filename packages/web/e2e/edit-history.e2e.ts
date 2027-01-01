@@ -110,7 +110,7 @@ test.describe("when loading fails", () => {
         );
 
         const dialog = await openHistory(page, text);
-        await expect(dialog.getByText("Couldn't load the edit history.")).toBeVisible();
+        await expect(dialog.getByText("Couldn’t load the edit history.")).toBeVisible();
         await page.unroute(histories);
         await dialog.getByRole("button", { name: "Retry" }).click();
 

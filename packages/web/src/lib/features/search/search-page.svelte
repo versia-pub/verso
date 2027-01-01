@@ -92,9 +92,9 @@ $effect(() => {
     {#if access === "login"}
         <LoginPrompt title="Log in to search" />
     {:else if access === "forbidden"}
-        <EmptyState icon={Lock} title="You can't search on this server" />
+        <EmptyState icon={Lock} title="You can’t search on this server" />
     {:else if access === "failed"}
-        <CheckFailed message="Couldn't search." />
+        <CheckFailed message="Couldn’t search." />
     {:else if q === ""}
         <EmptyState
             icon={Search}
@@ -111,7 +111,7 @@ $effect(() => {
             {:else if linking}
                 {#if link?.status === "failed"}
                     <ErrorState
-                        message="Couldn't look up that link."
+                        message="Couldn’t look up that link."
                         onretry={() => void link.run()}
                         {@attach keepFocus(() => body)}
                     />

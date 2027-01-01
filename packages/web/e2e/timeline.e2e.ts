@@ -289,7 +289,7 @@ test.describe("actions", () => {
             await button.click();
 
             await expect(page.getByRole("alert")).toContainText(
-                "Couldn't like the post.",
+                "Couldn’t like the post.",
             );
             await expect(button).toHaveAttribute("aria-pressed", "false");
         });

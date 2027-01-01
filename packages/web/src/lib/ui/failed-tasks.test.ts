@@ -53,7 +53,7 @@ Deno.test("act shows one error with Retry and resolves false when the call rejec
     assertEquals(ok, false);
     assertEquals(
         toasts.items.map(({ message, kind, action }) => [message, kind, action]),
-        [["Couldn't save.", "error", { label: "Retry", busy: false }]],
+        [["Couldn’t save.", "error", { label: "Retry", busy: false }]],
     );
 });
 
@@ -126,8 +126,8 @@ Deno.test("failures on three posts share a toast, which counts what is left", as
     await settle();
 
     assertEquals([all, messages(toasts)], [
-        ["Couldn't like 3 posts."],
-        ["Couldn't like the post."],
+        ["Couldn’t like 3 posts."],
+        ["Couldn’t like the post."],
     ]);
 });
 
@@ -144,7 +144,7 @@ Deno.test("the same post failing again counts once, and its latest try is the on
 
     press(toasts);
 
-    assertEquals(messages(toasts), ["Couldn't like the post."]);
+    assertEquals(messages(toasts), ["Couldn’t like the post."]);
     assertEquals(ran, ["first", "second", "second"]);
 });
 
@@ -157,7 +157,7 @@ Deno.test("doing by hand what failed takes it out of its toast", async () => {
     const one = messages(toasts);
     await toasts.act(() => Promise.resolve(), like("2"));
 
-    assertEquals([one, messages(toasts)], [["Couldn't like the post."], []]);
+    assertEquals([one, messages(toasts)], [["Couldn’t like the post."], []]);
 });
 
 Deno.test("a failure that joins during a Retry waits for the next one", async () => {
@@ -177,7 +177,7 @@ Deno.test("a failure that joins during a Retry waits for the next one", async ()
     await settle();
 
     assertEquals(during, true);
-    assertEquals([second.calls(), messages(toasts)], [1, ["Couldn't like the post."]]);
+    assertEquals([second.calls(), messages(toasts)], [1, ["Couldn’t like the post."]]);
 });
 
 Deno.test("a toast dismissed during its Retry doesn't come back", async () => {
@@ -204,7 +204,7 @@ Deno.test("failures with no answer share the connection toast, and a 500 has its
 
     assertEquals(
         toasts.items.map(({ message, icon }) => [message, icon]),
-        [["Can't reach a.example.", "offline"], ["Couldn't vote.", undefined]],
+        [["Can’t reach a.example.", "offline"], ["Couldn’t vote.", undefined]],
     );
 });
 
@@ -214,7 +214,7 @@ Deno.test("a failure that next gets no answer moves to the connection toast", as
     await toasts.act(refuse, like("1"));
     await toasts.act(unanswered, like("1"));
 
-    assertEquals(messages(toasts), ["Can't reach a.example."]);
+    assertEquals(messages(toasts), ["Can’t reach a.example."]);
 });
 
 Deno.test("the connection toast's Retry checks again and sends an answered failure to its own", async () => {
@@ -236,7 +236,7 @@ Deno.test("the connection toast's Retry checks again and sends an answered failu
     await settle();
 
     assertEquals(checks, 1);
-    assertEquals(messages(toasts), ["Can't reach a.example.", "Couldn't save."]);
+    assertEquals(messages(toasts), ["Can’t reach a.example.", "Couldn’t save."]);
     assertEquals([worked.calls(), lost.calls()], [2, 2]);
 });
 
@@ -252,7 +252,7 @@ Deno.test("the connection toast stays while the server doesn't answer the check"
     press(toasts);
     await settle();
 
-    assertEquals([still, messages(toasts)], [["Can't reach a.example."], []]);
+    assertEquals([still, messages(toasts)], [["Can’t reach a.example."], []]);
 });
 
 Deno.test("reached() takes the connection toast away, but not during its Retry", async () => {
@@ -269,7 +269,7 @@ Deno.test("reached() takes the connection toast away, but not during its Retry",
     check.resolve(true);
     await settle();
 
-    assertEquals([away, during, messages(toasts)], [[], ["Can't reach a.example."], []]);
+    assertEquals([away, during, messages(toasts)], [[], ["Can’t reach a.example."], []]);
 });
 
 Deno.test("what failed while the server was away keeps a Retry once it is back", async () => {
@@ -285,7 +285,7 @@ Deno.test("what failed while the server was away keeps a Retry once it is back",
     task.work();
     await settle();
 
-    assertEquals([back, task.calls(), messages(toasts)], [["Couldn't save."], 2, []]);
+    assertEquals([back, task.calls(), messages(toasts)], [["Couldn’t save."], 2, []]);
 });
 
 Deno.test("newer messages push out neither the connection toast nor a failed task", async () => {
@@ -298,12 +298,12 @@ Deno.test("newer messages push out neither the connection toast nor a failed tas
     const errors = messages(toasts);
     for (const what of ["vote", "react"]) await toasts.act(refuse, what);
 
-    assertEquals(errors, ["Can't reach a.example.", "Couldn't save.", "One"]);
+    assertEquals(errors, ["Can’t reach a.example.", "Couldn’t save.", "One"]);
     assertEquals(messages(toasts), [
-        "Can't reach a.example.",
-        "Couldn't save.",
-        "Couldn't vote.",
-        "Couldn't react.",
+        "Can’t reach a.example.",
+        "Couldn’t save.",
+        "Couldn’t vote.",
+        "Couldn’t react.",
     ]);
 });
 
@@ -324,7 +324,7 @@ Deno.test("two failures with one sentence share a toast, whose Retry runs both",
     press(toasts);
     await settle();
 
-    assertEquals([back, ran], [["Couldn't delete the post."], ["1", "2", "1", "2"]]);
+    assertEquals([back, ran], [["Couldn’t delete the post."], ["1", "2", "1", "2"]]);
     assertEquals(messages(toasts), []);
 });
 
@@ -336,7 +336,7 @@ Deno.test("a message worded like a failed task leaves that its Retry", async () 
     await done;
     let others = 0;
 
-    toasts.show("Couldn't delete the post.", "error", { label: "Retry", run: () => others++ });
+    toasts.show("Couldn’t delete the post.", "error", { label: "Retry", run: () => others++ });
     for (const { id } of toasts.items) toasts.press(id);
 
     assertEquals([task.calls(), others], [2, 1]);
@@ -357,7 +357,7 @@ Deno.test("an account change drops every Retry, and a call still running gets no
     assertEquals(after, []);
     assertEquals(
         toasts.items.map(({ message, action }) => [message, action]),
-        [["Couldn't vote.", undefined]],
+        [["Couldn’t vote.", undefined]],
     );
 });
 
@@ -385,5 +385,5 @@ Deno.test("a Retry that fails again reads out what failed", async () => {
     press(toasts);
     await settle();
 
-    assertEquals(said, ["Retrying…", "Couldn't save."]);
+    assertEquals(said, ["Retrying…", "Couldn’t save."]);
 });

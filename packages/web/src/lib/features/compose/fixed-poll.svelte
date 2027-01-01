@@ -12,7 +12,7 @@ let { poll }: Props = $props();
 
 <div class="fixed-poll">
     <PollOptionList options={poll.options} emojis={poll.emojis} multiple={poll.multiple} />
-    <p class="fixed-poll__note">A poll can't be changed after posting.</p>
+    <p class="fixed-poll__note">A poll can’t be changed after posting.</p>
 </div>
 
 <style>

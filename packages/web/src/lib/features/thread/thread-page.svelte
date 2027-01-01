@@ -91,7 +91,7 @@ const load = new PageLoad({
     },
     onrefreshfail: () => {
         const failed = id;
-        app.toasts.show("Couldn't refresh the thread.", "error", {
+        app.toasts.show("Couldn’t refresh the thread.", "error", {
             label: "Retry",
             run: () => {
                 if (id === failed) load.retry();
@@ -237,9 +237,9 @@ afterNavigate(({ type, from, to }) => {
         {message}
         quiet={postLoading || repliesLoading}
         failed={shows === "post-failed"
-            ? "Couldn't load the post."
+            ? "Couldn’t load the post."
             : shows === "replies-failed"
-            ? "Couldn't load the replies."
+            ? "Couldn’t load the replies."
             : undefined}
         line={shows === "replies-failed"}
         onretry={() => {
@@ -258,7 +258,7 @@ afterNavigate(({ type, from, to }) => {
                 hint="This server only shows posts to people who are logged in."
             />
         {:else if shows === "failed"}
-            <CheckFailed message="Couldn't load the post." alert={false} />
+            <CheckFailed message="Couldn’t load the post." alert={false} />
         {:else if missing}
             <NotFound icon={MessageCircleX} {title} restricted />
         {:else if shows === "ready"}

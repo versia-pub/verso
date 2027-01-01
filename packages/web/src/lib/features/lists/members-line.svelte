@@ -41,7 +41,7 @@ const faces = $derived(
             <MemberNames {accounts} more={members?.more ?? false} />
         </p>
     {:else if members?.task.status === "failed"}
-        <p class="members-line__names truncate">Couldn't load members</p>
+        <p class="members-line__names truncate">Couldn’t load members</p>
     {:else}
         <Skeleton>
             <div class="members-line__placeholder">

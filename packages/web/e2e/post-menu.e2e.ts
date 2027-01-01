@@ -250,7 +250,7 @@ test.describe("while the relationship is fetched", () => {
 
         await expect(toast(
             page,
-            `Couldn't load your relationship with @${author.username}.`,
+            `Couldn’t load your relationship with @${author.username}.`,
         )).toBeVisible();
         await expect(item(menu, "Mute…")).not.toHaveAttribute("aria-disabled");
         await expect(item(menu, "Block…")).not.toHaveAttribute("aria-disabled");
@@ -397,7 +397,7 @@ test.describe("deleting from a list", () => {
                     : route.continue(),
         );
         await confirm();
-        await expect(toast(page, "Couldn't delete the post.")).toBeVisible();
+        await expect(toast(page, "Couldn’t delete the post.")).toBeVisible();
         await expect(target).toBeVisible();
 
         await page.unroute("**/api/v1/statuses/*");

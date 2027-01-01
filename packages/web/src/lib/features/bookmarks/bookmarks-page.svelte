@@ -62,7 +62,7 @@ $effect.pre(() => {
     {#if signedOut}
         <LoginPrompt title="Log in to see your bookmarks" />
     {:else if state === "failed"}
-        <CheckFailed message="Couldn't load your bookmarks." />
+        <CheckFailed message="Couldn’t load your bookmarks." />
     {:else if state === "ready" && feed !== undefined}
         {#key feed}
             <Timeline {feed} empty={EMPTY} />

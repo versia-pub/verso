@@ -24,7 +24,7 @@ let notifications = $state(true);
 let seconds = $state(0);
 </script>
 
-<MenuPanel title="Mute {handle}?" description="You won't see their posts. They won't know."
+<MenuPanel title="Mute {handle}?" description="You won’t see their posts. They won’t know."
     {opener}>
     <Checkbox checked={notifications} onChange={(value) => notifications = value}>
         Hide notifications too

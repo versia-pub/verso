@@ -62,7 +62,7 @@ Deno.test("the reply line names a local parent as @user, a remote one with its d
 
 Deno.test("a reply whose parent is gone says so, whoever it answered", () => {
     const mentions = [{ id: "1", acct: "bob" }];
-    const gone = "Replying to a post that's no longer available";
+    const gone = "Replying to a post that’s no longer available";
 
     assertEquals(replyLine(mentions, "1", true), gone);
     assertEquals(replyLine(mentions, null, true), gone);

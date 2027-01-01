@@ -64,7 +64,7 @@ const toggleOf = (
 
 const refusals = {
     ended: "This poll has ended.",
-    already: "You've already voted in this poll.",
+    already: "You’ve already voted in this poll.",
 } as const;
 
 /**
@@ -104,7 +104,7 @@ export const reactOf = (
             } catch (thrown) {
                 if (!on || !(thrown instanceof ApiError) || thrown.status !== 422) throw thrown;
 
-                toasts.show("This server can't use that emoji in reactions.", "error");
+                toasts.show("This server can’t use that emoji in reactions.", "error");
             }
         };
         const what = on ? "react" : "remove your reaction";

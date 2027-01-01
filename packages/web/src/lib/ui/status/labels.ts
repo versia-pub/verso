@@ -73,7 +73,7 @@ export const replyLine = (
     accountId: string | null,
     parentGone = false,
 ): string => {
-    if (parentGone) return "Replying to a post that's no longer available";
+    if (parentGone) return "Replying to a post that’s no longer available";
 
     const acct = mentions.find(({ id }) => id === accountId)?.acct;
 

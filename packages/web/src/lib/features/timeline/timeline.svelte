@@ -100,7 +100,7 @@ const retryPinned = async (): Promise<void> => {
     <ErrorState
     class="timeline__pinned-error"
     line
-    message="Couldn't load pinned posts."
+    message="Couldn’t load pinned posts."
     onretry={retryPinned}
     busy={retrying}
     {@attach keepFocus(() => list)}

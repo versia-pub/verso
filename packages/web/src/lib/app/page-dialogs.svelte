@@ -32,7 +32,7 @@ const reopening = <T>(host: DialogHost<T>): (() => void) | undefined => {
 const reportDialog = lazyDialog({
     asked: () => report.current !== undefined,
     load: () => import("../features/report/report-dialog.svelte"),
-    failure: "Couldn't open the report form",
+    failure: "Couldn’t open the report form",
     close: () => report.close(),
     again: () => reopening(report),
     toasts,
@@ -40,7 +40,7 @@ const reportDialog = lazyDialog({
 const historyDialog = lazyDialog({
     asked: () => editHistory.current !== undefined,
     load: () => import("../features/history/history-dialog.svelte"),
-    failure: "Couldn't open the edit history",
+    failure: "Couldn’t open the edit history",
     close: () => editHistory.close(),
     again: () => reopening(editHistory),
     toasts,
@@ -48,7 +48,7 @@ const historyDialog = lazyDialog({
 const listDialog = lazyDialog({
     asked: () => listEditor.current !== undefined,
     load: () => import("../features/lists/list-dialog.svelte"),
-    failure: "Couldn't open the list",
+    failure: "Couldn’t open the list",
     close: () => listEditor.close(),
     again: () => reopening(listEditor),
     toasts,

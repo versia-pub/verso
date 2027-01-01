@@ -5,12 +5,12 @@
 import type { Quote, ShallowQuote, Status } from "../../api/mod.ts";
 
 const NOTICES: Record<Quote["state"], string> = {
-    pending: "This quote is waiting for the author's approval.",
-    accepted: "You can't see the quoted post.",
+    pending: "This quote is waiting for the author’s approval.",
+    accepted: "You can’t see the quoted post.",
     rejected: "The author declined this quote.",
     revoked: "The author removed this quote.",
     deleted: "The quoted post was deleted.",
-    unauthorized: "You can't see the quoted post.",
+    unauthorized: "You can’t see the quoted post.",
     blocked_account: "This quotes an account you blocked.",
     blocked_domain: "This quotes a server you blocked.",
     muted_account: "This quotes an account you muted.",

@@ -148,7 +148,7 @@ test.describe("when the quoted post is gone", () => {
 
         const kept = page.getByRole("dialog", { name: "Quote" });
         await expect(field(kept)).toHaveText(comment);
-        await expect(kept.getByText("Quoting a post that's no longer available")).toBeVisible();
+        await expect(kept.getByText("Quoting a post that’s no longer available")).toBeVisible();
         await expect(card(kept)).toHaveCount(0);
     });
 });

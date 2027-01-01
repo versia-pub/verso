@@ -26,7 +26,7 @@ test("an error toast over the composer shows once, and stays in its place as it 
 
     await composer.getByRole("button", { name: "More options" }).click();
 
-    await expect(toasts).toHaveText("Couldn't load the languages. Retry");
+    await expect(toasts).toHaveText("Couldn’t load the languages. Retry");
     await expect(toasts.locator(".toasts__icon")).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -35,7 +35,7 @@ test("an error toast over the composer shows once, and stays in its place as it 
     await composer.getByRole("button", { name: "Close" }).click();
     await expect(composer).toBeHidden();
 
-    await expect(toasts).toHaveText("Couldn't load the languages. Retry");
+    await expect(toasts).toHaveText("Couldn’t load the languages. Retry");
     expect(await boxOf(toasts)).toEqual(over);
     await page.getByRole("button", { name: "Dismiss" }).click();
     await expect(page.locator(".toasts__item")).toHaveCount(0);
@@ -53,7 +53,7 @@ test("Retry by keyboard likes the post the server refused to, and gives focus ba
     const toasts = page.locator(".toasts__item").filter({ visible: true });
 
     await like.click();
-    await expect(toasts).toContainText("Couldn't like the post.");
+    await expect(toasts).toContainText("Couldn’t like the post.");
     await page.unroute(favourite);
     await toasts.getByRole("button", { name: "Retry" }).press("Enter");
 

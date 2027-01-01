@@ -278,7 +278,7 @@ test.describe("when the refresh fails", () => {
 
         await pull(page, FAR);
 
-        await expect(page.getByRole("alert")).toContainText("Couldn't refresh.");
+        await expect(page.getByRole("alert")).toContainText("Couldn’t refresh.");
         await expect(article(page, text)).toBeVisible();
         await expectAtRest(page);
     });
@@ -290,7 +290,7 @@ test.describe("when the refresh fails", () => {
 
         await pull(page, FAR);
 
-        await expect(page.getByRole("alert")).toContainText("Couldn't refresh.");
+        await expect(page.getByRole("alert")).toContainText("Couldn’t refresh.");
         await expect(page.getByRole("region", { name: "Profile" })).toBeVisible();
         await expectAtRest(page);
     });

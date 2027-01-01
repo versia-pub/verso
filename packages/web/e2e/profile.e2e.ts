@@ -190,7 +190,7 @@ test("a profile's lists panel retries a failed load, and keeps loaded lists when
     const lists = menu.getByRole("group", { name: "Lists" });
     const status = lists.getByRole("status");
     const box = lists.getByRole("checkbox", { name: title, exact: true });
-    await expect(status).toContainText("Couldn't load your lists.");
+    await expect(status).toContainText("Couldn’t load your lists.");
     await expect(box).toBeHidden();
 
     failing = false;
@@ -205,7 +205,7 @@ test("a profile's lists panel retries a failed load, and keeps loaded lists when
     failing = true;
     await open();
 
-    await expect(status).toContainText("Couldn't load your lists.");
+    await expect(status).toContainText("Couldn’t load your lists.");
     await expect(box).toBeVisible();
 });
 
@@ -285,7 +285,7 @@ test("a refused note keeps the text and the next blur sends it again", async ({ 
     await field.fill("Try me");
     await other.keyboard.press("Tab");
 
-    await expect(other.getByText("Couldn't save your note.")).toBeVisible();
+    await expect(other.getByText("Couldn’t save your note.")).toBeVisible();
     await expect(field).toHaveValue("Try me");
 
     await other.unroute(notePath);
@@ -500,7 +500,7 @@ test.describe("a missing profile", () => {
 
         const main = page.getByRole("main");
         await expect(main.getByRole("heading", { name: "Account not found" })).toBeAttached();
-        await expect(main.getByText("It doesn't exist, or you can't see it.")).toBeVisible();
+        await expect(main.getByText("It doesn’t exist, or you can’t see it.")).toBeVisible();
         await expect(page).toHaveTitle("Account not found - Verso");
         await main.getByRole("link", { name: "Back to Home" }).click();
         await expect(page).toHaveURL(/\/$/);
@@ -562,7 +562,7 @@ test("a failed pinned load shows a notice above the posts, and Retry brings the 
 
     const main = other.getByRole("main");
     const posts = main.getByRole("article");
-    const notice = main.getByRole("alert").filter({ hasText: "Couldn't load pinned posts." });
+    const notice = main.getByRole("alert").filter({ hasText: "Couldn’t load pinned posts." });
     await expect(notice).toBeVisible();
     await expect(posts.filter({ hasText: `Plain ${tag}` })).toBeVisible();
     await expect(main.getByText("Pinned", { exact: true })).toHaveCount(0);

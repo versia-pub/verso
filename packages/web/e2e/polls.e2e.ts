@@ -249,7 +249,7 @@ test.describe("when the vote fails", () => {
 
         fail();
 
-        await expect(page.getByRole("alert")).toContainText("Couldn't vote.");
+        await expect(page.getByRole("alert")).toContainText("Couldn’t vote.");
         await expect(radio("Blue")).toBeChecked();
         await expect(vote).toBeEnabled();
         expect(requests).toBe(1);
@@ -275,7 +275,7 @@ test.describe("when already voted elsewhere", () => {
         await vote.click();
 
         await expect(page.locator(".toasts__item").filter({ visible: true }))
-            .toHaveText("You've already voted in this poll.");
+            .toHaveText("You’ve already voted in this poll.");
         await expect(results).toBeFocused();
         await expect(rows.nth(0)).toContainText("Your vote");
         await expect(rows.nth(1)).not.toContainText("Your vote");

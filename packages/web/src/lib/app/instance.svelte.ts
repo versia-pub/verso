@@ -46,7 +46,7 @@ export class InstanceState {
             this.error = undefined;
             this.unreached = false;
         } catch (thrown) {
-            this.error = "Couldn't load the server's details.";
+            this.error = "Couldn’t load the server’s details.";
             this.unreached = isUnreached(thrown);
         }
     }

@@ -42,7 +42,7 @@ const tick = (ruleId: string, ticked: boolean): void => {
     aria-invalid={reasonError !== undefined || undefined}
     aria-describedby={reasonError}
 >
-    <legend class="visually-hidden">What's wrong?</legend>
+    <legend class="visually-hidden">What’s wrong?</legend>
     {#if reasonError !== undefined}
         <ErrorText class="report-reasons__error" id={reasonError} text="Choose a reason" />
     {/if}

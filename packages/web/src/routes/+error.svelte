@@ -7,7 +7,7 @@ import NotFound from "../lib/ui/not-found.svelte";
 import Sheet from "../lib/ui/sheet.svelte";
 
 const missing = $derived(page.status === 404);
-const title = $derived(missing ? "Page not found" : "Couldn't load the page");
+const title = $derived(missing ? "Page not found" : "Couldn’t load the page");
 
 usePageTopBar(() => ({ title }));
 </script>

@@ -121,7 +121,7 @@ const send = async (): Promise<void> => {
         <DialogFrame
             {id}
             {title}
-            intro="Your server's moderators get this. The person isn't told."
+            intro="Your server’s moderators get this. The person isn’t told."
             onClose={close}
         >
             <ReportSubject {target} id="{id}-subject" />
@@ -152,7 +152,7 @@ const send = async (): Promise<void> => {
                 <Checkbox
                     checked={form.forward}
                     onChange={(forward) => (form.forward = forward)}
-                    description="It's sent there without your name."
+                    description="It’s sent there without your name."
                 >
                     Also send to <bdi>{domain}</bdi>
                 </Checkbox>

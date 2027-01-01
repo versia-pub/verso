@@ -424,7 +424,7 @@ $effect(() => {
     loadComposer().catch(() => {
         const account = session.currentId;
         failedToLoad({
-            failure: "Couldn't open the composer",
+            failure: "Couldn’t open the composer",
             load: loadComposer,
             toasts,
             opener: asked.opener,
@@ -456,7 +456,7 @@ const reopenMedia = (): (() => void) | undefined => {
 const mediaViewer = lazyDialog({
     asked: () => page.state.media !== undefined,
     load: () => import("../lib/ui/media-viewer/media-viewer.svelte"),
-    failure: "Couldn't open the media",
+    failure: "Couldn’t open the media",
     close: () => history.back(),
     again: reopenMedia,
     toasts,

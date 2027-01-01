@@ -38,7 +38,7 @@ const loadFirst = async (): Promise<void> => {
     } catch {
         if (open) close();
         failedToLoad({
-            failure: "Couldn't open the emoji picker",
+            failure: "Couldn’t open the emoji picker",
             load,
             toasts: app.toasts,
             opener: null,
