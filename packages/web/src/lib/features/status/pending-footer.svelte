@@ -1,9 +1,9 @@
 <script lang="ts">
-import CircleAlert from "@lucide/svelte/icons/circle-alert";
 import X from "@lucide/svelte/icons/x";
 import type { OutboxPost } from "../../app/outbox.svelte.ts";
 import { useApp } from "../../ui/app-context.ts";
 import Button from "../../ui/button.svelte";
+import ErrorState from "../../ui/error-state.svelte";
 import Spinner from "../../ui/spinner.svelte";
 
 type Props = {
@@ -29,13 +29,15 @@ const retry = (): void => {
             Posting…
         </p>
     {:else}
-        <p class="pending-footer__error">
-            <CircleAlert size={16} aria-hidden="true" />
-            <span>Couldn’t {post.scheduled ? "schedule your post" : "post"}. {post.reason}</span>
-        </p>
-        <div class="pending-footer__actions">
-            <Button variant="soft" onclick={retry}>Retry</Button>
-            <Button variant="ghost" onclick={() => app.outbox.edit(post.id)}>Edit</Button>
+        <!-- Its toast says it to a screen reader. -->
+        <ErrorState
+            class="pending-footer__error"
+            message="Couldn’t {post.scheduled ? "schedule your post" : "post"}. {post.reason}"
+            onretry={retry}
+            line
+            alert={false}
+        >
+            <Button variant="ghost" size="small" onclick={() => app.outbox.edit(post.id)}>Edit</Button>
             <Button
                 variant="icon"
                 class="pending-footer__dismiss"
@@ -44,7 +46,7 @@ const retry = (): void => {
             >
                 <X size={20} aria-hidden="true" />
             </Button>
-        </div>
+        </ErrorState>
     {/if}
 </div>
 
@@ -52,6 +54,7 @@ const retry = (): void => {
 @layer components {
     /* Room at the sides for the focus ring, without moving the content. */
     .pending-footer {
+        container-type: inline-size;
         margin-inline: calc(-1 * var(--space-2));
         padding-inline: var(--space-2);
     }
@@ -76,32 +79,21 @@ const retry = (): void => {
         }
     }
 
-    .pending-footer__error {
-        display: flex;
-        gap: var(--space-2);
-        margin: var(--space-1) 0 0;
-        color: var(--danger);
-        overflow-wrap: anywhere;
+    .pending-footer :global(.pending-footer__error) {
+        padding-inline: 0;
+    }
 
-        & :global(svg) {
-            flex: none;
-            /* Centres it on the first line. */
-            margin-block-start: calc((1lh - var(--size-icon-sm)) / 2);
+    /* The message takes a line of its own where it would be squeezed beside three buttons. */
+    .pending-footer :global(.pending-footer__error > .error-state__text) {
+        @container (width < 26rem) {
+            flex-basis: calc(100% - var(--size-icon) - var(--space-3));
         }
     }
 
-    .pending-footer__actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-3);
-        margin-block: var(--space-2) var(--space-1);
-    }
-
-    .pending-footer__actions :global(.pending-footer__dismiss) {
+    .pending-footer :global(.pending-footer__dismiss) {
         margin-inline-start: auto;
         /* Puts the icon, not its button's box, at the edge where the bookmark icon is. */
-        margin-inline-end: calc((20px - var(--size-control)) / 2);
+        margin-inline-end: calc((var(--size-icon) - var(--size-control)) / 2);
     }
 }
 </style>

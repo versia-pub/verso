@@ -4,6 +4,7 @@ Stands in for what couldn't load: an icon, a sentence and a button that tries ag
 -->
 <script lang="ts">
 import CircleAlert from "@lucide/svelte/icons/circle-alert";
+import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import Button from "./button.svelte";
 
@@ -21,6 +22,8 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
     alert?: boolean;
     /** The element, to find its button for focus. */
     element?: HTMLElement;
+    /** More buttons, after the one that tries again. */
+    children?: Snippet;
 };
 
 let {
@@ -32,6 +35,7 @@ let {
     alert = true,
     element = $bindable(),
     class: className,
+    children,
     ...rest
 }: Props = $props();
 
@@ -48,6 +52,7 @@ const uid = $props.id();
         aria-disabled={busy ? "true" : undefined}
         onclick={busy ? undefined : onretry}
     >{busy ? "Retrying…" : action}</Button>
+    {@render children?.()}
 </div>
 
 <style>
